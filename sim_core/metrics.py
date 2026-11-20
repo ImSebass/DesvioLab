@@ -1,0 +1,175 @@
+"""Cálculo de indicadores de desempeño y resiliencia operativa (CLAUDE.md §3.7).
+
+Incluye:
+- Valor recuperado (%) = 100 * (S_E + alpha * S_R) / (I0 * Q0)
+- Desperdicio (%) = 100 * W / I0
+- Inventario aprovechado (%) = 100 * (E + R) / I0
+- Calidad media Qm = (S_E + S_R) / (E + R) (None si E + R = 0) y Pérdida de calidad (pp)
+- Índice de Resiliencia IR (ecuación 8) integrado por regla del trapecio sobre la malla de salida
+- Evaluación contrafactual de `desvio_innecesario` y `acierto_recomendacion` (A_n)
+"""
+
+from __future__ import annotations
+
+from typing import Optional, Sequence
+
+from sim_core.contracts import (
+    Accion,
+    DecisionOperador,
+    Destino,
+    EstadoLote,
+    EstrategiaId,
+    Indicadores,
+    PuntoSerie,
+    RecomendacionAgente,
+)
+from sim_core.model import IDX_E, IDX_R, IDX_S_E, IDX_S_R, IDX_W, IDX_X, Latches
+from sim_core.params import ALPHA, C_EPS, I0_KG, L_P_KM
+
+
+def calcular_ir_trapecio(serie: Sequence[PuntoSerie], tf_h: float, t0_h: float = 0.0) -> float:
+    """Integra el Índice de Resiliencia IR de la ecuación (8) con la regla del trapecio (CLAUDE.md §3.7).
+
+    IR = [1 / (tf - t0)] * integral_{t0}^{tf} [P(t) / P0] dt
+    """
+    horizonte = float(tf_h) - float(t0_h)
+    if horizonte <= 0.0 or not serie:
+        return 0.0
+    if len(serie) == 1:
+        return max(0.0, min(1.0, float(serie[0].valor_rel)))
+
+    area = 0.0
+    for a, b in zip(serie, serie[1:]):
+        dt = float(b.t_h) - float(a.t_h)
+        if dt > 0.0:
+            area += 0.5 * (float(a.valor_rel) + float(b.valor_rel)) * dt
+
+    ir = area / horizonte
+    return max(0.0, min(1.0, ir))
+
+
+def determinar_estado_y_destino(
+    latches: Latches,
+    serie: Sequence[PuntoSerie],
+    estado_final: Sequence[float],
+) -> tuple[EstadoLote, Destino]:
+    """Determina el EstadoLote y el Destino final al concluir la corrida."""
+    if latches.phi == 1:
+        return "perdido", "perdido"
+    if latches.a_e == 1:
+        return "entregado", "bucaramanga"
+    if latches.a_d == 1:
+        return "rescatado", "pamplona"
+
+    # Aún no llegó al destino al finalizar tf_h
+    if latches.delta == 1:
+        return "desviado", "en_transito"
+    c_ult = serie[-1].c if serie else 1.0
+    x_ult = estado_final[IDX_X]
+    if c_ult <= C_EPS and x_ult >= L_P_KM - 1e-6:
+        return "detenido", "en_transito"
+    return "en_transito", "en_transito"
+
+
+def valor_recuperado_de_estado(
+    estado_final: Sequence[float],
+    q0: float,
+    i0_kg: float = I0_KG,
+    alpha: float = ALPHA,
+) -> float:
+    """Calcula el porcentaje de valor recuperado 100 * (S_E + alpha * S_R) / (I0 * Q0)."""
+    denom = float(i0_kg) * float(q0)
+    if denom <= 0.0:
+        return 0.0
+    s_e = max(0.0, float(estado_final[IDX_S_E]))
+    s_r = max(0.0, float(estado_final[IDX_S_R]))
+    val = 100.0 * (s_e + float(alpha) * s_r) / denom
+    return max(0.0, min(100.0, val))
+
+
+def construir_indicadores(
+    *,
+    estrategia: EstrategiaId,
+    serie: Sequence[PuntoSerie],
+    estado_final: Sequence[float],
+    latches: Latches,
+    q0: float,
+    tf_h: float,
+    t0_h: float = 0.0,
+    i0_kg: float = I0_KG,
+    alpha: float = ALPHA,
+    recomendaciones: Sequence[RecomendacionAgente] = (),
+    decisiones: Sequence[DecisionOperador] = (),
+    valor_recuperado_continuar_pct: Optional[float] = None,
+    valor_recuperado_desviar_pct: Optional[float] = None,
+    entregado_en_bucaramanga_sin_desvio: Optional[bool] = None,
+) -> tuple[Indicadores, EstadoLote]:
+    """Construye el contrato `Indicadores` y el `EstadoLote` final de una corrida."""
+    e_kg = max(0.0, float(estado_final[IDX_E]))
+    r_kg = max(0.0, float(estado_final[IDX_R]))
+    w_kg = max(0.0, float(estado_final[IDX_W]))
+    s_e = max(0.0, float(estado_final[IDX_S_E]))
+    s_r = max(0.0, float(estado_final[IDX_S_R]))
+
+    val_rec_pct = valor_recuperado_de_estado(estado_final, q0=q0, i0_kg=i0_kg, alpha=alpha)
+    desp_pct = max(0.0, min(100.0, 100.0 * w_kg / float(i0_kg))) if i0_kg > 0.0 else 0.0
+    aprov_pct = max(0.0, min(100.0, 100.0 * (e_kg + r_kg) / float(i0_kg))) if i0_kg > 0.0 else 0.0
+
+    masa_aprovechada = e_kg + r_kg
+    if masa_aprovechada > 1e-6:
+        qm: Optional[float] = max(0.0, min(1.0, (s_e + s_r) / masa_aprovechada))
+        perdida_pp = max(0.0, (float(q0) - qm) * 100.0)
+    else:
+        qm = None
+        perdida_pp = float(q0) * 100.0
+
+    ir = calcular_ir_trapecio(serie, tf_h=tf_h, t0_h=t0_h)
+    estado_lote, destino = determinar_estado_y_destino(latches, serie, estado_final)
+    hubo_desvio = bool(latches.delta == 1)
+    t_decision = decisiones[-1].t_decision_h if decisiones else None
+
+    # Evaluación de desvío innecesario (solo cuando hubo desvío)
+    desvio_innecesario: Optional[bool] = None
+    if hubo_desvio:
+        if entregado_en_bucaramanga_sin_desvio is not None and valor_recuperado_continuar_pct is not None:
+            desvio_innecesario = bool(
+                entregado_en_bucaramanga_sin_desvio and (valor_recuperado_continuar_pct > val_rec_pct + 1e-6)
+            )
+        elif valor_recuperado_continuar_pct is not None:
+            desvio_innecesario = bool(valor_recuperado_continuar_pct > val_rec_pct + 1e-6)
+        else:
+            desvio_innecesario = False
+
+    # Evaluación ex post de A_n (acierto de la recomendación del agente IA en E3)
+    acierto_rec: Optional[bool] = None
+    if estrategia == "E3" and recomendaciones:
+        accion_rec: Accion = recomendaciones[-1].accion
+        v_cont = (
+            valor_recuperado_continuar_pct
+            if valor_recuperado_continuar_pct is not None
+            else (val_rec_pct if not hubo_desvio else 0.0)
+        )
+        v_desv = (
+            valor_recuperado_desviar_pct
+            if valor_recuperado_desviar_pct is not None
+            else (val_rec_pct if hubo_desvio else 0.0)
+        )
+        if accion_rec == "continuar":
+            acierto_rec = bool(v_cont >= v_desv - 1e-6)
+        else:
+            acierto_rec = bool(v_desv >= v_cont - 1e-6)
+
+    indicadores = Indicadores(
+        valor_recuperado_pct=round(val_rec_pct, 4),
+        desperdicio_pct=round(desp_pct, 4),
+        inventario_aprovechado_pct=round(aprov_pct, 4),
+        perdida_calidad_pp=round(perdida_pp, 4),
+        calidad_media=round(qm, 6) if qm is not None else None,
+        indice_resiliencia=round(ir, 6),
+        destino_final=destino,
+        hubo_desvio=hubo_desvio,
+        t_decision_h=round(t_decision, 6) if t_decision is not None else None,
+        desvio_innecesario=desvio_innecesario,
+        acierto_recomendacion=acierto_rec,
+    )
+    return indicadores, estado_lote

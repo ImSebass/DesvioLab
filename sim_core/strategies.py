@@ -1,0 +1,488 @@
+"""Estrategias de decisión logística E1, E2 y E3 (CLAUDE.md §6).
+
+- E1 (Tradicional rígida): delta = 0 siempre.
+- E2 (Desvío automático por reglas, Industria 4.0): sin humano; delta <- 1 en el primer
+  instante en que Q_est (7') < Q_d.
+- E3 (Colaborativo humano–IA, Industria 5.0): con alerta activa (Q_est < Q_d o cierre reportado),
+  el agente IA emite recomendación (máximo 1 invocación por hora simulada). El operador responde
+  tras tau_H y acepta con probabilidad p_acep = C_n; si no responde en 2 h o el camión está a
+  < 10 km de Pamplona sin decisión, escala al supervisor (quien aplica la recomendación del agente).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal, Optional
+
+from sim_core.agent_llm import ClienteLLM, recomendar_llm
+from sim_core.agent_surrogate import recomendar_sustituto
+from sim_core.contracts import (
+    Accion,
+    DecisionOperador,
+    EstadoAgente,
+    EstrategiaId,
+    Evento,
+    ProductoId,
+    RecomendacionAgente,
+)
+from sim_core.disruptions import PerfilDisrupcion
+from sim_core.model import (
+    Latches,
+    q_est_reporte,
+    q_estimada_en_pamplona,
+)
+from sim_core.params import (
+    ALPHA,
+    ESCALAMIENTO_DIST_PAMPLONA_KM,
+    ESCALAMIENTO_TIEMPO_MAX_H,
+    INTERVALO_MIN_INVOCACION_AGENTE_H,
+    L_KM,
+    L_P_KM,
+    Q_D,
+    Q_MIN_D,
+    Q_MIN_E,
+    V0_KMH,
+)
+
+MotivoEscalamiento = Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"]
+
+
+def hay_alerta_activa(
+    q_est_actual: float,
+    cierre_vial_activo: bool,
+    latches: Latches,
+    q_d: float = Q_D,
+) -> bool:
+    """Evalúa si la condición de alerta operativa está activa en el instante actual.
+
+    Hay alerta cuando el lote sigue en tránsito hacia Bucaramanga (delta == 0, a_E == 0, phi == 0)
+    y se cumple Q_est < Q_d o hay cierre vial reportado.
+    """
+    if latches.delta == 1 or latches.a_e == 1 or latches.phi == 1:
+        return False
+    return (q_est_actual < q_d) or bool(cierre_vial_activo)
+
+
+def construir_estado_agente(
+    lote_id: str,
+    t_h: float,
+    producto: ProductoId,
+    x_km: float,
+    q: float,
+    q_est_actual: float,
+    k_h: float,
+    perfil: PerfilDisrupcion,
+    latches: Latches,
+    q_d: float = Q_D,
+    q_min_e: float = Q_MIN_E,
+    q_min_d: float = Q_MIN_D,
+    alpha: float = ALPHA,
+    v0_kmh: float = V0_KMH,
+) -> EstadoAgente:
+    """Construye el contrato EstadoAgente para el instante t_h."""
+    c_actual = perfil.capacidad_tramo_afectado(t_h)
+    temp_c = perfil.temperatura_c(t_h)
+    reporte = perfil.obtener_reporte_via(t_h)
+    q_rep = q_est_reporte(
+        q=q,
+        t_h=t_h,
+        x_km=x_km,
+        k_h=k_h,
+        c_actual=c_actual,
+        reporte_via=reporte,
+        a_e=latches.a_e,
+        v0_kmh=v0_kmh,
+    )
+    q_pam = q_estimada_en_pamplona(q=q, x_km=x_km, k_h=k_h, v0_kmh=v0_kmh)
+
+    return EstadoAgente(
+        lote_id=lote_id,
+        t_h=round(t_h, 6),
+        producto=producto,
+        q=round(max(0.0, min(1.0, q)), 6),
+        q_est=round(max(0.0, min(1.0, q_est_actual)), 6),
+        q_est_reporte=round(q_rep, 6) if q_rep is not None else None,
+        q_en_pamplona=round(q_pam, 6),
+        x_km=round(x_km, 6),
+        distancia_a_pamplona_km=round(abs(L_P_KM - x_km), 6),
+        distancia_a_bucaramanga_km=round(max(0.0, L_KM - x_km), 6),
+        c_actual=round(c_actual, 6),
+        temp_c=round(temp_c, 6),
+        k_h=round(k_h, 6),
+        reporte_via=reporte,
+        q_d=q_d,
+        q_min_e=q_min_e,
+        q_min_d=q_min_d,
+        alpha=alpha,
+        v0_kmh=v0_kmh,
+    )
+
+
+@dataclass
+class ControladorEstrategia:
+    """Gestiona el ciclo Detección -> Alerta -> Recomendación -> Decisión -> Ejecución durante una corrida."""
+
+    lote_id: str
+    producto: ProductoId
+    estrategia: EstrategiaId
+    semilla: int
+    tau_h_operador: float
+    confianza_operador: float
+    u_aceptacion_operador: float
+    usar_llm: bool = False
+    cliente_llm: Optional[ClienteLLM] = None
+    q_d: float = Q_D
+    q_min_e: float = Q_MIN_E
+    q_min_d: float = Q_MIN_D
+    alpha: float = ALPHA
+    v0_kmh: float = V0_KMH
+    decision_forzada: Optional[DecisionOperador] = None
+    desvio_forzado_t_h: Optional[float] = None  # Para evaluar rama contrafactual en cálculo de A_n
+
+    # Estado interno durante la simulación
+    alerta_registrada: bool = False
+    t_primera_alerta_h: Optional[float] = None
+    t_ultima_invocacion_h: Optional[float] = None
+    decision_pendiente: bool = False
+    t_alerta_pendiente_h: Optional[float] = None
+    t_resolucion_programada_h: Optional[float] = None
+    recomendacion_pendiente: Optional[RecomendacionAgente] = None
+    ciclo_cerrado: bool = False
+
+    recomendaciones: list[RecomendacionAgente] = field(default_factory=list)
+    decisiones: list[DecisionOperador] = field(default_factory=list)
+
+    def _puede_invocar_agente(self, t_h: float) -> bool:
+        if self.t_ultima_invocacion_h is None:
+            return True
+        return (t_h - self.t_ultima_invocacion_h) >= (INTERVALO_MIN_INVOCACION_AGENTE_H - 1e-9)
+
+    def instantes_programados(self, tf_h: float) -> list[float]:
+        """Devuelve instantes futuros conocidos donde debe resolverse una decisión pendiente."""
+        pts: list[float] = []
+        if (
+            self.decision_pendiente
+            and self.t_resolucion_programada_h is not None
+            and 0.0 <= self.t_resolucion_programada_h <= tf_h
+        ):
+            pts.append(self.t_resolucion_programada_h)
+        if (
+            self.desvio_forzado_t_h is not None
+            and 0.0 <= self.desvio_forzado_t_h <= tf_h
+        ):
+            pts.append(self.desvio_forzado_t_h)
+        return sorted(pts)
+
+    def procesar_instante(
+        self,
+        t_h: float,
+        x_km: float,
+        q: float,
+        q_est_actual: float,
+        k_h: float,
+        perfil: PerfilDisrupcion,
+        latches: Latches,
+        eventos: list[Evento],
+    ) -> None:
+        """Evalúa alertas, recomendaciones, escalamientos y decisiones en el instante t_h."""
+        if latches.delta == 1 or latches.a_e == 1 or latches.phi == 1:
+            self.decision_pendiente = False
+            self.t_resolucion_programada_h = None
+            return
+
+        # Modo contrafactual con desvío forzado en un instante específico
+        if self.desvio_forzado_t_h is not None and t_h >= self.desvio_forzado_t_h - 1e-9:
+            if latches.activar_desvio(x_km):
+                eventos.append(
+                    Evento(
+                        t_h=round(t_h, 6),
+                        tipo="decision",
+                        detalle=f"Desvío ejecutado en X={x_km:.1f} km",
+                    )
+                )
+            return
+
+        cierre_activo = perfil.cierre_vial_activo(t_h)
+        alerta_ahora = hay_alerta_activa(
+            q_est_actual=q_est_actual,
+            cierre_vial_activo=cierre_activo,
+            latches=latches,
+            q_d=self.q_d,
+        )
+
+        # 1. Resolver decisión pendiente de E3 si llegó el tiempo o condición de escalamiento
+        if self.estrategia == "E3" and self.decision_pendiente:
+            self._intentar_resolver_decision_e3(t_h=t_h, x_km=x_km, latches=latches, eventos=eventos)
+            if latches.delta == 1 or self.ciclo_cerrado:
+                return
+
+        if not alerta_ahora:
+            return
+
+        # 2. Registrar evento de alerta la primera vez que se activa
+        if not self.alerta_registrada:
+            self.alerta_registrada = True
+            self.t_primera_alerta_h = t_h
+            motivo_alerta = (
+                f"Cierre vial reportado y Q_est={q_est_actual:.3f} < Q_d={self.q_d:.2f}"
+                if (cierre_activo and q_est_actual < self.q_d)
+                else (
+                    f"Cierre vial reportado en tramo Pamplona–Bucaramanga"
+                    if cierre_activo
+                    else f"Calidad estimada Q_est={q_est_actual:.3f} inferior al umbral Q_d={self.q_d:.2f}"
+                )
+            )
+            eventos.append(Evento(t_h=round(t_h, 6), tipo="alerta", detalle=motivo_alerta))
+
+        # 3. Ejecutar lógica según estrategia
+        if self.estrategia == "E1":
+            # E1: Tradicional rígida, nunca desvía (delta = 0 siempre)
+            return
+
+        if self.estrategia == "E2":
+            # E2: Regla automática (Industria 4.0) -> desvía de inmediato cuando Q_est < Q_d
+            if q_est_actual < self.q_d and latches.activar_desvio(x_km):
+                dec = DecisionOperador(
+                    lote_id=self.lote_id,
+                    t_alerta_h=round(t_h, 6),
+                    t_decision_h=round(t_h, 6),
+                    accion_recomendada=None,
+                    accion_tomada="desviar",
+                    actor="regla",
+                    retardo_h=0.0,
+                    escalado=False,
+                    motivo_escalamiento=None,
+                    confianza_operador=None,
+                )
+                self.decisiones.append(dec)
+                self.ciclo_cerrado = True
+                eventos.append(
+                    Evento(
+                        t_h=round(t_h, 6),
+                        tipo="decision",
+                        detalle=f"Desvío automático por regla E2 en X={x_km:.1f} km (Q_est={q_est_actual:.3f} < Q_d)",
+                    )
+                )
+            return
+
+        if self.estrategia == "E3" and not self.decision_pendiente and not self.ciclo_cerrado:
+            if not self._puede_invocar_agente(t_h):
+                return
+            self._iniciar_ciclo_e3(
+                t_h=t_h,
+                x_km=x_km,
+                q=q,
+                q_est_actual=q_est_actual,
+                k_h=k_h,
+                perfil=perfil,
+                latches=latches,
+                eventos=eventos,
+            )
+
+    def _iniciar_ciclo_e3(
+        self,
+        t_h: float,
+        x_km: float,
+        q: float,
+        q_est_actual: float,
+        k_h: float,
+        perfil: PerfilDisrupcion,
+        latches: Latches,
+        eventos: list[Evento],
+    ) -> None:
+        """Invoca al agente IA (LLM o sustituto) y agenda la respuesta del operador o escalamiento."""
+        estado_ag = construir_estado_agente(
+            lote_id=self.lote_id,
+            t_h=t_h,
+            producto=self.producto,
+            x_km=x_km,
+            q=q,
+            q_est_actual=q_est_actual,
+            k_h=k_h,
+            perfil=perfil,
+            latches=latches,
+            q_d=self.q_d,
+            q_min_e=self.q_min_e,
+            q_min_d=self.q_min_d,
+            alpha=self.alpha,
+            v0_kmh=self.v0_kmh,
+        )
+        if self.usar_llm:
+            rec = recomendar_llm(
+                estado_ag,
+                semilla=self.semilla,
+                cliente_llm=self.cliente_llm,
+            )
+        else:
+            rec = recomendar_sustituto(estado_ag)
+
+        self.t_ultima_invocacion_h = t_h
+        self.recomendaciones.append(rec)
+        self.recomendacion_pendiente = rec
+        self.t_alerta_pendiente_h = t_h
+        self.decision_pendiente = True
+
+        eventos.append(
+            Evento(
+                t_h=round(t_h, 6),
+                tipo="recomendacion",
+                detalle=f"Agente ({rec.fuente}) recomienda '{rec.accion}': {rec.justificacion}",
+            )
+        )
+
+        if self.decision_forzada is not None:
+            self.t_resolucion_programada_h = max(t_h, float(self.decision_forzada.t_decision_h))
+        else:
+            retardo_efectivo = min(self.tau_h_operador, ESCALAMIENTO_TIEMPO_MAX_H)
+            self.t_resolucion_programada_h = t_h + retardo_efectivo
+
+        # Verificar si la decisión se resuelve en este mismo instante (retardo 0 o camión a < 10 km de Pamplona)
+        self._intentar_resolver_decision_e3(t_h=t_h, x_km=x_km, latches=latches, eventos=eventos)
+
+    def _intentar_resolver_decision_e3(
+        self,
+        t_h: float,
+        x_km: float,
+        latches: Latches,
+        eventos: list[Evento],
+    ) -> None:
+        """Verifica si la decisión pendiente en E3 se resuelve por tiempo o por cercanía a Pamplona."""
+        if not self.decision_pendiente or self.recomendacion_pendiente is None or self.t_alerta_pendiente_h is None:
+            return
+
+        rec = self.recomendacion_pendiente
+        t_alerta = self.t_alerta_pendiente_h
+
+        # Caso A: Decisión interactiva inyectada desde la web (POST /api/decision)
+        if self.decision_forzada is not None:
+            if t_h >= float(self.decision_forzada.t_decision_h) - 1e-9:
+                dec = DecisionOperador(
+                    lote_id=self.lote_id,
+                    t_alerta_h=round(t_alerta, 6),
+                    t_decision_h=round(t_h, 6),
+                    accion_recomendada=rec.accion,
+                    accion_tomada=self.decision_forzada.accion_tomada,
+                    actor=self.decision_forzada.actor,
+                    retardo_h=round(max(0.0, t_h - t_alerta), 6),
+                    escalado=self.decision_forzada.escalado,
+                    motivo_escalamiento=self.decision_forzada.motivo_escalamiento,
+                    confianza_operador=(
+                        self.decision_forzada.confianza_operador
+                        if self.decision_forzada.confianza_operador is not None
+                        else round(self.confianza_operador, 4)
+                    ),
+                )
+                self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+            return
+
+        # Caso B: Escalamiento por cercanía a Pamplona (< 10 km antes de llegar a Pamplona sin decisión)
+        cerca_pamplona = (x_km < L_P_KM) and ((L_P_KM - x_km) <= ESCALAMIENTO_DIST_PAMPLONA_KM + 1e-7)
+        tiempo_cumplido = (
+            self.t_resolucion_programada_h is not None
+            and t_h >= self.t_resolucion_programada_h - 1e-9
+        )
+
+        if not cerca_pamplona and not tiempo_cumplido:
+            return
+
+        retardo_real = max(0.0, t_h - t_alerta)
+
+        if cerca_pamplona and (
+            self.t_resolucion_programada_h is None or t_h < self.t_resolucion_programada_h - 1e-7
+            or self.tau_h_operador > retardo_real + 1e-7
+        ):
+            # Escalamiento al supervisor por estar a < 10 km de Pamplona sin decisión
+            dec = DecisionOperador(
+                lote_id=self.lote_id,
+                t_alerta_h=round(t_alerta, 6),
+                t_decision_h=round(t_h, 6),
+                accion_recomendada=rec.accion,
+                accion_tomada=rec.accion,
+                actor="supervisor",
+                retardo_h=round(retardo_real, 6),
+                escalado=True,
+                motivo_escalamiento="a_menos_de_10km_pamplona",
+                confianza_operador=round(self.confianza_operador, 4),
+            )
+            self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+            return
+
+        if self.tau_h_operador > ESCALAMIENTO_TIEMPO_MAX_H:
+            # Escalamiento al supervisor tras 2 h sin respuesta del operador
+            dec = DecisionOperador(
+                lote_id=self.lote_id,
+                t_alerta_h=round(t_alerta, 6),
+                t_decision_h=round(t_h, 6),
+                accion_recomendada=rec.accion,
+                accion_tomada=rec.accion,
+                actor="supervisor",
+                retardo_h=round(retardo_real, 6),
+                escalado=True,
+                motivo_escalamiento="sin_respuesta_2h",
+                confianza_operador=round(self.confianza_operador, 4),
+            )
+            self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+            return
+
+        # Respuesta del operador humano con probabilidad de aceptación p_acep = C_n
+        acepta = self.u_aceptacion_operador < self.confianza_operador
+        if acepta:
+            accion_tomada: Accion = rec.accion
+        else:
+            accion_tomada = "desviar" if rec.accion == "continuar" else "continuar"
+
+        dec = DecisionOperador(
+            lote_id=self.lote_id,
+            t_alerta_h=round(t_alerta, 6),
+            t_decision_h=round(t_h, 6),
+            accion_recomendada=rec.accion,
+            accion_tomada=accion_tomada,
+            actor="operador",
+            retardo_h=round(retardo_real, 6),
+            escalado=False,
+            motivo_escalamiento=None,
+            confianza_operador=round(self.confianza_operador, 4),
+        )
+        self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+
+    def _aplicar_decision_e3(
+        self,
+        dec: DecisionOperador,
+        x_km: float,
+        latches: Latches,
+        eventos: list[Evento],
+    ) -> None:
+        """Registra la decisión (y escalamiento si hubo) y actualiza el latch delta."""
+        self.decision_pendiente = False
+        self.t_resolucion_programada_h = None
+        self.recomendacion_pendiente = None
+        self.ciclo_cerrado = True
+        self.decisiones.append(dec)
+
+        if dec.escalado:
+            motivo_txt = (
+                "2 h sin respuesta del operador"
+                if dec.motivo_escalamiento == "sin_respuesta_2h"
+                else "camión a menos de 10 km de Pamplona sin decisión"
+            )
+            eventos.append(
+                Evento(
+                    t_h=dec.t_decision_h,
+                    tipo="escalamiento",
+                    detalle=f"Escalamiento al supervisor ({motivo_txt}); se aplica '{dec.accion_tomada}'",
+                )
+            )
+
+        eventos.append(
+            Evento(
+                t_h=dec.t_decision_h,
+                tipo="decision",
+                detalle=(
+                    f"Decisión de {dec.actor}: '{dec.accion_tomada}' "
+                    f"(recomendado: '{dec.accion_recomendada}', retardo: {dec.retardo_h:.2f} h)"
+                ),
+            )
+        )
+
+        if dec.accion_tomada == "desviar":
+            latches.activar_desvio(x_km)

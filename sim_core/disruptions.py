@@ -1,0 +1,277 @@
+"""Modelado de escenarios de disrupción vial y térmica (D0–D4), muestreo y reportes de vía.
+
+Fuente única de verdad: CLAUDE.md §2, §3.3, §3.5 y §5.
+- Las disrupciones viales (D1, D2, D3) afectan solo el tramo Pamplona–Bucaramanga (X >= L_P).
+- La falla de frío (D4) eleva T(t) de 4 °C a 15 °C durante la ventana [t_inicio, t_fin).
+- El muestreo usa números aleatorios comunes a partir de una semilla reproducible.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Optional
+
+from sim_core.contracts import ConfigCorrida, EscenarioId, ReporteVia
+from sim_core.params import (
+    C_0_INICIAL,
+    C_EPS,
+    ERROR_REPORTE_SD,
+    ERROR_REPORTE_TRUNC,
+    FACTOR_DURACION_MAX,
+    FACTOR_DURACION_MIN,
+    INICIO_DISRUPCION_MAX_H,
+    INICIO_DISRUPCION_MIN_H,
+    L_P_KM,
+    Q0_MAX,
+    Q0_MIN,
+    T_REF_C,
+    TAU_H_MAX_H,
+    TAU_H_MIN_H,
+    ParametrosEscenario,
+    obtener_escenario,
+)
+
+
+class GeneradorAleatorio:
+    """Generador pseudoaleatorio reproducible basado en la biblioteca estándar (Mersenne Twister).
+
+    Evita depender de versiones específicas de NumPy para que la misma semilla
+    produzca valores idénticos byte a byte en cualquier plataforma.
+    """
+
+    def __init__(self, semilla: int) -> None:
+        import random
+
+        self._rng = random.Random(int(semilla))
+
+    def uniforme(self, a: float, b: float) -> float:
+        return self._rng.uniform(a, b)
+
+    def normal_truncada(
+        self,
+        media: float,
+        desv: float,
+        minimo: float,
+        maximo: float,
+    ) -> float:
+        if desv <= 0.0:
+            return max(minimo, min(maximo, media))
+        for _ in range(100):
+            val = self._rng.gauss(media, desv)
+            if minimo <= val <= maximo:
+                return val
+        return max(minimo, min(maximo, val))
+
+
+@dataclass(frozen=True)
+class MuestraAleatoriaCorrida:
+    """Valores muestreados con números aleatorios comunes para una réplica."""
+
+    q0: float
+    inicio_disrupcion_h: Optional[float]
+    duracion_disrupcion_h: Optional[float]
+    error_reporte: float
+    tau_h_h: float
+    confianza_operador: float
+    u_aceptacion_operador: float
+
+
+@dataclass(frozen=True)
+class PerfilDisrupcion:
+    """Perfil temporal de capacidad vial c(t), temperatura T(t) y reporte de vía para una corrida."""
+
+    escenario: ParametrosEscenario
+    inicio_h: Optional[float]
+    duracion_h: Optional[float]
+    error_reporte: float
+
+    @property
+    def tiene_disrupcion(self) -> bool:
+        return (
+            self.escenario.tiene_disrupcion
+            and self.inicio_h is not None
+            and self.duracion_h is not None
+            and self.duracion_h > 0.0
+        )
+
+    @property
+    def fin_h(self) -> Optional[float]:
+        if not self.tiene_disrupcion or self.inicio_h is None or self.duracion_h is None:
+            return None
+        return self.inicio_h + self.duracion_h
+
+    @property
+    def duracion_estimada_reporte_h(self) -> Optional[float]:
+        """Duración estimada D_hat = D_real * (1 + eps) reportada para la vía."""
+        if not self.tiene_disrupcion or self.escenario.es_falla_frio or self.duracion_h is None:
+            return None
+        return max(0.0, self.duracion_h * (1.0 + self.error_reporte))
+
+    @property
+    def fin_estimado_reporte_h(self) -> Optional[float]:
+        """Instante estimado de fin t_hat_fin = t_ini + D_hat según el reporte de vía."""
+        d_hat = self.duracion_estimada_reporte_h
+        if d_hat is None or self.inicio_h is None:
+            return None
+        return self.inicio_h + d_hat
+
+    def disrupcion_activa(self, t_h: float) -> bool:
+        """Indica si el evento de disrupción está activo en el instante t_h."""
+        if not self.tiene_disrupcion or self.inicio_h is None or self.fin_h is None:
+            return False
+        # Activa en la ventana [t_inicio, t_fin)
+        return self.inicio_h <= t_h < self.fin_h
+
+    def capacidad_tramo_afectado(self, t_h: float) -> float:
+        """Capacidad c(t) en [0, 1] del tramo Pamplona–Bucaramanga en el instante t_h."""
+        if self.disrupcion_activa(t_h) and not self.escenario.es_falla_frio:
+            return self.escenario.c_disrupcion
+        return 1.0
+
+    def capacidad_efectiva(self, t_h: float, x_km: float) -> float:
+        """Capacidad efectiva c_ef(t, X) de la ecuación (9): 1 si X < L_P; c(t) si X >= L_P."""
+        if x_km < L_P_KM:
+            return 1.0
+        return self.capacidad_tramo_afectado(t_h)
+
+    def temperatura_c(self, t_h: float) -> float:
+        """Temperatura de la carga T(t) en °C en el instante t_h."""
+        if self.disrupcion_activa(t_h) and self.escenario.es_falla_frio:
+            return self.escenario.temp_disrupcion_c
+        return T_REF_C
+
+    def cierre_vial_activo(self, t_h: float) -> bool:
+        """Indica si hay un cierre vial total (c(t) <= C_EPS) reportado en el instante t_h."""
+        if not self.disrupcion_activa(t_h) or self.escenario.es_falla_frio:
+            return False
+        return self.escenario.c_disrupcion <= C_EPS
+
+    def obtener_reporte_via(self, t_h: float) -> ReporteVia:
+        """Construye el ReporteVia disponible para el agente IA en el instante t_h."""
+        if (
+            not self.tiene_disrupcion
+            or self.escenario.es_falla_frio
+            or self.inicio_h is None
+            or not self.disrupcion_activa(t_h)
+        ):
+            return ReporteVia(
+                cierre_reportado=False,
+                t_inicio_h=None,
+                duracion_estimada_h=None,
+                capacidad_reportada=None,
+            )
+        c_rep = self.escenario.c_disrupcion
+        d_hat = self.duracion_estimada_reporte_h
+        return ReporteVia(
+            cierre_reportado=(c_rep <= C_EPS),
+            t_inicio_h=self.inicio_h,
+            duracion_estimada_h=round(d_hat, 4) if d_hat is not None else None,
+            capacidad_reportada=c_rep,
+        )
+
+    def instantes_discontinuidad(self, tf_h: float) -> list[float]:
+        """Devuelve los instantes [t_inicio, t_fin] dentro de (0, tf_h] donde cambia c(t) o T(t)."""
+        if not self.tiene_disrupcion or self.inicio_h is None or self.fin_h is None:
+            return []
+        pts: list[float] = []
+        for t_ev in (self.inicio_h, self.fin_h):
+            if 0.0 <= t_ev <= tf_h and not any(math.isclose(t_ev, p, abs_tol=1e-12) for p in pts):
+                pts.append(t_ev)
+        return sorted(pts)
+
+
+def muestrear_corrida(config: ConfigCorrida) -> tuple[MuestraAleatoriaCorrida, PerfilDisrupcion]:
+    """Muestrea los parámetros estocásticos de la corrida usando números aleatorios comunes.
+
+    El orden de extracción del RNG es fijo para que E1, E2 y E3 reciban
+    exactamente la misma realización física con la misma semilla.
+    """
+    esc = obtener_escenario(config.escenario)
+    rng = GeneradorAleatorio(config.semilla)
+
+    # Orden fijo de extracción (Números Aleatorios Comunes - CRN)
+    q0_muestreado = rng.uniforme(Q0_MIN, Q0_MAX)
+    inicio_muestreado = rng.uniforme(INICIO_DISRUPCION_MIN_H, INICIO_DISRUPCION_MAX_H)
+    factor_duracion = rng.uniforme(FACTOR_DURACION_MIN, FACTOR_DURACION_MAX)
+    eps_muestreado = rng.normal_truncada(
+        0.0,
+        ERROR_REPORTE_SD,
+        -ERROR_REPORTE_TRUNC,
+        ERROR_REPORTE_TRUNC,
+    )
+    tau_h_muestreado = rng.uniforme(TAU_H_MIN_H, TAU_H_MAX_H)
+    u_acep = rng.uniforme(0.0, 1.0)
+
+    q0 = float(config.q0) if config.q0 is not None else q0_muestreado
+    if not (0.0 <= q0 <= 1.0):
+        raise ValueError(f"q0 debe estar en [0, 1], recibido: {q0}")
+
+    if esc.tiene_disrupcion:
+        inicio_h: Optional[float] = (
+            float(config.inicio_disrupcion_h)
+            if config.inicio_disrupcion_h is not None
+            else inicio_muestreado
+        )
+        duracion_h: Optional[float] = (
+            float(config.duracion_disrupcion_h)
+            if config.duracion_disrupcion_h is not None
+            else esc.duracion_nominal_h * factor_duracion
+        )
+        if inicio_h < 0.0:
+            raise ValueError(f"inicio_disrupcion_h no puede ser negativo: {inicio_h}")
+        if duracion_h < 0.0:
+            raise ValueError(f"duracion_disrupcion_h no puede ser negativo: {duracion_h}")
+    else:
+        inicio_h = config.inicio_disrupcion_h
+        duracion_h = config.duracion_disrupcion_h
+
+    eps = float(config.error_reporte) if config.error_reporte is not None else eps_muestreado
+    tau_h = float(config.tau_h_h) if config.tau_h_h is not None else tau_h_muestreado
+    if tau_h < 0.0:
+        raise ValueError(f"tau_h_h no puede ser negativo: {tau_h}")
+
+    confianza = (
+        float(config.confianza_inicial)
+        if config.confianza_inicial is not None
+        else C_0_INICIAL
+    )
+    if not (0.0 <= confianza <= 1.0):
+        raise ValueError(f"confianza_inicial debe estar en [0, 1], recibido: {confianza}")
+
+    muestra = MuestraAleatoriaCorrida(
+        q0=q0,
+        inicio_disrupcion_h=inicio_h,
+        duracion_disrupcion_h=duracion_h,
+        error_reporte=eps,
+        tau_h_h=tau_h,
+        confianza_operador=confianza,
+        u_aceptacion_operador=u_acep,
+    )
+    perfil = PerfilDisrupcion(
+        escenario=esc,
+        inicio_h=inicio_h,
+        duracion_h=duracion_h,
+        error_reporte=eps,
+    )
+    return muestra, perfil
+
+
+def construir_perfil_escenario(
+    escenario_id: EscenarioId,
+    inicio_h: Optional[float] = None,
+    duracion_h: Optional[float] = None,
+    error_reporte: float = 0.0,
+) -> PerfilDisrupcion:
+    """Construye directamente un PerfilDisrupcion determinista para pruebas unitarias."""
+    esc = obtener_escenario(escenario_id)
+    if not esc.tiene_disrupcion:
+        return PerfilDisrupcion(escenario=esc, inicio_h=None, duracion_h=None, error_reporte=0.0)
+    ini = 0.0 if inicio_h is None else float(inicio_h)
+    dur = esc.duracion_nominal_h if duracion_h is None else float(duracion_h)
+    return PerfilDisrupcion(
+        escenario=esc,
+        inicio_h=ini,
+        duracion_h=dur,
+        error_reporte=float(error_reporte),
+    )

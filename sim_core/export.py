@@ -1,0 +1,174 @@
+"""Exportador de resultados de simulación a archivos JSON estáticos para `web/public/data/` (TABLERO.md A14 y §4).
+
+Estructura que genera:
+  web/public/data/
+  ├── indice.json
+  ├── parametros.json
+  ├── corridas/{run_id}.json        (réplica 0 de cada producto×escenario×estrategia = 60 archivos + fresa-D3-E3-r007)
+  ├── experimentos/{producto}.json
+  ├── confianza/{producto}.json
+  └── telemetria/{run_id}.json
+
+Nota: No modifica `web/public/data/mock/` (propiedad de Codex CLI).
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Optional, Sequence
+
+from sim_core.contracts import (
+    CONTRACT_VERSION,
+    ESCENARIOS,
+    ESTRATEGIAS,
+    PRODUCTOS,
+    ConfigCorrida,
+    ProductoId,
+    ResumenCorrida,
+    a_dict,
+    a_json,
+)
+from sim_core.experiments import ejecutar_experimento_producto
+from sim_core.params import (
+    DT_H,
+    N_REPLICAS_EXPERIMENTO,
+     N_VIAJES_CAMPANA,
+    PRODUCTOS as CATALOGO_PRODUCTOS,
+    SEMILLA_BASE_DEFAULT,
+    TF_H,
+)
+from sim_core.simulate import resumir_corrida, simular
+from sim_core.telemetry import generar_telemetria
+from sim_core.trust import simular_campana_confianza
+
+RUTA_DATA_WEB_DEFAULT = Path(__file__).resolve().parents[1] / "web" / "public" / "data"
+
+
+def _escribir_json_seguro(ruta: Path, payload_json: str) -> None:
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(payload_json, encoding="utf-8")
+
+
+def _serializar_lista_contratos(items: Sequence[Any]) -> str:
+    lista_dicts = [a_dict(item) for item in items]
+    return json.dumps(lista_dicts, ensure_ascii=False, allow_nan=False, indent=2)
+
+
+def exportar_datos_web(
+    directorio_destino: Optional[Path] = None,
+    *,
+    productos: Optional[Sequence[ProductoId]] = None,
+    replicas: int = N_REPLICAS_EXPERIMENTO,
+    n_viajes_confianza: int = N_VIAJES_CAMPANA,
+    semilla_base: int = SEMILLA_BASE_DEFAULT,
+    dt_h: float = DT_H,
+    tf_h: float = TF_H,
+) -> dict[str, Any]:
+    """Genera y escribe todos los archivos JSON de `web/public/data/` validados por contrato."""
+    destino = Path(directorio_destino) if directorio_destino is not None else RUTA_DATA_WEB_DEFAULT
+    lista_productos: tuple[ProductoId, ...] = (
+        tuple(productos) if productos is not None else PRODUCTOS  # type: ignore[assignment]
+    )
+
+    dir_corridas = destino / "corridas"
+    dir_experimentos = destino / "experimentos"
+    dir_confianza = destino / "confianza"
+    dir_telemetria = destino / "telemetria"
+
+    # 1. parametros.json
+    lista_parametros = [CATALOGO_PRODUCTOS[p] for p in PRODUCTOS]  # type: ignore[index]
+    _escribir_json_seguro(
+        destino / "parametros.json",
+        _serializar_lista_contratos(lista_parametros),
+    )
+
+    resumenes_exportados: list[ResumenCorrida] = []
+    n_corridas_escritas = 0
+
+    # 2. Por cada producto: experimento 3x5xN, corridas réplica 0, telemetría y campaña de confianza
+    for prod in lista_productos:
+        exp, todas_corridas = ejecutar_experimento_producto(
+            producto=prod,
+            replicas=replicas,
+            semilla_base=semilla_base,
+            dt_h=dt_h,
+            tf_h=tf_h,
+        )
+        _escribir_json_seguro(dir_experimentos / f"{prod}.json", a_json(exp, indent=2))
+
+        camp = simular_campana_confianza(
+            producto=prod,
+            n_viajes=n_viajes_confianza,
+            semilla=semilla_base,
+            dt_h=dt_h,
+            tf_h=tf_h,
+        )
+        _escribir_json_seguro(dir_confianza / f"{prod}.json", a_json(camp, indent=2))
+
+        # Guardar réplica 0 de cada combinación producto × escenario × estrategia
+        for corrida in todas_corridas:
+            if corrida.config.replica == 0:
+                _escribir_json_seguro(
+                    dir_corridas / f"{corrida.run_id}.json",
+                    a_json(corrida, indent=2),
+                )
+                msgs = generar_telemetria(corrida)
+                _escribir_json_seguro(
+                    dir_telemetria / f"{corrida.run_id}.json",
+                    _serializar_lista_contratos(msgs),
+                )
+                resumenes_exportados.append(resumir_corrida(corrida))
+                n_corridas_escritas += 1
+
+    # Asegurar que la corrida ilustrativa fresa-D3-E3-r007 también esté disponible si fresa fue exportada
+    if "fresa" in lista_productos:
+        cfg_r007 = ConfigCorrida(
+            producto="fresa",
+            escenario="D3",
+            estrategia="E3",
+            semilla=semilla_base,
+            replica=7,
+            dt_h=dt_h,
+            tf_h=tf_h,
+            usar_llm=False,
+        )
+        corrida_r007 = simular(cfg_r007)
+        _escribir_json_seguro(
+            dir_corridas / f"{corrida_r007.run_id}.json",
+            a_json(corrida_r007, indent=2),
+        )
+        _escribir_json_seguro(
+            dir_telemetria / f"{corrida_r007.run_id}.json",
+            _serializar_lista_contratos(generar_telemetria(corrida_r007)),
+        )
+        if not any(r.run_id == corrida_r007.run_id for r in resumenes_exportados):
+            resumenes_exportados.append(resumir_corrida(corrida_r007))
+            n_corridas_escritas += 1
+
+    # 3. indice.json
+    indice = {
+        "version": CONTRACT_VERSION,
+        "generado": datetime.now(timezone.utc).isoformat(),
+        "productos": list(lista_productos),
+        "escenarios": list(ESCENARIOS),
+        "estrategias": list(ESTRATEGIAS),
+        "corridas": [a_dict(r) for r in resumenes_exportados],
+    }
+    _escribir_json_seguro(
+        destino / "indice.json",
+        json.dumps(indice, ensure_ascii=False, allow_nan=False, indent=2),
+    )
+
+    return {
+        "directorio": str(destino),
+        "productos": list(lista_productos),
+        "corridas_exportadas": n_corridas_escritas,
+        "version": CONTRACT_VERSION,
+    }
+
+
+if __name__ == "__main__":
+    resumen = exportar_datos_web()
+    print(f"Exportación completada: {resumen}")

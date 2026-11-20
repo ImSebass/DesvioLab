@@ -1,0 +1,306 @@
+"""Punto de entrada público para ejecutar una corrida de simulación (`simular(ConfigCorrida) -> ResultadoCorrida`).
+
+Usado por `api.py`, `experiments.py`, `trust.py`, `export.py` y la suite de pruebas `tests/`.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Optional
+
+from sim_core.agent_llm import ClienteLLM
+from sim_core.contracts import (
+    CONTRACT_VERSION,
+    ConfigCorrida,
+    ContratoInvalido,
+    DecisionOperador,
+    ParametrosProducto,
+    ResultadoCorrida,
+    ResumenCorrida,
+)
+from sim_core.disruptions import muestrear_corrida
+from sim_core.integrator import integrar_corrida
+from sim_core.metrics import construir_indicadores, valor_recuperado_de_estado
+from sim_core.params import (
+    ALPHA,
+    I0_KG,
+    PRODUCTOS,
+    Q_D,
+    Q_MIN_D,
+    Q_MIN_E,
+    T0_H,
+    TAU_U_H,
+    TAU_W_H,
+    TOL_BISECCION_H,
+    V0_KMH,
+    obtener_producto,
+)
+from sim_core.strategies import ControladorEstrategia
+
+
+def construir_run_id(config: ConfigCorrida) -> str:
+    """Construye el identificador canónico de corrida, p. ej. 'fresa-D3-E3-r007'."""
+    return f"{config.producto}-{config.escenario}-{config.estrategia}-r{config.replica:03d}"
+
+
+def resumir_corrida(corrida: ResultadoCorrida) -> ResumenCorrida:
+    """Extrae un `ResumenCorrida` liviano a partir de un `ResultadoCorrida`."""
+    return ResumenCorrida(
+        run_id=corrida.run_id,
+        producto=corrida.config.producto,
+        escenario=corrida.config.escenario,
+        estrategia=corrida.config.estrategia,
+        replica=corrida.config.replica,
+        estado=corrida.estado,
+        valor_recuperado_pct=corrida.indicadores.valor_recuperado_pct,
+        desperdicio_pct=corrida.indicadores.desperdicio_pct,
+        indice_resiliencia=corrida.indicadores.indice_resiliencia,
+    )
+
+
+def validar_config_corrida(config: ConfigCorrida) -> None:
+    """Valida las restricciones físicas y numéricas de `ConfigCorrida`."""
+    if config.producto not in PRODUCTOS:
+        raise ContratoInvalido(f"Producto inválido: {config.producto!r}")
+    if config.replica < 0:
+        raise ContratoInvalido("replica no puede ser negativa")
+    if not (math.isfinite(config.dt_h) and math.isfinite(config.tf_h)):
+        raise ContratoInvalido("dt_h y tf_h deben ser números finitos")
+    if config.dt_h <= 0.0 or config.tf_h <= 0.0 or config.dt_h > config.tf_h:
+        raise ContratoInvalido("Se requiere 0 < dt_h <= tf_h")
+    if config.tf_h > 720.0 or (config.tf_h / config.dt_h) > 20000:
+        raise ContratoInvalido("Horizonte o número de pasos excede el límite permitido")
+
+    for val, nombre in (
+        (config.q0, "q0"),
+        (config.confianza_inicial, "confianza_inicial"),
+    ):
+        if val is not None and not (0.0 <= float(val) <= 1.0):
+            raise ContratoInvalido(f"{nombre} debe estar entre 0 y 1")
+
+    for val, nombre in (
+        (config.inicio_disrupcion_h, "inicio_disrupcion_h"),
+        (config.duracion_disrupcion_h, "duracion_disrupcion_h"),
+        (config.tau_h_h, "tau_h_h"),
+    ):
+        if val is not None and float(val) < 0.0:
+            raise ContratoInvalido(f"{nombre} no puede ser negativo")
+
+
+def simular(
+    config: ConfigCorrida,
+    *,
+    decision_operador: Optional[DecisionOperador] = None,
+    cliente_llm: Optional[ClienteLLM] = None,
+    parametros_override: Optional[ParametrosProducto] = None,
+    q_d: float = Q_D,
+    q_min_e: float = Q_MIN_E,
+    q_min_d: float = Q_MIN_D,
+    alpha: float = ALPHA,
+    i0_kg: float = I0_KG,
+    v0_kmh: float = V0_KMH,
+    tau_u_h: float = TAU_U_H,
+    tau_w_h: float = TAU_W_H,
+    tol_biseccion_h: float = TOL_BISECCION_H,
+) -> ResultadoCorrida:
+    """Ejecuta una simulación completa del modelo híbrido y devuelve `ResultadoCorrida`."""
+    validar_config_corrida(config)
+
+    if decision_operador is not None:
+        if config.estrategia != "E3":
+            raise ContratoInvalido("Solo la estrategia E3 admite decision_operador interactiva")
+        if decision_operador.retardo_h < 0.0 or not math.isclose(
+            decision_operador.retardo_h,
+            decision_operador.t_decision_h - decision_operador.t_alerta_h,
+            abs_tol=1e-4,
+        ):
+            raise ContratoInvalido("retardo_h debe coincidir con t_decision_h - t_alerta_h (>= 0)")
+        if not (0.0 <= decision_operador.t_alerta_h <= decision_operador.t_decision_h <= config.tf_h):
+            raise ContratoInvalido("Los tiempos de la decisión deben estar dentro de [0, tf_h]")
+
+    run_id = construir_run_id(config)
+    producto = parametros_override or obtener_producto(config.producto)
+    muestra, perfil = muestrear_corrida(config)
+
+    ctrl = ControladorEstrategia(
+        lote_id=run_id,
+        producto=config.producto,
+        estrategia=config.estrategia,
+        semilla=config.semilla,
+        tau_h_operador=muestra.tau_h_h,
+        confianza_operador=muestra.confianza_operador,
+        u_aceptacion_operador=muestra.u_aceptacion_operador,
+        usar_llm=config.usar_llm,
+        cliente_llm=cliente_llm,
+        q_d=q_d,
+        q_min_e=q_min_e,
+        q_min_d=q_min_d,
+        alpha=alpha,
+        v0_kmh=v0_kmh,
+        decision_forzada=decision_operador,
+    )
+
+    res = integrar_corrida(
+        producto=producto,
+        perfil=perfil,
+        estrategia_ctrl=ctrl,
+        q0=muestra.q0,
+        dt_h=config.dt_h,
+        tf_h=config.tf_h,
+        t0_h=T0_H,
+        i0_kg=i0_kg,
+        q_d=q_d,
+        q_min_e=q_min_e,
+        q_min_d=q_min_d,
+        alpha=alpha,
+        v0_kmh=v0_kmh,
+        tau_u_h=tau_u_h,
+        tau_w_h=tau_w_h,
+        tol_biseccion_h=tol_biseccion_h,
+    )
+
+    if decision_operador is not None:
+        if not ctrl.recomendaciones:
+            raise ContratoInvalido("La corrida no generó alerta E3 donde aplicar decision_operador")
+        t_alerta_real = ctrl.recomendaciones[-1].t_h
+        if t_alerta_real is not None and not math.isclose(
+            t_alerta_real, decision_operador.t_alerta_h, abs_tol=1e-2
+        ):
+            raise ContratoInvalido(
+                f"t_alerta_h ({decision_operador.t_alerta_h}) no coincide con la alerta de la corrida ({t_alerta_real})"
+            )
+        if decision_operador.accion_recomendada not in (None, ctrl.recomendaciones[-1].accion):
+            raise ContratoInvalido("accion_recomendada no coincide con la recomendación del agente")
+
+    val_actual_pct = valor_recuperado_de_estado(
+        res.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
+    )
+    hubo_desvio = bool(res.latches.delta == 1)
+
+    val_continuar_pct: Optional[float] = None
+    val_desviar_pct: Optional[float] = None
+    entregado_bga_sin_desvio: Optional[bool] = None
+
+    if hubo_desvio:
+        val_desviar_pct = val_actual_pct
+        # Rama contrafactual delta = 0 (continuar a Bucaramanga con los mismos números aleatorios)
+        ctrl_cont = ControladorEstrategia(
+            lote_id=run_id,
+            producto=config.producto,
+            estrategia="E1",
+            semilla=config.semilla,
+            tau_h_operador=muestra.tau_h_h,
+            confianza_operador=muestra.confianza_operador,
+            u_aceptacion_operador=muestra.u_aceptacion_operador,
+            q_d=q_d,
+            q_min_e=q_min_e,
+            q_min_d=q_min_d,
+            alpha=alpha,
+            v0_kmh=v0_kmh,
+        )
+        res_cont = integrar_corrida(
+            producto=producto,
+            perfil=perfil,
+            estrategia_ctrl=ctrl_cont,
+            q0=muestra.q0,
+            dt_h=config.dt_h,
+            tf_h=config.tf_h,
+            t0_h=T0_H,
+            i0_kg=i0_kg,
+            q_d=q_d,
+            q_min_e=q_min_e,
+            q_min_d=q_min_d,
+            alpha=alpha,
+            v0_kmh=v0_kmh,
+            tau_u_h=tau_u_h,
+            tau_w_h=tau_w_h,
+            tol_biseccion_h=tol_biseccion_h,
+        )
+        val_continuar_pct = valor_recuperado_de_estado(
+            res_cont.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
+        )
+        entregado_bga_sin_desvio = bool(res_cont.latches.a_e == 1 and res_cont.latches.phi == 0)
+    elif config.estrategia == "E3" and ctrl.recomendaciones:
+        val_continuar_pct = val_actual_pct
+        t_ref_desvio = (
+            ctrl.decisiones[-1].t_decision_h
+            if ctrl.decisiones
+            else (ctrl.recomendaciones[-1].t_h or 0.0)
+        )
+        ctrl_desv = ControladorEstrategia(
+            lote_id=run_id,
+            producto=config.producto,
+            estrategia="E1",
+            semilla=config.semilla,
+            tau_h_operador=muestra.tau_h_h,
+            confianza_operador=muestra.confianza_operador,
+            u_aceptacion_operador=muestra.u_aceptacion_operador,
+            q_d=q_d,
+            q_min_e=q_min_e,
+            q_min_d=q_min_d,
+            alpha=alpha,
+            v0_kmh=v0_kmh,
+            desvio_forzado_t_h=t_ref_desvio,
+        )
+        res_desv = integrar_corrida(
+            producto=producto,
+            perfil=perfil,
+            estrategia_ctrl=ctrl_desv,
+            q0=muestra.q0,
+            dt_h=config.dt_h,
+            tf_h=config.tf_h,
+            t0_h=T0_H,
+            i0_kg=i0_kg,
+            q_d=q_d,
+            q_min_e=q_min_e,
+            q_min_d=q_min_d,
+            alpha=alpha,
+            v0_kmh=v0_kmh,
+            tau_u_h=tau_u_h,
+            tau_w_h=tau_w_h,
+            tol_biseccion_h=tol_biseccion_h,
+        )
+        val_desviar_pct = valor_recuperado_de_estado(
+            res_desv.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
+        )
+
+    indicadores, estado_lote = construir_indicadores(
+        estrategia=config.estrategia,
+        serie=res.serie,
+        estado_final=res.estado_final,
+        latches=res.latches,
+        q0=muestra.q0,
+        tf_h=config.tf_h,
+        t0_h=T0_H,
+        i0_kg=i0_kg,
+        alpha=alpha,
+        recomendaciones=ctrl.recomendaciones,
+        decisiones=ctrl.decisiones,
+        valor_recuperado_continuar_pct=val_continuar_pct,
+        valor_recuperado_desviar_pct=val_desviar_pct,
+        entregado_en_bucaramanga_sin_desvio=entregado_bga_sin_desvio,
+    )
+
+    return ResultadoCorrida(
+        run_id=run_id,
+        config=config,
+        parametros=producto,
+        q0=round(muestra.q0, 6),
+        inicio_disrupcion_h=(
+            round(muestra.inicio_disrupcion_h, 6)
+            if muestra.inicio_disrupcion_h is not None
+            else None
+        ),
+        duracion_disrupcion_h=(
+            round(muestra.duracion_disrupcion_h, 6)
+            if muestra.duracion_disrupcion_h is not None
+            else None
+        ),
+        serie=res.serie,
+        eventos=res.eventos,
+        recomendaciones=ctrl.recomendaciones,
+        decisiones=ctrl.decisiones,
+        indicadores=indicadores,
+        estado=estado_lote,
+        version=CONTRACT_VERSION,
+    )

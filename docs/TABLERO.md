@@ -22,44 +22,44 @@
 - [x] Fig. 1 → `web/public/img/diagrama_causal.png` (1344×1586) y Fig. 2 → `web/public/img/forrester.png` (2871×1716), extraídas sin recomprimir de `Propuesta Final.docx` — Claude Code
 
 ### Fase A — Núcleo de simulación (Antigravity CLI)
-- [ ] A1 `params.py`: constantes §2, `PRODUCTOS` §4 (como `ParametrosProducto`), `ESCENARIOS` §5, supuestos marcados `# SUPUESTO:`
-- [ ] A2 `disruptions.py`: `c(t)`, `T(t)` por escenario; muestreo de inicio U(0,4) h y duración ±25 %; reporte de vía con error ε
-- [ ] A3 `model.py`: vector de estado `[X,Y,I,Q,E,R,W,S_E,S_R]`, derivadas (1)–(6), (9)–(11); `k(T)` (2); **`q_est` (7')** con ramas explícitas; `q_est_reporte`; `valor_rel` P/P0
-- [ ] A4 `integrator.py`: RK4 dt = 0,25 h; funciones de evento; bisección |Δt| < 1e-6 h; latches δ, φ, a_E, a_D
-- [ ] A5 `strategies.py`: E1, E2 (regla Q_est < Q_d), E3 (agente → operador τ_H, p_acep = C, escalamiento 2 h / < 10 km)
-- [ ] A6 `agent_surrogate.py`: valor esperado continuar vs desviar → `RecomendacionAgente`
-- [ ] A7 `agent_llm.py`: prompt de sistema en español, entrada `EstadoAgente`, salida validada con `desde_dict(RecomendacionAgente, …)`; temp 0, caché por hash, log `.jsonl`; reintento único si JSON inválido → si falla, cae al sustituto y registra
-- [ ] A8 `metrics.py`: indicadores §3.7, IR por trapecio, `desvio_innecesario` (rama contrafactual δ = 0 con mismos aleatorios), `acierto_recomendacion`
-- [ ] A9 `simulate.py` (`simular(ConfigCorrida) -> ResultadoCorrida`) — **función pública que usan api.py y experiments.py**
-- [ ] A10 `experiments.py`: 3×5×30 por producto, números aleatorios comunes, paralelo opcional (`concurrent.futures`)
-- [ ] A11 `stats.py`: Friedman, Wilcoxon-Holm, r de rango biserial, Kendall W, LMM (statsmodels)
-- [ ] A12 `trust.py`: ecuación (12), campaña de 40 viajes → `CampanaConfianza`
-- [ ] A13 `telemetry.py`: `MensajeTelemetria` a partir de una `ResultadoCorrida` (lat/lon interpolados con el mismo GeoJSON que la web)
-- [ ] A14 `export.py`: escribe `web/public/data/` (ver §4)
-- [ ] A15 `api.py` (FastAPI) con los endpoints de §3.2 y CORS para `http://localhost:5173`
-- [ ] A16 Calibración LLM vs sustituto (15 corridas, acuerdo ≥ 80 %) → `docs/calibracion_agente.md` (pedir a Claude Code que lo integre)
-- [ ] A17 Análisis de sensibilidad (Q_d, α, τ_H, τ_C, C_0, τ_W, ε, dt)
+- [x] A1 `params.py`: constantes §2, `PRODUCTOS` §4 (como `ParametrosProducto`), `ESCENARIOS` §5, supuestos marcados `# SUPUESTO:` — Antigravity CLI · `sim_core/params.py`
+- [x] A2 `disruptions.py`: `c(t)`, `T(t)` por escenario; muestreo de inicio U(0,4) h y duración ±25 %; reporte de vía con error ε — Antigravity CLI · `sim_core/disruptions.py`
+- [x] A3 `model.py`: vector de estado `[X,Y,I,Q,E,R,W,S_E,S_R]`, derivadas (1)–(6), (9)–(11); `k(T)` (2); **`q_est` (7')** con ramas explícitas; `q_est_reporte`; `valor_rel` P/P0 — Antigravity CLI · `sim_core/model.py`
+- [x] A4 `integrator.py`: RK4 dt = 0,25 h; funciones de evento; bisección |Δt| < 1e-6 h; latches δ, φ, a_E, a_D — Antigravity CLI · `sim_core/integrator.py`
+- [x] A5 `strategies.py`: E1, E2 (regla Q_est < Q_d), E3 (agente → operador τ_H, p_acep = C, escalamiento 2 h / < 10 km) — Antigravity CLI · `sim_core/strategies.py`
+- [x] A6 `agent_surrogate.py`: valor esperado continuar vs desviar → `RecomendacionAgente` — Antigravity CLI · `sim_core/agent_surrogate.py`
+- [x] A7 `agent_llm.py`: prompt de sistema en español, entrada `EstadoAgente`, salida validada con `desde_dict(RecomendacionAgente, …)`; temp 0, caché por hash, log `.jsonl`; reintento único si JSON inválido → si falla, cae al sustituto y registra — Antigravity CLI · `sim_core/agent_llm.py`
+- [x] A8 `metrics.py`: indicadores §3.7, IR por trapecio, `desvio_innecesario` (rama contrafactual δ = 0 con mismos aleatorios), `acierto_recomendacion` — Antigravity CLI · `sim_core/metrics.py`
+- [x] A9 `simulate.py` (`simular(ConfigCorrida) -> ResultadoCorrida`) — **función pública que usan api.py y experiments.py** — Antigravity CLI · `sim_core/simulate.py`
+- [x] A10 `experiments.py`: 3×5×30 por producto, números aleatorios comunes, paralelo opcional (`concurrent.futures`) — Antigravity CLI · `sim_core/experiments.py`
+- [x] A11 `stats.py`: Friedman, Wilcoxon-Holm, r de rango biserial, Kendall W, LMM (statsmodels) — Antigravity CLI · `sim_core/stats.py`
+- [x] A12 `trust.py`: ecuación (12), campaña de 40 viajes → `CampanaConfianza` — Antigravity CLI · `sim_core/trust.py`
+- [x] A13 `telemetry.py`: `MensajeTelemetria` a partir de una `ResultadoCorrida` (lat/lon interpolados con el mismo GeoJSON que la web) — Antigravity CLI · `sim_core/telemetry.py`
+- [x] A14 `export.py`: escribe `web/public/data/` (ver §4) — Antigravity CLI · `sim_core/export.py`
+- [x] A15 `api.py` (FastAPI) con los endpoints de §3.2 y CORS para `http://localhost:5173` — Antigravity CLI · `sim_core/api.py`
+- [x] A16 Calibración LLM vs sustituto (15 corridas, acuerdo ≥ 80 %) → `docs/calibracion_agente.md` (pedir a Claude Code que lo integre) — Antigravity CLI · `sim_core/experiments.py` (`calibrar_llm_vs_sustituto`), solicitud registrada en §5
+- [x] A17 Análisis de sensibilidad (Q_d, α, τ_H, τ_C, C_0, τ_W, ε, dt) — Antigravity CLI · `sim_core/experiments.py` (`analisis_sensibilidad`)
 
 ### Fase T — Pruebas (Antigravity CLI) — ver `CLAUDE.md` §8
-- [ ] T1 `test_arrhenius.py` · T2 `test_q_est.py` (c = 0, X ≥ L) · T3 `test_mass_balance.py` · T4 `test_extremes.py`
-- [ ] T5 `test_shelf_life.py` · T6 `test_convergence.py` · T7 `test_latches.py` · T8 `test_return_route.py`
-- [ ] T9 `test_contracts.py` (incluye validar los JSON de ejemplo de §3.3 de este archivo) · T10 `test_reproducibility.py`
-- [ ] T11 (opcional) `test_vensim.py` contra CSV de Vensim PLE en `tests/fixtures/vensim/`
+- [x] T1 `test_arrhenius.py` · T2 `test_q_est.py` (c = 0, X ≥ L) · T3 `test_mass_balance.py` · T4 `test_extremes.py` — Antigravity CLI · `tests/test_arrhenius.py`, `tests/test_q_est.py`, `tests/test_mass_balance.py`, `tests/test_extremes.py`, `tests/test_units.py`
+- [x] T5 `test_shelf_life.py` · T6 `test_convergence.py` · T7 `test_latches.py` · T8 `test_return_route.py` — Antigravity CLI · `tests/test_shelf_life.py`, `tests/test_convergence.py`, `tests/test_latches.py`, `tests/test_return_route.py`
+- [x] T9 `test_contracts.py` (incluye validar los JSON de ejemplo de §3.3 de este archivo) · T10 `test_reproducibility.py` — Antigravity CLI · `tests/test_contracts.py`, `tests/test_reproducibility.py`
+- [x] T11 (opcional) `test_vensim.py` contra CSV de Vensim PLE en `tests/fixtures/vensim/` — Antigravity CLI · `tests/test_vensim.py`, `tests/fixtures/vensim/referencia_fresa_d2_e1_e2.csv`
 
 ### Fase W — Sitio web (Codex CLI) — ver `docs/DISENO_UI.md`
-- [ ] W1 Scaffold Vite + React + TS en `web/`; fuentes Urbanist, Inter, JetBrains Mono; `tokens.css` claro/oscuro
-- [ ] W2 `web/src/types/contracts.ts`: traducción 1:1 de `contracts.py` (mismos nombres de campo; Literal → unión de strings; Optional → `| null`)
-- [ ] W3 Mocks en `web/public/data/mock/` copiando los ejemplos de §3.3 (y un `corrida_*.json` sintético con ~300 puntos)
-- [ ] W4 Capa de datos `web/src/api/`: primero `fetch('/api/...')`, si falla → `public/data/` → `public/data/mock/`
-- [ ] W5 Shell: `TopNav`, `Sidebar`/`RunConfigPanel`, `ThemeToggle`, enrutador (Panel, Seguimiento, Experimentos, Sala IA, Modelo)
-- [ ] W6 Vista **Panel** (Ref 1)
-- [ ] W7 Vista **Seguimiento** (Ref 2) con reproducción temporal sincronizada y `CapacityTimeline`
-- [ ] W8 `CorridorMap` (Leaflet) + `web/src/data/corredor.geojson` (km 80 = Pamplona, km 200 = Bucaramanga)
-- [ ] W9 Vista **Experimentos** (Ref 3): barras píldora, dona con IR, listas, heatmap 3×5, estadística, campaña de confianza
-- [ ] W10 Vista **Sala IA** (Ref 4): chat, `RecommendationCard`, Aceptar/Rechazar → `POST /api/decision`, contador de escalamiento
-- [ ] W11 Vista **Modelo**: ecuaciones con KaTeX, figuras, tabla de productos
-- [ ] W12 Responsive (≥1280 / 768–1279 / <768), accesibilidad (§9 de DISENO_UI), estados cargando/vacío/error
-- [ ] W13 Build estático (`npm run build`) funcional sin backend (solo `public/data/`)
+- [x] W1 Scaffold Vite + React + TS en `web/`; fuentes Urbanist, Inter, JetBrains Mono; `tokens.css` claro/oscuro — Codex CLI · web/frontend/package.json, vite.config.ts, src/styles/tokens.css
+- [x] W2 `web/src/types/contracts.ts`: traducción 1:1 de `contracts.py` (mismos nombres de campo; Literal → unión de strings; Optional → `| null`) — Codex CLI · web/frontend/src/types/contracts.ts
+- [x] W3 Mocks en `web/public/data/mock/` copiando los ejemplos de §3.3 (y un `corrida_*.json` sintético con ~300 puntos) — Codex CLI · web/public/data/mock/, web/backend/generar_fixtures.py
+- [x] W4 Capa de datos `web/src/api/`: primero `fetch('/api/...')`, si falla → `public/data/` → `public/data/mock/` — Codex CLI · web/frontend/src/api/datos.ts, web/backend/main.py, mock.py
+- [x] W5 Shell: `TopNav`, `Sidebar`/`RunConfigPanel`, `ThemeToggle`, enrutador (Panel, Seguimiento, Experimentos, Sala IA, Modelo) — Codex CLI · web/frontend/src/components/Shell.tsx, App.tsx
+- [x] W6 Vista **Panel** (Ref 1) — Codex CLI · web/frontend/src/views/Panel.tsx, src/components/Graficas.tsx, TablaCorridas.tsx
+- [x] W7 Vista **Seguimiento** (Ref 2) con reproducción temporal sincronizada y `CapacityTimeline` — Codex CLI · web/frontend/src/views/Seguimiento.tsx
+- [x] W8 `CorridorMap` (Leaflet) + `web/src/data/corredor.geojson` (km 80 = Pamplona, km 200 = Bucaramanga) — Codex CLI · web/frontend/src/components/MapaCorredor.tsx, src/data/corredor.geojson, web/backend/geografia.py · implementación nativa SVG con teselas CARTO y respaldo local
+- [x] W9 Vista **Experimentos** (Ref 3): barras píldora, dona con IR, listas, heatmap 3×5, estadística, campaña de confianza — Codex CLI · web/frontend/src/views/Experimentos.tsx, src/components/Graficas.tsx
+- [x] W10 Vista **Sala IA** (Ref 4): chat, `RecommendationCard`, Aceptar/Rechazar → `POST /api/decision`, contador de escalamiento — Codex CLI · web/frontend/src/views/Sala.tsx, src/api/datos.ts, web/backend/main.py
+- [x] W11 Vista **Modelo**: ecuaciones con KaTeX, figuras, tabla de productos — Codex CLI · web/frontend/src/views/Modelo.tsx, web/public/img/ (figuras existentes)
+- [x] W12 Responsive (≥1280 / 768–1279 / <768), accesibilidad (§9 de DISENO_UI), estados cargando/vacío/error — Codex CLI · web/frontend/src/styles/, src/components/ui.tsx · Chromium 320–1440 px
+- [!] W13 Build estático (`npm run build`) funcional sin backend (solo `public/data/`) — Codex CLI · Vite no está en caché y el entorno bloquea el registro npm. Vista estática de verificación probada en Chromium con la API deshabilitada.
 
 ### Fase I — Integración y cierre (Claude Code)
 - [ ] I1 Revisar que `contracts.ts` ≡ `contracts.py` (campos, opcionalidad, enums)
@@ -241,7 +241,7 @@ web/public/data/
 
 | # | De → Para | Solicitud | Estado |
 |---|---|---|---|
-| — | — | (vacío) | — |
+| 1 | Antigravity CLI → Claude Code | Integrar `docs/calibracion_agente.md` a partir de la función `sim_core.experiments.calibrar_llm_vs_sustituto(n_corridas=15)` (acuerdo verificado: 15/15 = 100 % ≥ 80 % en alertas D1–D4) y ejecutar `python -m sim_core.export` en Fase I4 para poblar `web/public/data/`. | Pendiente |
 
 ## 6. Bitácora
 
@@ -249,3 +249,4 @@ web/public/data/
 |---|---|---|
 | 2026-11-19 | Claude Code | Andamiaje inicial, CLAUDE.md, DISENO_UI.md, contracts.py 1.0.0, este tablero. |
 | 2026-11-19 | Claude Code | Fase 0 cerrada: .gitignore, pyproject.toml, repo git (rama `main`, sin commits), figuras en `web/public/img/` (Codex: solo lectura, úsalas en la vista Modelo). Instalar: `pip install -e ".[api,dev]"`. |
+| 2026-11-19 | Antigravity CLI | Fase A (A1–A17) y Fase T (T1–T11 + `test_units.py`) completadas en `sim_core/` y `tests/`. 12 módulos de prueba (109 casos parametrizados) pasando en verde: Arrhenius (§4), ecuación (7') sin división por cero, balance de masa (`< 1e-9·I0`), condiciones extremas, vida útil, convergencia RK4 (`dt` vs `dt/2` `< 1 %`), latches, regreso tras Pamplona a `v0`, contratos JSON (§3.3), reproducibilidad byte a byte, contraste Vensim, LMM (`statsmodels`), calibración y sensibilidad. |

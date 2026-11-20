@@ -1,0 +1,265 @@
+"""Agente de decisión basado en LLM con temperatura 0, caché por hash, log JSONL y respaldo (CLAUDE.md §6).
+
+Características obligatorias (TABLERO.md A7):
+- Prompt de sistema en español con contexto del corredor Cúcuta–Pamplona–Bucaramanga (Industria 5.0).
+- Entrada `EstadoAgente`, salida validada estrictamente con `desde_dict(RecomendacionAgente, ...)`.
+- Temperatura 0, semilla fija, caché por hash SHA-256 de `EstadoAgente`.
+- Registro JSONL de cada interacción en `logs/agente/interacciones.jsonl`.
+- Reintento único si el LLM devuelve JSON inválido; si vuelve a fallar (o no hay proveedor disponible),
+  cae al agente sustituto (`recomendar_sustituto`) y lo registra en el log.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import urllib.error
+import urllib.request
+from dataclasses import replace
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from sim_core.agent_surrogate import recomendar_sustituto
+from sim_core.contracts import (
+    ContratoInvalido,
+    EstadoAgente,
+    RecomendacionAgente,
+    a_dict,
+    a_json,
+    desde_dict,
+)
+
+PROMPT_SISTEMA_AGENTE: str = """Eres el agente de inteligencia artificial de soporte a la decisión logística (enfoque Industria 5.0) del sistema DesvioLab para el transporte refrigerado de productos perecederos en el corredor Cúcuta → Pamplona (km 80) → Bucaramanga (km 200).
+
+Tu objetivo es asistir al operador humano ante una alerta operativa evaluando dos alternativas:
+1. "continuar" hacia Bucaramanga (mercado principal, precio relativo 1.0, calidad mínima exigida q_min_e = 0.70).
+   - Si existe reporte de vía con duración estimada (`q_est_reporte` no nulo), úsalo como calidad proyectada al arribo; de lo contrario usa `q_est`.
+   - Si la calidad proyectada en Bucaramanga es >= q_min_e, el valor esperado de continuar es dicha calidad proyectada; si es < q_min_e, el lote será rechazado y el valor esperado es 0.0.
+2. "desviar" hacia Pamplona (mercado mayorista secundario en el km 80, precio relativo alpha = 0.70, calidad mínima exigida q_min_d = 0.50).
+   - Si `q_en_pamplona` >= q_min_d, el valor esperado de desviar es `alpha * q_en_pamplona`; si es < q_min_d, es 0.0.
+
+Responde ÚNICAMENTE con un objeto JSON válido (sin bloques markdown ni texto adicional) con esta estructura exacta:
+{
+  "accion": "continuar" | "desviar",
+  "valor_esperado_continuar": <float en [0, 1]>,
+  "valor_esperado_desviar": <float en [0, 1]>,
+  "justificacion": "<explicación clara en español para el operador humano, máximo 600 caracteres>",
+  "confianza_agente": <float en [0, 1]>
+}"""
+
+RUTA_LOGS_DEFAULT = Path(__file__).resolve().parents[1] / "logs" / "agente"
+MODELO_LLM_DEFAULT = "gpt-4o-mini"
+
+# Tipo para inyectar un cliente LLM en pruebas o calibración:
+# (prompt_sistema, prompt_usuario, modelo, semilla) -> texto_respuesta
+ClienteLLM = Callable[[str, str, str, int], str]
+
+_CACHE_MEMORIA: dict[str, dict[str, Any]] = {}
+
+
+def hash_estado_agente(estado: EstadoAgente) -> str:
+    """Calcula el hash SHA-256 canónico de un EstadoAgente."""
+    payload = a_json(estado, sort_keys=True)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def limpiar_cache_llm() -> None:
+    """Limpia la caché en memoria del agente LLM (útil en pruebas unitarias)."""
+    _CACHE_MEMORIA.clear()
+
+
+def _extraer_objeto_json(texto: str) -> dict[str, Any]:
+    """Extrae y decodifica un objeto JSON desde la respuesta cruda del LLM."""
+    limpio = texto.strip()
+    if limpio.startswith("```"):
+        lineas = limpio.splitlines()
+        if lineas and lineas[0].startswith("```"):
+            lineas = lineas[1:]
+        if lineas and lineas[-1].strip().startswith("```"):
+            lineas = lineas[:-1]
+        limpio = "\n".join(lineas).strip()
+    datos = json.loads(limpio)
+    if not isinstance(datos, dict):
+        raise ValueError("La respuesta JSON no es un objeto")
+    return datos
+
+
+def _validar_respuesta_llm(
+    texto: str,
+    estado: EstadoAgente,
+    modelo: str,
+) -> RecomendacionAgente:
+    """Parsea y valida la respuesta del LLM contra el contrato RecomendacionAgente."""
+    datos = _extraer_objeto_json(texto)
+    datos.setdefault("fuente", "llm")
+    datos["fuente"] = "llm"
+    datos["modelo"] = modelo
+    datos["cache_hit"] = False
+    datos["t_h"] = estado.t_h
+
+    if isinstance(datos.get("justificacion"), str) and len(datos["justificacion"]) > 600:
+        datos["justificacion"] = datos["justificacion"][:597] + "..."
+
+    rec = desde_dict(RecomendacionAgente, datos)
+    if not (0.0 <= rec.valor_esperado_continuar <= 1.0):
+        raise ContratoInvalido("valor_esperado_continuar fuera de [0, 1]")
+    if not (0.0 <= rec.valor_esperado_desviar <= 1.0):
+        raise ContratoInvalido("valor_esperado_desviar fuera de [0, 1]")
+    if not (0.0 <= rec.confianza_agente <= 1.0):
+        raise ContratoInvalido("confianza_agente fuera de [0, 1]")
+    if not rec.justificacion.strip():
+        raise ContratoInvalido("justificacion vacía")
+    return rec
+
+
+def _llamar_api_openai_compatible(
+    prompt_sistema: str,
+    prompt_usuario: str,
+    modelo: str,
+    semilla: int,
+) -> str:
+    """Llama a un endpoint compatible con OpenAI Chat Completions con temperature=0 y seed fija."""
+    api_key = os.environ.get("DESVIOLAB_LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("No se encontró clave DESVIOLAB_LLM_API_KEY u OPENAI_API_KEY en el entorno")
+
+    url = os.environ.get("DESVIOLAB_LLM_API_URL", "https://api.openai.com/v1/chat/completions")
+    cuerpo = json.dumps(
+        {
+            "model": modelo,
+            "temperature": 0.0,
+            "seed": int(semilla),
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": prompt_sistema},
+                {"role": "user", "content": prompt_usuario},
+            ],
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=cuerpo,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        respuesta = json.loads(resp.read().decode("utf-8"))
+    return str(respuesta["choices"][0]["message"]["content"])
+
+
+def _registrar_log_jsonl(
+    directorio_logs: Path,
+    registro: dict[str, Any],
+) -> None:
+    """Agrega una línea JSON al archivo de bitácora del agente sin incluir secretos."""
+    try:
+        directorio_logs.mkdir(parents=True, exist_ok=True)
+        archivo = directorio_logs / "interacciones.jsonl"
+        with archivo.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+    except OSError:
+        # En entornos de solo lectura no interrumpir la simulación por fallo de escritura de log
+        pass
+
+
+def recomendar_llm(
+    estado: EstadoAgente,
+    *,
+    semilla: int = 42,
+    modelo: Optional[str] = None,
+    usar_cache: bool = True,
+    cliente_llm: Optional[ClienteLLM] = None,
+    directorio_logs: Optional[Path] = None,
+) -> RecomendacionAgente:
+    """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
+    modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL", MODELO_LLM_DEFAULT)
+    dir_logs = directorio_logs or RUTA_LOGS_DEFAULT
+    clave_hash = hash_estado_agente(estado)
+
+    if usar_cache and clave_hash in _CACHE_MEMORIA:
+        rec_cache = desde_dict(RecomendacionAgente, _CACHE_MEMORIA[clave_hash])
+        rec_hit = replace(rec_cache, cache_hit=True, t_h=estado.t_h)
+        _registrar_log_jsonl(
+            dir_logs,
+            {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "hash_estado": clave_hash,
+                "lote_id": estado.lote_id,
+                "t_h": estado.t_h,
+                "modelo": modelo_efectivo,
+                "semilla": semilla,
+                "cache_hit": True,
+                "intentos": 0,
+                "fallback_sustituto": False,
+                "estado": a_dict(estado),
+                "recomendacion": a_dict(rec_hit),
+            },
+        )
+        return rec_hit
+
+    llamador = cliente_llm or _llamar_api_openai_compatible
+    prompt_usuario = a_json(estado)
+    errores: list[str] = []
+
+    # Intento 1 + Reintento único (máximo 2 intentos en total)
+    for intento in (1, 2):
+        prompt_actual = (
+            prompt_usuario
+            if intento == 1
+            else (
+                f"{prompt_usuario}\n\n"
+                f"NOTA: Tu respuesta anterior fue inválida ({errores[-1]}). "
+                "Devuelve EXCLUSIVAMENTE el objeto JSON válido según el contrato RecomendacionAgente."
+            )
+        )
+        try:
+            texto_crudo = llamador(PROMPT_SISTEMA_AGENTE, prompt_actual, modelo_efectivo, semilla)
+            rec = _validar_respuesta_llm(texto_crudo, estado, modelo_efectivo)
+            if usar_cache:
+                _CACHE_MEMORIA[clave_hash] = a_dict(rec)
+            _registrar_log_jsonl(
+                dir_logs,
+                {
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "hash_estado": clave_hash,
+                    "lote_id": estado.lote_id,
+                    "t_h": estado.t_h,
+                    "modelo": modelo_efectivo,
+                    "semilla": semilla,
+                    "cache_hit": False,
+                    "intentos": intento,
+                    "fallback_sustituto": False,
+                    "estado": a_dict(estado),
+                    "recomendacion": a_dict(rec),
+                },
+            )
+            return rec
+        except Exception as exc:
+            errores.append(f"{type(exc).__name__}: {exc}")
+
+    # Si ambos intentos fallan, cae al agente sustituto y registra el evento
+    rec_fallback = recomendar_sustituto(estado)
+    _registrar_log_jsonl(
+        dir_logs,
+        {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "hash_estado": clave_hash,
+            "lote_id": estado.lote_id,
+            "t_h": estado.t_h,
+            "modelo": modelo_efectivo,
+            "semilla": semilla,
+            "cache_hit": False,
+            "intentos": len(errores),
+            "fallback_sustituto": True,
+            "errores": errores,
+            "estado": a_dict(estado),
+            "recomendacion": a_dict(rec_fallback),
+        },
+    )
+    return rec_fallback
