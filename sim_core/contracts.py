@@ -1,0 +1,455 @@
+"""Contratos JSON compartidos entre sim_core (Python) y web (TypeScript).
+
+Dueño: Claude Code. Antigravity y Codex solo leen este archivo; los cambios se piden en docs/TABLERO.md.
+Cualquier cambio de forma sube CONTRACT_VERSION (semver):
+  - patch: documentación / campos opcionales nuevos con valor por defecto
+  - minor: campos nuevos que la web debe mostrar
+  - major: renombrar o eliminar campos, cambiar unidades
+
+Convenciones (ver CLAUDE.md §2):
+  - claves en snake_case, español sin tildes
+  - tiempo en horas (sufijo _h), distancia en km (_km), temperatura en °C (_c)
+  - calidad Q, Q_est, C, fracciones: en [0, 1]; los campos *_pct están en [0, 100]
+  - prohibidos NaN e inf en el JSON: usar None (null)
+
+Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import types
+from dataclasses import asdict, dataclass, fields, is_dataclass
+from typing import Any, Literal, Optional, TypeVar, Union, get_args, get_origin, get_type_hints
+
+CONTRACT_VERSION = "1.0.0"
+
+# --------------------------------------------------------------------------------------
+# Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
+# --------------------------------------------------------------------------------------
+
+ProductoId = Literal["fresa", "lechuga", "res", "pollo"]
+EscenarioId = Literal["D0", "D1", "D2", "D3", "D4"]
+EstrategiaId = Literal["E1", "E2", "E3"]
+Accion = Literal["continuar", "desviar"]
+Actor = Literal["ninguno", "regla", "operador", "supervisor"]
+FuenteAgente = Literal["llm", "sustituto"]
+EstadoLote = Literal["en_transito", "detenido", "desviado", "entregado", "rescatado", "perdido"]
+Destino = Literal["bucaramanga", "pamplona", "perdido", "en_transito"]
+TipoEvento = Literal[
+    "despacho",
+    "inicio_disrupcion",
+    "fin_disrupcion",
+    "inicio_falla_frio",
+    "fin_falla_frio",
+    "alerta",
+    "recomendacion",
+    "decision",
+    "escalamiento",
+    "llegada_pamplona",
+    "llegada_bucaramanga",
+    "rechazo",  # phi pasa a 1
+    "fin_simulacion",
+]
+
+PRODUCTOS: tuple[str, ...] = get_args(ProductoId)
+ESCENARIOS: tuple[str, ...] = get_args(EscenarioId)
+ESTRATEGIAS: tuple[str, ...] = get_args(EstrategiaId)
+
+
+# --------------------------------------------------------------------------------------
+# Entrada de una corrida
+# --------------------------------------------------------------------------------------
+
+
+@dataclass
+class ConfigCorrida:
+    """Lo que la web envía a POST /api/simular (y lo que experiments.py genera por réplica)."""
+
+    producto: ProductoId = "fresa"
+    escenario: EscenarioId = "D0"
+    estrategia: EstrategiaId = "E1"
+    semilla: int = 42
+    replica: int = 0
+    dt_h: float = 0.25
+    tf_h: float = 72.0
+    usar_llm: bool = False  # True solo en corridas puntuales de E3; Monte Carlo usa el sustituto
+    # Sobrescrituras opcionales (None = muestrear según CLAUDE.md §5)
+    q0: Optional[float] = None
+    inicio_disrupcion_h: Optional[float] = None
+    duracion_disrupcion_h: Optional[float] = None
+    tau_h_h: Optional[float] = None  # retardo del operador τ_H
+    confianza_inicial: Optional[float] = None  # C_n del viaje
+    error_reporte: Optional[float] = None  # ε en D̂ = D·(1+ε)
+
+
+# --------------------------------------------------------------------------------------
+# Salida de una corrida
+# --------------------------------------------------------------------------------------
+
+
+@dataclass
+class ParametrosProducto:
+    producto: ProductoId
+    nombre: str
+    ea_kj_mol: float
+    k_ref_h: float  # a T_ref = 4 °C
+    vida_util_4c_d: float
+    fuente: str
+
+
+@dataclass
+class PuntoSerie:
+    """Un instante de la malla de salida (paso dt + instantes de evento)."""
+
+    t_h: float
+    x_km: float  # posición en la ruta principal X(t)
+    y_km: float  # recorrido hacia Pamplona tras desviar Y(t)
+    inventario_kg: float  # I
+    entregado_kg: float  # E
+    rescatado_kg: float  # R
+    perdido_kg: float  # W
+    s_e: float  # kg·(fracción de calidad)
+    s_r: float
+    q: float  # calidad del lote [0,1]
+    q_est: float  # ecuación (7') [0,1]
+    c: float  # capacidad de la ruta en el tramo afectado
+    temp_c: float
+    k_h: float  # k(T) en h^-1
+    delta: int  # 0/1
+    phi: int  # 0/1
+    alerta: bool
+    valor_rel: float  # P(t)/P0 (integrando del IR)
+
+
+@dataclass
+class Evento:
+    t_h: float
+    tipo: TipoEvento
+    detalle: str = ""
+
+
+@dataclass
+class ReporteVia:
+    cierre_reportado: bool
+    t_inicio_h: Optional[float]
+    duracion_estimada_h: Optional[float]  # D̂ (con error)
+    capacidad_reportada: Optional[float]
+
+
+@dataclass
+class EstadoAgente:
+    """Entrada del agente IA (LLM o sustituto). Es el JSON que se envía al modelo de lenguaje."""
+
+    lote_id: str
+    t_h: float
+    producto: ProductoId
+    q: float
+    q_est: float  # miope, ecuación (7')
+    q_est_reporte: Optional[float]  # con duración reportada (CLAUDE.md §3.5)
+    q_en_pamplona: float  # calidad estimada al llegar a Pamplona si se desvía ahora
+    x_km: float
+    distancia_a_pamplona_km: float
+    distancia_a_bucaramanga_km: float
+    c_actual: float
+    temp_c: float
+    k_h: float
+    reporte_via: ReporteVia
+    q_d: float = 0.75
+    q_min_e: float = 0.70
+    q_min_d: float = 0.50
+    alpha: float = 0.70
+    v0_kmh: float = 30.0
+
+
+@dataclass
+class RecomendacionAgente:
+    """Salida del agente IA. El LLM debe responder EXACTAMENTE con este JSON."""
+
+    accion: Accion
+    valor_esperado_continuar: float  # fracción del valor inicial
+    valor_esperado_desviar: float
+    justificacion: str  # lenguaje natural, español, ≤ 600 caracteres
+    confianza_agente: float  # [0,1] autoevaluada; no confundir con C del operador
+    fuente: FuenteAgente = "sustituto"
+    modelo: Optional[str] = None
+    cache_hit: bool = False
+    t_h: Optional[float] = None
+
+
+@dataclass
+class DecisionOperador:
+    """Decisión registrada (simulada o tomada por un humano desde la Sala IA)."""
+
+    lote_id: str
+    t_alerta_h: float
+    t_decision_h: float
+    accion_recomendada: Optional[Accion]
+    accion_tomada: Accion
+    actor: Actor
+    retardo_h: float
+    escalado: bool = False
+    motivo_escalamiento: Optional[Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"]] = None
+    confianza_operador: Optional[float] = None  # C_n usada como p_acep
+
+
+@dataclass
+class Indicadores:
+    valor_recuperado_pct: float  # indicador principal
+    desperdicio_pct: float
+    inventario_aprovechado_pct: float
+    perdida_calidad_pp: float  # (Q0 − Qm)·100
+    calidad_media: Optional[float]  # Qm; None si E + R = 0
+    indice_resiliencia: float  # ecuación (8), [0,1]
+    destino_final: Destino
+    hubo_desvio: bool
+    t_decision_h: Optional[float]
+    desvio_innecesario: Optional[bool]  # None si no hubo desvío
+    acierto_recomendacion: Optional[bool]  # A_n (solo E3)
+
+
+@dataclass
+class ResultadoCorrida:
+    run_id: str  # p. ej. "fresa-D3-E3-r007"
+    config: ConfigCorrida
+    parametros: ParametrosProducto
+    q0: float
+    inicio_disrupcion_h: Optional[float]
+    duracion_disrupcion_h: Optional[float]
+    serie: list[PuntoSerie]
+    eventos: list[Evento]
+    recomendaciones: list[RecomendacionAgente]
+    decisiones: list[DecisionOperador]
+    indicadores: Indicadores
+    estado: EstadoLote
+    version: str = CONTRACT_VERSION
+
+
+@dataclass
+class ResumenCorrida:
+    """Fila de la tabla 'Corridas' (GET /api/corridas)."""
+
+    run_id: str
+    producto: ProductoId
+    escenario: EscenarioId
+    estrategia: EstrategiaId
+    replica: int
+    estado: EstadoLote
+    valor_recuperado_pct: float
+    desperdicio_pct: float
+    indice_resiliencia: float
+
+
+# --------------------------------------------------------------------------------------
+# Experimentos y estadística
+# --------------------------------------------------------------------------------------
+
+
+@dataclass
+class Estadistico:
+    media: float
+    de: float
+    ic95_inf: float
+    ic95_sup: float
+    mediana: float
+
+
+@dataclass
+class CeldaExperimento:
+    producto: ProductoId
+    escenario: EscenarioId
+    estrategia: EstrategiaId
+    n: int
+    valor_recuperado_pct: Estadistico
+    desperdicio_pct: Estadistico
+    perdida_calidad_pp: Estadistico
+    indice_resiliencia: Estadistico
+    frac_entregado: float
+    frac_rescatado: float
+    frac_perdido: float
+    pct_desvios: float
+    pct_desvios_innecesarios: float
+
+
+@dataclass
+class ComparacionPar:
+    a: EstrategiaId
+    b: EstrategiaId
+    estadistico_w: float
+    p_ajustado_holm: float
+    tamano_efecto_r: float
+    pct_gana_a: float
+
+
+@dataclass
+class PruebaEscenario:
+    producto: ProductoId
+    escenario: EscenarioId
+    indicador: str  # "valor_recuperado_pct", ...
+    friedman_chi2: Optional[float]
+    friedman_p: Optional[float]
+    kendall_w: Optional[float]
+    pares: list[ComparacionPar]
+
+
+@dataclass
+class ResultadoExperimento:
+    producto: ProductoId
+    replicas: int
+    semilla_base: int
+    celdas: list[CeldaExperimento]
+    pruebas: list[PruebaEscenario]
+    version: str = CONTRACT_VERSION
+
+
+@dataclass
+class ViajeConfianza:
+    n: int
+    escenario: EscenarioId
+    confianza: float  # C_n antes del viaje
+    accion_recomendada: Optional[Accion]
+    aceptada: Optional[bool]
+    acierto: Optional[bool]  # A_n
+
+
+@dataclass
+class CampanaConfianza:
+    producto: ProductoId
+    tau_c_viajes: float
+    confianza_inicial: float
+    viajes: list[ViajeConfianza]
+    confianza_final: float
+    tasa_acierto_agente: float
+    version: str = CONTRACT_VERSION
+
+
+# --------------------------------------------------------------------------------------
+# Telemetría emulada (Fase 3) — lo que publicaría el vehículo por MQTT
+# --------------------------------------------------------------------------------------
+
+
+@dataclass
+class MensajeTelemetria:
+    lote_id: str
+    t_h: float
+    x_km: float
+    lat: float
+    lon: float
+    temp_c: float
+    q: float
+    q_est: float
+    alerta: bool
+    humedad_pct: Optional[float] = None
+    topico: str = "desviolab/lote/telemetria"
+
+
+# --------------------------------------------------------------------------------------
+# Serialización
+# --------------------------------------------------------------------------------------
+
+T = TypeVar("T")
+
+
+class ContratoInvalido(ValueError):
+    pass
+
+
+def _revisar_finito(obj: Any, ruta: str = "$") -> None:
+    if isinstance(obj, float) and not math.isfinite(obj):
+        raise ContratoInvalido(f"{ruta}: valor no finito ({obj}); usar None")
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            _revisar_finito(v, f"{ruta}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _revisar_finito(v, f"{ruta}[{i}]")
+
+
+def a_dict(obj: Any) -> dict:
+    if not is_dataclass(obj):
+        raise TypeError("a_dict espera una instancia de dataclass")
+    d = asdict(obj)
+    _revisar_finito(d)
+    return d
+
+
+def a_json(obj: Any, **kwargs: Any) -> str:
+    kwargs.setdefault("ensure_ascii", False)
+    return json.dumps(a_dict(obj), allow_nan=False, **kwargs)
+
+
+def _convertir(tipo: Any, valor: Any, ruta: str) -> Any:
+    origen = get_origin(tipo)
+    if tipo is Any:
+        return valor
+    if origen in (Union, types.UnionType):
+        args = get_args(tipo)
+        if valor is None:
+            if type(None) in args:
+                return None
+            raise ContratoInvalido(f"{ruta}: null no permitido")
+        no_nulos = [a for a in args if a is not type(None)]
+        ultimo: Exception | None = None
+        for a in no_nulos:
+            try:
+                return _convertir(a, valor, ruta)
+            except (ContratoInvalido, TypeError) as e:
+                ultimo = e
+        raise ContratoInvalido(f"{ruta}: {ultimo}")
+    if origen is Literal:
+        if valor not in get_args(tipo):
+            raise ContratoInvalido(f"{ruta}: {valor!r} no está en {get_args(tipo)}")
+        return valor
+    if origen is list:
+        if not isinstance(valor, list):
+            raise ContratoInvalido(f"{ruta}: se esperaba lista")
+        (sub,) = get_args(tipo)
+        return [_convertir(sub, v, f"{ruta}[{i}]") for i, v in enumerate(valor)]
+    if isinstance(tipo, type) and is_dataclass(tipo):
+        return desde_dict(tipo, valor, ruta)
+    if tipo is bool:
+        if not isinstance(valor, bool):
+            raise ContratoInvalido(f"{ruta}: se esperaba bool")
+        return valor
+    if tipo is int:
+        if isinstance(valor, bool) or not isinstance(valor, int):
+            raise ContratoInvalido(f"{ruta}: se esperaba int")
+        return valor
+    if tipo is float:
+        if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+            raise ContratoInvalido(f"{ruta}: se esperaba número")
+        if not math.isfinite(valor):
+            raise ContratoInvalido(f"{ruta}: valor no finito")
+        return float(valor)
+    if tipo is str:
+        if not isinstance(valor, str):
+            raise ContratoInvalido(f"{ruta}: se esperaba str")
+        return valor
+    return valor
+
+
+def desde_dict(cls: type[T], datos: Any, ruta: str = "$") -> T:
+    """Construye y valida un contrato a partir de un dict (p. ej. JSON de la web o del LLM)."""
+    if not isinstance(datos, dict):
+        raise ContratoInvalido(f"{ruta}: se esperaba objeto para {cls.__name__}")
+    pistas = get_type_hints(cls)
+    nombres = {f.name for f in fields(cls)}  # type: ignore[arg-type]
+    extra = set(datos) - nombres
+    if extra:
+        raise ContratoInvalido(f"{ruta}: campos desconocidos en {cls.__name__}: {sorted(extra)}")
+    kwargs = {}
+    for f in fields(cls):  # type: ignore[arg-type]
+        if f.name in datos:
+            kwargs[f.name] = _convertir(pistas[f.name], datos[f.name], f"{ruta}.{f.name}")
+    try:
+        return cls(**kwargs)
+    except TypeError as e:  # faltan campos obligatorios
+        raise ContratoInvalido(f"{ruta}: {e}") from e
+
+
+def desde_json(cls: type[T], texto: str) -> T:
+    return desde_dict(cls, json.loads(texto))
+
+
+__all__ = [n for n in dir() if not n.startswith("_")]

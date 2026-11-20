@@ -1,0 +1,325 @@
+# CLAUDE.md — DesvioLab
+
+> Archivo maestro del proyecto. Es la **fuente única de verdad** para las ecuaciones, los parámetros y las reglas de trabajo.
+> Lo leen Claude Code, Codex CLI y Antigravity CLI antes de tocar código. Si algo del código contradice este archivo, gana este archivo
+> (o se corrige este archivo primero, con una entrada en la §11 *Registro de cambios*).
+
+**Proyecto:** *Modelo de Simulación para la Resiliencia Operativa: Estrategias de Desvío Inteligente de Productos Perecederos bajo el Enfoque de la Industria 5.0.*
+Semillero SIDDFAI · Grupo A&C · Sede Villa del Rosario · Duración 12 semanas.
+Fuente: `Propuesta Final.docx` (raíz del repo). Figuras de referencia del modelo: Fig. 1 (bucles causales) y Fig. 2 (Forrester) de la propuesta.
+
+---
+
+## 1. Qué se construye
+
+1. **`sim_core/`** — Simulador híbrido en Python: modelo continuo de dinámica de sistemas (RK4, dt = 0,25 h, eventos por bisección) + agentes de decisión (regla E2, agente IA/LLM y sustituto por reglas para E3, operador con confianza) + experimentos Monte Carlo + estadística.
+2. **`web/`** — Sitio web de simulación (tablero) que consume los contratos JSON de `sim_core/contracts.py`. Diseño en `docs/DISENO_UI.md`.
+3. **`tests/`** — Pruebas de verificación y validación (Barlas, 1996; Sterman, 2000).
+4. **`docs/`** — Diseño UI (`DISENO_UI.md`), tablero de tareas y contratos (`TABLERO.md`).
+
+Árbol objetivo:
+
+```
+DesvioLab/
+├── CLAUDE.md                 # este archivo (dueño: Claude Code)
+├── Propuesta Final.docx      # fuente académica (solo lectura)
+├── Referencias/              # Referencia1..4.png — referencias visuales (solo lectura)
+├── docs/
+│   ├── DISENO_UI.md          # sistema de diseño del sitio
+│   └── TABLERO.md            # checklist + contratos + bitácora de coordinación
+├── sim_core/
+│   ├── __init__.py
+│   ├── contracts.py          # contratos JSON compartidos (dueño: Claude Code)
+│   ├── params.py             # productos, escenarios, estrategias, constantes
+│   ├── model.py              # ecuaciones (1)–(12), estado, derivadas
+│   ├── integrator.py         # RK4 + localización de eventos por bisección
+│   ├── disruptions.py        # c(t), T(t), muestreo de inicio/duración
+│   ├── strategies.py         # E1, E2, E3 (+ operador, escalamiento)
+│   ├── agent_llm.py          # agente LLM (temp 0, caché, semilla, log JSON)
+│   ├── agent_surrogate.py    # agente sustituto por reglas (mismo contrato)
+│   ├── trust.py              # ecuación (12), campañas de 40 viajes
+│   ├── metrics.py            # indicadores y ecuación (8)
+│   ├── experiments.py        # factorial 3×5×30, números aleatorios comunes
+│   ├── stats.py              # Friedman, Wilcoxon-Holm, tamaños del efecto, LMM
+│   ├── telemetry.py          # emulador de telemetría (mensajes MQTT simulados)
+│   ├── export.py             # escribe JSON para web/public/data/
+│   └── api.py                # FastAPI: expone los contratos por HTTP
+├── tests/                    # pytest
+└── web/                      # Vite + React + TypeScript
+```
+
+---
+
+## 2. Caso de estudio y constantes globales
+
+| Símbolo | Valor | Significado |
+|---|---|---|
+| `L` | 200 km | Cúcuta → Bucaramanga (destino original, comprador principal) |
+| `L_P` | 80 km | Posición de Pamplona (mayorista, mercado secundario) |
+| `v0` | 30 km/h | Velocidad nominal |
+| `τ0 = L/v0` | ≈ 6,67 h | Tránsito nominal |
+| `T_ref` | 277,15 K (4 °C) | Temperatura de referencia de Arrhenius |
+| `R_g` | 8,314 J/(mol·K) | Constante de los gases |
+| `Q0` | 1,0 (100 %) | Calidad inicial nominal (recién cosechado); entra con incertidumbre |
+| `Q_min,E` | 0,70 | Calidad mínima aceptada en Bucaramanga |
+| `Q_min,D` | 0,50 | Calidad mínima aceptada por cualquier mercado (Pamplona) |
+| `Q_d` | 0,75 | Umbral de decisión / alerta (> Q_min,E para dar margen) |
+| `α` | 0,70 | Precio relativo del mayorista de Pamplona |
+| `τ_u` | 1 h | Tiempo de descargue |
+| `τ_W` | 1 h | Constante de descarte del lote perdido — **SUPUESTO** (la propuesta no da valor) |
+| `I0` | 1 000 kg | Inventario inicial — **SUPUESTO** (los indicadores son relativos; el valor no altera %) |
+| `t0, tf` | 0 h, 72 h | Horizonte de simulación |
+| `dt` | 0,25 h | Paso RK4 (verificar < 1 % de cambio con dt/2) |
+| `τ_H` | U(0,5 ; 3) h | Retardo de respuesta del operador (E3) |
+| Escalamiento | 2 h sin respuesta, o camión a < 10 km de Pamplona sin decisión | Pasa al supervisor |
+
+Las disrupciones viales afectan **solo el tramo Pamplona–Bucaramanga** (`X ≥ L_P`): Pamplona siempre es alcanzable.
+
+**Convención interna:** la calidad se maneja en **fracción [0, 1]** dentro de `sim_core`; la UI la muestra en %. Tiempo en horas, distancia en km, temperatura de entrada en °C y **siempre convertida a K** antes de Arrhenius.
+
+---
+
+## 3. Ecuaciones del modelo (numeración de la propuesta)
+
+### 3.1 Calidad — cinética de primer orden + Arrhenius
+
+```
+(1)  dQ/dt = −k(T) · Q(t)
+(2)  k(T)  = k_ref · exp[ (Ea / R_g) · (1/T_ref − 1/T) ]        T en kelvin
+```
+
+Convención de ajuste (verificada): **vida útil = tiempo hasta Q = 50 %** ⇒ `k_ref = ln 2 / vida_útil(4 °C)`.
+
+### 3.2 Inventario y flujos (ocurren al llegar a cada destino)
+
+```
+(3)  dI/dt = −(F_E + F_D + F_W);   dE/dt = F_E;   dR/dt = F_D;   dW/dt = F_W
+(4)  F_E = (1 − δ) · (1 − φ) · a_E · I / τ_u
+(5)  F_D = δ · (1 − φ) · a_D · I / τ_u
+(6)  F_W = φ · I / τ_W
+```
+
+- `δ ∈ {0,1}` decisión de desvío; `φ ∈ {0,1}` lote rechazado. **Ambas son enclavadas (latch): una vez valen 1 no vuelven a 0.**
+- `φ = 1` si `Q < Q_min,D` en cualquier momento, **o** si el lote llega a Bucaramanga (`a_E = 1`) con `Q < Q_min,E`.
+  Si llega a Pamplona (`a_D = 1`) con `Q ≥ Q_min,D` se acepta.
+- `a_E = 1` si `X ≥ L` (y δ = 0). `a_D` definido en (10). Ambas enclavadas.
+
+### 3.3 Movimiento del camión
+
+```
+(9)   dX/dt = (1 − δ) · (1 − a_E) · v0 · c_ef ;      c_ef = 1 si X < L_P ;  c_ef = c(t) si X ≥ L_P
+(10)  dY/dt = δ · (1 − a_D) · v0 ;                   a_D = 1 si Y ≥ |X(t_δ) − L_P|
+```
+
+- `c(t) ∈ [0,1]`: 1 normal, (0,1) retraso, 0 bloqueo total.
+- Si se desvía con `X > L_P`, el camión regresa por la vía ya recorrida, **no afectada** por la disrupción (velocidad v0).
+- `X(t_δ)` se congela en el instante de la decisión.
+
+### 3.4 Co-flujos de calidad
+
+```
+(11)  dS_E/dt = F_E · Q ;     dS_R/dt = F_D · Q
+```
+
+### 3.5 Calidad estimada al arribo — **(7) CORREGIDA**
+
+Ecuación original de la propuesta:
+
+```
+Q_est(t) = Q(t) · exp[−k(T) · τ_rem(t)] ;   τ_rem = (L_P − X)⁺/v0 + (L − máx(X, L_P)) / (v0 · c(t))
+```
+
+**Problema:** cuando `c(t) = 0` el segundo término divide por cero (→ `inf`/`ZeroDivisionError`/`NaN` según la librería). La propuesta lo menciona en texto ("si c = 0, Q_est = 0") pero la fórmula, tal cual, no es implementable de forma segura. Además, si `X ≥ L` el término es 0/0.
+
+**Forma implementable (obligatoria en `sim_core/model.py`):**
+
+```
+d_pre  = max(L_P − X, 0)                  # km que faltan en el tramo NO afectado
+d_post = max(L − max(X, L_P), 0)          # km que faltan en el tramo afectado
+
+si  a_E = 1  o  X ≥ L:                    τ_rem = 0
+si no, si d_post = 0:                     τ_rem = d_pre / v0
+si no, si c(t) ≤ C_EPS (=1e-9):           τ_rem = +∞   →   Q_est = 0       # límite c→0⁺, sin dividir
+si no:                                    τ_rem = d_pre / v0 + d_post / (v0 · c(t))
+
+(7')  Q_est(t) = Q(t) · exp[−k(T) · τ_rem]      con exp(−∞) := 0
+```
+
+- Nunca se calcula `1/c` cuando `c ≤ C_EPS`. Usar `math.isinf` / rama explícita; prohibido `np.divide` con `where` silencioso que deje basura.
+- Esta es la `Q_est` **"miope"** que usa **E2** ("solo la capacidad actual de la vía").
+- **Variante con reporte de vía (para el agente IA de E3, no reemplaza a (7')):** cuando hay reporte de duración estimada `D̂` y fin estimado `t̂_fin = t_ini + D̂` (con error de reporte, ver §5):
+
+```
+τ_rem_rep = d_pre/v0 + espera + d_post_restante / v0
+  donde la espera se calcula integrando el avance con c(t) hasta t̂_fin y c = 1 después.
+  Caso bloqueo total (c = 0): τ_rem_rep = d_pre/v0 + max(t̂_fin − t_llegada_al_tramo, 0) + d_post/v0   (finito)
+Q_est_rep = Q · exp[−k(T) · τ_rem_rep]
+```
+
+  Así E3 puede concluir "esperar" ante un bloqueo corto (lo que E2 no puede): es el mecanismo de la hipótesis **H2**.
+
+- Si la temperatura cambia en el futuro (D4), `Q_est` usa `k(T(t))` **actual** (supuesto de persistencia), salvo que la estrategia conozca el perfil (no lo conoce).
+
+### 3.6 Confianza del operador (entre viajes)
+
+```
+(12)  C_{n+1} = C_n + λ · (A_n − C_n) ;     λ = 1 − e^(−1/τ_C) ;     p_acep = C_n
+```
+
+- `A_n = 1` si la acción recomendada era la mejor **con la duración real** de la disrupción (se evalúa ex post corriendo ambas ramas, continuar vs. desviar, con los mismos números aleatorios).
+- `τ_C` (en viajes) y `C_0` no están en la propuesta → **SUPUESTOS** iniciales: `τ_C = 5 viajes`, `C_0 = 0,5`; se calibran en las sesiones interactivas y entran en el análisis de sensibilidad.
+
+### 3.7 Indicadores (Fase 6)
+
+```
+Valor recuperado (%)       = 100 · (S_E + α · S_R) / (I0 · Q0)          ← indicador principal
+Desperdicio (%)            = 100 · W / I0
+Inventario aprovechado (%) = 100 · (E + R) / I0                         (= 100 − desperdicio al final)
+Pérdida de calidad         = Q0 − Qm ;   Qm = (S_E + S_R) / (E + R)     (si E + R = 0 → Qm indefinida: reportar null y Pérdida = Q0)
+(8) IR = [1/(tf − t0)] · ∫_{t0}^{tf} P(t)/P0 dt
+      P(t) = p_dest · I(t) · Q(t) + S_E(t) + α · S_R(t)
+      p_dest = 1 si δ = 0, α si δ = 1 ;   P0 = I0 · Q0
+```
+
+Integrar `IR` con la regla del trapecio sobre la malla de salida (incluidos los instantes de evento).
+
+### 3.8 Integración numérica y eventos
+
+- RK4 de paso fijo `dt = 0,25 h` sobre el vector `[X, Y, I, Q, E, R, W, S_E, S_R]`.
+- Discontinuidades = **eventos**: llegada a Bucaramanga, llegada a Pamplona, `Q` cruza `Q_min,D`, inicio/fin de disrupción, inicio/fin de falla de frío, alerta (`Q_est < Q_d` o cierre reportado), decisión (δ: 0→1), escalamiento.
+- Cuando una función de evento cambia de signo dentro de un paso: **bisección** hasta `|Δt| < 1e-6 h`, avanzar hasta el evento, aplicar el cambio de régimen, continuar.
+- Puntos de decisión de E3: solo con alerta activa y **como máximo una invocación por hora simulada**.
+- Prueba de convergencia: resultados con `dt` y `dt/2` difieren < 1 %.
+
+---
+
+## 4. Productos (parámetros exactos de la propuesta)
+
+| id | Producto | Fuente | Ea (kJ/mol) | k_ref a 4 °C (h⁻¹) | Vida útil a 4 °C | R² |
+|---|---|---|---|---|---|---|
+| `fresa` | Fresa (*Fragaria × ananassa*) — **caso base** | Yan et al. (2015); Ea coherente con 32,14 kJ/mol de Benavides et al. (2018) | **36,7** | **0,0040** | ≈ 7,2 d (9 d a 0 °C, 3 d a 20 °C) | 0,997 |
+| `lechuga` | Lechuga Iceberg (hortaliza) | Torres-Sánchez et al. (2020) | **59,5** | **0,00139** | 20,8 d | 0,980–0,999 |
+| `res` | Carne de res molida en atmósfera modificada | Limbo et al. (2010) | **87,9** | **0,00325** | 8,9 d | 0,980–0,999 |
+| `pollo` | Pechuga de pollo empacada | Yimenu et al. (2019) (9 d a 0 °C, 1,5 d a 15 °C) | **81,7** | **0,00499** | 5,8 d | 0,980–0,999 |
+
+Solo cambian `Ea`, `k_ref` y su incertidumbre; ruta, escenarios, umbrales y precios son comunes. El análisis multiproducto es **exploratorio** (no modifica H1–H3).
+
+**Valores de verificación (usar en `tests/test_arrhenius.py`, tolerancia relativa 1e-3):**
+
+| Producto | k(0 °C) | k(4 °C) | k(15 °C) | k(20 °C) | Q tras τ0 a 4 °C | t(Q=50 %) a 4 °C |
+|---|---|---|---|---|---|---|
+| fresa | 0,00317 | 0,00400 | 0,00735 | 0,00954 | 0,9737 | 173,3 h |
+| lechuga | 0,00095 | 0,00139 | 0,00372 | 0,00569 | 0,9908 | 498,7 h |
+| res | 0,00186 | 0,00325 | 0,01394 | 0,02607 | 0,9786 | 213,3 h |
+| pollo | 0,00297 | 0,00499 | 0,01932 | 0,03456 | 0,9673 | 138,9 h |
+
+---
+
+## 5. Escenarios de disrupción (D0–D4)
+
+Comunes a todos los productos. Disrupciones viales en `X ≥ L_P`. Inicio ~ U(0, 4) h tras el despacho; duración × U(0,75 ; 1,25) entre réplicas (±25 %).
+
+| id | Nombre | c(t) | T(t) | Duración nominal |
+|---|---|---|---|---|
+| `D0` | Operación normal | 1 | 4 °C | — |
+| `D1` | Retraso moderado | 0,6 | 4 °C | 12 h |
+| `D2` | Retraso severo | 0,3 | 4 °C | 24 h |
+| `D3` | Bloqueo vial total (derrumbe) | **0** | 4 °C | 36 h |
+| `D4` | Falla de la cadena de frío | 1 | 4 °C → **15 °C** | 8 h (perfil escalón; `T` en K para Arrhenius) |
+
+Fuera de la ventana de disrupción: `c = 1`, `T = 4 °C`. Para D4, el inicio también ~ U(0, 4) h y la duración ±25 %.
+
+**Fuentes de incertidumbre Monte Carlo** (rangos exactos no dados en la propuesta → **SUPUESTOS** en `params.py`, marcados y sometidos a sensibilidad):
+`k_ref` (±10 %, normal truncada), `Ea` (±10 %), `Q0` (U(0,95 ; 1,00)), inicio de disrupción (U(0,4) h), duración (±25 %), `τ_H` (U(0,5 ; 3) h), error del reporte de vía (`D̂ = D_real · (1 + ε)`, ε ~ N(0 ; 0,2) truncado a ±0,5).
+**Números aleatorios comunes** entre estrategias: la réplica `r` usa la misma semilla `seed = base + r` para todas las estrategias.
+
+---
+
+## 6. Estrategias (E1–E3)
+
+| id | Nombre | Regla |
+|---|---|---|
+| `E1` | Tradicional rígida | `δ = 0` siempre, sin importar la disrupción. |
+| `E2` | Desvío automático por reglas (Industria 4.0) | Sin humano: `δ ← 1` en el primer instante en que `Q_est (7') < Q_d`. Usa **solo la capacidad actual** de la vía (con `c = 0` ⇒ `Q_est = 0` ⇒ desvía de inmediato). |
+| `E3` | Colaborativo humano–IA (Industria 5.0) | Con alerta activa (`Q_est < Q_d` **o** cierre reportado), el agente IA compara el valor esperado de **continuar** (`Q_est_rep · 1` si `Q_est_rep ≥ Q_min,E`, si no 0) vs. **desviar** (`α · Q_en_Pamplona` si `≥ Q_min,D`, si no 0) y recomienda. El operador responde tras `τ_H` y acepta con probabilidad `p_acep = C_n`. Si no responde en 2 h o el camión está a < 10 km de Pamplona sin decisión → **escalamiento al supervisor**, que aplica la recomendación del agente (**SUPUESTO**). |
+
+Ciclo de decisión E3 (Fase 4): **Detección → Alerta → Recomendación → Decisión → Ejecución y retroalimentación** (al cerrar el viaje se calcula `A_n` y se actualiza `C` con (12)).
+
+Agentes:
+- **LLM** (`agent_llm.py`): solo ante alertas, temperatura 0, semilla fija, caché por hash del `EstadoAgente`, registro JSON de cada interacción (`logs/agente/*.jsonl`). Modelo por defecto configurable por variable de entorno (`DESVIOLAB_LLM_MODEL`); clave por `.env` (nunca en el repo).
+- **Sustituto** (`agent_surrogate.py`): reglas de valor esperado con **el mismo contrato** (`EstadoAgente → RecomendacionAgente`). Las réplicas Monte Carlo usan el sustituto. Calibración: 15 corridas LLM vs. sustituto, **acuerdo ≥ 80 %**.
+- **Operador simulado**: acepta con `p = C_n` tras `τ_H`. Modo interactivo: un humano del semillero toma el rol desde la web (sesiones con consentimiento informado).
+
+---
+
+## 7. Diseño experimental y estadística
+
+- Factorial **3 estrategias × 5 escenarios × 30 réplicas** por producto (fresa base + lechuga, res, pollo) = 1 800 corridas.
+- Por escenario: **Friedman** (α = 0,05) sobre corridas pareadas por réplica → **Wilcoxon** por pares con **corrección de Holm** → tamaños del efecto (r de rango biserial / Kendall W). Complemento: modelo lineal mixto (`statsmodels`, réplica como efecto aleatorio).
+- **Campañas de confianza:** 40 viajes consecutivos (escenario muestreado por viaje) para estudiar la convergencia de `C` (H3).
+- **Sensibilidad:** OAT y/o barrido de `Q_d`, `α`, `τ_H`, `τ_C`, `C_0`, `τ_W`, error de reporte, `dt`.
+
+Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en disrupción severa. **H2** E3 vs. E2 depende del escenario (E3 gana donde la regla desvía de más; pierde donde `τ_H` cierra la ventana). **H3** (exploratoria) `C` converge a un nivel que depende de la tasa de acierto del agente.
+
+---
+
+## 8. Verificación y validación (tests obligatorios)
+
+| Prueba | Archivo | Criterio |
+|---|---|---|
+| Consistencia dimensional / unidades | `test_units.py` | °C→K siempre antes de Arrhenius |
+| Valores de Arrhenius | `test_arrhenius.py` | tabla §4, tol 1e-3 |
+| Balance de masa | `test_mass_balance.py` | `I + E + R + W = I0` en todo t, error < 1e-9·I0 |
+| Condiciones extremas | `test_extremes.py` | `c = 0` no lanza error ni NaN; `Q_est = 0` en E2; T alta ⇒ `φ = 1` |
+| División por cero de (7) | `test_q_est.py` | `c ∈ {0, 1e-12, 1e-6, 0,3, 1}`, `X ∈ {0, 79, 80, 150, 200}` ⇒ resultados finitos en [0,1] |
+| Vida útil de literatura | `test_shelf_life.py` | `t(Q=0,5)` a 4 °C = vida útil de la tabla §4 (±1 %) |
+| Sensibilidad al paso | `test_convergence.py` | `dt` vs `dt/2` < 1 % en todos los indicadores |
+| Latches | `test_latches.py` | δ y φ nunca regresan a 0 |
+| Desvío tras pasar Pamplona | `test_return_route.py` | regresa a v0 sin efecto de c(t) |
+| Contratos | `test_contracts.py` | ida y vuelta JSON de todos los contratos; ejemplos de `TABLERO.md` validan |
+| Reproducibilidad | `test_reproducibility.py` | misma semilla ⇒ resultados idénticos byte a byte |
+| Contraste Vensim (E1, E2) | `test_vensim.py` (opcional) | diferencias < 1 % vs. CSV exportado de Vensim PLE |
+
+---
+
+## 9. Reglas de división de trabajo (multi-agente)
+
+### 9.1 Roles y propiedad de carpetas
+
+| Agente | Rol | Es dueño de (escribe) | Solo lee |
+|---|---|---|---|
+| **Claude Code** | Arquitecto / integrador / revisor | `CLAUDE.md`, `docs/**`, `sim_core/contracts.py` | todo |
+| **Antigravity CLI** | Núcleo de simulación y ciencia | `sim_core/**` (excepto `contracts.py`), `tests/**`, `logs/`, `data/` | `CLAUDE.md`, `docs/`, `contracts.py` |
+| **Codex CLI** | Sitio web de simulación | `web/**` | `CLAUDE.md`, `docs/DISENO_UI.md`, `docs/TABLERO.md`, `contracts.py`, `Referencias/` |
+
+### 9.2 Reglas
+
+1. **Nadie escribe fuera de su carpeta.** Si un agente necesita un cambio ajeno, lo pide en `docs/TABLERO.md` → sección *Solicitudes*.
+2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver) + nota en el tablero. Codex no infiere campos que no estén en el contrato.
+3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido "ajustar" constantes para que una gráfica se vea mejor. Todo supuesto nuevo se marca `# SUPUESTO:` en código y se agrega a §2/§5 aquí.
+4. **Antes de empezar una tarea**, el agente la marca `[~]` con su nombre en `TABLERO.md`; al terminar, `[x]` + archivo(s) tocados. Una tarea a la vez por agente.
+5. **Web independiente del backend:** Codex trabaja con los ejemplos JSON del tablero (`web/public/data/mock/*.json`) hasta que Antigravity publique datos reales en `web/public/data/` mediante `sim_core/export.py` (única excepción a la regla 1: `export.py` escribe en `web/public/data/`, que Codex no edita a mano).
+6. **Idioma:** identificadores de dominio en español sin tildes (`calidad`, `desvio`, `inventario`), código y comentarios en español; nombres de símbolos de la propuesta se respetan (`Q_est`, `k_ref`, `S_E`).
+7. **Reproducibilidad:** sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché).
+8. **Secretos:** claves en `.env` (en `.gitignore`); nunca en código, logs ni JSON exportado.
+9. **Definición de terminado:** tests pasan (`pytest -q`), sin `NaN`/`inf` en salidas JSON, contrato validado, tablero actualizado.
+
+### 9.3 Stack
+
+- `sim_core`: Python ≥ 3.11, NumPy, SciPy, pandas, Matplotlib, statsmodels, FastAPI + Uvicorn (API), pytest. Sin dependencias de UI.
+- `web`: Vite + React + TypeScript, Recharts (gráficas), Leaflet + react-leaflet (mapa del corredor), CSS con variables (tokens de `DISENO_UI.md`). Sin frameworks CSS pesados.
+- Comandos: `python -m pytest -q` · `uvicorn sim_core.api:app --reload` · `cd web && npm run dev`.
+
+---
+
+## 10. Notas de consistencia para el equipo (no cambian la propuesta)
+
+- Con los parámetros de §4, la fresa a 4 °C pierde ≈ 0,4 %/h: en D3 (bloqueo de 36 h) un E1 que espera llega con Q ≈ 0,84 ≥ Q_min,E. Es decir, **E2 desviará de forma innecesaria en D3** (Q_est = 0 por c = 0). Es exactamente el caso que H2 predice; no es un error, pero conviene tenerlo presente al interpretar resultados.
+- En la propuesta la numeración de ecuaciones no es secuencial en el texto (1–6, 9–11, 7, 12, 8). Se conserva la numeración original para trazabilidad con el documento.
+- `τ_W`, `I0`, `τ_C`, `C_0`, rangos de incertidumbre y conducta del supervisor son **supuestos** declarados aquí; deben validarse con la tutora.
+
+## 11. Registro de cambios
+
+| Fecha | Cambio | Autor |
+|---|---|---|
+| 2026-11-19 | Creación. Ecuación (7) reescrita como (7') sin división por cero; variante `Q_est_rep` para E3. | Claude Code |

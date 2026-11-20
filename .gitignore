@@ -1,0 +1,50 @@
+# --- Secretos (CLAUDE.md §9.2 regla 8) ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# --- Simulación: artefactos generados ---
+logs/
+.cache/
+data/salidas/
+*.jsonl
+
+# --- Web (Vite / Node) ---
+node_modules/
+web/dist/
+web/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Office / SO ---
+~$*.docx
+~$*.xlsx
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Editores ---
+.vscode/
+.idea/
+*.swp
+
+# --- Configuración local de agentes ---
+.claude/settings.local.json
