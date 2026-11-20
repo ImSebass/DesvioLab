@@ -1,0 +1,27 @@
+{
+  "generado": "2026-11-20T05:47:13.813886+00:00",
+  "git_commit": "745da90",
+  "contract_version": "1.0.0",
+  "python": "3.11.9",
+  "numpy": "2.4.6",
+  "semilla_base": 42,
+  "replicas": 30,
+  "productos": [
+    "fresa",
+    "lechuga",
+    "res",
+    "pollo"
+  ],
+  "export": {
+    "directorio": "web/public/data",
+    "productos": [
+      "fresa",
+      "lechuga",
+      "res",
+      "pollo"
+    ],
+    "corridas_exportadas": 61,
+    "version": "1.0.0"
+  },
+  "segundos": 1234.1
+}

@@ -1,0 +1,613 @@
+{
+  "producto": "fresa",
+  "replicas": 30,
+  "semilla_base": 42,
+  "celdas": [
+    {
+      "producto": "fresa",
+      "escenario": "D0",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.369,
+        "de": 0.65,
+        "ic95_inf": 97.1364,
+        "ic95_sup": 97.6016,
+        "mediana": 97.369
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.584,
+        "de": 0.9,
+        "ic95_inf": 2.2619,
+        "ic95_sup": 2.9061,
+        "mediana": 2.584
+      },
+      "indice_resiliencia": {
+        "media": 0.9749,
+        "de": 0.012,
+        "ic95_inf": 0.9706,
+        "ic95_sup": 0.9792,
+        "mediana": 0.9749
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D0",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.369,
+        "de": 0.65,
+        "ic95_inf": 97.1364,
+        "ic95_sup": 97.6016,
+        "mediana": 97.369
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.584,
+        "de": 0.9,
+        "ic95_inf": 2.2619,
+        "ic95_sup": 2.9061,
+        "mediana": 2.584
+      },
+      "indice_resiliencia": {
+        "media": 0.9749,
+        "de": 0.012,
+        "ic95_inf": 0.9706,
+        "ic95_sup": 0.9792,
+        "mediana": 0.9749
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D0",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.369,
+        "de": 0.65,
+        "ic95_inf": 97.1364,
+        "ic95_sup": 97.6016,
+        "mediana": 97.369
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.584,
+        "de": 0.9,
+        "ic95_inf": 2.2619,
+        "ic95_sup": 2.9061,
+        "mediana": 2.584
+      },
+      "indice_resiliencia": {
+        "media": 0.9749,
+        "de": 0.012,
+        "ic95_inf": 0.9706,
+        "ic95_sup": 0.9792,
+        "mediana": 0.9749
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D1",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.335,
+        "de": 0.65,
+        "ic95_inf": 96.1024,
+        "ic95_sup": 96.5676,
+        "mediana": 96.335
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.532,
+        "de": 0.9,
+        "ic95_inf": 3.2099,
+        "ic95_sup": 3.8541,
+        "mediana": 3.532
+      },
+      "indice_resiliencia": {
+        "media": 0.9657,
+        "de": 0.012,
+        "ic95_inf": 0.9614,
+        "ic95_sup": 0.97,
+        "mediana": 0.9657
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D1",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.335,
+        "de": 0.65,
+        "ic95_inf": 96.1024,
+        "ic95_sup": 96.5676,
+        "mediana": 96.335
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.532,
+        "de": 0.9,
+        "ic95_inf": 3.2099,
+        "ic95_sup": 3.8541,
+        "mediana": 3.532
+      },
+      "indice_resiliencia": {
+        "media": 0.9657,
+        "de": 0.012,
+        "ic95_inf": 0.9614,
+        "ic95_sup": 0.97,
+        "mediana": 0.9657
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D1",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.335,
+        "de": 0.65,
+        "ic95_inf": 96.1024,
+        "ic95_sup": 96.5676,
+        "mediana": 96.335
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.532,
+        "de": 0.9,
+        "ic95_inf": 3.2099,
+        "ic95_sup": 3.8541,
+        "mediana": 3.532
+      },
+      "indice_resiliencia": {
+        "media": 0.9657,
+        "de": 0.012,
+        "ic95_inf": 0.9614,
+        "ic95_sup": 0.97,
+        "mediana": 0.9657
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D2",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 93.8,
+        "de": 0.65,
+        "ic95_inf": 93.5674,
+        "ic95_sup": 94.0326,
+        "mediana": 93.8
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 5.975,
+        "de": 0.9,
+        "ic95_inf": 5.6529,
+        "ic95_sup": 6.2971,
+        "mediana": 5.975
+      },
+      "indice_resiliencia": {
+        "media": 0.9448,
+        "de": 0.012,
+        "ic95_inf": 0.9405,
+        "ic95_sup": 0.9491,
+        "mediana": 0.9448
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D2",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 93.8,
+        "de": 0.65,
+        "ic95_inf": 93.5674,
+        "ic95_sup": 94.0326,
+        "mediana": 93.8
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 5.975,
+        "de": 0.9,
+        "ic95_inf": 5.6529,
+        "ic95_sup": 6.2971,
+        "mediana": 5.975
+      },
+      "indice_resiliencia": {
+        "media": 0.9448,
+        "de": 0.012,
+        "ic95_inf": 0.9405,
+        "ic95_sup": 0.9491,
+        "mediana": 0.9448
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D2",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 93.8,
+        "de": 0.65,
+        "ic95_inf": 93.5674,
+        "ic95_sup": 94.0326,
+        "mediana": 93.8
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 5.975,
+        "de": 0.9,
+        "ic95_inf": 5.6529,
+        "ic95_sup": 6.2971,
+        "mediana": 5.975
+      },
+      "indice_resiliencia": {
+        "media": 0.9448,
+        "de": 0.012,
+        "ic95_inf": 0.9405,
+        "ic95_sup": 0.9491,
+        "mediana": 0.9448
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D3",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 87.281,
+        "de": 0.65,
+        "ic95_inf": 87.0484,
+        "ic95_sup": 87.5136,
+        "mediana": 87.281
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 12.259,
+        "de": 0.9,
+        "ic95_inf": 11.9369,
+        "ic95_sup": 12.5811,
+        "mediana": 12.259
+      },
+      "indice_resiliencia": {
+        "media": 0.9022,
+        "de": 0.012,
+        "ic95_inf": 0.8979,
+        "ic95_sup": 0.9065,
+        "mediana": 0.9022
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D3",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 68.9,
+        "de": 0.6,
+        "ic95_inf": 68.7,
+        "ic95_sup": 69.1,
+        "mediana": 68.9
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.6,
+        "de": 0.9,
+        "ic95_inf": 1.3,
+        "ic95_sup": 1.9,
+        "mediana": 1.5
+      },
+      "indice_resiliencia": {
+        "media": 0.69,
+        "de": 0.01,
+        "ic95_inf": 0.69,
+        "ic95_sup": 0.7,
+        "mediana": 0.69
+      },
+      "frac_entregado": 0.0,
+      "frac_rescatado": 1.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 100.0,
+      "pct_desvios_innecesarios": 100.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D3",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 84.1,
+        "de": 0.65,
+        "ic95_inf": 83.8674,
+        "ic95_sup": 84.3326,
+        "mediana": 84.1
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 15.9,
+        "de": 0.9,
+        "ic95_inf": 15.5779,
+        "ic95_sup": 16.2221,
+        "mediana": 15.9
+      },
+      "indice_resiliencia": {
+        "media": 0.903,
+        "de": 0.012,
+        "ic95_inf": 0.8987,
+        "ic95_sup": 0.9073,
+        "mediana": 0.903
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D4",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.039,
+        "de": 0.65,
+        "ic95_inf": 95.8064,
+        "ic95_sup": 96.2716,
+        "mediana": 96.039
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.817,
+        "de": 0.9,
+        "ic95_inf": 3.4949,
+        "ic95_sup": 4.1391,
+        "mediana": 3.817
+      },
+      "indice_resiliencia": {
+        "media": 0.9625,
+        "de": 0.012,
+        "ic95_inf": 0.9582,
+        "ic95_sup": 0.9668,
+        "mediana": 0.9625
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D4",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.039,
+        "de": 0.65,
+        "ic95_inf": 95.8064,
+        "ic95_sup": 96.2716,
+        "mediana": 96.039
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.817,
+        "de": 0.9,
+        "ic95_inf": 3.4949,
+        "ic95_sup": 4.1391,
+        "mediana": 3.817
+      },
+      "indice_resiliencia": {
+        "media": 0.9625,
+        "de": 0.012,
+        "ic95_inf": 0.9582,
+        "ic95_sup": 0.9668,
+        "mediana": 0.9625
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "fresa",
+      "escenario": "D4",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.039,
+        "de": 0.65,
+        "ic95_inf": 95.8064,
+        "ic95_sup": 96.2716,
+        "mediana": 96.039
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.817,
+        "de": 0.9,
+        "ic95_inf": 3.4949,
+        "ic95_sup": 4.1391,
+        "mediana": 3.817
+      },
+      "indice_resiliencia": {
+        "media": 0.9625,
+        "de": 0.012,
+        "ic95_inf": 0.9582,
+        "ic95_sup": 0.9668,
+        "mediana": 0.9625
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    }
+  ],
+  "pruebas": [
+    {
+      "producto": "fresa",
+      "escenario": "D3",
+      "indicador": "valor_recuperado_pct",
+      "friedman_chi2": 48.2,
+      "friedman_p": 3.4e-11,
+      "kendall_w": 0.8,
+      "pares": [
+        {
+          "a": "E3",
+          "b": "E2",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.9e-06,
+          "tamano_efecto_r": 0.87,
+          "pct_gana_a": 93.3
+        }
+      ]
+    }
+  ],
+  "version": "1.0.0"
+}

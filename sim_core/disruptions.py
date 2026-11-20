@@ -25,6 +25,7 @@ from sim_core.params import (
     L_P_KM,
     Q0_MAX,
     Q0_MIN,
+    Q0_NOMINAL,
     T_REF_C,
     TAU_H_MAX_H,
     TAU_H_MIN_H,
@@ -181,27 +182,37 @@ class PerfilDisrupcion:
         return sorted(pts)
 
 
-def muestrear_corrida(config: ConfigCorrida) -> tuple[MuestraAleatoriaCorrida, PerfilDisrupcion]:
+def muestrear_corrida(
+    config: ConfigCorrida,
+    *,
+    nominal: bool = False,
+) -> tuple[MuestraAleatoriaCorrida, PerfilDisrupcion]:
     """Muestrea los parámetros estocásticos de la corrida usando números aleatorios comunes.
 
     El orden de extracción del RNG es fijo para que E1, E2 y E3 reciban
     exactamente la misma realización física con la misma semilla.
+    Si `nominal=True`, desactiva el muestreo estocástico y utiliza los valores nominales
+    deterministas (Q0=1.0, inicio=2.0 h, duración nominal del escenario, error_reporte=0.0).
     """
     esc = obtener_escenario(config.escenario)
     rng = GeneradorAleatorio(config.semilla)
 
     # Orden fijo de extracción (Números Aleatorios Comunes - CRN)
-    q0_muestreado = rng.uniforme(Q0_MIN, Q0_MAX)
-    inicio_muestreado = rng.uniforme(INICIO_DISRUPCION_MIN_H, INICIO_DISRUPCION_MAX_H)
-    factor_duracion = rng.uniforme(FACTOR_DURACION_MIN, FACTOR_DURACION_MAX)
-    eps_muestreado = rng.normal_truncada(
-        0.0,
-        ERROR_REPORTE_SD,
-        -ERROR_REPORTE_TRUNC,
-        ERROR_REPORTE_TRUNC,
+    q0_muestreado = Q0_NOMINAL if nominal else rng.uniforme(Q0_MIN, Q0_MAX)
+    inicio_muestreado = 2.0 if nominal else rng.uniforme(INICIO_DISRUPCION_MIN_H, INICIO_DISRUPCION_MAX_H)
+    factor_duracion = 1.0 if nominal else rng.uniforme(FACTOR_DURACION_MIN, FACTOR_DURACION_MAX)
+    eps_muestreado = (
+        0.0
+        if nominal
+        else rng.normal_truncada(
+            0.0,
+            ERROR_REPORTE_SD,
+            -ERROR_REPORTE_TRUNC,
+            ERROR_REPORTE_TRUNC,
+        )
     )
-    tau_h_muestreado = rng.uniforme(TAU_H_MIN_H, TAU_H_MAX_H)
-    u_acep = rng.uniforme(0.0, 1.0)
+    tau_h_muestreado = 1.0 if nominal else rng.uniforme(TAU_H_MIN_H, TAU_H_MAX_H)
+    u_acep = 0.0 if nominal else rng.uniforme(0.0, 1.0)
 
     q0 = float(config.q0) if config.q0 is not None else q0_muestreado
     if not (0.0 <= q0 <= 1.0):

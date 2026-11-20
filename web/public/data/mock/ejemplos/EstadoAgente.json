@@ -1,0 +1,26 @@
+{
+  "lote_id": "fresa-D3-E3-r007",
+  "t_h": 2.5,
+  "producto": "fresa",
+  "q": 0.99,
+  "q_est": 0.0,
+  "q_est_reporte": 0.842,
+  "q_en_pamplona": 0.987,
+  "x_km": 75.0,
+  "distancia_a_pamplona_km": 5.0,
+  "distancia_a_bucaramanga_km": 125.0,
+  "c_actual": 0.0,
+  "temp_c": 4.0,
+  "k_h": 0.004,
+  "reporte_via": {
+    "cierre_reportado": true,
+    "t_inicio_h": 2.0,
+    "duracion_estimada_h": 38.5,
+    "capacidad_reportada": 0.0
+  },
+  "q_d": 0.75,
+  "q_min_e": 0.7,
+  "q_min_d": 0.5,
+  "alpha": 0.7,
+  "v0_kmh": 30.0
+}

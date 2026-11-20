@@ -1,0 +1,11 @@
+{
+  "run_id": "fresa-D3-E3-r007",
+  "producto": "fresa",
+  "escenario": "D3",
+  "estrategia": "E3",
+  "replica": 7,
+  "estado": "entregado",
+  "valor_recuperado_pct": 84.1,
+  "desperdicio_pct": 0.0,
+  "indice_resiliencia": 0.903
+}

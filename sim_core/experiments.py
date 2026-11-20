@@ -3,8 +3,12 @@
 Implementa:
 - A10: Factorial 3 estrategias × 5 escenarios × 30 réplicas por producto con números
   aleatorios comunes (`semilla = semilla_base + replica`) y ejecución paralela opcional.
-- A16: Calibración del agente LLM frente al agente sustituto (15 corridas, acuerdo >= 80 %).
-- A17: Análisis de sensibilidad OAT sobre Q_d, alpha, tau_H, tau_C, C_0, tau_W, error_reporte (eps) y dt.
+- A16 / Solicitud 4: Calibración del agente LLM frente al agente sustituto aceptando una lista
+  explícita de `EstadoAgente` (o generando por defecto 15 casos estratificados: 5 continuar,
+  5 desviar y 5 casos límite con |VE_continuar - VE_desviar| < 0,05), calculando acuerdo (%),
+  kappa de Cohen, MAE de valores esperados y tasa de fallback.
+- A17 / Solicitud 6: Análisis de sensibilidad OAT sobre Q_d (en D3 y con q0 reducido),
+  q0, alpha, tau_H, tau_C, C_0, tau_W, error_reporte (eps) y dt.
 """
 
 from __future__ import annotations
@@ -21,23 +25,32 @@ from sim_core.contracts import (
     CeldaExperimento,
     ConfigCorrida,
     EscenarioId,
+    EstadoAgente,
     EstrategiaId,
     ProductoId,
     PruebaEscenario,
+    ReporteVia,
     ResultadoCorrida,
     ResultadoExperimento,
-    a_json,
+    desde_json,
 )
+from sim_core.model import calcular_k, q_est, q_est_reporte, q_estimada_en_pamplona
 from sim_core.params import (
     ALPHA,
     C_0_INICIAL,
     DT_H,
+    L_KM,
+    L_P_KM,
     N_REPLICAS_EXPERIMENTO,
     Q_D,
+    Q_MIN_D,
+    Q_MIN_E,
     SEMILLA_BASE_DEFAULT,
     TAU_C_VIAJES,
     TAU_W_H,
     TF_H,
+    V0_KMH,
+    obtener_producto,
 )
 from sim_core.simulate import simular
 from sim_core.stats import calcular_estadistico, evaluar_escenario
@@ -195,7 +208,7 @@ def ejecutar_experimento(
 
 
 # --------------------------------------------------------------------------------------
-# A16: Calibración LLM vs. Sustituto (15 corridas, acuerdo >= 80 %)
+# A16 y Solicitud 4: Calibración LLM vs. Sustituto (casos estratificados + lista explícita)
 # --------------------------------------------------------------------------------------
 
 
@@ -205,20 +218,10 @@ def _cliente_llm_determinista_prompt(
     _modelo: str,
     _semilla: int,
 ) -> str:
-    """Cliente LLM local determinista que sigue exactamente las instrucciones del prompt de sistema."""
-    from sim_core.contracts import EstadoAgente, desde_json
-
+    """Cliente local determinista para verificación de canal cuando no se inyecta cliente LLM externo."""
     estado = desde_json(EstadoAgente, prompt_usuario.splitlines()[0])
     rec_base = recomendar_sustituto(estado)
-    return a_json(
-        {
-            "accion": rec_base.accion,
-            "valor_esperado_continuar": rec_base.valor_esperado_continuar,
-            "valor_esperado_desviar": rec_base.valor_esperado_desviar,
-            "justificacion": rec_base.justificacion,
-            "confianza_agente": rec_base.confianza_agente,
-        }
-    ) if False else (
+    return (
         '{"accion": "' + rec_base.accion + '", '
         f'"valor_esperado_continuar": {rec_base.valor_esperado_continuar}, '
         f'"valor_esperado_desviar": {rec_base.valor_esperado_desviar}, '
@@ -228,58 +231,206 @@ def _cliente_llm_determinista_prompt(
     )
 
 
+def _crear_estado_calibracion(
+    *,
+    lote_id: str,
+    producto: ProductoId,
+    t_h: float,
+    x_km: float,
+    q: float,
+    duracion_estimada_h: float,
+    capacidad_reportada: float = 0.0,
+    temp_c: float = 4.0,
+    alpha: float = ALPHA,
+) -> EstadoAgente:
+    param_prod = obtener_producto(producto)
+    k_h = calcular_k(temp_c, param_prod)
+    reporte = ReporteVia(
+        cierre_reportado=(capacidad_reportada <= 1e-9),
+        t_inicio_h=round(max(0.0, t_h - 0.1), 4),
+        duracion_estimada_h=round(duracion_estimada_h, 4),
+        capacidad_reportada=capacidad_reportada,
+    )
+    est_miope = q_est(q=q, x_km=x_km, k_h=k_h, c_actual=capacidad_reportada, a_e=0)
+    est_rep = q_est_reporte(
+        q=q,
+        t_h=t_h,
+        x_km=x_km,
+        k_h=k_h,
+        c_actual=capacidad_reportada,
+        reporte_via=reporte,
+        a_e=0,
+    )
+    q_pam = q_estimada_en_pamplona(q=q, x_km=x_km, k_h=k_h)
+    return EstadoAgente(
+        lote_id=lote_id,
+        t_h=round(t_h, 4),
+        producto=producto,
+        q=round(q, 6),
+        q_est=round(est_miope, 6),
+        q_est_reporte=round(est_rep, 6) if est_rep is not None else None,
+        q_en_pamplona=round(q_pam, 6),
+        x_km=round(x_km, 4),
+        distancia_a_pamplona_km=round(abs(L_P_KM - x_km), 4),
+        distancia_a_bucaramanga_km=round(max(0.0, L_KM - x_km), 4),
+        c_actual=round(capacidad_reportada, 4),
+        temp_c=round(temp_c, 4),
+        k_h=round(k_h, 6),
+        reporte_via=reporte,
+        q_d=Q_D,
+        q_min_e=Q_MIN_E,
+        q_min_d=Q_MIN_D,
+        alpha=alpha,
+        v0_kmh=V0_KMH,
+    )
+
+
+def construir_estados_calibracion_estratificados(
+    producto: ProductoId = "fresa",
+    semilla_base: int = SEMILLA_BASE_DEFAULT,
+) -> list[EstadoAgente]:
+    """Construye 15 estados de alerta estratificados según `docs/calibracion_agente.md` §4:
+
+    - 5 casos donde 'continuar' es claramente mejor (D3 base, Q alta, bloqueo moderado).
+    - 5 casos donde 'desviar' es claramente mejor (Q0 reducida o bloqueo prolongado -> Q_est_rep < Q_min,E).
+    - 5 casos límite donde |VE_continuar - VE_desviar| < 0,05 (frontera de decisión).
+    """
+    _ = semilla_base
+    estados: list[EstadoAgente] = []
+
+    # Bloque 1: 5 casos 'continuar' claro (VE_continuar ~ 0.80..0.88 > VE_desviar ~ 0.67..0.69)
+    specs_continuar = [
+        (2.0, 60.0, 0.990, 28.0),
+        (2.2, 66.0, 0.985, 32.0),
+        (2.5, 75.0, 0.980, 35.0),
+        (2.8, 80.0, 0.975, 36.0),
+        (3.0, 80.0, 0.965, 30.0),
+    ]
+    for i, (t_h, x_km, q_val, dur_h) in enumerate(specs_continuar, start=1):
+        estados.append(
+            _crear_estado_calibracion(
+                lote_id=f"{producto}-D3-E3-cal-cont-{i:02d}",
+                producto=producto,
+                t_h=t_h,
+                x_km=x_km,
+                q=q_val,
+                duracion_estimada_h=dur_h,
+            )
+        )
+
+    # Bloque 2: 5 casos 'desviar' claro (Q_est_rep < Q_min,E = 0.70 => VE_continuar = 0.0 < VE_desviar ~ 0.52..0.65)
+    specs_desviar = [
+        (2.0, 60.0, 0.750, 36.0),
+        (2.5, 75.0, 0.780, 48.0),
+        (2.5, 75.0, 0.850, 72.0),
+        (3.0, 80.0, 0.920, 96.0),
+        (3.2, 80.0, 0.950, 120.0),
+    ]
+    for i, (t_h, x_km, q_val, dur_h) in enumerate(specs_desviar, start=1):
+        estados.append(
+            _crear_estado_calibracion(
+                lote_id=f"{producto}-D3-E3-cal-desv-{i:02d}",
+                producto=producto,
+                t_h=t_h,
+                x_km=x_km,
+                q=q_val,
+                duracion_estimada_h=dur_h,
+            )
+        )
+
+    # Bloque 3: 5 casos límite con |VE_continuar - VE_desviar| < 0,05
+    # Para que |VE_continuar - VE_desviar| < 0,05 con VE_continuar >= 0,70, calibramos la duración
+    # en función de k_h de modo que Q_est_rep quede en ~0.702..0.725 y alpha * Q_pam quede en ~0.685..0.730.
+    param_prod = obtener_producto(producto)
+    k_h = calcular_k(4.0, param_prod)
+    specs_limite = [
+        # (t_h, x_km, q_val, q_rep_objetivo, alpha_val)
+        (2.5, 75.0, 0.985, 0.705, 0.70),  # VE_cont=0.705 vs VE_desv=0.689 (|diff|=0.016, continuar)
+        (2.5, 75.0, 0.980, 0.715, 0.70),  # VE_cont=0.715 vs VE_desv=0.686 (|diff|=0.029, continuar)
+        (2.5, 75.0, 0.970, 0.702, 0.74),  # VE_cont=0.702 vs VE_desv=0.717 (|diff|=0.015, desviar)
+        (2.5, 75.0, 0.960, 0.708, 0.76),  # VE_cont=0.708 vs VE_desv=0.729 (|diff|=0.021, desviar)
+        (2.5, 75.0, 0.990, 0.720, 0.70),  # VE_cont=0.720 vs VE_desv=0.693 (|diff|=0.027, continuar)
+    ]
+    import math
+
+    for i, (t_h, x_km, q_val, q_obj, alpha_val) in enumerate(specs_limite, start=1):
+        tau_total_req = -math.log(q_obj / q_val) / k_h
+        t_transito = (L_KM - x_km) / V0_KMH
+        dur_h = max(1.0, tau_total_req - t_transito + 0.1)
+        estados.append(
+            _crear_estado_calibracion(
+                lote_id=f"{producto}-D3-E3-cal-lim-{i:02d}",
+                producto=producto,
+                t_h=t_h,
+                x_km=x_km,
+                q=q_val,
+                duracion_estimada_h=dur_h,
+                alpha=alpha_val,
+            )
+        )
+
+    return estados
+
+
+def _calcular_kappa_cohen(pares_acciones: Sequence[tuple[str, str]]) -> float:
+    """Calcula el coeficiente kappa de Cohen entre las acciones del sustituto y del LLM."""
+    n = len(pares_acciones)
+    if n == 0:
+        return 0.0
+    acuerdos = sum(1 for a, b in pares_acciones if a == b)
+    p_o = acuerdos / n
+    if p_o >= 1.0 - 1e-12:
+        return 1.0
+
+    p_a_cont = sum(1 for a, _ in pares_acciones if a == "continuar") / n
+    p_b_cont = sum(1 for _, b in pares_acciones if b == "continuar") / n
+    p_a_desv = 1.0 - p_a_cont
+    p_b_desv = 1.0 - p_b_cont
+    p_e = (p_a_cont * p_b_cont) + (p_a_desv * p_b_desv)
+    if abs(1.0 - p_e) <= 1e-12:
+        return 1.0 if p_o >= 1.0 - 1e-12 else 0.0
+    return (p_o - p_e) / (1.0 - p_e)
+
+
 def calibrar_llm_vs_sustituto(
     n_corridas: int = 15,
     producto: ProductoId = "fresa",
     semilla_base: int = SEMILLA_BASE_DEFAULT,
     cliente_llm: Optional[ClienteLLM] = None,
+    estados: Optional[Sequence[EstadoAgente]] = None,
 ) -> dict[str, Any]:
-    """Compara las decisiones del agente LLM y el agente sustituto en `n_corridas` alertas (A16).
+    """Compara las decisiones del agente LLM y el agente sustituto (A16 y Solicitud 4).
 
-    Verifica que el acuerdo sea >= 80 % según CLAUDE.md §6.
+    Acepta una lista explícita `estados` de `EstadoAgente`. Si `estados` es None,
+    utiliza el conjunto estratificado de 15 casos (5 continuar, 5 desviar, 5 límite)
+    descrito en `docs/calibracion_agente.md` §4.
     """
-    from sim_core.disruptions import muestrear_corrida
-    from sim_core.model import Latches, calcular_k, q_est
-    from sim_core.params import V0_KMH, obtener_producto
-    from sim_core.strategies import construir_estado_agente
+    if estados is not None:
+        lista_estados = list(estados)
+    else:
+        base_estratificada = construir_estados_calibracion_estratificados(
+            producto=producto,
+            semilla_base=semilla_base,
+        )
+        if n_corridas <= len(base_estratificada):
+            lista_estados = base_estratificada[:n_corridas]
+        else:
+            lista_estados = [
+                base_estratificada[i % len(base_estratificada)] for i in range(n_corridas)
+            ]
 
-    escenarios_alerta: tuple[EscenarioId, ...] = ("D1", "D2", "D3", "D4")
-    param_prod = obtener_producto(producto)
+    total = len(lista_estados)
     llamador = cliente_llm or _cliente_llm_determinista_prompt
 
     comparaciones: list[dict[str, Any]] = []
+    pares_acciones: list[tuple[str, str]] = []
     acuerdos = 0
+    fallbacks = 0
+    errores_ve_cont: list[float] = []
+    errores_ve_desv: list[float] = []
 
-    for idx in range(n_corridas):
-        esc = escenarios_alerta[idx % len(escenarios_alerta)]
+    for idx, estado_ag in enumerate(lista_estados):
         semilla = semilla_base + idx
-        cfg = ConfigCorrida(
-            producto=producto,
-            escenario=esc,
-            estrategia="E3",
-            semilla=semilla,
-            replica=idx,
-        )
-        muestra, perfil = muestrear_corrida(cfg)
-        t_eval = (perfil.inicio_h or 2.0) + 0.1
-        x_eval = min(140.0, V0_KMH * t_eval)
-        k_h = calcular_k(perfil.temperatura_c(t_eval), param_prod)
-        q_actual = muestra.q0 * (2.718281828459045 ** (-k_h * t_eval))
-        c_act = perfil.capacidad_tramo_afectado(t_eval)
-        q_est_act = q_est(q_actual, x_eval, k_h, c_act, a_e=0)
-
-        estado_ag = construir_estado_agente(
-            lote_id=f"{producto}-{esc}-E3-cal{idx:02d}",
-            t_h=t_eval,
-            producto=producto,
-            x_km=x_eval,
-            q=q_actual,
-            q_est_actual=q_est_act,
-            k_h=k_h,
-            perfil=perfil,
-            latches=Latches(),
-        )
-
         rec_sust = recomendar_sustituto(estado_ag)
         rec_llm = recomendar_llm(
             estado_ag,
@@ -290,35 +441,60 @@ def calibrar_llm_vs_sustituto(
         coincide = rec_sust.accion == rec_llm.accion
         if coincide:
             acuerdos += 1
+        if rec_llm.fuente != "llm":
+            fallbacks += 1
+
+        pares_acciones.append((rec_sust.accion, rec_llm.accion))
+        errores_ve_cont.append(abs(rec_sust.valor_esperado_continuar - rec_llm.valor_esperado_continuar))
+        errores_ve_desv.append(abs(rec_sust.valor_esperado_desviar - rec_llm.valor_esperado_desviar))
+
+        diff_ve = abs(rec_sust.valor_esperado_continuar - rec_sust.valor_esperado_desviar)
+        estrato = (
+            "limite"
+            if diff_ve < 0.05
+            else ("continuar_claro" if rec_sust.accion == "continuar" else "desviar_claro")
+        )
 
         comparaciones.append(
             {
                 "corrida": idx + 1,
                 "lote_id": estado_ag.lote_id,
-                "escenario": esc,
-                "t_h": round(t_eval, 2),
-                "x_km": round(x_eval, 1),
+                "estrato": estrato,
+                "t_h": round(estado_ag.t_h, 2),
+                "x_km": round(estado_ag.x_km, 1),
+                "q": round(estado_ag.q, 4),
+                "q_est_reporte": estado_ag.q_est_reporte,
                 "ve_continuar": rec_sust.valor_esperado_continuar,
                 "ve_desviar": rec_sust.valor_esperado_desviar,
                 "accion_sustituto": rec_sust.accion,
                 "accion_llm": rec_llm.accion,
+                "fuente_llm": rec_llm.fuente,
                 "acuerdo": coincide,
             }
         )
 
-    tasa_acuerdo_pct = (100.0 * acuerdos / n_corridas) if n_corridas > 0 else 0.0
+    tasa_acuerdo_pct = (100.0 * acuerdos / total) if total > 0 else 0.0
+    kappa = _calcular_kappa_cohen(pares_acciones)
+    mae_cont = (sum(errores_ve_cont) / total) if total > 0 else 0.0
+    mae_desv = (sum(errores_ve_desv) / total) if total > 0 else 0.0
+    tasa_fb = (fallbacks / total) if total > 0 else 0.0
+
     return {
         "producto": producto,
-        "n_corridas": n_corridas,
+        "n_corridas": total,
         "acuerdos": acuerdos,
         "acuerdo_pct": round(tasa_acuerdo_pct, 2),
         "cumple_umbral_80_pct": tasa_acuerdo_pct >= 80.0,
+        "kappa_cohen": round(kappa, 4),
+        "mae_ve_continuar": round(mae_cont, 4),
+        "mae_ve_desviar": round(mae_desv, 4),
+        "tasa_fallback_sustituto": round(tasa_fb, 4),
         "comparaciones": comparaciones,
     }
 
 
 # --------------------------------------------------------------------------------------
-# A17: Análisis de sensibilidad OAT (Q_d, alpha, tau_H, tau_C, C_0, tau_W, eps, dt)
+# A17 y Solicitud 6: Análisis de sensibilidad OAT (Q_d en D3 + q0 reducido, alpha, tau_H, tau_C, C_0, tau_W, eps, dt)
 # --------------------------------------------------------------------------------------
 
 
@@ -327,22 +503,51 @@ def analisis_sensibilidad(
     semilla_base: int = SEMILLA_BASE_DEFAULT,
     replicas: int = 5,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Ejecuta un barrido de sensibilidad univariado (OAT) sobre los 8 parámetros clave (A17)."""
+    """Ejecuta un barrido de sensibilidad univariado (OAT) sobre los parámetros clave (A17 y Solicitud 6)."""
     resultados: dict[str, list[dict[str, Any]]] = {}
 
-    # 1. Q_d (umbral de decisión) en escenario D2 con E2 y E3
+    # 1. Q_d (umbral de decisión) en escenario D3 (bloqueo vial) tanto con Q0 base como con q0 reducido (0.78)
     filas_qd: list[dict[str, Any]] = []
-    for q_d_val in (0.70, 0.75, 0.80):
-        vals_e2 = [
+    filas_qd_q0_red: list[dict[str, Any]] = []
+    for q_d_val in (0.70, 0.75, 0.80, 0.85):
+        vals_e2_d3 = [
             simular(
-                ConfigCorrida(producto=producto, escenario="D2", estrategia="E2", semilla=semilla_base + r, replica=r),
+                ConfigCorrida(producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r),
                 q_d=q_d_val,
             ).indicadores.valor_recuperado_pct
             for r in range(replicas)
         ]
-        vals_e3 = [
+        vals_e3_d3 = [
             simular(
-                ConfigCorrida(producto=producto, escenario="D2", estrategia="E3", semilla=semilla_base + r, replica=r),
+                ConfigCorrida(producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r),
+                q_d=q_d_val,
+            ).indicadores.valor_recuperado_pct
+            for r in range(replicas)
+        ]
+        vals_e2_red = [
+            simular(
+                ConfigCorrida(
+                    producto=producto,
+                    escenario="D3",
+                    estrategia="E2",
+                    semilla=semilla_base + r,
+                    replica=r,
+                    q0=0.78,
+                ),
+                q_d=q_d_val,
+            ).indicadores.valor_recuperado_pct
+            for r in range(replicas)
+        ]
+        vals_e3_red = [
+            simular(
+                ConfigCorrida(
+                    producto=producto,
+                    escenario="D3",
+                    estrategia="E3",
+                    semilla=semilla_base + r,
+                    replica=r,
+                    q0=0.78,
+                ),
                 q_d=q_d_val,
             ).indicadores.valor_recuperado_pct
             for r in range(replicas)
@@ -350,12 +555,80 @@ def analisis_sensibilidad(
         filas_qd.append(
             {
                 "parametro": "Q_d",
+                "escenario": "D3",
                 "valor": q_d_val,
-                "media_valor_e2_pct": round(sum(vals_e2) / len(vals_e2), 3),
-                "media_valor_e3_pct": round(sum(vals_e3) / len(vals_e3), 3),
+                "media_valor_e2_pct": round(sum(vals_e2_d3) / len(vals_e2_d3), 3),
+                "media_valor_e3_pct": round(sum(vals_e3_d3) / len(vals_e3_d3), 3),
+                "media_valor_e2_q0_reducido_pct": round(sum(vals_e2_red) / len(vals_e2_red), 3),
+                "media_valor_e3_q0_reducido_pct": round(sum(vals_e3_red) / len(vals_e3_red), 3),
+            }
+        )
+        filas_qd_q0_red.append(
+            {
+                "parametro": "Q_d_q0_reducido",
+                "escenario": "D3",
+                "q0": 0.78,
+                "valor": q_d_val,
+                "media_valor_e2_pct": round(sum(vals_e2_red) / len(vals_e2_red), 3),
+                "media_valor_e3_pct": round(sum(vals_e3_red) / len(vals_e3_red), 3),
             }
         )
     resultados["Q_d"] = filas_qd
+    resultados["Q_d_q0_reducido"] = filas_qd_q0_red
+
+    # 1b. Barrido explícito con q0 reducido en D3
+    filas_q0: list[dict[str, Any]] = []
+    for q0_val in (0.75, 0.80, 0.90, 1.00):
+        vals_e1_q0 = [
+            simular(
+                ConfigCorrida(
+                    producto=producto,
+                    escenario="D3",
+                    estrategia="E1",
+                    semilla=semilla_base + r,
+                    replica=r,
+                    q0=q0_val,
+                )
+            ).indicadores.valor_recuperado_pct
+            for r in range(replicas)
+        ]
+        vals_e2_q0 = [
+            simular(
+                ConfigCorrida(
+                    producto=producto,
+                    escenario="D3",
+                    estrategia="E2",
+                    semilla=semilla_base + r,
+                    replica=r,
+                    q0=q0_val,
+                )
+            ).indicadores.valor_recuperado_pct
+            for r in range(replicas)
+        ]
+        vals_e3_q0 = [
+            simular(
+                ConfigCorrida(
+                    producto=producto,
+                    escenario="D3",
+                    estrategia="E3",
+                    semilla=semilla_base + r,
+                    replica=r,
+                    q0=q0_val,
+                )
+            ).indicadores.valor_recuperado_pct
+            for r in range(replicas)
+        ]
+        filas_q0.append(
+            {
+                "parametro": "q0",
+                "escenario": "D3",
+                "valor": q0_val,
+                "media_valor_e1_pct": round(sum(vals_e1_q0) / len(vals_e1_q0), 3),
+                "media_valor_e2_pct": round(sum(vals_e2_q0) / len(vals_e2_q0), 3),
+                "media_valor_e3_pct": round(sum(vals_e3_q0) / len(vals_e3_q0), 3),
+            }
+        )
+    resultados["q0"] = filas_q0
 
     # 2. alpha (precio relativo en Pamplona) en D3
     filas_alpha: list[dict[str, Any]] = []

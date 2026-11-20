@@ -1,12 +1,15 @@
-"""Estrategias de decisión logística E1, E2 y E3 (CLAUDE.md §6).
+"""Estrategias de decisión logística E1, E2 y E3 (CLAUDE.md §3.8 y §6).
 
 - E1 (Tradicional rígida): delta = 0 siempre.
 - E2 (Desvío automático por reglas, Industria 4.0): sin humano; delta <- 1 en el primer
   instante en que Q_est (7') < Q_d.
 - E3 (Colaborativo humano–IA, Industria 5.0): con alerta activa (Q_est < Q_d o cierre reportado),
-  el agente IA emite recomendación (máximo 1 invocación por hora simulada). El operador responde
-  tras tau_H y acepta con probabilidad p_acep = C_n; si no responde en 2 h o el camión está a
-  < 10 km de Pamplona sin decisión, escala al supervisor (quien aplica la recomendación del agente).
+  el agente IA emite recomendación (reinvocado como máximo una vez por hora simulada mientras la
+  alerta siga activa y delta = 0, y reemplazando inmediatamente una recomendación pendiente si
+  cambia el reporte de vía durante tau_H). El operador responde tras tau_H y acepta con probabilidad
+  p_acep = C_n (en caso de rechazo aplica la semántica configurada: "contraria" o "statu_quo");
+  si no responde en 2 h o el camión está a < 10 km de Pamplona sin decisión, escala al supervisor
+  (quien aplica la recomendación del agente).
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from sim_core.contracts import (
     Evento,
     ProductoId,
     RecomendacionAgente,
+    ReporteVia,
 )
 from sim_core.disruptions import PerfilDisrupcion
 from sim_core.model import (
@@ -38,6 +42,9 @@ from sim_core.params import (
     INTERVALO_MIN_INVOCACION_AGENTE_H,
     L_KM,
     L_P_KM,
+    MODO_RECHAZO_OPERADOR_DEFAULT,
+    MODOS_RECHAZO_OPERADOR,
+    ModoRechazoOperador,
     Q_D,
     Q_MIN_D,
     Q_MIN_E,
@@ -136,6 +143,7 @@ class ControladorEstrategia:
     q_min_d: float = Q_MIN_D
     alpha: float = ALPHA
     v0_kmh: float = V0_KMH
+    rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT
     decision_forzada: Optional[DecisionOperador] = None
     desvio_forzado_t_h: Optional[float] = None  # Para evaluar rama contrafactual en cálculo de A_n
 
@@ -147,18 +155,63 @@ class ControladorEstrategia:
     t_alerta_pendiente_h: Optional[float] = None
     t_resolucion_programada_h: Optional[float] = None
     recomendacion_pendiente: Optional[RecomendacionAgente] = None
-    ciclo_cerrado: bool = False
+    reporte_pendiente: Optional[ReporteVia] = None
+    ultimo_reporte_decidido: Optional[ReporteVia] = None
+    ultima_accion_recomendada: Optional[Accion] = None
+    decision_forzada_aplicada: bool = False
 
     recomendaciones: list[RecomendacionAgente] = field(default_factory=list)
     decisiones: list[DecisionOperador] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if self.rechazo not in MODOS_RECHAZO_OPERADOR:
+            raise ValueError(
+                f"Modo de rechazo inválido: {self.rechazo!r}; debe ser uno de {MODOS_RECHAZO_OPERADOR}"
+            )
 
     def _puede_invocar_agente(self, t_h: float) -> bool:
         if self.t_ultima_invocacion_h is None:
             return True
         return (t_h - self.t_ultima_invocacion_h) >= (INTERVALO_MIN_INVOCACION_AGENTE_H - 1e-9)
 
+    def _consultar_agente(
+        self,
+        t_h: float,
+        x_km: float,
+        q: float,
+        q_est_actual: float,
+        k_h: float,
+        perfil: PerfilDisrupcion,
+        latches: Latches,
+    ) -> tuple[RecomendacionAgente, ReporteVia]:
+        estado_ag = construir_estado_agente(
+            lote_id=self.lote_id,
+            t_h=t_h,
+            producto=self.producto,
+            x_km=x_km,
+            q=q,
+            q_est_actual=q_est_actual,
+            k_h=k_h,
+            perfil=perfil,
+            latches=latches,
+            q_d=self.q_d,
+            q_min_e=self.q_min_e,
+            q_min_d=self.q_min_d,
+            alpha=self.alpha,
+            v0_kmh=self.v0_kmh,
+        )
+        if self.usar_llm:
+            rec = recomendar_llm(
+                estado_ag,
+                semilla=self.semilla,
+                cliente_llm=self.cliente_llm,
+            )
+        else:
+            rec = recomendar_sustituto(estado_ag)
+        return rec, estado_ag.reporte_via
+
     def instantes_programados(self, tf_h: float) -> list[float]:
-        """Devuelve instantes futuros conocidos donde debe resolverse una decisión pendiente."""
+        """Devuelve instantes futuros conocidos donde debe resolverse una decisión o reevaluar alerta."""
         pts: list[float] = []
         if (
             self.decision_pendiente
@@ -166,6 +219,16 @@ class ControladorEstrategia:
             and 0.0 <= self.t_resolucion_programada_h <= tf_h
         ):
             pts.append(self.t_resolucion_programada_h)
+        elif (
+            self.estrategia == "E3"
+            and self.alerta_registrada
+            and not self.decision_pendiente
+            and not self.decision_forzada_aplicada
+            and self.t_ultima_invocacion_h is not None
+        ):
+            t_reeval = self.t_ultima_invocacion_h + INTERVALO_MIN_INVOCACION_AGENTE_H
+            if 0.0 <= t_reeval <= tf_h:
+                pts.append(t_reeval)
         if (
             self.desvio_forzado_t_h is not None
             and 0.0 <= self.desvio_forzado_t_h <= tf_h
@@ -184,7 +247,7 @@ class ControladorEstrategia:
         latches: Latches,
         eventos: list[Evento],
     ) -> None:
-        """Evalúa alertas, recomendaciones, escalamientos y decisiones en el instante t_h."""
+        """Evalúa alertas, recomendaciones, actualizaciones de reporte, escalamientos y decisiones en t_h."""
         if latches.delta == 1 or latches.a_e == 1 or latches.phi == 1:
             self.decision_pendiente = False
             self.t_resolucion_programada_h = None
@@ -210,10 +273,44 @@ class ControladorEstrategia:
             q_d=self.q_d,
         )
 
-        # 1. Resolver decisión pendiente de E3 si llegó el tiempo o condición de escalamiento
+        # 1. Si hay una decisión pendiente en E3:
+        #    (a) Verificar primero si cambió el reporte de vía durante tau_H para reemplazar la recomendación pendiente
+        #    (b) Verificar si la decisión se resuelve en este instante (por tiempo o cercanía a Pamplona)
         if self.estrategia == "E3" and self.decision_pendiente:
+            reporte_actual = perfil.obtener_reporte_via(t_h)
+            if self.decision_forzada is None and reporte_actual != self.reporte_pendiente:
+                rec_actualizada, rep_nuevo = self._consultar_agente(
+                    t_h=t_h,
+                    x_km=x_km,
+                    q=q,
+                    q_est_actual=q_est_actual,
+                    k_h=k_h,
+                    perfil=perfil,
+                    latches=latches,
+                )
+                self.t_ultima_invocacion_h = t_h
+                self.recomendacion_pendiente = rec_actualizada
+                self.reporte_pendiente = rep_nuevo
+                self.t_alerta_pendiente_h = t_h
+                retardo_efectivo = min(self.tau_h_operador, ESCALAMIENTO_TIEMPO_MAX_H)
+                self.t_resolucion_programada_h = t_h + retardo_efectivo
+                if self.recomendaciones:
+                    self.recomendaciones[-1] = rec_actualizada
+                else:
+                    self.recomendaciones.append(rec_actualizada)
+                eventos.append(
+                    Evento(
+                        t_h=round(t_h, 6),
+                        tipo="recomendacion",
+                        detalle=(
+                            f"Recomendación actualizada por cambio en reporte de vía ({rec_actualizada.fuente}): "
+                            f"'{rec_actualizada.accion}' — {rec_actualizada.justificacion}"
+                        ),
+                    )
+                )
+
             self._intentar_resolver_decision_e3(t_h=t_h, x_km=x_km, latches=latches, eventos=eventos)
-            if latches.delta == 1 or self.ciclo_cerrado:
+            if latches.delta == 1 or self.decision_pendiente or self.decision_forzada_aplicada:
                 return
 
         if not alerta_ahora:
@@ -227,7 +324,7 @@ class ControladorEstrategia:
                 f"Cierre vial reportado y Q_est={q_est_actual:.3f} < Q_d={self.q_d:.2f}"
                 if (cierre_activo and q_est_actual < self.q_d)
                 else (
-                    f"Cierre vial reportado en tramo Pamplona–Bucaramanga"
+                    "Cierre vial reportado en tramo Pamplona–Bucaramanga"
                     if cierre_activo
                     else f"Calidad estimada Q_est={q_est_actual:.3f} inferior al umbral Q_d={self.q_d:.2f}"
                 )
@@ -255,7 +352,6 @@ class ControladorEstrategia:
                     confianza_operador=None,
                 )
                 self.decisiones.append(dec)
-                self.ciclo_cerrado = True
                 eventos.append(
                     Evento(
                         t_h=round(t_h, 6),
@@ -265,10 +361,10 @@ class ControladorEstrategia:
                 )
             return
 
-        if self.estrategia == "E3" and not self.decision_pendiente and not self.ciclo_cerrado:
+        if self.estrategia == "E3" and not self.decision_pendiente and not self.decision_forzada_aplicada:
             if not self._puede_invocar_agente(t_h):
                 return
-            self._iniciar_ciclo_e3(
+            self._evaluar_invocacion_e3(
                 t_h=t_h,
                 x_km=x_km,
                 q=q,
@@ -279,7 +375,7 @@ class ControladorEstrategia:
                 eventos=eventos,
             )
 
-    def _iniciar_ciclo_e3(
+    def _evaluar_invocacion_e3(
         self,
         t_h: float,
         x_km: float,
@@ -290,35 +386,33 @@ class ControladorEstrategia:
         latches: Latches,
         eventos: list[Evento],
     ) -> None:
-        """Invoca al agente IA (LLM o sustituto) y agenda la respuesta del operador o escalamiento."""
-        estado_ag = construir_estado_agente(
-            lote_id=self.lote_id,
+        """Invoca al agente IA (máximo 1 vez por hora con alerta activa y delta = 0).
+
+        Si es la primera recomendación, o si cambió la acción recomendada o el reporte de vía
+        respecto a la última decisión, abre un ciclo de decisión del operador / supervisor.
+        """
+        rec, reporte_actual = self._consultar_agente(
             t_h=t_h,
-            producto=self.producto,
             x_km=x_km,
             q=q,
             q_est_actual=q_est_actual,
             k_h=k_h,
             perfil=perfil,
             latches=latches,
-            q_d=self.q_d,
-            q_min_e=self.q_min_e,
-            q_min_d=self.q_min_d,
-            alpha=self.alpha,
-            v0_kmh=self.v0_kmh,
         )
-        if self.usar_llm:
-            rec = recomendar_llm(
-                estado_ag,
-                semilla=self.semilla,
-                cliente_llm=self.cliente_llm,
-            )
-        else:
-            rec = recomendar_sustituto(estado_ag)
-
         self.t_ultima_invocacion_h = t_h
+
+        requiere_nueva_decision = (
+            not self.decisiones
+            or (rec.accion != self.ultima_accion_recomendada)
+            or (reporte_actual != self.ultimo_reporte_decidido)
+        )
+        if not requiere_nueva_decision:
+            return
+
         self.recomendaciones.append(rec)
         self.recomendacion_pendiente = rec
+        self.reporte_pendiente = reporte_actual
         self.t_alerta_pendiente_h = t_h
         self.decision_pendiente = True
 
@@ -372,6 +466,7 @@ class ControladorEstrategia:
                         else round(self.confianza_operador, 4)
                     ),
                 )
+                self.decision_forzada_aplicada = True
                 self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
 
@@ -428,6 +523,8 @@ class ControladorEstrategia:
         acepta = self.u_aceptacion_operador < self.confianza_operador
         if acepta:
             accion_tomada: Accion = rec.accion
+        elif self.rechazo == "statu_quo":
+            accion_tomada = "continuar"
         else:
             accion_tomada = "desviar" if rec.accion == "continuar" else "continuar"
 
@@ -453,10 +550,11 @@ class ControladorEstrategia:
         eventos: list[Evento],
     ) -> None:
         """Registra la decisión (y escalamiento si hubo) y actualiza el latch delta."""
+        self.ultimo_reporte_decidido = self.reporte_pendiente
+        self.ultima_accion_recomendada = dec.accion_recomendada
         self.decision_pendiente = False
         self.t_resolucion_programada_h = None
         self.recomendacion_pendiente = None
-        self.ciclo_cerrado = True
         self.decisiones.append(dec)
 
         if dec.escalado:

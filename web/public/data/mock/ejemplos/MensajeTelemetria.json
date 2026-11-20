@@ -1,0 +1,13 @@
+{
+  "lote_id": "fresa-D3-E3-r007",
+  "t_h": 2.5,
+  "x_km": 75.0,
+  "lat": 7.402,
+  "lon": -72.633,
+  "temp_c": 4.0,
+  "q": 0.99,
+  "q_est": 0.0,
+  "alerta": true,
+  "humedad_pct": 91.0,
+  "topico": "desviolab/lote/telemetria"
+}

@@ -1,0 +1,39 @@
+{
+  "producto": "fresa",
+  "escenario": "D3",
+  "estrategia": "E2",
+  "n": 30,
+  "valor_recuperado_pct": {
+    "media": 68.9,
+    "de": 0.6,
+    "ic95_inf": 68.7,
+    "ic95_sup": 69.1,
+    "mediana": 68.9
+  },
+  "desperdicio_pct": {
+    "media": 0.0,
+    "de": 0.0,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.0,
+    "mediana": 0.0
+  },
+  "perdida_calidad_pp": {
+    "media": 1.6,
+    "de": 0.9,
+    "ic95_inf": 1.3,
+    "ic95_sup": 1.9,
+    "mediana": 1.5
+  },
+  "indice_resiliencia": {
+    "media": 0.69,
+    "de": 0.01,
+    "ic95_inf": 0.69,
+    "ic95_sup": 0.7,
+    "mediana": 0.69
+  },
+  "frac_entregado": 0.0,
+  "frac_rescatado": 1.0,
+  "frac_perdido": 0.0,
+  "pct_desvios": 100.0,
+  "pct_desvios_innecesarios": 100.0
+}

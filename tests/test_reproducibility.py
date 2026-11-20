@@ -24,6 +24,7 @@ from sim_core.contracts import (
 from sim_core.experiments import (
     analisis_sensibilidad,
     calibrar_llm_vs_sustituto,
+    construir_estados_calibracion_estratificados,
     ejecutar_experimento,
 )
 from sim_core.export import exportar_datos_web
@@ -137,10 +138,32 @@ def test_calibracion_sensibilidad_lmm_y_export(tmp_path: Path) -> None:
     assert cal["n_corridas"] == 15
     assert cal["acuerdo_pct"] >= 80.0
     assert cal["cumple_umbral_80_pct"] is True
+    assert "kappa_cohen" in cal
+    estratos = {c["estrato"] for c in cal["comparaciones"]}
+    assert estratos == {"continuar_claro", "desviar_claro", "limite"}
+
+    # Solicitud 4: calibrar_llm_vs_sustituto acepta lista explícita de EstadoAgente
+    estados_explicitos = construir_estados_calibracion_estratificados("fresa")
+    assert len(estados_explicitos) == 15
+    cal_explicita = calibrar_llm_vs_sustituto(estados=estados_explicitos[:6], producto="fresa")
+    assert cal_explicita["n_corridas"] == 6
+    assert cal_explicita["acuerdo_pct"] == 100.0
 
     sens = analisis_sensibilidad(producto="fresa", replicas=2)
-    for clave in ("Q_d", "alpha", "tau_H", "tau_C", "C_0", "tau_W", "error_reporte", "dt"):
+    for clave in (
+        "Q_d",
+        "Q_d_q0_reducido",
+        "q0",
+        "alpha",
+        "tau_H",
+        "tau_C",
+        "C_0",
+        "tau_W",
+        "error_reporte",
+        "dt",
+    ):
         assert clave in sens and len(sens[clave]) >= 2
+    assert all(fila["escenario"] == "D3" for fila in sens["Q_d"])
 
     lmm = ajustar_lmm_escenario(
         "D3",
@@ -239,5 +262,84 @@ def test_gestor_simulacion_api() -> None:
         "/api/telemetria/{run_id}",
     ):
         assert esperada in rutas
+
+
+def test_e3_actualiza_recomendacion_pendiente_y_reinvoca_con_q0_reducido() -> None:
+    """Solicitud 2: fresa D3 E3, semilla 42, r=0, q0=0.75, duracion_disrupcion_h=36, tf_h=200.
+
+    En t=0 se activa alerta por q0=0.75 (Q_est=0.73 < Q_d=0.75) antes de que inicie el bloqueo D3.
+    Cuando inicia el bloqueo D3 durante tau_H (o en las reevaluaciones horarias con delta=0),
+    el agente actualiza la recomendación a 'desviar', rescatando el lote en Pamplona sin desperdicio.
+    """
+    cfg = ConfigCorrida(
+        producto="fresa",
+        escenario="D3",
+        estrategia="E3",
+        semilla=42,
+        replica=0,
+        q0=0.75,
+        duracion_disrupcion_h=36.0,
+        tf_h=200.0,
+    )
+    res = simular(cfg)
+    assert res.estado == "rescatado"
+    assert res.indicadores.destino_final == "pamplona"
+    assert res.indicadores.hubo_desvio is True
+    assert res.indicadores.desperdicio_pct == 0.0
+    assert res.indicadores.valor_recuperado_pct > 65.0
+    assert res.recomendaciones[-1].accion == "desviar"
+
+    # Caso donde la primera decisión ('continuar') ocurre antes del inicio de la disrupción (tau_h=0.5 < inicio=1.8)
+    # y la reevaluación horaria posterior detecta el bloqueo y desvía
+    cfg_reeval = ConfigCorrida(
+        producto="fresa",
+        escenario="D3",
+        estrategia="E3",
+        semilla=42,
+        replica=0,
+        q0=0.75,
+        inicio_disrupcion_h=1.8,
+        duracion_disrupcion_h=36.0,
+        tau_h_h=0.5,
+        confianza_inicial=1.0,
+        tf_h=200.0,
+    )
+    res_reeval = simular(cfg_reeval)
+    assert len(res_reeval.recomendaciones) >= 2
+    assert res_reeval.recomendaciones[0].accion == "continuar"
+    assert res_reeval.recomendaciones[-1].accion == "desviar"
+    assert res_reeval.indicadores.hubo_desvio is True
+    assert res_reeval.indicadores.desperdicio_pct == 0.0
+
+
+def test_semantica_rechazo_operador_contraria_vs_statu_quo() -> None:
+    """Solicitud 3: parametrización de rechazo='contraria' vs rechazo='statu_quo' en simular()."""
+    # Con confianza_inicial=0.0, el operador rechaza siempre la recomendación del agente.
+    # En D3 con q0=1.0 y duracion=36 h, el agente recomienda 'continuar' (y con inicio=3.0 h, X=90 km > 80 km
+    # y tau_h=1.0 <= 2.0 h, decide el operador sin escalamiento).
+    cfg_cont = ConfigCorrida(
+        producto="fresa",
+        escenario="D3",
+        estrategia="E3",
+        semilla=42,
+        replica=0,
+        q0=1.0,
+        inicio_disrupcion_h=3.0,
+        duracion_disrupcion_h=36.0,
+        tau_h_h=1.0,
+        confianza_inicial=0.0,
+    )
+    res_contraria = simular(cfg_cont, rechazo="contraria")
+    res_statu_quo = simular(cfg_cont, rechazo="statu_quo")
+
+    assert res_contraria.recomendaciones[-1].accion == "continuar"
+    # En 'contraria', rechazar 'continuar' implica tomar la acción opuesta ('desviar')
+    assert res_contraria.decisiones[-1].accion_tomada == "desviar"
+    assert res_contraria.indicadores.hubo_desvio is True
+
+    # En 'statu_quo', rechazar mantiene el destino original ('continuar', delta = 0)
+    assert res_statu_quo.decisiones[-1].accion_tomada == "continuar"
+    assert res_statu_quo.indicadores.hubo_desvio is False
+
 
 

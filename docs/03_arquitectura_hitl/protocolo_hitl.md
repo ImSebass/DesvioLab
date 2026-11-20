@@ -1,0 +1,111 @@
+# Protocolo de colaboración humano-máquina (human-in-the-loop)
+
+**Fase 4 · Objetivo específico 4.** Esquema basado en los tipos y niveles de automatización de Parasuraman, Sheridan y Wickens (2000): la tecnología sugiere y el operador decide.
+
+---
+
+## 1. Nivel de automatización por función
+
+| Función (Parasuraman et al., 2000) | E2 Reglas (I4.0) | E3 Humano–IA (I5.0) |
+|---|---|---|
+| Adquisición de información | Alta (sensores + borde) | Alta (sensores + borde + reporte de vía) |
+| Análisis | Alta: Q_est miope (7′) | Alta: Q_est miope + Q_est,rep con duración reportada |
+| Selección de la decisión | **Alta (automática)** | **Media**: el agente propone una acción con su justificación y el humano elige |
+| Ejecución | Alta (automática) | Humana; automática solo al escalar (el supervisor aplica la recomendación) |
+
+## 2. Roles y responsabilidades
+
+| Rol | Responsabilidades | Autoridad |
+|---|---|---|
+| **Operador logístico** | Atender alertas, leer la recomendación, aceptar, rechazar o pedir más información, y registrar el motivo | Decide el destino del lote |
+| **Supervisor** | Recibir casos escalados, decidir en ≤ 15 min y revisar a diario las decisiones | Decide en escalamiento; puede revertir un desvío antes de que el camión pase el retorno |
+| **Agente IA** | Comparar valores esperados, justificar en lenguaje natural y declarar su confianza y los datos usados | Solo recomienda |
+| **Conductor** | Ejecutar el cambio de ruta y confirmar la llegada | Ejecuta |
+| **Investigador (sesiones)** | Conducir las sesiones, registrar τ_H y las decisiones y aplicar el consentimiento | Ninguna sobre el lote simulado |
+
+## 3. Ciclo de decisión (5 pasos)
+
+```mermaid
+flowchart TD
+  D["1 · Detección<br/>sensores → borde: k(T), Q, Q_est"] --> A{"2 · Alerta<br/>Q_est < Q_d = 0,75<br/>o cierre reportado"}
+  A -- no --> D
+  A -- sí --> R["3 · Recomendación<br/>agente IA: VE_continuar vs VE_desviar<br/>+ justificación (≤ 600 caracteres)"]
+  R --> O{"4 · Decisión del operador"}
+  O -- acepta --> X["5 · Ejecución"]
+  O -- rechaza --> X
+  O -- "más información" --> R
+  O -- "sin respuesta 2 h<br/>o camión a < 10 km de Pamplona" --> S["Escalamiento al supervisor"] --> X
+  X --> F["Retroalimentación al cerrar el viaje:<br/>A_n = 1 si la acción recomendada era la mejor con la duración real<br/>C_{n+1} = C_n + λ(A_n − C_n)"]
+```
+
+## 4. Diagrama de secuencia
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Borde (camión)
+  participant N as Servicio de calidad (nube)
+  participant G as Agente IA
+  participant W as Tablero web
+  participant O as Operador
+  participant S as Supervisor
+  B->>N: MensajeTelemetria (q, q_est, alerta=true)
+  N->>G: EstadoAgente (incluye ReporteVia)
+  G-->>N: RecomendacionAgente (accion, VE, justificación)
+  N->>W: alerta + recomendación + cuenta regresiva
+  W->>O: notificación
+  alt responde dentro de τ_H ≤ 2 h
+    O->>W: Aceptar / Rechazar (+ motivo)
+    W->>N: DecisionOperador (actor=operador)
+  else sin respuesta 2 h o a < 10 km de Pamplona
+    W->>S: escalamiento
+    S->>W: decisión
+    W->>N: DecisionOperador (actor=supervisor, escalado=true)
+  end
+  N->>B: nueva ruta (si se desvía)
+  Note over N: al cerrar el viaje: A_n, actualización de C
+```
+
+## 5. Criterios de escalamiento
+
+| Disparador | Acción | Parámetro |
+|---|---|---|
+| Sin respuesta del operador | Escalar al supervisor | 2 h desde la alerta |
+| Camión a < 10 km de Pamplona sin decisión | Escalar de inmediato, porque se cierra la ventana de desvío barato | 10 km |
+| Q_est < Q_min,D con cualquier acción | Notificación prioritaria al supervisor | 0,50 |
+| Respuesta del agente inválida (JSON) | Un reintento y luego el sustituto por reglas; queda registrado | — |
+
+En la simulación se asume que el supervisor **aplica la recomendación del agente** (supuesto, `CLAUDE.md` §6).
+
+## 6. Contrato del agente (entrada y salida)
+
+- **Entrada:** `EstadoAgente`. Contiene la calidad actual, Q_est, Q_est,rep, Q en Pamplona, la posición y las distancias, c(t), T, k, el reporte de vía, los umbrales y α.
+- **Salida:** `RecomendacionAgente`. Contiene `accion`, `valor_esperado_continuar`, `valor_esperado_desviar`, `justificacion`, `confianza_agente`, `fuente`, `modelo` y `cache_hit`.
+
+Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sistema está en `sim_core/agent_llm.py: PROMPT_SISTEMA_AGENTE`.
+
+**Regla de presentación al operador:** mostrar siempre los **dos** valores esperados y la fuente de la duración del cierre, no solo la acción, para favorecer una confianza calibrada (Lee y See, 2004).
+
+## 7. Modelo de confianza
+
+- C_n es la probabilidad de aceptar en el viaje n: p_acep = C_n.
+- Se actualiza al cerrar cada viaje **con alerta**: C_{n+1} = C_n + λ(A_n − C_n), con λ = 1 − e^{−1/τ_C}.
+- Valores iniciales (supuestos): C_0 = 0,5 y τ_C = 5 viajes. Se calibran con las sesiones (§8).
+- **Supuesto que hay que validar: semántica del rechazo.** El simulador admite dos modos con `simular(..., rechazo=...)`:
+  - `"contraria"` (por defecto): rechazar ejecuta la acción opuesta a la recomendada;
+  - `"statu_quo"`: rechazar mantiene el destino original.
+
+  En el diseño principal (D3), "statu quo" deja a E3 igual a E1. Donde desviar es necesario, le resta 4–9 pp (informe final §4.6). Debe definirse con evidencia de las sesiones.
+- **Nueva consulta tras un rechazo (pendiente, L10).** Hoy el operador solo vuelve a ser consultado si cambia la acción recomendada o el reporte de vía. El protocolo real debería volver a consultar cuando mantener la decisión lleve a una pérdida segura (Q_est,rep < Q_min,E).
+
+## 8. Protocolo de sesiones interactivas (calibración de τ_H, C_0 y semántica del rechazo)
+
+| Elemento | Detalle |
+|---|---|
+| Participantes | Integrantes del semillero (≥ 3), en el rol de operador. Sin incentivos económicos. |
+| Consentimiento informado | Formato escrito: propósito, voluntariedad, retiro sin consecuencias, datos anonimizados (código de participante), uso exclusivamente académico y conservación hasta el cierre del proyecto. Firmado antes de la sesión. |
+| Material | Tablero web, vista Sala IA, con corridas E3 reales del simulador. 12 casos por participante (4 claros para continuar, 4 claros para desviar y 4 límite), en orden aleatorio. |
+| Registro | Tiempo desde la alerta hasta la decisión (→ τ_H), aceptación o rechazo, **qué acción toma al rechazar** (→ semántica del rechazo), motivo en texto libre y confianza autorreportada (escala 1–7) antes y después. |
+| Duración | 30–40 min por participante, más una entrevista breve. |
+| Análisis | Distribución empírica de τ_H (contraste con U(0,5; 3) h), C_0 como tasa de aceptación inicial, y proporción "contraria" frente a "statu quo" en los rechazos. |
+| Ética | Sesión de bajo riesgo sin datos sensibles. Si la institución lo exige, se presenta al comité. |

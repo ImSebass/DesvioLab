@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from typing import Literal
 
 from sim_core.contracts import (
     EscenarioId,
@@ -81,6 +82,12 @@ ESCALAMIENTO_DIST_PAMPLONA_KM: float = 10.0  # Escalamiento si el camión está 
 INTERVALO_MIN_INVOCACION_AGENTE_H: float = 1.0  # Máximo una invocación al agente IA por hora simulada
 # SUPUESTO: Al escalar, el supervisor aplica la recomendación del agente IA
 SUPERVISOR_APLICA_RECOMENDACION: bool = True
+
+ModoRechazoOperador = Literal["contraria", "statu_quo"]
+# SUPUESTO: Semántica del rechazo del operador en E3 cuando no acepta la recomendación (probabilidad 1 - C_n):
+# "contraria" ejecuta la acción opuesta a la recomendada; "statu_quo" mantiene el destino original (continuar, delta = 0).
+MODO_RECHAZO_OPERADOR_DEFAULT: ModoRechazoOperador = "contraria"
+MODOS_RECHAZO_OPERADOR: tuple[ModoRechazoOperador, ...] = ("contraria", "statu_quo")
 
 # Confianza del operador entre viajes (CLAUDE.md §3.6)
 # SUPUESTO: Constante de aprendizaje de confianza en número de viajes (se calibra y entra en sensibilidad)

@@ -24,6 +24,9 @@ from sim_core.metrics import construir_indicadores, valor_recuperado_de_estado
 from sim_core.params import (
     ALPHA,
     I0_KG,
+    MODO_RECHAZO_OPERADOR_DEFAULT,
+    MODOS_RECHAZO_OPERADOR,
+    ModoRechazoOperador,
     PRODUCTOS,
     Q_D,
     Q_MIN_D,
@@ -93,6 +96,8 @@ def simular(
     decision_operador: Optional[DecisionOperador] = None,
     cliente_llm: Optional[ClienteLLM] = None,
     parametros_override: Optional[ParametrosProducto] = None,
+    rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
+    nominal: bool = False,
     q_d: float = Q_D,
     q_min_e: float = Q_MIN_E,
     q_min_d: float = Q_MIN_D,
@@ -105,6 +110,8 @@ def simular(
 ) -> ResultadoCorrida:
     """Ejecuta una simulación completa del modelo híbrido y devuelve `ResultadoCorrida`."""
     validar_config_corrida(config)
+    if rechazo not in MODOS_RECHAZO_OPERADOR:
+        raise ContratoInvalido(f"Modo de rechazo inválido: {rechazo!r}")
 
     if decision_operador is not None:
         if config.estrategia != "E3":
@@ -120,7 +127,7 @@ def simular(
 
     run_id = construir_run_id(config)
     producto = parametros_override or obtener_producto(config.producto)
-    muestra, perfil = muestrear_corrida(config)
+    muestra, perfil = muestrear_corrida(config, nominal=nominal)
 
     ctrl = ControladorEstrategia(
         lote_id=run_id,
@@ -137,6 +144,7 @@ def simular(
         q_min_d=q_min_d,
         alpha=alpha,
         v0_kmh=v0_kmh,
+        rechazo=rechazo,
         decision_forzada=decision_operador,
     )
 

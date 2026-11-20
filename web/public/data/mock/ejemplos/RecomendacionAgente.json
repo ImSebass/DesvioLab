@@ -1,0 +1,11 @@
+{
+  "accion": "continuar",
+  "valor_esperado_continuar": 0.842,
+  "valor_esperado_desviar": 0.691,
+  "justificacion": "El cierre se estima en 38,5 h. Esperando, la fresa llegaría a Bucaramanga con 84 % de calidad (≥ 70 %), lo que vale 0,84 del lote frente a 0,69 si se vende en Pamplona al 70 % del precio. Recomiendo continuar y reevaluar cada hora.",
+  "confianza_agente": 0.78,
+  "fuente": "sustituto",
+  "modelo": null,
+  "cache_hit": false,
+  "t_h": 2.5
+}

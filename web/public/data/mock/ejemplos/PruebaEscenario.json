@@ -1,0 +1,18 @@
+{
+  "producto": "fresa",
+  "escenario": "D3",
+  "indicador": "valor_recuperado_pct",
+  "friedman_chi2": 48.2,
+  "friedman_p": 3.4e-11,
+  "kendall_w": 0.8,
+  "pares": [
+    {
+      "a": "E3",
+      "b": "E2",
+      "estadistico_w": 0.0,
+      "p_ajustado_holm": 1.9e-06,
+      "tamano_efecto_r": 0.87,
+      "pct_gana_a": 93.3
+    }
+  ]
+}

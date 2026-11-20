@@ -1,0 +1,765 @@
+{
+  "producto": "lechuga",
+  "replicas": 30,
+  "semilla_base": 42,
+  "celdas": [
+    {
+      "producto": "lechuga",
+      "escenario": "D0",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 98.9401,
+        "de": 0.0,
+        "ic95_inf": 98.9401,
+        "ic95_sup": 98.9401,
+        "mediana": 98.9401
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.0321,
+        "de": 0.0161,
+        "ic95_inf": 1.0261,
+        "ic95_sup": 1.0381,
+        "mediana": 1.0313
+      },
+      "indice_resiliencia": {
+        "media": 0.99,
+        "de": 0.0,
+        "ic95_inf": 0.99,
+        "ic95_sup": 0.99,
+        "mediana": 0.99
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D0",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 98.9401,
+        "de": 0.0,
+        "ic95_inf": 98.9401,
+        "ic95_sup": 98.9401,
+        "mediana": 98.9401
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.0321,
+        "de": 0.0161,
+        "ic95_inf": 1.0261,
+        "ic95_sup": 1.0381,
+        "mediana": 1.0313
+      },
+      "indice_resiliencia": {
+        "media": 0.99,
+        "de": 0.0,
+        "ic95_inf": 0.99,
+        "ic95_sup": 0.99,
+        "mediana": 0.99
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D0",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 98.9401,
+        "de": 0.0,
+        "ic95_inf": 98.9401,
+        "ic95_sup": 98.9401,
+        "mediana": 98.9401
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.0321,
+        "de": 0.0161,
+        "ic95_inf": 1.0261,
+        "ic95_sup": 1.0381,
+        "mediana": 1.0313
+      },
+      "indice_resiliencia": {
+        "media": 0.99,
+        "de": 0.0,
+        "ic95_inf": 0.99,
+        "ic95_sup": 0.99,
+        "mediana": 0.99
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D1",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 98.5871,
+        "de": 0.0339,
+        "ic95_inf": 98.5744,
+        "ic95_sup": 98.5997,
+        "mediana": 98.5724
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.3759,
+        "de": 0.042,
+        "ic95_inf": 1.3602,
+        "ic95_sup": 1.3916,
+        "mediana": 1.3856
+      },
+      "indice_resiliencia": {
+        "media": 0.9869,
+        "de": 0.0003,
+        "ic95_inf": 0.9868,
+        "ic95_sup": 0.987,
+        "mediana": 0.9868
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D1",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 98.5871,
+        "de": 0.0339,
+        "ic95_inf": 98.5744,
+        "ic95_sup": 98.5997,
+        "mediana": 98.5724
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.3759,
+        "de": 0.042,
+        "ic95_inf": 1.3602,
+        "ic95_sup": 1.3916,
+        "mediana": 1.3856
+      },
+      "indice_resiliencia": {
+        "media": 0.9869,
+        "de": 0.0003,
+        "ic95_inf": 0.9868,
+        "ic95_sup": 0.987,
+        "mediana": 0.9868
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D1",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 98.5871,
+        "de": 0.0339,
+        "ic95_inf": 98.5744,
+        "ic95_sup": 98.5997,
+        "mediana": 98.5724
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.3759,
+        "de": 0.042,
+        "ic95_inf": 1.3602,
+        "ic95_sup": 1.3916,
+        "mediana": 1.3856
+      },
+      "indice_resiliencia": {
+        "media": 0.9869,
+        "de": 0.0003,
+        "ic95_inf": 0.9868,
+        "ic95_sup": 0.987,
+        "mediana": 0.9868
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D2",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.7122,
+        "de": 0.1168,
+        "ic95_inf": 97.6686,
+        "ic95_sup": 97.7558,
+        "mediana": 97.6618
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.228,
+        "de": 0.1236,
+        "ic95_inf": 2.1818,
+        "ic95_sup": 2.2742,
+        "mediana": 2.2694
+      },
+      "indice_resiliencia": {
+        "media": 0.9798,
+        "de": 0.0009,
+        "ic95_inf": 0.9794,
+        "ic95_sup": 0.9801,
+        "mediana": 0.9794
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D2",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.7122,
+        "de": 0.1168,
+        "ic95_inf": 97.6686,
+        "ic95_sup": 97.7558,
+        "mediana": 97.6618
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.228,
+        "de": 0.1236,
+        "ic95_inf": 2.1818,
+        "ic95_sup": 2.2742,
+        "mediana": 2.2694
+      },
+      "indice_resiliencia": {
+        "media": 0.9798,
+        "de": 0.0009,
+        "ic95_inf": 0.9794,
+        "ic95_sup": 0.9801,
+        "mediana": 0.9794
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D2",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.7122,
+        "de": 0.1168,
+        "ic95_inf": 97.6686,
+        "ic95_sup": 97.7558,
+        "mediana": 97.6618
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.228,
+        "de": 0.1236,
+        "ic95_inf": 2.1818,
+        "ic95_sup": 2.2742,
+        "mediana": 2.2694
+      },
+      "indice_resiliencia": {
+        "media": 0.9798,
+        "de": 0.0009,
+        "ic95_inf": 0.9794,
+        "ic95_sup": 0.9801,
+        "mediana": 0.9794
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D3",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 94.2566,
+        "de": 0.7243,
+        "ic95_inf": 93.9862,
+        "ic95_sup": 94.527,
+        "mediana": 94.2424
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 5.5957,
+        "de": 0.7317,
+        "ic95_inf": 5.3225,
+        "ic95_sup": 5.8689,
+        "mediana": 5.6975
+      },
+      "indice_resiliencia": {
+        "media": 0.9596,
+        "de": 0.0029,
+        "ic95_inf": 0.9586,
+        "ic95_sup": 0.9607,
+        "mediana": 0.9593
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D3",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 69.6139,
+        "de": 0.0705,
+        "ic95_inf": 69.5875,
+        "ic95_sup": 69.6402,
+        "mediana": 69.6442
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 0.5369,
+        "de": 0.0968,
+        "ic95_inf": 0.5007,
+        "ic95_sup": 0.573,
+        "mediana": 0.4972
+      },
+      "indice_resiliencia": {
+        "media": 0.7037,
+        "de": 0.0041,
+        "ic95_inf": 0.7022,
+        "ic95_sup": 0.7052,
+        "mediana": 0.7038
+      },
+      "frac_entregado": 0.0,
+      "frac_rescatado": 1.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 100.0,
+      "pct_desvios_innecesarios": 100.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D3",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 90.1976,
+        "de": 9.4257,
+        "ic95_inf": 86.678,
+        "ic95_sup": 93.7172,
+        "mediana": 94.1354
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 4.7061,
+        "de": 1.968,
+        "ic95_inf": 3.9712,
+        "ic95_sup": 5.4409,
+        "mediana": 5.0175
+      },
+      "indice_resiliencia": {
+        "media": 0.918,
+        "de": 0.0956,
+        "ic95_inf": 0.8823,
+        "ic95_sup": 0.9537,
+        "mediana": 0.9589
+      },
+      "frac_entregado": 0.8333,
+      "frac_rescatado": 0.1667,
+      "frac_perdido": 0.0,
+      "pct_desvios": 16.67,
+      "pct_desvios_innecesarios": 100.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D4",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.6306,
+        "de": 0.2321,
+        "ic95_inf": 97.544,
+        "ic95_sup": 97.7173,
+        "mediana": 97.6442
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.3088,
+        "de": 0.2467,
+        "ic95_inf": 2.2167,
+        "ic95_sup": 2.401,
+        "mediana": 2.2765
+      },
+      "indice_resiliencia": {
+        "media": 0.9777,
+        "de": 0.0023,
+        "ic95_inf": 0.9769,
+        "ic95_sup": 0.9786,
+        "mediana": 0.9779
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D4",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.6306,
+        "de": 0.2321,
+        "ic95_inf": 97.544,
+        "ic95_sup": 97.7173,
+        "mediana": 97.6442
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.3088,
+        "de": 0.2467,
+        "ic95_inf": 2.2167,
+        "ic95_sup": 2.401,
+        "mediana": 2.2765
+      },
+      "indice_resiliencia": {
+        "media": 0.9777,
+        "de": 0.0023,
+        "ic95_inf": 0.9769,
+        "ic95_sup": 0.9786,
+        "mediana": 0.9779
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D4",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 97.6306,
+        "de": 0.2321,
+        "ic95_inf": 97.544,
+        "ic95_sup": 97.7173,
+        "mediana": 97.6442
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0.0,
+        "ic95_inf": 0.0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 2.3088,
+        "de": 0.2467,
+        "ic95_inf": 2.2167,
+        "ic95_sup": 2.401,
+        "mediana": 2.2765
+      },
+      "indice_resiliencia": {
+        "media": 0.9777,
+        "de": 0.0023,
+        "ic95_inf": 0.9769,
+        "ic95_sup": 0.9786,
+        "mediana": 0.9779
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    }
+  ],
+  "pruebas": [
+    {
+      "producto": "lechuga",
+      "escenario": "D0",
+      "indicador": "valor_recuperado_pct",
+      "friedman_chi2": 0.0,
+      "friedman_p": 1.0,
+      "kendall_w": 0.0,
+      "pares": [
+        {
+          "a": "E2",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E2",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        }
+      ]
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D1",
+      "indicador": "valor_recuperado_pct",
+      "friedman_chi2": 0.0,
+      "friedman_p": 1.0,
+      "kendall_w": 0.0,
+      "pares": [
+        {
+          "a": "E2",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E2",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        }
+      ]
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D2",
+      "indicador": "valor_recuperado_pct",
+      "friedman_chi2": 0.0,
+      "friedman_p": 1.0,
+      "kendall_w": 0.0,
+      "pares": [
+        {
+          "a": "E2",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E2",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        }
+      ]
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D3",
+      "indicador": "valor_recuperado_pct",
+      "friedman_chi2": 47.3696,
+      "friedman_p": 1e-10,
+      "kendall_w": 0.7895,
+      "pares": [
+        {
+          "a": "E2",
+          "b": "E1",
+          "estadistico_w": 0,
+          "p_ajustado_holm": 1e-08,
+          "tamano_efecto_r": 1.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E1",
+          "estadistico_w": 0,
+          "p_ajustado_holm": 0.0625,
+          "tamano_efecto_r": 1.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E2",
+          "estadistico_w": 3.0,
+          "p_ajustado_holm": 1.5e-07,
+          "tamano_efecto_r": 0.9841,
+          "pct_gana_a": 83.33
+        }
+      ]
+    },
+    {
+      "producto": "lechuga",
+      "escenario": "D4",
+      "indicador": "valor_recuperado_pct",
+      "friedman_chi2": 0.0,
+      "friedman_p": 1.0,
+      "kendall_w": 0.0,
+      "pares": [
+        {
+          "a": "E2",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E1",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        },
+        {
+          "a": "E3",
+          "b": "E2",
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
+          "pct_gana_a": 0.0
+        }
+      ]
+    }
+  ],
+  "version": "1.0.0"
+}

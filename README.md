@@ -1,0 +1,95 @@
+# DesvíoLab
+
+Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0. Semillero SIDDFAI · Grupo A&C.
+
+Corredor Cúcuta → Pamplona → Bucaramanga (200 km). Un camión refrigerado lleva un lote perecedero (fresa, lechuga, carne de res o pollo). Durante el viaje puede ocurrir una disrupción vial o una falla de frío (D0–D4). El simulador compara tres estrategias de decisión:
+
+- **E1, rígida:** nunca desvía.
+- **E2, reglas Industria 4.0:** desvía cuando la calidad estimada cae por debajo de 0,75.
+- **E3, colaborativa humano–IA (Industria 5.0):** un agente recomienda y un operador decide, con un modelo de confianza.
+
+La especificación completa (ecuaciones, parámetros y supuestos) está en [`CLAUDE.md`](CLAUDE.md), que es la fuente única de verdad.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `sim_core/` | Simulador en Python: dinámica de sistemas con RK4 y eventos, estrategias E1–E3, agentes, Monte Carlo, estadística, API FastAPI |
+| `tests/` | Pruebas de verificación y validación (`python -m pytest -q`) |
+| `scripts/` | `correr_experimentos.py` (diseño factorial, estadística, figuras) y `explorar_frontera.py` (exploración adicional en D3) |
+| `web/` | Sitio de simulación: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (API de ejemplo), `web/public/data/` (datos exportados por `sim_core`) |
+| `docs/` | Diseño de la interfaz, tablero de coordinación y entregables (PRISMA, modelo matemático, arquitectura HITL, resultados y artículo) |
+
+## Instalación
+
+Requiere Python 3.11 o posterior y Node.js 22.12 o posterior.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[api,dev]"
+python -m pytest -q
+```
+
+## Uso
+
+### 1. Simular una corrida desde Python
+
+```python
+from sim_core.contracts import ConfigCorrida
+from sim_core.simulate import simular
+
+r = simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=42, replica=0))
+print(r.estado, r.indicadores.valor_recuperado_pct, r.indicadores.desperdicio_pct)
+```
+
+`simular` también acepta opciones fuera del contrato:
+
+- `rechazo="contraria"` (por defecto) o `"statu_quo"`: qué hace el operador de E3 cuando rechaza la recomendación;
+- `nominal=True`: corrida sin muestreo, útil para contrastar con Vensim;
+- parámetros como `q_d` o `alpha` para análisis de sensibilidad.
+
+### 2. Reproducir los resultados del informe
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+python scripts/correr_experimentos.py       # ~15–25 min: factorial 3×5×30×4, estadística, campañas, sensibilidad, figuras 3–6
+python scripts/explorar_frontera.py         # ~20 min: exploración Q0 × duración del bloqueo (figura 7)
+```
+
+Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte.
+
+### 3. Levantar la API y el sitio web
+
+```powershell
+uvicorn sim_core.api:app --reload --port 8000     # API del simulador real
+cd web
+npm --prefix frontend install
+npm run dev                                       # http://127.0.0.1:5173 (Vite envía /api al puerto 8000)
+```
+
+Endpoints principales: `GET /api/salud`, `GET /api/parametros`, `POST /api/simular`, `GET /api/corridas`, `GET /api/corridas/{id}`, `GET /api/experimentos/{producto}`, `GET /api/confianza/{producto}`, `GET /api/telemetria/{id}`, `POST /api/agente/recomendar` y `POST /api/decision`. La documentación interactiva queda en `http://127.0.0.1:8000/docs`. Los contratos JSON están en `sim_core/contracts.py` y su traducción en `web/frontend/src/types/contracts.ts`.
+
+Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `web/public/data/mock/`.
+
+### 4. Vistas del sitio
+
+| Vista | Para qué sirve |
+|---|---|
+| **Panel** | Configurar una corrida (producto, escenario, estrategia, semilla, réplica) y ver sus indicadores, el mapa del corredor y la calidad Q(t) |
+| **Seguimiento** | Reproducir el viaje de un lote: telemetría, capacidad de la vía c(t), recomendaciones y decisiones |
+| **Experimentos** | Resultados del diseño factorial por producto: valor recuperado por escenario, destinos y pruebas de Friedman y Wilcoxon-Holm |
+| **Sala IA** | Rol del operador en E3: ver la recomendación del agente con sus dos valores esperados y aceptar o rechazar |
+| **Modelo** | Diagramas causal y de Forrester, parámetros por producto y ecuaciones |
+
+### 5. Agente LLM (opcional)
+
+Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se define `DESVIOLAB_LLM_MODEL` y la clave correspondiente en un archivo `.env`, que no se versiona. Las pruebas nunca llaman a la API. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md).
+
+## Trabajo multiagente
+
+El proyecto lo construyen tres agentes con carpetas propias: Claude Code (arquitectura, contratos y documentos), Antigravity CLI (`sim_core/` y `tests/`) y Codex CLI (`web/`). Las reglas están en `CLAUDE.md` §9 y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
+
+## Aviso
+
+`Propuesta Final.docx` contiene datos personales de los autores (documentos de identidad y correos). Antes de publicar el repositorio en un remoto público, retírelo o anonimícelo.

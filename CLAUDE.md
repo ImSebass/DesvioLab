@@ -241,7 +241,7 @@ Fuera de la ventana de disrupción: `c = 1`, `T = 4 °C`. Para D4, el inicio tam
 |---|---|---|
 | `E1` | Tradicional rígida | `δ = 0` siempre, sin importar la disrupción. |
 | `E2` | Desvío automático por reglas (Industria 4.0) | Sin humano: `δ ← 1` en el primer instante en que `Q_est (7') < Q_d`. Usa **solo la capacidad actual** de la vía (con `c = 0` ⇒ `Q_est = 0` ⇒ desvía de inmediato). |
-| `E3` | Colaborativo humano–IA (Industria 5.0) | Con alerta activa (`Q_est < Q_d` **o** cierre reportado), el agente IA compara el valor esperado de **continuar** (`Q_est_rep · 1` si `Q_est_rep ≥ Q_min,E`, si no 0) vs. **desviar** (`α · Q_en_Pamplona` si `≥ Q_min,D`, si no 0) y recomienda. El operador responde tras `τ_H` y acepta con probabilidad `p_acep = C_n`. Si no responde en 2 h o el camión está a < 10 km de Pamplona sin decisión → **escalamiento al supervisor**, que aplica la recomendación del agente (**SUPUESTO**). |
+| `E3` | Colaborativo humano–IA (Industria 5.0) | Con alerta activa (`Q_est < Q_d` **o** cierre reportado), el agente IA compara el valor esperado de **continuar** (`Q_est_rep · 1` si `Q_est_rep ≥ Q_min,E`, si no 0) vs. **desviar** (`α · Q_en_Pamplona` si `≥ Q_min,D`, si no 0) y recomienda. El operador responde tras `τ_H` y acepta con probabilidad `p_acep = C_n`. Si no responde en 2 h o el camión está a < 10 km de Pamplona sin decisión → **escalamiento al supervisor**, que aplica la recomendación del agente (**SUPUESTO**). **Rechazo del operador (SUPUESTO):** `"contraria"` (por defecto, ejecuta la acción opuesta) o `"statu_quo"` (mantiene el destino); se reportan ambos (`simular(..., rechazo=...)`). |
 
 Ciclo de decisión E3 (Fase 4): **Detección → Alerta → Recomendación → Decisión → Ejecución y retroalimentación** (al cerrar el viaje se calcula `A_n` y se actualiza `C` con (12)).
 
@@ -323,3 +323,4 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | Fecha | Cambio | Autor |
 |---|---|---|
 | 2026-11-19 | Creación. Ecuación (7) reescrita como (7') sin división por cero; variante `Q_est_rep` para E3. | Claude Code |
+| 2026-11-20 | §6 E3: se declara el supuesto de semántica del rechazo (`contraria` por defecto, `statu_quo` como sensibilidad), implementado por Antigravity en `params.py` (solicitud 3). | Claude Code |

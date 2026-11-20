@@ -1,0 +1,13 @@
+{
+  "valor_recuperado_pct": 84.1,
+  "desperdicio_pct": 0.0,
+  "inventario_aprovechado_pct": 100.0,
+  "perdida_calidad_pp": 15.9,
+  "calidad_media": 0.841,
+  "indice_resiliencia": 0.903,
+  "destino_final": "bucaramanga",
+  "hubo_desvio": false,
+  "t_decision_h": 3.6,
+  "desvio_innecesario": null,
+  "acierto_recomendacion": true
+}

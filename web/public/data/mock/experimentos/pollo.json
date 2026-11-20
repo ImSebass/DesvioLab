@@ -1,0 +1,594 @@
+{
+  "producto": "pollo",
+  "replicas": 30,
+  "semilla_base": 42,
+  "celdas": [
+    {
+      "producto": "pollo",
+      "escenario": "D0",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.728,
+        "de": 0.65,
+        "ic95_inf": 96.4954,
+        "ic95_sup": 96.9606,
+        "mediana": 96.728
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.213,
+        "de": 0.9,
+        "ic95_inf": 2.8909,
+        "ic95_sup": 3.5351,
+        "mediana": 3.213
+      },
+      "indice_resiliencia": {
+        "media": 0.9688,
+        "de": 0.012,
+        "ic95_inf": 0.9645,
+        "ic95_sup": 0.9731,
+        "mediana": 0.9688
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D0",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.728,
+        "de": 0.65,
+        "ic95_inf": 96.4954,
+        "ic95_sup": 96.9606,
+        "mediana": 96.728
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.213,
+        "de": 0.9,
+        "ic95_inf": 2.8909,
+        "ic95_sup": 3.5351,
+        "mediana": 3.213
+      },
+      "indice_resiliencia": {
+        "media": 0.9688,
+        "de": 0.012,
+        "ic95_inf": 0.9645,
+        "ic95_sup": 0.9731,
+        "mediana": 0.9688
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D0",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 96.728,
+        "de": 0.65,
+        "ic95_inf": 96.4954,
+        "ic95_sup": 96.9606,
+        "mediana": 96.728
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 3.213,
+        "de": 0.9,
+        "ic95_inf": 2.8909,
+        "ic95_sup": 3.5351,
+        "mediana": 3.213
+      },
+      "indice_resiliencia": {
+        "media": 0.9688,
+        "de": 0.012,
+        "ic95_inf": 0.9645,
+        "ic95_sup": 0.9731,
+        "mediana": 0.9688
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D1",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 95.449,
+        "de": 0.65,
+        "ic95_inf": 95.2164,
+        "ic95_sup": 95.6816,
+        "mediana": 95.449
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 4.386,
+        "de": 0.9,
+        "ic95_inf": 4.0639,
+        "ic95_sup": 4.7081,
+        "mediana": 4.386
+      },
+      "indice_resiliencia": {
+        "media": 0.9574,
+        "de": 0.012,
+        "ic95_inf": 0.9531,
+        "ic95_sup": 0.9617,
+        "mediana": 0.9574
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D1",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 95.449,
+        "de": 0.65,
+        "ic95_inf": 95.2164,
+        "ic95_sup": 95.6816,
+        "mediana": 95.449
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 4.386,
+        "de": 0.9,
+        "ic95_inf": 4.0639,
+        "ic95_sup": 4.7081,
+        "mediana": 4.386
+      },
+      "indice_resiliencia": {
+        "media": 0.9574,
+        "de": 0.012,
+        "ic95_inf": 0.9531,
+        "ic95_sup": 0.9617,
+        "mediana": 0.9574
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D1",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 95.449,
+        "de": 0.65,
+        "ic95_inf": 95.2164,
+        "ic95_sup": 95.6816,
+        "mediana": 95.449
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 4.386,
+        "de": 0.9,
+        "ic95_inf": 4.0639,
+        "ic95_sup": 4.7081,
+        "mediana": 4.386
+      },
+      "indice_resiliencia": {
+        "media": 0.9574,
+        "de": 0.012,
+        "ic95_inf": 0.9531,
+        "ic95_sup": 0.9617,
+        "mediana": 0.9574
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D2",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 92.326,
+        "de": 0.65,
+        "ic95_inf": 92.0934,
+        "ic95_sup": 92.5586,
+        "mediana": 92.326
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 7.396,
+        "de": 0.9,
+        "ic95_inf": 7.0739,
+        "ic95_sup": 7.7181,
+        "mediana": 7.396
+      },
+      "indice_resiliencia": {
+        "media": 0.9317,
+        "de": 0.012,
+        "ic95_inf": 0.9274,
+        "ic95_sup": 0.936,
+        "mediana": 0.9317
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D2",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 92.326,
+        "de": 0.65,
+        "ic95_inf": 92.0934,
+        "ic95_sup": 92.5586,
+        "mediana": 92.326
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 7.396,
+        "de": 0.9,
+        "ic95_inf": 7.0739,
+        "ic95_sup": 7.7181,
+        "mediana": 7.396
+      },
+      "indice_resiliencia": {
+        "media": 0.9317,
+        "de": 0.012,
+        "ic95_inf": 0.9274,
+        "ic95_sup": 0.936,
+        "mediana": 0.9317
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D2",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 92.326,
+        "de": 0.65,
+        "ic95_inf": 92.0934,
+        "ic95_sup": 92.5586,
+        "mediana": 92.326
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 7.396,
+        "de": 0.9,
+        "ic95_inf": 7.0739,
+        "ic95_sup": 7.7181,
+        "mediana": 7.396
+      },
+      "indice_resiliencia": {
+        "media": 0.9317,
+        "de": 0.012,
+        "ic95_inf": 0.9274,
+        "ic95_sup": 0.936,
+        "mediana": 0.9317
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D3",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 84.391,
+        "de": 0.65,
+        "ic95_inf": 84.1584,
+        "ic95_sup": 84.6236,
+        "mediana": 84.391
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 15.044,
+        "de": 0.9,
+        "ic95_inf": 14.7219,
+        "ic95_sup": 15.3661,
+        "mediana": 15.044
+      },
+      "indice_resiliencia": {
+        "media": 0.8797,
+        "de": 0.012,
+        "ic95_inf": 0.8754,
+        "ic95_sup": 0.884,
+        "mediana": 0.8797
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D3",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 69.075,
+        "de": 0.65,
+        "ic95_inf": 68.8424,
+        "ic95_sup": 69.3076,
+        "mediana": 69.075
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 1.274,
+        "de": 0.9,
+        "ic95_inf": 0.9519,
+        "ic95_sup": 1.5961,
+        "mediana": 1.274
+      },
+      "indice_resiliencia": {
+        "media": 0.7004,
+        "de": 0.012,
+        "ic95_inf": 0.6961,
+        "ic95_sup": 0.7047,
+        "mediana": 0.7004
+      },
+      "frac_entregado": 0.0,
+      "frac_rescatado": 1.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 100.0,
+      "pct_desvios_innecesarios": 100.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D3",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 84.391,
+        "de": 0.65,
+        "ic95_inf": 84.1584,
+        "ic95_sup": 84.6236,
+        "mediana": 84.391
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 15.044,
+        "de": 0.9,
+        "ic95_inf": 14.7219,
+        "ic95_sup": 15.3661,
+        "mediana": 15.044
+      },
+      "indice_resiliencia": {
+        "media": 0.8797,
+        "de": 0.012,
+        "ic95_inf": 0.8754,
+        "ic95_sup": 0.884,
+        "mediana": 0.8797
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D4",
+      "estrategia": "E1",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 91.201,
+        "de": 0.65,
+        "ic95_inf": 90.9684,
+        "ic95_sup": 91.4336,
+        "mediana": 91.201
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 8.48,
+        "de": 0.9,
+        "ic95_inf": 8.1579,
+        "ic95_sup": 8.8021,
+        "mediana": 8.48
+      },
+      "indice_resiliencia": {
+        "media": 0.917,
+        "de": 0.012,
+        "ic95_inf": 0.9127,
+        "ic95_sup": 0.9213,
+        "mediana": 0.917
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D4",
+      "estrategia": "E2",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 91.201,
+        "de": 0.65,
+        "ic95_inf": 90.9684,
+        "ic95_sup": 91.4336,
+        "mediana": 91.201
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 8.48,
+        "de": 0.9,
+        "ic95_inf": 8.1579,
+        "ic95_sup": 8.8021,
+        "mediana": 8.48
+      },
+      "indice_resiliencia": {
+        "media": 0.917,
+        "de": 0.012,
+        "ic95_inf": 0.9127,
+        "ic95_sup": 0.9213,
+        "mediana": 0.917
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    },
+    {
+      "producto": "pollo",
+      "escenario": "D4",
+      "estrategia": "E3",
+      "n": 30,
+      "valor_recuperado_pct": {
+        "media": 91.201,
+        "de": 0.65,
+        "ic95_inf": 90.9684,
+        "ic95_sup": 91.4336,
+        "mediana": 91.201
+      },
+      "desperdicio_pct": {
+        "media": 0.0,
+        "de": 0,
+        "ic95_inf": 0,
+        "ic95_sup": 0.0,
+        "mediana": 0.0
+      },
+      "perdida_calidad_pp": {
+        "media": 8.48,
+        "de": 0.9,
+        "ic95_inf": 8.1579,
+        "ic95_sup": 8.8021,
+        "mediana": 8.48
+      },
+      "indice_resiliencia": {
+        "media": 0.917,
+        "de": 0.012,
+        "ic95_inf": 0.9127,
+        "ic95_sup": 0.9213,
+        "mediana": 0.917
+      },
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
+      "frac_perdido": 0.0,
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
+    }
+  ],
+  "pruebas": [],
+  "version": "1.0.0"
+}

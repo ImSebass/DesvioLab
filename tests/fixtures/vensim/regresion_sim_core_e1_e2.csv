@@ -1,0 +1,4 @@
+estrategia,escenario,q0,inicio_h,duracion_h,valor_recuperado_pct,indice_resiliencia,calidad_media
+E1,D0,1.0,0.0,0.0,96.9799,0.970215,0.969799
+E1,D1,1.0,2.0,12.0,95.9519,0.960660,0.959519
+E2,D3,1.0,2.0,36.0,69.1101,0.700038,0.987287

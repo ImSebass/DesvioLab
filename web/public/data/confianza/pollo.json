@@ -1,0 +1,330 @@
+{
+  "producto": "pollo",
+  "tau_c_viajes": 5.0,
+  "confianza_inicial": 0.5,
+  "viajes": [
+    {
+      "n": 1,
+      "escenario": "D1",
+      "confianza": 0.5,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 2,
+      "escenario": "D1",
+      "confianza": 0.5,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 3,
+      "escenario": "D3",
+      "confianza": 0.5,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 4,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 5,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 6,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 7,
+      "escenario": "D1",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 8,
+      "escenario": "D1",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 9,
+      "escenario": "D4",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 10,
+      "escenario": "D1",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 11,
+      "escenario": "D1",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 12,
+      "escenario": "D1",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 13,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 14,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 15,
+      "escenario": "D1",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 16,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 17,
+      "escenario": "D4",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 18,
+      "escenario": "D2",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 19,
+      "escenario": "D4",
+      "confianza": 0.5906,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 20,
+      "escenario": "D3",
+      "confianza": 0.5906,
+      "accion_recomendada": "continuar",
+      "aceptada": false,
+      "acierto": true
+    },
+    {
+      "n": 21,
+      "escenario": "D1",
+      "confianza": 0.6648,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 22,
+      "escenario": "D2",
+      "confianza": 0.6648,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 23,
+      "escenario": "D4",
+      "confianza": 0.6648,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 24,
+      "escenario": "D3",
+      "confianza": 0.6648,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 25,
+      "escenario": "D3",
+      "confianza": 0.7256,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 26,
+      "escenario": "D2",
+      "confianza": 0.7753,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 27,
+      "escenario": "D2",
+      "confianza": 0.7753,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 28,
+      "escenario": "D3",
+      "confianza": 0.7753,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 29,
+      "escenario": "D1",
+      "confianza": 0.8161,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 30,
+      "escenario": "D1",
+      "confianza": 0.8161,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 31,
+      "escenario": "D4",
+      "confianza": 0.8161,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 32,
+      "escenario": "D1",
+      "confianza": 0.8161,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 33,
+      "escenario": "D3",
+      "confianza": 0.8161,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 34,
+      "escenario": "D3",
+      "confianza": 0.8494,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 35,
+      "escenario": "D3",
+      "confianza": 0.8767,
+      "accion_recomendada": "continuar",
+      "aceptada": true,
+      "acierto": true
+    },
+    {
+      "n": 36,
+      "escenario": "D1",
+      "confianza": 0.8991,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 37,
+      "escenario": "D4",
+      "confianza": 0.8991,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 38,
+      "escenario": "D1",
+      "confianza": 0.8991,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 39,
+      "escenario": "D4",
+      "confianza": 0.8991,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    },
+    {
+      "n": 40,
+      "escenario": "D1",
+      "confianza": 0.8991,
+      "accion_recomendada": null,
+      "aceptada": null,
+      "acierto": null
+    }
+  ],
+  "confianza_final": 0.8991,
+  "tasa_acierto_agente": 1.0,
+  "version": "1.0.0"
+}
