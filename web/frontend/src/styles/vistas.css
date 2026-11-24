@@ -1,0 +1,9 @@
+@import './panel.css';
+@import './seguimiento.css';
+@import './experimentos.css';
+@import './sala.css';
+@import './modelo.css';
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

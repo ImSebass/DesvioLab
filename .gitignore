@@ -16,17 +16,23 @@ venv/
 .mypy_cache/
 .ruff_cache/
 .coverage
+coverage/
 htmlcov/
 .ipynb_checkpoints/
 
 # --- Simulación: artefactos generados ---
 logs/
+*.log
 .cache/
 data/salidas/
 *.jsonl
 
 # --- Web (Vite / Node) ---
 node_modules/
+web/frontend/.cache/
+web/frontend/dist/
+web/backend/.venv/
+.vite/
 web/dist/
 web/.vite/
 npm-debug.log*
@@ -34,6 +40,7 @@ yarn-error.log*
 pnpm-debug.log*
 
 # --- Office / SO ---
+Propuesta Final.docx
 ~$*.docx
 ~$*.xlsx
 *.tmp
