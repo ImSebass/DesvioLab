@@ -61,7 +61,7 @@
 - [x] W12 Responsive (≥1280 / 768–1279 / <768), accesibilidad (§9 de DISENO_UI), estados cargando/vacío/error — Codex CLI · web/frontend/src/styles/, src/components/ui.tsx · Chromium 320–1440 px
 - [x] W13 `npm install` y `npm run build` completados en `web/frontend/`. Build en `web/frontend/dist/` y cinco vistas verificadas en Chrome con FastAPI y con los JSON exportados tras detener la API — Codex CLI · `web/frontend/package-lock.json`, `web/frontend/src/views/Modelo.tsx`, `web/README.md`
 
-- [~] T-01 Versionar la web — Codex CLI · rama `t01-versionar-web`. Pendiente de revisión por Claude Code. E2E no aplica.
+- [x] T-01 Versionar la web — Codex CLI · rama `t01-versionar-web` (7ef8669, ef48df2, 19b7b3d, 1818065, 5241288), integrada en `main` con `3876c4a` tras la revisión de Claude Code (2026-11-24): sin secretos ni artefactos en el diff, `Propuesta Final.docx` en `.gitignore`, 5241288 sin cambio de comportamiento, ruff limpio en `web/backend`, pytest 112 + 1 omitida y `npm ci` + `npm run build` correctos en un clon limpio. Nota: el backlog prevé E2E F-01 y F-10 (Antigravity) sobre `main`.
 
 ### Fase I — Integración y cierre (Claude Code)
 - [x] I1 Revisar que `contracts.ts` ≡ `contracts.py` (campos, opcionalidad, enums) — Claude Code · comparación automática de las 19 dataclasses contra las 19 interfaces de `web/frontend/src/types/contracts.ts` y de los 9 enums: 0 diferencias, `CONTRACT_VERSION` 1.0.0 en ambos
