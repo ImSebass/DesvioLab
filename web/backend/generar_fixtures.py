@@ -6,6 +6,7 @@ from pathlib import Path
 from random import Random
 
 from sim_core import contracts as c
+
 from .mock import DATOS, crear_corrida, ejemplo, resumir, telemetria
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -62,7 +63,7 @@ def confianza(producto):
 
 def main():
     tablero = (RAIZ / "docs/TABLERO.md").read_text(encoding="utf-8").split("### 3.3", 1)[1].split("### 3.4", 1)[0]
-    bloques = re.findall(r"```json\s*(.*?)\s*```", tablero, re.S)
+    bloques = re.findall(r"```json\s*(.*?)\s*```", tablero, re.DOTALL)
     tipos = ("ConfigCorrida", "EstadoAgente", "RecomendacionAgente", "DecisionOperador", "PuntoSerie",
              "Indicadores", "ResumenCorrida", "CeldaExperimento", "PruebaEscenario",
              "ViajeConfianza", "MensajeTelemetria")

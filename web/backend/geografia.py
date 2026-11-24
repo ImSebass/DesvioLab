@@ -1,6 +1,7 @@
 """Interpolación de distancia del modelo sobre el corredor aproximado."""
 import json
 import math
+from itertools import pairwise
 from pathlib import Path
 
 ARCHIVO_RUTA = Path(__file__).resolve().parents[1] / "frontend/src/data/corredor.geojson"
@@ -18,7 +19,7 @@ def _longitud(a, b):
 def _preparar(tramo):
     puntos = tramo["geometry"]["coordinates"]
     distancias = [0.0]
-    for anterior, actual in zip(puntos, puntos[1:]):
+    for anterior, actual in pairwise(puntos):
         distancias.append(distancias[-1] + _longitud(anterior, actual))
     return puntos, distancias
 

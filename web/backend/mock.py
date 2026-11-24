@@ -2,10 +2,12 @@
 import json
 import math
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 from random import Random
 
 from sim_core import contracts as c
+
 from .geografia import coordenada
 
 DATOS = Path(__file__).resolve().parents[1] / "public/data/mock"
@@ -117,9 +119,10 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
         reloj.add(alerta)
     recomendaciones = []
     decisiones = []
-    if decision is not None:
-        if config.estrategia != "E3" or alerta is None or not alerta <= decision.t_decision_h <= config.tf_h:
-            raise c.ContratoInvalido("La decisión requiere una alerta E3 y un instante dentro de la corrida")
+    if decision is not None and (
+        config.estrategia != "E3" or alerta is None or not alerta <= decision.t_decision_h <= config.tf_h
+    ):
+        raise c.ContratoInvalido("La decisión requiere una alerta E3 y un instante dentro de la corrida")
     if config.estrategia == "E3" and alerta is not None:
         if base:
             rec = ejemplo(c.RecomendacionAgente)
@@ -192,7 +195,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
     ultimo = serie[-1]
     aprovechado = ultimo.entregado_kg + ultimo.rescatado_kg
     q_media = (ultimo.s_e + ultimo.s_r) / aprovechado if aprovechado else None
-    ir = sum((a.valor_rel+b.valor_rel) * (b.t_h-a.t_h)/2 for a, b in zip(serie, serie[1:])) / config.tf_h
+    ir = sum((a.valor_rel+b.valor_rel) * (b.t_h-a.t_h)/2 for a, b in pairwise(serie)) / config.tf_h
     estado = ("perdido" if perdida else "rescatado" if desvio else "entregado") if llegada <= config.tf_h else (
         "desviado" if desvio else "detenido" if ultimo.c == 0 and ultimo.x_km >= 80 else "en_transito")
     destino = {"perdido": "perdido", "rescatado": "pamplona", "entregado": "bucaramanga"}.get(estado, "en_transito")
