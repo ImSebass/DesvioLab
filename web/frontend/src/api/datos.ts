@@ -1,0 +1,110 @@
+import {
+  CONTRACT_VERSION, type CampanaConfianza, type ConfigCorrida, type DecisionOperador,
+  type EscenarioId, type EstrategiaId, type MensajeTelemetria, type ParametrosProducto,
+  type ProductoId, type ResultadoCorrida, type ResultadoExperimento, type ResumenCorrida,
+} from '../types/contracts';
+
+type Indice = { version: string; productos: ProductoId[]; corridas: ResumenCorrida[] };
+export interface Fuente<T> { datos: T; origen: 'api' | 'exportado' }
+export interface Filtros { producto?: ProductoId; escenario?: EscenarioId; estrategia?: EstrategiaId }
+export const etiquetaFuente: Record<Fuente<unknown>['origen'], string> = {
+  api: 'Simulador en vivo', exportado: 'Datos exportados',
+};
+
+class VersionIncompatible extends Error {}
+class SinApi extends Error {}
+class ErrorHttp extends Error {
+  constructor(readonly codigo: number, mensaje: string) { super(mensaje); }
+}
+
+function verificar(datos: unknown, versionCabecera?: string | null) {
+  const versionCuerpo = datos && typeof datos === 'object' && 'version' in datos ? datos.version : null;
+  for (const version of [versionCuerpo, versionCabecera]) {
+    if (typeof version === 'string' && version.split('.')[0] !== CONTRACT_VERSION.split('.')[0]) {
+      throw new VersionIncompatible(`Contrato ${version} incompatible con esta versión (${CONTRACT_VERSION}).`);
+    }
+  }
+}
+
+async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+  const respuesta = await fetch(ruta, { signal: AbortSignal.timeout(7000), ...opciones });
+  const esJson = respuesta.headers.get('content-type')?.includes('application/json');
+  if (!respuesta.ok) {
+    const cuerpo = esJson ? await respuesta.json() : null;
+    throw new ErrorHttp(respuesta.status, cuerpo?.error || `Solicitud fallida (HTTP ${respuesta.status}).`);
+  }
+  if (!esJson) throw new SinApi('Respuesta sin datos JSON.');
+  const datos = await respuesta.json();
+  verificar(datos, respuesta.headers.get('X-Contract-Version'));
+  return datos as T;
+}
+
+function lectura<T>(ruta: string) { return json<T>(ruta); }
+function envio<T>(ruta: string, cuerpo: object) {
+  return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+}
+function ausente(error: unknown) {
+  return !(error instanceof VersionIncompatible) && (!(error instanceof ErrorHttp) || [404, 405, 500, 502, 503, 504].includes(error.codigo));
+}
+async function disponibles<T>(api: () => Promise<T>, exportado: () => Promise<T>): Promise<Fuente<T>> {
+  try {
+    return { origen: 'api', datos: await api() };
+  } catch (error) {
+    if (!ausente(error)) throw error;
+  }
+  return { origen: 'exportado', datos: await exportado() };
+}
+function recurso<T>(ruta: string, archivo: string) {
+  return disponibles<T>(() => lectura(ruta), () => lectura(`/data/${archivo}.json`));
+}
+
+export const ID_INICIAL = 'fresa-D3-E3-r007';
+
+export function obtenerCorrida(id: string) {
+  const ruta = encodeURIComponent(id);
+  return recurso<ResultadoCorrida>(`/api/corridas/${ruta}`, `corridas/${ruta}`);
+}
+
+export function obtenerCorridas(filtros: Filtros = {}) {
+  const consulta = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(filtros)) if (valor) consulta.set(clave, valor);
+  const cumple = (r: ResumenCorrida) => Object.entries(filtros).every(([clave, valor]) => !valor || r[clave as keyof Filtros] === valor);
+  return disponibles<ResumenCorrida[]>(
+    () => lectura(`/api/corridas?${consulta}`),
+    async () => (await lectura<Indice>('/data/indice.json')).corridas.filter(cumple),
+  );
+}
+
+export const obtenerParametros = () => recurso<ParametrosProducto[]>('/api/parametros', 'parametros');
+export const obtenerExperimento = (p: ProductoId) => recurso<ResultadoExperimento>(`/api/experimentos/${p}`, `experimentos/${p}`);
+export const obtenerConfianza = (p: ProductoId) => recurso<CampanaConfianza>(`/api/confianza/${p}`, `confianza/${p}`);
+
+export async function obtenerTelemetria(id: string, origen: Fuente<unknown>['origen']): Promise<Fuente<MensajeTelemetria[]>> {
+  const ruta = encodeURIComponent(id);
+  const archivo = origen === 'api' ? `/api/telemetria/${ruta}` : `/data/telemetria/${ruta}.json`;
+  return { origen, datos: await lectura(archivo) };
+}
+
+export function simular(config: ConfigCorrida) {
+  return disponibles<ResultadoCorrida>(() => envio('/api/simular', config), async () => {
+    const id = `${config.producto}-${config.escenario}-${config.estrategia}-r${String(config.replica).padStart(3, '0')}`;
+    const mensaje = 'Conecta el simulador para ejecutar esta configuración. Puedes abrir las corridas exportadas desde el Panel.';
+    const corrida = await lectura<ResultadoCorrida>(`/data/corridas/${encodeURIComponent(id)}.json`).catch(error => {
+      if (!ausente(error)) throw error;
+      throw new Error(mensaje);
+    });
+    if ((Object.keys(config) as (keyof ConfigCorrida)[]).some(clave => config[clave] !== corrida.config[clave])) {
+      throw new Error(mensaje);
+    }
+    return corrida;
+  });
+}
+
+export async function registrarDecision(decision: DecisionOperador) {
+  try {
+    return await envio<ResultadoCorrida>('/api/decision', decision);
+  } catch (error) {
+    if (!ausente(error) || error instanceof ErrorHttp && error.codigo === 404) throw error;
+    throw new Error('Conecta el backend de DesvioLab para registrar la decisión y reanudar la corrida.');
+  }
+}

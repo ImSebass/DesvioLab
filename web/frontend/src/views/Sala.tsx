@@ -1,0 +1,271 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, registrarDecision, type Fuente } from '../api/datos';
+import { buscarCorrida } from '../components/TablaCorridas';
+import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
+import { Enlace, type Navegar } from '../components/Shell';
+import { baseConfig, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, puntoEn } from '../dominio';
+import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
+
+const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
+type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[] };
+type Sesion = {
+  id: number; lote: string; contexto: string; mensajes: Mensaje[]; iniciada?: number;
+};
+
+export function Sala({ corrida, loteSolicitado, origen, decisionInteractiva, contexto, productoContexto, navegar, simular, cambiarCorrida, revision }: {
+  corrida: ResultadoCorrida; loteSolicitado: string; origen: Fuente<ResultadoCorrida>['origen']; decisionInteractiva?: DecisionOperador;
+  contexto: string; productoContexto: ProductoId; navegar: Navegar;
+  simular: (config: ConfigCorrida) => Promise<Fuente<ResultadoCorrida>>;
+  cambiarCorrida: (corrida: ResultadoCorrida, decision: DecisionOperador) => void; revision: number;
+}) {
+  const [sesiones, setSesiones] = useState<Sesion[]>([{ id: 1, lote: loteSolicitado, contexto, mensajes: [] }]);
+  const [activo, setActivo] = useState(1);
+  const [busqueda, setBusqueda] = useState('');
+  const [texto, setTexto] = useState('');
+  const [adjunto, setAdjunto] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState('');
+  const [reloj, setReloj] = useState(() => Date.now());
+  const proxima = useRef(2);
+  const final = useRef<HTMLDivElement>(null);
+  const { datos, cargando, error: errorLista, reintentar } = useDatos(() => obtenerCorridas({ estrategia: 'E3' }), `sala-${revision}`);
+  const sesion = sesiones.find(s => s.id === activo)!;
+  const cargandoLote = sesion.lote !== corrida.run_id || corrida.run_id !== loteSolicitado;
+  // La decisión interactiva se aplica a la primera recomendación emitida por el motor.
+  const rec = cargandoLote || sesion.iniciada === undefined ? undefined : corrida.recomendaciones[0];
+  const instante = rec?.t_h ?? null;
+  const puedeDecidir = origen === 'api' && instante !== null && !decisionInteractiva;
+  const distancia = Math.abs(80 - puntoEn(corrida.serie, instante ?? 0).x_km);
+  const minutos = sesion.iniciada === undefined ? 0 : Math.max(0, (reloj - sesion.iniciada)/1000);
+  const restante = Math.max(0, Math.ceil(120 - minutos));
+  const motivos = distancia < 10 ? 'a_menos_de_10km_pamplona' : restante === 0 ? 'sin_respuesta_2h' : null;
+  const rol = motivos ? 'Supervisor' : 'Operador';
+  const coincidencias = [...(datos?.datos ?? [])].sort((a,b) => Number(b.run_id === corrida.run_id) - Number(a.run_id === corrida.run_id) ||
+    Number(b.escenario === 'D3') - Number(a.escenario === 'D3')).filter(r => buscarCorrida(r, busqueda));
+  const sesionVisible = sesiones.filter(s => !busqueda || `sesión ${s.id} ${s.lote}`.toLowerCase().includes(busqueda.toLowerCase()));
+
+  useEffect(() => {
+    if (!puedeDecidir) return;
+    setReloj(Date.now());
+    const timer = window.setInterval(() => setReloj(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [puedeDecidir, sesion.iniciada]);
+  useEffect(() => {
+    if (sesion.mensajes.length) final.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [sesion.mensajes.length]);
+  useEffect(() => {
+    if (sesion.lote === loteSolicitado) return;
+    const coincidencia = sesiones.findLast(s => s.lote === loteSolicitado);
+    if (coincidencia) seleccionar(coincidencia);
+    else nueva(loteSolicitado);
+  // Las selecciones internas actualizan la sesión antes de navegar.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loteSolicitado]);
+
+  function actualizar(id: number, cambios: (s: Sesion) => Sesion) {
+    setSesiones(lista => lista.map(s => s.id === id ? cambios(s) : s));
+  }
+  function nueva(lote = corrida.run_id) {
+    const id = proxima.current++;
+    setSesiones(lista => [...lista, { id, lote, contexto: '', mensajes: [] }]);
+    setActivo(id); setTexto(''); setError(''); setAdjunto(false);
+    if (lote !== loteSolicitado) navegar(`/sala?lote=${encodeURIComponent(lote)}`);
+  }
+  function seleccionar(s: Sesion) {
+    setActivo(s.id); setError(''); setTexto(''); setAdjunto(false);
+    if (s.lote !== loteSolicitado) navegar(`/sala?lote=${encodeURIComponent(s.lote)}`);
+  }
+
+  async function enviar(prompt: string) {
+    const pregunta = prompt.trim();
+    if (!pregunta || ocupado || cargandoLote) return;
+    const id = activo;
+    const conAdjunto = adjunto;
+    setTexto(''); setAdjunto(false); setOcupado(true); setError('');
+    let lote = corrida;
+    let fuente = origen;
+    try {
+      const consulta = pregunta.toLowerCase();
+      let respuesta: string;
+      let recomendacion: RecomendacionAgente | undefined;
+      const nuevaCorrida = /simular/.test(consulta) && /d[0-4]/.test(consulta);
+      if (nuevaCorrida) {
+        const escenario = consulta.match(/d[0-4]/)![0].toUpperCase() as ConfigCorrida['escenario'];
+        const producto = PRODUCTOS.find(p => consulta.includes(p)) ?? productoContexto;
+        const resultado = await simular({ ...baseConfig, producto, escenario });
+        lote = resultado.datos;
+        fuente = resultado.origen;
+        respuesta = `Corrida ${fuente === 'exportado' ? 'exportada ' : ''}${lote.run_id} cargada. Valor recuperado de ${pct(lote.indicadores.valor_recuperado_pct)} e IR de ${formatear(lote.indicadores.indice_resiliencia, 2)}.`;
+        recomendacion = lote.recomendaciones[0];
+      } else if (/umbral|q_d/.test(consulta)) {
+        respuesta = 'Q_d es el umbral de alerta del 75 %. El comprador de Bucaramanga acepta el lote desde el 70 % y Pamplona desde el 50 %. La alerta deja margen para decidir antes de llegar al mínimo de aceptación.';
+      } else if (/compar|e2.*e3/.test(consulta)) {
+        const escenario = ESCENARIOS.includes(sesion.contexto as EscenarioId) ? sesion.contexto as EscenarioId : lote.config.escenario;
+        const exp = await obtenerExperimento(sesion.contexto ? productoContexto : lote.config.producto);
+        const dupla = (['E2', 'E3'] as const).map(e => exp.datos.celdas.find(c => c.escenario === escenario && c.estrategia === e));
+        respuesta = 'E2 desvía al caer la calidad estimada por debajo del 75 %. E3 usa el reporte de vía para estimar cuánto se recuperaría al esperar o desviar. El operador decide y puede escalar el caso al supervisor.';
+        if (dupla.every(c => c !== undefined)) {
+          respuesta += ` En ${nombresProducto[exp.datos.producto]} · ${escenario}, el valor medio es ${pct(dupla[0]!.valor_recuperado_pct.media)} para E2 y ${pct(dupla[1]!.valor_recuperado_pct.media)} para E3.`;
+        }
+      } else if (lote.recomendaciones.length) {
+        recomendacion = lote.recomendaciones[0];
+        const punto = puntoEn(lote.serie, recomendacion.t_h ?? 0);
+        respuesta = `A las ${horas(punto.t_h)} el lote conservaba ${fraccion(punto.q)} de calidad. La calidad estimada con la capacidad observada era ${fraccion(punto.q_est)}.`;
+      } else {
+        respuesta = `El lote ${lote.run_id} tiene un valor recuperado de ${pct(lote.indicadores.valor_recuperado_pct)} y un desperdicio de ${pct(lote.indicadores.desperdicio_pct)}. Las recomendaciones se activan con una alerta en corridas E3.`;
+      }
+      let telemetria: MensajeTelemetria[] | undefined;
+      if (conAdjunto) {
+        const { datos: muestras } = await obtenerTelemetria(lote.run_id, fuente);
+        const instante = recomendacion?.t_h ?? lote.eventos.find(e => e.tipo === 'alerta')?.t_h ?? 0;
+        const indice = Math.max(0, muestras.findLastIndex(m => m.t_h <= instante));
+        telemetria = muestras.slice(Math.max(0, indice-1), indice+2);
+        if (muestras[indice]) respuesta += ` Telemetría a las ${horas(muestras[indice].t_h)}: ${formatear(muestras[indice].x_km)} km y ${formatear(muestras[indice].temp_c)} °C.`;
+      }
+      const inicio = Date.now();
+      actualizar(id, s => ({ ...s, lote: lote.run_id,
+        mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria }],
+        iniciada: nuevaCorrida ? (recomendacion ? inicio : undefined) : s.iniciada ?? (recomendacion ? inicio : undefined),
+      }));
+      setReloj(inicio);
+    } catch (e) {
+      setTexto(pregunta);
+      setError(e instanceof Error ? e.message : 'No se pudo consultar al agente.');
+    } finally { setOcupado(false); }
+  }
+
+  async function decidir(aceptar: boolean, automatico = false) {
+    if (!rec || instante === null || !puedeDecidir || ocupado) return;
+    const tDecision = Math.min(corrida.config.tf_h, instante + Math.min(2, minutos / 60));
+    const decision: DecisionOperador = {
+      lote_id: corrida.run_id, t_alerta_h: instante, t_decision_h: tDecision, retardo_h: tDecision - instante,
+      accion_recomendada: rec.accion, accion_tomada: aceptar ? rec.accion : rec.accion === 'desviar' ? 'continuar' : 'desviar',
+      actor: motivos ? 'supervisor' : 'operador', escalado: !!motivos, motivo_escalamiento: motivos,
+      confianza_operador: corrida.decisiones[0]?.confianza_operador ?? corrida.config.confianza_inicial,
+    };
+    setOcupado(true); setError('');
+    try {
+      const resultado = await registrarDecision(decision);
+      const aplicada = resultado.decisiones[0];
+      if (!aplicada || aplicada.accion_tomada !== decision.accion_tomada) {
+        throw new Error('El simulador no confirmó la decisión en esta corrida.');
+      }
+      cambiarCorrida(resultado, aplicada);
+    } catch (e) {
+      setError((automatico ? 'Escalamiento pendiente. ' : '') + (e instanceof Error ? e.message : 'No se pudo registrar la decisión.'));
+    } finally { setOcupado(false); }
+  }
+  const intentoEscala = useRef('');
+  useEffect(() => {
+    const clave = `${corrida.run_id}-${activo}-${sesion.iniciada}`;
+    if (!puedeDecidir || ocupado || restante > 0 || intentoEscala.current === clave) return;
+    intentoEscala.current = clave;
+    void decidir(true, true);
+  // El reloj inicia el escalamiento una sola vez por recomendación.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [restante, activo, sesion.iniciada, puedeDecidir, ocupado, corrida.run_id]);
+  const mandar = (e: FormEvent) => { e.preventDefault(); void enviar(texto); };
+  const tieneConversacion = sesion.mensajes.length > 0;
+  return <div className={`sala ${tieneConversacion ? 'sala--conversacion' : ''}`}>
+    <aside className="sala-lista">
+      <div className="sala-marca"><span className="cuadro-icono"><Icono nombre="ia" /></span><div><h2>Sala IA</h2><small>Decisión Humano–IA</small></div></div>
+      <label className="buscador"><Icono nombre="buscar" tamano={15} /><input type="search" value={busqueda}
+        placeholder="Buscar sesiones…" aria-label="Buscar sesiones o corridas" onChange={e => setBusqueda(e.target.value)} /></label>
+      <div className="sala-listado">
+        <h3>Corridas ({coincidencias.length})</h3>
+        {cargando ? <Carga /> : errorLista ? <ErrorDatos error={errorLista} reintentar={reintentar} /> : coincidencias.length
+          ? coincidencias.slice(0, busqueda ? 20 : 5).map(r => <button type="button" key={r.run_id} className={r.run_id === corrida.run_id ? 'sala-item activo' : 'sala-item'}
+            onClick={() => nueva(r.run_id)} disabled={ocupado}><Icono nombre="caja" tamano={15} /><span>{nombresProducto[r.producto]} · {r.escenario}
+              <small className="mono">{r.run_id}</small></span></button>) : <p className="muted">Sin corridas E3 para esta búsqueda.</p>}
+        <h3>Sesiones ({sesionVisible.length}) <BotonIcono icono="mas" etiqueta="Nueva sesión" disabled={ocupado} onClick={() => nueva()} /></h3>
+        {sesionVisible.map(s => <button type="button" className={s.id === activo ? 'sala-item activo' : 'sala-item'} key={s.id}
+          aria-pressed={s.id === activo} disabled={ocupado} onClick={() => seleccionar(s)}><Icono nombre="archivo" tamano={15} />
+          <span>Sesión {s.id.toString().padStart(2,'0')}<small>{s.mensajes[0]?.usuario || 'Nueva consulta'}</small></span></button>)}
+      </div>
+      <div className="sala-rol"><span className="rol">{rol === 'Supervisor' ? 'SV' : 'OP'}</span><div><b>{rol}</b><small className="mono">SESIÓN-{activo.toString().padStart(2,'0')}</small></div></div>
+    </aside>
+    <div className="sala-chat">
+      {!tieneConversacion ? <div className="sala-bienvenida"><span className="sala-chispa"><Icono nombre="ia" tamano={27} /></span>
+        <h1>Buenas tardes, operador</h1><p>¿Qué lote revisamos hoy?</p></div> : <div className="sala-hilo">
+        <h1>Decisión del lote</h1>
+        {sesion.mensajes.map((m,i) => <div className="sala-mensajes" key={i}>
+          <div className="mensaje-usuario">{m.usuario}{m.telemetria && <details className="mensaje-telemetria">
+            <summary>Telemetría · {m.telemetria.length} mensajes</summary><pre>{JSON.stringify(m.telemetria, null, 2)}</pre>
+          </details>}</div>
+          <div className="mensaje-agente"><span className="cuadro-icono"><Icono nombre="ia" tamano={16} /></span>
+            <div><b>Agente DesvíoLab</b><p>{m.respuesta}</p></div></div>
+        </div>)}
+        {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
+          decision={decisionInteractiva} minutos={restante} distancia={distancia}
+          ocupado={ocupado} aceptar={() => void decidir(true)} rechazar={() => void decidir(false)} />}
+        <div ref={final} />
+      </div>}
+      {sesion.contexto && !tieneConversacion && <p className="sala-contexto"><Icono nombre="barras" tamano={16} /> Experimentos · {nombresProducto[productoContexto]}{sesion.contexto !== 'experimentos' && ` · ${sesion.contexto}`}</p>}
+      <form className="prompt" onSubmit={mandar}>
+        <label className="sr" htmlFor="mensaje-sala">Mensaje al agente</label>
+        <textarea id="mensaje-sala" rows={tieneConversacion ? 2 : 3} value={texto} onChange={e => setTexto(e.target.value)}
+          placeholder="Pregunta por la calidad, la ruta o la decisión del lote…" onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(texto); }
+          }} />
+        {adjunto && <span className="chip adjunto"><Icono nombre="archivo" tamano={15} />telemetría · {corrida.run_id}<BotonIcono icono="cerrar" etiqueta="Quitar telemetría" onClick={() => setAdjunto(false)} /></span>}
+        <div className="prompt-pie"><button type="button" className="boton texto" onClick={() => setAdjunto(!adjunto)} aria-pressed={adjunto}><Icono nombre="mas" tamano={15} /> Telemetría del lote</button>
+          <button type="submit" className="boton-icono enviar-prompt" title="Enviar mensaje" aria-label="Enviar mensaje" disabled={!texto.trim() || ocupado || cargandoLote}><Icono nombre="enviar" /></button></div>
+      </form>
+      {(ocupado || cargandoLote) && <p className="sala-estado" role="status">{cargandoLote ? 'Cargando el lote…' : 'Procesando solicitud…'}</p>}
+      {error && <p className="sala-error negativo" role="alert">{error}</p>}
+      {!tieneConversacion && <div className="sugerencias">{sugerencias.map(s => <button key={s} type="button" className="boton" disabled={ocupado || cargandoLote} onClick={() => void enviar(s)}>{s}</button>)}</div>}
+    </div>
+    {tieneConversacion && <Reporte corrida={corrida} navegar={navegar} />}
+  </div>;
+}
+
+function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minutos, distancia, ocupado, aceptar, rechazar }: {
+  rec: RecomendacionAgente; corrida: ResultadoCorrida; disponible: boolean; origen: Fuente<ResultadoCorrida>['origen'];
+  decision?: DecisionOperador; minutos: number;
+  distancia: number; ocupado: boolean; aceptar: () => void; rechazar: () => void;
+}) {
+  const [info, setInfo] = useState(false);
+  const punto = puntoEn(corrida.serie, rec.t_h ?? 0);
+  return <section className="recomendacion">
+    <div className="recomendacion-cabecera"><span className="chip incidente-chip"><Icono nombre="alerta" tamano={15} /> Alerta · {punto.c === 0 ? 'Cierre reportado' : `Q est. ${fraccion(punto.q_est)}`}</span>
+      <span className="chip">{rec.fuente === 'llm' ? 'LLM' : 'Agente sustituto'}</span></div>
+    <h2 className={rec.accion === 'desviar' ? 'positivo' : 'accion-continuar'}>{destinoAccion(rec.accion)}</h2>
+    <div className="valores-esperados">{[
+      ['Continuar', rec.valor_esperado_continuar, 'var(--route-normal)'],
+      ['Desviar', rec.valor_esperado_desviar, 'var(--route-divert)'],
+    ].map(([etiqueta, v, color]) => <div key={etiqueta} style={{ '--tono': color } as React.CSSProperties}><span>{etiqueta}</span><b>{fraccion(Number(v))}</b><Barra valor={Number(v)*100} /></div>)}</div>
+    <p>{rec.justificacion}</p>
+    <div className="confianza-agente"><span>Confianza del agente</span><Barra valor={rec.confianza_agente*100} /><b>{fraccion(rec.confianza_agente)}</b></div>
+    {disponible && !decision && <div className="recomendacion-botones">
+      <button className="boton primario" disabled={ocupado} onClick={aceptar}><Icono nombre="verificar" tamano={16} /> Aceptar</button>
+      <button className="boton" disabled={ocupado} onClick={rechazar}>Rechazar</button>
+      <button className="boton texto" aria-expanded={info} onClick={() => setInfo(!info)}>{info ? 'Menos información' : 'Más información'}</button>
+    </div>}
+    {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ 70 %. Pamplona acepta Q ≥ 50 % y paga el 70 % del precio inicial. Rechazar aplica la acción alternativa.</p>}
+    <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
+      {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}` :
+        origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :
+        !disponible ? 'La corrida no tiene una alerta pendiente.' : distancia < 10
+          ? `Escalado al supervisor · A ${formatear(distancia)} km de Pamplona`
+          : minutos ? `Se escala en ${Math.floor(minutos/60)} h ${minutos % 60} min simulados` : 'Tiempo agotado · Se escala al supervisor'}</p>
+    <details><summary>JSON para auditoría</summary><pre>{JSON.stringify(rec, null, 2)}</pre></details>
+  </section>;
+}
+
+function Reporte({ corrida, navegar }: { corrida: ResultadoCorrida; navegar: Navegar }) {
+  const i = corrida.indicadores;
+  const alerta = corrida.eventos.find(e => e.tipo === 'alerta');
+  return <aside className="sala-reporte">
+    <span className="chip reporte-chip">Reporte del lote</span>
+    <h2>{nombresProducto[corrida.config.producto]}</h2><p className="mono">{corrida.run_id}</p>
+    <p>{corrida.config.escenario} · {nombresEscenario[corrida.config.escenario]}</p>
+    <div className="reporte-kpis">{[
+      ['Valor recuperado', pct(i.valor_recuperado_pct)], ['Desperdicio', pct(i.desperdicio_pct)],
+      ['Resiliencia', formatear(i.indice_resiliencia, 2)], ['Calidad media', i.calidad_media === null ? '—' : fraccion(i.calidad_media)],
+    ].map(([etiqueta,v]) => <div key={etiqueta}><span>{etiqueta}</span><strong>{v}</strong></div>)}</div>
+    <h3>Análisis de situación</h3>
+    {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{alerta.detalle} · {horas(alerta.t_h)}</p></div> :
+      <Vacio titulo="Sin alertas" detalle="La corrida está disponible para inspección." />}
+    <Enlace ruta={`/seguimiento/${encodeURIComponent(corrida.run_id)}`} navegar={navegar} className="boton">Ver seguimiento</Enlace>
+  </aside>;
+}

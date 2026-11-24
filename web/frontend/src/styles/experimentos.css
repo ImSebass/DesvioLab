@@ -1,0 +1,74 @@
+.experimentos-kpis, .experimentos-principal, .experimentos-secundario, .experimentos-final { display: grid; gap: var(--gutter); margin-bottom: var(--gutter); }
+.experimentos-kpis { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.experimentos-kpis .kpi-valor { font-size: 1.7rem; }
+.experimentos-principal { grid-template-columns: minmax(0,1.8fr) minmax(0,1fr); }
+.experimentos-secundario { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.experimentos-final { grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); }
+.experimentos-sublinea { display: flex; align-items: center; gap: 8px; margin: -3px 0 11px; }
+.experimentos-sublinea .boton { min-height: 27px; font-size: .71rem; }
+.chip-replicas, .selector-producto { min-height: 35px; }
+.selector-producto > svg:first-child { margin-left: 9px; }
+.selector-producto select { padding-left: 5px; }
+.barras-grafica { position: relative; height: 206px; margin: 11px 3px 33px 38px; }
+.barras-rejilla, .barras-grupos { position: absolute; inset: 0; }
+.barras-rejilla > div { position: absolute; width: 100%; border: 0; border-top: 1px dashed var(--divider); }
+.barras-rejilla span { position: absolute; top: -8px; right: calc(100% + 5px); white-space: nowrap; color: var(--text-muted); font-size: .63rem; }
+.barras-grupos { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: clamp(4px,1.05vw,16px); }
+.barras-grupo { position: relative; display: grid; border-radius: 14px; min-width: 0; }
+.barras-activo { background: color-mix(in srgb,var(--brand-2) 13%,transparent); }
+.barras-columnas { height: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; align-items: end; padding-inline: 2px; }
+.barra-pildora { position: relative; border: none; background: transparent; height: 100%; border-radius: 999px; padding: 0; min-width: 0; }
+.barra-pildora::before {
+  content: ''; position: absolute; inset: auto 0 0; border-radius: 999px; height: max(2px,var(--altura));
+  background: linear-gradient(180deg,color-mix(in srgb,var(--color-serie) 42%,var(--surface-inverse)),color-mix(in srgb,var(--color-serie) 14%,var(--surface-2)));
+}
+.barra-ganadora::before { background: linear-gradient(180deg,var(--brand-2),var(--brand-soft)); }
+[data-theme="dark"] .barra-pildora:not(.barra-ganadora)::before {
+  background: linear-gradient(180deg,color-mix(in srgb,var(--color-serie) 70%,var(--surface-2)),color-mix(in srgb,var(--color-serie) 35%,var(--surface-2)));
+}
+.barra-bigote { position: absolute; left: calc(50% - 1px); bottom: var(--desde); width: 1px; height: max(2px,calc(var(--hasta) - var(--desde))); background: var(--text); opacity: .78; }
+.barra-bigote::before, .barra-bigote::after { content: ''; position: absolute; left: -4px; width: 9px; height: 1px; background: currentColor; }
+.barra-bigote::before { top: -1px; }
+.barra-bigote::after { bottom: 0; }
+.barra-tooltip { display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--altura) + 6px); z-index: 2; background: white; color: #202536; border-radius: 6px; padding: 3px 5px; font-size: .68rem; white-space: nowrap; }
+.barra-pildora:is(:hover,:focus-visible) .barra-tooltip { display: block; }
+.barras-escenario { position: absolute; left: 50%; transform: translateX(-50%); top: calc(100% + 5px); min-height: 22px; font-family: var(--mono); }
+.barras-escenario[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); }
+.leyenda-barras { justify-content: center; }
+.grafica-dialogo .barras-grafica { height: min(47svh,450px); }
+.dona { display: grid; justify-items: center; }
+.dona-lienzo { position: relative; width: min(100%,223px); aspect-ratio: 1; }
+.dona-lienzo svg { width: 100%; }
+.dona-lienzo > div { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; gap: 2px; }
+.dona-lienzo strong { font: 650 2.5rem/1 var(--titulo); letter-spacing: -.045em; }
+.dona-lienzo span { font-size: .7rem; color: var(--text-muted); text-align: center; }
+.dona-leyenda { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; margin-top: 6px; gap: 6px; }
+.dona-leyenda > span { display: grid; justify-items: center; text-align: center; gap: 3px; }
+.lista-progreso { display: grid; gap: 6px; }
+.progreso-fila { display: grid; gap: 4px; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 3px; min-width: 0; }
+.progreso-fila:is(:hover,[aria-pressed="true"]) { border-color: var(--brand-2); }
+.progreso-fila > span { display: flex; gap: 5px; align-items: center; font-size: .74rem; min-width: 0; }
+.progreso-fila strong { white-space: nowrap; margin-left: auto; font-weight: 650; }
+.estadistica { display: grid; gap: 7px; }
+.estadistica > div:not(.estadistica-ganancia) { display: flex; justify-content: space-between; gap: 5px; flex-wrap: wrap; font-size: .71rem; }
+.estadistica-ganancia { margin-top: 4px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; color: var(--text-muted); font-size: .66rem; }
+.estadistica-ganancia .progreso { background: var(--e2); --tono: var(--e3); height: 8px; }
+.tarjeta-matriz table { table-layout: fixed; }
+.tarjeta-matriz th:not(:first-child), .tarjeta-matriz td { text-align: center; }
+.tarjeta-matriz th:first-child { width: 27%; }
+.tarjeta-matriz th span { display: block; }
+.tarjeta-matriz th, .tarjeta-matriz td { padding: 6px 2px; }
+.tarjeta-matriz td button {
+  display: block; width: 100%; min-height: 32px; color: var(--text); font-size: .67rem; white-space: nowrap;
+  background: color-mix(in srgb,var(--brand-2) var(--intensidad),var(--surface-2)); border-radius: 7px; border: 2px solid transparent;
+}
+[data-theme="dark"] .tarjeta-matriz td button { color: #fff; background: color-mix(in srgb,var(--brand-2) calc(var(--intensidad) * .65),var(--surface-2)); }
+.tarjeta-matriz td button:is(.matriz-ganador,[aria-pressed="true"]) { border-color: var(--brand); font-weight: 650; }
+.confianza-pie { margin-top: 9px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; color: var(--text-muted); font-size: .68rem; }
+.confianza-pie b { color: var(--text); }
+@media (max-width: 850px) { .experimentos-final { grid-template-columns: 1fr; } }
+@media (max-width: 767px) {
+  .experimentos-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .experimentos-principal, .experimentos-secundario, .experimentos-final { grid-template-columns: 1fr; }
+  .experimentos-kpis, .experimentos-principal, .experimentos-secundario, .experimentos-final { gap: 11px; margin-bottom: 11px; }
+}
