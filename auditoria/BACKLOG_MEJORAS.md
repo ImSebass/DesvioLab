@@ -66,6 +66,21 @@
 
 ## Prioridad MEDIA
 
+### T-32 · Finales de línea normalizados con `.gitattributes` (revisión de T-01) — **bloquea T-02**
+- **Responsable:** implementación: Codex (rama `t32-finales-de-linea`) · spec, revisión e integración: Claude Code · E2E: no aplica
+- **Motivo:** tras T-01 conviven CRLF y LF (p. ej. `docs/TABLERO.md` mezcla ambos y 35 archivos de `web/` aparecen modificados en Windows solo por el salto de la última línea). Debe integrarse antes de T-02 para que los diffs de las tareas siguientes no arrastren ruido de finales de línea.
+- **Descripción:**
+  1. Crear `.gitattributes` en la raíz con `* text=auto`; `eol=lf` para `*.py`, `*.ts`, `*.tsx`, `*.js`, `*.json`, `*.md` y `*.css`; y `binary` para los binarios del repo (como mínimo `*.png`, `*.jpg`, `*.jpeg`, `*.gif`, `*.ico`, `*.pdf`, `*.docx`, `*.xlsx`, `*.woff`, `*.woff2`, `*.ttf`). El resto de textos (`.csv`, `.toml`, `.html`, `.geojson`, `.cjs`, `.txt`) queda bajo `text=auto`.
+  2. Commit 1: solo `.gitattributes`.
+  3. Commit 2 (separado): `git add --renormalize .` sin ningún otro cambio.
+- **Archivos:** `.gitattributes` (nuevo) y, en el commit de normalización, los archivos de texto que cambien de final de línea (incluidos `CLAUDE.md`, `docs/**` y `auditoria/**`: es un cambio mecánico permitido en esta tarea, sin tocar su contenido).
+- **Criterios de aceptación:**
+  - `git ls-files --eol` no muestra `i/crlf` ni `i/mixed` en los tipos con `eol=lf`.
+  - Ningún binario aparece como `i/lf`/`i/crlf` ni cambia de hash (`git diff main --stat` del commit 2 no incluye `.png`, `.docx`, fuentes ni imágenes).
+  - `git diff main --ignore-cr-at-eol --stat` del commit 2 sale vacío (solo cambian finales de línea).
+  - En un clon limpio, `git status` queda vacío tras el checkout.
+- **Pruebas:** `python -m pytest -q` (112 aprobadas, 1 omitida), `ruff check web/backend` sin hallazgos, `npm ci` y `npm run build` en `web/frontend` desde un clon limpio. Las pruebas que leen CSV (`tests/test_vensim.py`) deben seguir en verde.
+
 ### T-05 · Cargar `.env` y documentar las variables del LLM (FUN-05, DOC-03)
 
 #### t05a · Documentación — Claude Code
@@ -196,6 +211,7 @@
 | T-29 | Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Claude Code · no aplica |
 | T-30 | Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
 | T-31 | Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
+| T-33 | Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
 
 ---
 
@@ -204,7 +220,7 @@
 Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pueden ir en paralelo porque no tocan los mismos archivos.
 
 ### Ola 0 (secuencial, bloquea todo)
-- **T-01** (versionar la web) → **T-04** (limpieza del historial, si se aprueba). Ambas reescriben o confirman el árbol completo y no deben mezclarse con otros cambios.
+- **T-01** (versionar la web, **hecha**: `3876c4a`) → **T-32** (finales de línea; debe integrarse antes de T-02) → **T-04** (limpieza del historial, si se aprueba). Las tres reescriben o confirman el árbol completo y no deben mezclarse con otros cambios.
 
 ### Ola 1
 | Carril | Tareas | Archivos principales |
