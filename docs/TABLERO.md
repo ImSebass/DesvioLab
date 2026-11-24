@@ -1,13 +1,13 @@
 # TABLERO.md — Coordinación de trabajo en paralelo
 
 > Leyenda: `[ ]` pendiente · `[~] (Agente)` en curso · `[x]` hecho (+ archivos) · `[!]` bloqueado (+ motivo).
-> Reglas completas en `CLAUDE.md` §9. Resumen: cada agente escribe **solo** en su carpeta; lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.0.0**).
+> Reglas completas en `CLAUDE.md` §9 (roles definitivos desde el 2026-11-24). Resumen: cada agente escribe **solo** en sus archivos; lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.0.0**). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura, cada agente marca `[~]`/`[x]` en sus propias tareas y Antigravity añade una línea por fallo en §5. Tareas y criterios de aceptación: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → revisión → E2E → cierre.
 
-| Agente | Carpeta | Fuente de verdad |
-|---|---|---|
-| **Claude Code** (arquitecto / integrador) | `CLAUDE.md`, `docs/`, `sim_core/contracts.py` | Propuesta Final.docx |
-| **Antigravity CLI** (simulación) | `sim_core/` (salvo contracts), `tests/` | `CLAUDE.md` §2–§8 |
-| **Codex CLI** (web) | `web/` | `docs/DISENO_UI.md` + este archivo §3 |
+| Agente | Rol | Escribe en | Fuente de verdad |
+|---|---|---|---|
+| **Claude Code** | Líder técnico, auditor y documentación; revisa e integra ramas | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/`, `auditoria/`, `sim_core/contracts.py` | Propuesta Final.docx, `CLAUDE.md` |
+| **Codex CLI** | Desarrollador principal; una rama por tarea (`tNN-descripcion`, o `tNNb-…` si la tarea se divide) con pruebas unitarias | `sim_core/` (salvo contracts), `tests/`, `web/` (salvo `web/frontend/e2e/`), `scripts/`, configuración de la raíz | `CLAUDE.md`, `auditoria/BACKLOG_MEJORAS.md`, `docs/DISENO_UI.md` |
+| **Antigravity CLI** | QA funcional y E2E; no modifica código de producción | `web/frontend/e2e/` (pruebas y reportes en `web/frontend/e2e/reportes/`) | `auditoria/PLAN_QA_E2E.md` |
 
 ---
 

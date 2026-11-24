@@ -112,15 +112,19 @@ Reglas detectadas:
 
 | Agente | Rol | Escribe en |
 |---|---|---|
-| Claude Code | Líder técnico, auditor y responsable de la documentación: especificaciones, criterios de aceptación, revisión de diffs e integración de ramas | `CLAUDE.md`, `docs/**`, `auditoria/**`, `sim_core/contracts.py`; integración en `main` |
+| Claude Code | Líder técnico, auditor y responsable de la documentación: especificaciones, criterios de aceptación, revisión de diffs e integración de ramas | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/**` (de `docs/TABLERO.md`, su estructura), `auditoria/**`, `sim_core/contracts.py`; integración en `main` |
 | Codex CLI | Desarrollador principal: implementa cada tarea en su rama `tNN-descripcion` con pruebas unitarias | `sim_core/**` (excepto `contracts.py`), `tests/**`, `web/**` (excepto `web/frontend/e2e/**`), `scripts/**`, `logs/`, `data/`, configuración de la raíz |
-| Antigravity CLI | QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción | `web/frontend/e2e/**` (pruebas E2E) y **reportes en `web/frontend/e2e/reportes/`**; como única excepción, una línea por fallo en `docs/TABLERO.md` §5 |
+| Antigravity CLI | QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción | `web/frontend/e2e/**` (pruebas E2E) y **reportes en `web/frontend/e2e/reportes/`** |
+
+**Principio de propiedad:** cada agente edita solo sus archivos. Si una tarea toca archivos de varios dueños, se divide en `tNNa` (Claude Code: spec, `CLAUDE.md`, `contracts.py`, documentación; rama `tNNa-descripcion`) y `tNNb` (Codex: implementación; rama `tNNb-descripcion`). `tNNa` se integra antes que `tNNb`.
+
+**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura; cualquier agente marca `[~]`/`[x]` en sus propias tareas; Antigravity añade una línea por fallo en §5.
 
 Flujo por tarea: **spec** (Claude Code) → **implementación** (Codex, rama `tNN-descripcion`) → **revisión** (Claude Code) → **E2E** (Antigravity, flujos indicados en la tarea; reporte en `web/frontend/e2e/reportes/`) → **cierre** (Claude Code integra en `main`).
 
 Reglas que se mantienen:
 1. Cada agente escribe solo en sus carpetas; las solicitudes cruzadas van a `docs/TABLERO.md` §5.
-2. Antes de empezar, la tarea se marca `[~] (Agente)`; al terminar, `[x]` con los archivos tocados. Una tarea a la vez por agente.
+2. Antes de empezar, cada agente marca su propia tarea `[~] (Agente)` en `docs/TABLERO.md`; al terminar, `[x]` con los archivos tocados. Una tarea a la vez por agente.
 3. Las ecuaciones y los parámetros salen solo de `CLAUDE.md`; prohibido ajustar constantes "para que se vea mejor".
 4. Secretos solo en `.env` (ignorado), nunca en código, logs ni JSON.
 5. `web/public/data/` (salvo `mock/`) lo escribe solo `sim_core/export.py`.

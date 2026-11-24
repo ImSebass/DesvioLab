@@ -5,7 +5,7 @@
 - **Responsables (según `CLAUDE.md` §9.1):** Claude Code escribe la spec, revisa e integra; Codex implementa en la rama `tNN-descripcion` con pruebas unitarias; Antigravity ejecuta los flujos E2E indicados y reporta fallos sin tocar el código de producción. Flujo: spec → implementación → revisión → E2E → cierre.
 - **Definición de terminado común:** `python -m pytest -q` en verde, `ruff check` sin hallazgos nuevos en los archivos tocados, `npm run build` en verde si se toca `web/`, sin `NaN`/`inf` en el JSON, tablero actualizado y commit en una rama propia (ver `CONVENCIONES.md`).
 
-> **Reglas de coordinación:** si una tarea cambia `sim_core/contracts.py`, la hace o aprueba Claude Code y sube `CONTRACT_VERSION`. Las ecuaciones y los supuestos nuevos se registran primero en `CLAUDE.md` (Claude Code) y después se implementan.
+> **Reglas de coordinación (`CLAUDE.md` §9.1):** cada agente edita solo sus archivos. Si una tarea toca archivos de varios dueños, se divide en `tNNa` (Claude Code: spec, `CLAUDE.md`, `contracts.py`, documentación) y `tNNb` (Codex: implementación); `tNNa` se integra antes que `tNNb`. Un cambio de `sim_core/contracts.py` sube `CONTRACT_VERSION` en `tNNa`; Codex replica el cambio en `contracts.ts` en `tNNb`.
 
 ---
 
@@ -14,17 +14,25 @@
 ### T-01 · Versionar el sitio web (ARQ-01)
 - **Responsable:** implementación: Codex (rama `t01-versionar-web`, incluidos los cambios de `.gitignore`) · spec, revisión e integración: Claude Code · E2E: Antigravity (F-01, F-10 en un clon limpio)
 - **Descripción:** confirmar en la rama `t01-versionar-web` el frontend, el backend alias y los documentos web que hoy están sin seguimiento, sin artefactos.
-- **Archivos:** `web/frontend/**` (excepto `node_modules/`, `dist/`, `.cache/`), `web/backend/**` (excepto `.venv/`), `web/README.md`, `web/package.json`, `docs/TABLERO.md` (diff pendiente), `.gitignore` (agregar de forma explícita `web/frontend/.cache/`, `web/backend/.venv/` y `web/frontend/dist/`).
+- **Archivos:** `web/frontend/**` (excepto `node_modules/`, `dist/`, `.cache/`), `web/backend/**` (excepto `.venv/`), `web/README.md`, `web/package.json`, `docs/TABLERO.md` (diff pendiente), `.gitignore` (agregar de forma explícita `web/frontend/.cache/`, `web/backend/.venv/`, `web/frontend/dist/` y `Propuesta Final.docx`, este último como preparación de T-04).
 - **Criterios de aceptación:**
   - `git status` limpio tras el commit.
   - `git ls-files web/frontend | grep -E "node_modules|dist/|\.cache"` sale vacío.
+  - `git check-ignore "Propuesta Final.docx"` lo reporta como ignorado (sigue versionado hasta T-04).
   - En un clon limpio, `npm --prefix web/frontend ci && npm --prefix web/frontend run build` funciona.
 - **Pruebas:** build en un clon limpio y `pytest -q`.
 
 ### T-02 · Identidad de corrida inequívoca y r007 con la semilla correcta (FUN-01)
-- **Responsable:** spec, revisión e integración: Claude Code (incluye el cambio de contrato y `CLAUDE.md` §5) · implementación: Codex (rama `t02-run-id-semilla`) · E2E: Antigravity (F-11, F-04)
-- **Descripción:** (1) exportar y precalentar `fresa-D3-E3-r007` con `semilla = SEMILLA_BASE + 7`; (2) evitar que un `POST /api/simular` con semilla u otras sobrescrituras pise una corrida canónica. Opción recomendada: `construir_run_id` añade el sufijo `-s{semilla}` cuando `semilla != SEMILLA_BASE + replica`, y `-x{hash8}` cuando hay sobrescrituras no nulas. No cambia la forma del contrato, pero sí la semántica de `run_id` → `CONTRACT_VERSION` 1.1.0 y una nota en el tablero.
-- **Archivos:** `sim_core/simulate.py`, `sim_core/api.py` (precalentado, l. 89-95), `sim_core/export.py` (l. 125 aprox.), `web/frontend/src/api/datos.ts` (respaldo estático que reconstruye el id, l. 90), `docs/TABLERO.md`, `CLAUDE.md` §5.
+- **Descripción general:** (1) exportar y precalentar `fresa-D3-E3-r007` con `semilla = SEMILLA_BASE + 7`; (2) evitar que un `POST /api/simular` con semilla u otras sobrescrituras pise una corrida canónica. Opción recomendada: `construir_run_id` añade el sufijo `-s{semilla}` cuando `semilla != SEMILLA_BASE + replica`, y `-x{hash8}` cuando hay sobrescrituras no nulas. No cambia la forma del contrato, pero sí la semántica de `run_id` → `CONTRACT_VERSION` 1.1.0.
+
+#### t02a · Spec y contrato — Claude Code
+- **Rama:** `t02a-run-id-spec` · **E2E:** no aplica
+- **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0 y docstring de `run_id`), `docs/TABLERO.md` (nota de contrato).
+- **Criterios de aceptación:** la regla y el formato quedan escritos en `CLAUDE.md`; `pytest -q` sigue en verde con la versión nueva.
+
+#### t02b · Implementación — Codex
+- **Rama:** `t02b-run-id-semilla` (tras integrar t02a) · **Revisión:** Claude Code · **E2E:** Antigravity (F-11, F-04)
+- **Archivos:** `sim_core/simulate.py`, `sim_core/api.py` (precalentado, l. 89-95), `sim_core/export.py` (l. 125 aprox.), `web/frontend/src/api/datos.ts` (respaldo estático que reconstruye el id, l. 90), `web/frontend/src/types/contracts.ts` (versión), datos regenerados en `web/public/data/`.
 - **Criterios de aceptación:**
   - `web/public/data/corridas/fresa-D3-E3-r007.json` tiene `config.semilla == 49` tras regenerar.
   - Dos `POST` con la misma réplica y distinta semilla producen `run_id` distintos y ambos se pueden recuperar con `GET`.
@@ -32,16 +40,25 @@
 - **Pruebas:** `tests/test_api.py::test_run_id_no_colisiona` y `tests/test_reproducibility.py::test_r007_usa_semilla_base_mas_replica`.
 
 ### T-03 · E3: nueva consulta tras un rechazo y escalamiento al segundo rechazo (FUN-02, solicitud 10)
-- **Responsable:** spec, revisión e integración: Claude Code (regla en `CLAUDE.md` §6/§11 y contrato) · implementación: Codex (rama `t03-e3-reconsulta`) · E2E: Antigravity (F-05, F-06, F-07)
-- **Descripción:** en `_evaluar_invocacion_e3`, abrir una nueva decisión, como máximo una por hora, cuando el VE de la acción vigente sea 0 y el de la alternativa sea > 0. Tras un segundo rechazo de la misma recomendación, escalar al supervisor (`motivo_escalamiento` nuevo → **cambio de contrato**: agregar el literal `"segundo_rechazo"` y subir a minor).
-- **Archivos:** `CLAUDE.md`, `sim_core/contracts.py`, `web/frontend/src/types/contracts.ts`, `sim_core/strategies.py` (l. 405-411), `tests/test_e3.py` (nuevo).
+- **Descripción general:** abrir una nueva decisión, como máximo una por hora, cuando el VE de la acción vigente sea 0 y el de la alternativa sea > 0. Tras un segundo rechazo de la misma recomendación, escalar al supervisor (`motivo_escalamiento` nuevo `"segundo_rechazo"` → cambio de contrato minor).
+
+#### t03a · Regla y contrato — Claude Code
+- **Rama:** `t03a-e3-reconsulta-spec` · **E2E:** no aplica
+- **Archivos:** `CLAUDE.md` §6 y §11 (regla de re-consulta y escalamiento al segundo rechazo), `sim_core/contracts.py` (literal `"segundo_rechazo"` y `CONTRACT_VERSION` minor), `docs/TABLERO.md` (solicitud 10 → en curso).
+- **Criterios de aceptación:** la regla queda en `CLAUDE.md` §6 sin ambigüedad (condición, frecuencia y escalamiento); `test_contracts.py` en verde.
+
+#### t03b · Implementación — Codex
+- **Rama:** `t03b-e3-reconsulta` (tras integrar t03a) · **Revisión:** Claude Code · **E2E:** Antigravity (F-05, F-06, F-07)
+- **Archivos:** `sim_core/strategies.py` (`_evaluar_invocacion_e3`, l. 405-411), `web/frontend/src/types/contracts.ts`, `tests/test_e3.py` (nuevo), datos regenerados (`scripts/correr_experimentos.py`).
 - **Criterios de aceptación:** el caso de la solicitud 10 (fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`) termina `rescatado` con valor > 0. Las pruebas existentes de S2 y S3 siguen en verde.
-- **Pruebas:** la prueba nueva del caso, una de "como máximo una consulta por hora" y una de "escalamiento tras el segundo rechazo". Después, regenerar los datos (`scripts/correr_experimentos.py`); Claude Code actualiza el informe.
+- **Pruebas:** la prueba nueva del caso, una de "como máximo una consulta por hora" y una de "escalamiento tras el segundo rechazo".
+- **Cierre (Claude Code):** actualizar `docs/04_resultados_articulo/` con los datos regenerados.
 
 ### T-04 · Retirar `Propuesta Final.docx` del historial (SEG-01)
-- **Responsable:** spec, revisión e integración: Claude Code · implementación: Claude Code, con la aprobación explícita del equipo (reescribe el historial de `main`; no es código) · E2E: no aplica
-- **Descripción:** antes de crear cualquier remoto, eliminar el archivo de todos los commits y conservar una copia fuera del repo o una versión anonimizada.
-- **Archivos:** historial de git, `.gitignore`, `README.md` (aviso), `CLAUDE.md` §1 (la fuente académica pasa a ser externa o anonimizada).
+- **Responsable:** Claude Code, con la aprobación explícita del equipo (reescribe el historial de `main`) · E2E: no aplica
+- **Alcance:** solo la reescritura del historial. Requiere T-01 integrada (que ya agrega `Propuesta Final.docx` a `.gitignore`). La actualización del aviso en `README.md` y de `CLAUDE.md` §1 pasa a T-18.
+- **Descripción:** antes de crear cualquier remoto, eliminar el archivo de todos los commits (`git filter-repo --path "Propuesta Final.docx" --invert-paths`) y conservar una copia fuera del repo o una versión anonimizada.
+- **Archivos:** historial de git (ningún archivo del árbol de trabajo).
 - **Criterios de aceptación:** `git log --all -- "Propuesta Final.docx"` sale vacío y el archivo sigue disponible localmente e ignorado.
 - **Pruebas:** `pytest -q` (ninguna prueba lo usa; verificar).
 
@@ -50,8 +67,15 @@
 ## Prioridad MEDIA
 
 ### T-05 · Cargar `.env` y documentar las variables del LLM (FUN-05, DOC-03)
-- **Responsable:** spec, revisión e integración: Claude Code (y los documentos `README.md`, `calibracion_agente.md`, `CLAUDE.md` §6) · implementación: Codex (rama `t05-cargar-env`) · E2E: no aplica
-- **Archivos:** `sim_core/agent_llm.py`, `.env.example` (nuevo), `README.md` §5, `docs/calibracion_agente.md` §4, `CLAUDE.md` §6 (los tres documentos son de Claude Code).
+
+#### t05a · Documentación — Claude Code
+- **Rama:** `t05a-env-documentacion` · **E2E:** no aplica
+- **Archivos:** `README.md` §5, `docs/calibracion_agente.md` §4, `CLAUDE.md` §6.
+- **Criterios de aceptación:** los tres documentos nombran `DESVIOLAB_LLM_API_KEY`/`OPENAI_API_KEY`, `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` y `DESVIOLAB_PERMITIR_LLM`, y remiten a `.env.example`.
+
+#### t05b · Implementación — Codex
+- **Rama:** `t05b-cargar-env` · **Revisión:** Claude Code · **E2E:** no aplica
+- **Archivos:** `sim_core/agent_llm.py`, `.env.example` (nuevo).
 - **Descripción:** `try: from dotenv import load_dotenv; load_dotenv() except ImportError: pass` al importar `agent_llm` o al crear la app. `.env.example` lleva `DESVIOLAB_LLM_API_KEY=`, `DESVIOLAB_LLM_API_URL=`, `DESVIOLAB_LLM_MODEL=gpt-4o-mini` y `DESVIOLAB_PERMITIR_LLM=0`.
 - **Criterios:** con un `.env` temporal en `tmp_path`, `os.environ` contiene la clave. `git check-ignore .env` devuelve `.env`.
 - **Pruebas:** `tests/test_agente.py::test_carga_env` (con `monkeypatch.chdir`).
@@ -101,11 +125,18 @@
 - **Pruebas:** `tests/test_fixtures_web.py::test_parametros_fixtures_igual_params`.
 
 ### T-12 · Sala IA con varias decisiones y sin perder el historial (FUN-04)
-- **Responsable:** spec, revisión e integración: Claude Code (cambio de contrato si lo hay) · implementación: Codex (rama `t12-sala-decisiones`) · E2E: Antigravity (F-05, F-06, F-07)
-- **Archivos:** `sim_core/strategies.py` (l. 226, 298, 313, 364), `sim_core/simulate.py` (l. 170-181), `sim_core/api.py` (l. 145-157), `web/frontend/src/views/Sala.tsx` (l. 35, 99, 111, 141-148), y quizá `contracts.py` (lista de decisiones forzadas → **cambio de contrato**, Claude Code).
-- **Descripción:** conservar todas las recomendaciones (agregar en lugar de reemplazar) y permitir decisiones interactivas secuenciales, una por recomendación pendiente, con reinvocación horaria también en el modo interactivo.
+- **Descripción general:** conservar todas las recomendaciones (agregar en lugar de reemplazar) y permitir decisiones interactivas secuenciales, una por recomendación pendiente, con reinvocación horaria también en el modo interactivo.
+
+#### t12a · Spec y contrato — Claude Code
+- **Rama:** `t12a-sala-decisiones-spec` · **E2E:** no aplica
+- **Archivos:** `CLAUDE.md` §6 (comportamiento del modo interactivo), `sim_core/contracts.py` (solo si hace falta una lista de decisiones forzadas → `CONTRACT_VERSION`).
+- **Criterios de aceptación:** queda definido cuántas decisiones admite una corrida interactiva y cómo se valida cada una frente a su recomendación.
+
+#### t12b · Implementación — Codex
+- **Rama:** `t12b-sala-decisiones` (tras integrar t12a) · **Revisión:** Claude Code · **E2E:** Antigravity (F-05, F-06, F-07)
+- **Archivos:** `sim_core/strategies.py` (l. 226, 298, 313, 364), `sim_core/simulate.py` (l. 170-181), `sim_core/api.py` (l. 145-157), `web/frontend/src/views/Sala.tsx` (l. 35, 99, 111, 141-148), `web/frontend/src/types/contracts.ts` (si t12a cambió el contrato).
 - **Criterios:** en una corrida D3 E3 con reporte cambiante, la web muestra la segunda recomendación tras la primera decisión, y `recomendaciones` tiene todas las entradas.
-- **Pruebas:** `tests/test_e3.py::test_historial_recomendaciones_completo`, `tests/test_api.py::test_decisiones_secuenciales` y E2E F-05 en `PLAN_QA_E2E.md`.
+- **Pruebas:** `tests/test_e3.py::test_historial_recomendaciones_completo` y `tests/test_api.py::test_decisiones_secuenciales`.
 
 ### T-13 · Prueba automática de paridad de contratos Python ↔ TypeScript (PRU-03)
 - **Responsable:** spec, revisión e integración: Claude Code · implementación: Codex (rama `t13-paridad-contratos`) · E2E: no aplica
@@ -139,8 +170,9 @@
 - **Pruebas:** `npm test`.
 
 ### T-18 · Documentación alineada (DOC-01…DOC-06)
-- **Responsable:** spec, revisión e integración: Claude Code · implementación: Claude Code (documentación) · E2E: no aplica
-- **Archivos:** `CLAUDE.md` §1, §3.6, §5, §6, §8, §9, §11; `docs/DISENO_UI.md` §1, §6, §7, §8; `docs/TABLERO.md` §1, §3.2, §4; `docs/02_modelo_matematico/guia_vensim.md` §6; `docs/03_arquitectura_hitl/*`; `README.md`; `AGENTS.md` (nuevo).
+- **Responsable:** Claude Code (spec, implementación e integración) · E2E: no aplica
+- **División:** todos los archivos son de Claude Code (`CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md`), así que solo existe **t18a** (rama `t18a-alinear-documentacion`); no hay t18b.
+- **Archivos:** `CLAUDE.md` §1 (incluida la fuente académica externa o anonimizada, procedente de T-04), §3.6, §5, §6, §8, §9.3, §11; `docs/DISENO_UI.md` §1, §6, §7, §8; `docs/TABLERO.md` §1, §3.2, §4; `docs/02_modelo_matematico/guia_vensim.md` §6; `docs/03_arquitectura_hitl/*`; `README.md` (incluido el aviso de datos personales, procedente de T-04); `AGENTS.md` (nuevo).
 - **Criterios:** cada fila ❌/🕒 de `VALIDACION_DOCUMENTACION.md` queda resuelta o justificada.
 - **Pruebas:** `test_contracts.py` (los ejemplos de `TABLERO.md` §3.3 siguen validando).
 
@@ -156,9 +188,14 @@
 | T-22 | `ProcessPoolExecutor` en experimentos (RND-03) | `sim_core/experiments.py` | Mismo resultado que en serie y tiempo menor en ≥ 4 núcleos | `test_experimentos.py::test_paralelo_igual_a_serie` | Claude Code · Codex `t22-procesos-experimentos` · no aplica |
 | T-23 | Validar `lote_id` en `/api/agente/recomendar` (SEG-03) | `sim_core/api.py` | `lote_id` fuera del patrón → 422 | `test_api.py` | Claude Code · Codex `t23-validar-lote-id` · Antigravity F-03 |
 | T-24 | Fuentes locales y CSP (SEG-04) | `web/frontend/index.html`, `web/frontend/src/styles/` | Sin solicitudes a `fonts.googleapis.com` | E2E F-09 | Claude Code · Codex `t24-fuentes-csp` · Antigravity F-09, F-13 |
-| T-25 | Limpiar artefactos del árbol (OPS-05) y borrar el CSV de Vensim huérfano (FUN-08) | `web/backend/.venv`, `web/frontend/.cache`, `.cache/`, `tests/fixtures/vensim/referencia_fresa_d2_e1_e2.csv` | Scripts útiles movidos a `web/frontend/e2e/`; `du -sh web` < 100 MB | `pytest -q` | Claude Code · Codex `t25-limpiar-artefactos` (Antigravity decide qué scripts de `.cache` pasan a `web/frontend/e2e/`) · no aplica |
+| T-25 | Rescatar los scripts de verificación útiles (OPS-05) | Copiar desde `web/frontend/.cache/` (`verificar.cjs`, `vista-local.cjs`, `servidor-local.py`) y `.cache/integracion-web/verificar.cjs` hacia `web/frontend/e2e/` | Los scripts útiles quedan versionados y documentados en `web/frontend/e2e/`; no se borra nada fuera de esa carpeta | ejecutar los scripts copiados contra el build | Antigravity (rama `t25-rescatar-scripts-e2e`) · revisión Claude Code · E2E: no aplica |
+| T-25b | Borrar artefactos del árbol (OPS-05) y el CSV de Vensim huérfano (FUN-08), tras T-25 | `web/backend/.venv`, `web/frontend/.cache`, `.cache/`, `tests/fixtures/vensim/referencia_fresa_d2_e1_e2.csv` | `du -sh web` < 100 MB; ningún script útil se pierde (T-25 integrada) | `pytest -q` | Claude Code · Codex `t25b-limpiar-artefactos` · no aplica |
 | T-26 | Decidir el destino de `web/backend/` (ARQ-05) | `web/backend/*`, `README.md` | Eliminado, o con prueba propia y documentado | `test_fixtures_web.py` | Claude Code (decide el destino) · Codex `t26-web-backend` · no aplica |
 | T-27 | Objetivo de despliegue documentado (OPS-06) | `web/README.md`, opcional `Dockerfile` | Pasos reproducibles; requiere antes T-07 | manual | Claude Code · Codex `t27-despliegue` · Antigravity F-10 |
+| T-28 | Dividir T-19 y T-26 en `a`/`b` según el principio de propiedad | `auditoria/BACKLOG_MEJORAS.md` | T-19 (regla en `CLAUDE.md` §6 + código de Codex) y T-26 (`README.md` + `web/backend/`) quedan como `t19a/t19b` y `t26a/t26b` | revisión | Claude Code · Claude Code · no aplica |
+| T-29 | Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Claude Code · no aplica |
+| T-30 | Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
+| T-31 | Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
 
 ---
 

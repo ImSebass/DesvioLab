@@ -288,9 +288,13 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 
 | Agente | Rol | Es dueño de (escribe) | Solo lee |
 |---|---|---|---|
-| **Claude Code** | Líder técnico, auditor y responsable de la documentación. Escribe las especificaciones y los criterios de aceptación, revisa los diffs, integra las ramas en `main` y mantiene `CLAUDE.md` y `auditoria/` | `CLAUDE.md`, `docs/**`, `auditoria/**`, `sim_core/contracts.py`; integración en `main` | todo |
+| **Claude Code** | Líder técnico, auditor y responsable de la documentación. Escribe las especificaciones y los criterios de aceptación, revisa los diffs, integra las ramas en `main` y mantiene `CLAUDE.md` y `auditoria/` | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/**` (de `docs/TABLERO.md`, su estructura; ver abajo), `auditoria/**`, `sim_core/contracts.py`; integración en `main` | todo |
 | **Codex CLI** | Desarrollador principal de las mejoras. Implementa cada tarea en una rama propia (`tNN-descripcion`, p. ej. `t02-run-id-semilla`) con pruebas unitarias | `sim_core/**` (excepto `contracts.py`), `tests/**`, `web/**` (excepto `web/frontend/e2e/**`), `scripts/**`, `logs/`, `data/`, configuración de la raíz (`pyproject.toml`, `.gitignore`, `.env.example`, CI) | `CLAUDE.md`, `docs/`, `auditoria/`, `contracts.py`, `Referencias/` |
-| **Antigravity CLI** | QA funcional y pruebas E2E según `auditoria/PLAN_QA_E2E.md`. Reporta los fallos en `docs/TABLERO.md` §5; **no modifica el código de producción** | `web/frontend/e2e/**` (pruebas E2E y reportes en `web/frontend/e2e/reportes/`). **Única excepción:** puede añadir una línea por fallo en `docs/TABLERO.md` §5 | todo |
+| **Antigravity CLI** | QA funcional y pruebas E2E según `auditoria/PLAN_QA_E2E.md`. Reporta cada fallo con una línea en `docs/TABLERO.md` §5; **no modifica el código de producción** | `web/frontend/e2e/**` (pruebas E2E y reportes en `web/frontend/e2e/reportes/`) | todo |
+
+**Principio de propiedad:** cada agente edita solo sus archivos. Si una tarea toca archivos de varios dueños, se divide en `tNNa` (Claude Code: spec, `CLAUDE.md`, `contracts.py`, documentación) y `tNNb` (Codex: implementación). `tNNa` se integra antes que `tNNb`.
+
+**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura. Cualquier agente marca `[~]`/`[x]` en sus propias tareas y Antigravity añade una línea por fallo en §5.
 
 #### Flujo de trabajo por tarea: spec → implementación → revisión → E2E → cierre
 
@@ -305,12 +309,12 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 1. **Nadie escribe fuera de su carpeta.** Si un agente necesita un cambio ajeno, lo pide en `docs/TABLERO.md` → sección *Solicitudes*.
 2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver) + nota en el tablero. Codex no infiere campos que no estén en el contrato.
 3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido "ajustar" constantes para que una gráfica se vea mejor. Todo supuesto nuevo se marca `# SUPUESTO:` en código y se agrega a §2/§5 aquí.
-4. **Antes de empezar una tarea**, el agente la marca `[~]` con su nombre en `TABLERO.md`; al terminar, `[x]` + archivo(s) tocados. Una tarea a la vez por agente.
+4. **Antes de empezar una tarea**, el agente la marca `[~]` con su nombre en `docs/TABLERO.md` (archivo compartido, ver §9.1); al terminar, `[x]` + archivo(s) tocados. Cada agente marca solo sus propias tareas. Una tarea a la vez por agente.
 5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`. Ese directorio (salvo `mock/`) solo lo escribe `sim_core/export.py` (directamente o vía `scripts/correr_experimentos.py`); nadie lo edita a mano. `web/public/data/mock/` conserva los fixtures históricos que genera `web/backend/generar_fixtures.py`. Codex es dueño del núcleo y de la web, así que no depende de datos de otro agente: si un cambio rompe los datos exportados, los regenera en la misma rama `tNN-…`.
 6. **Idioma:** identificadores de dominio en español sin tildes (`calidad`, `desvio`, `inventario`), código y comentarios en español; nombres de símbolos de la propuesta se respetan (`Q_est`, `k_ref`, `S_E`).
 7. **Reproducibilidad:** sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché).
 8. **Secretos:** claves en `.env` (en `.gitignore`); nunca en código, logs ni JSON exportado.
-9. **Definición de terminado:** tests pasan (`pytest -q`), sin `NaN`/`inf` en salidas JSON, contrato validado, tablero actualizado.
+9. **Definición de terminado:** pruebas en verde (`pytest -q`, y `npm run build` si se toca `web/`); `ruff check` sin errores; revisión de Claude Code aprobada; E2E en verde o marcado "E2E: no aplica"; documentación actualizada (incluido el tablero). Se mantienen: sin `NaN`/`inf` en las salidas JSON y contrato validado.
 
 ### 9.3 Stack
 
@@ -334,3 +338,4 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | 2026-11-20 | §6 E3: se declara el supuesto de semántica del rechazo (`contraria` por defecto, `statu_quo` como sensibilidad), implementado por Antigravity en `params.py` (solicitud 3). | Claude Code |
 | 2026-11-24 | §9.1: roles definitivos tras la auditoría inicial (`auditoria/`). Claude Code: líder técnico, auditor y documentación; Codex: implementación en ramas `tNN-descripcion` con pruebas unitarias; Antigravity: QA funcional y E2E sin modificar código de producción. Se añade el flujo spec → implementación → revisión → E2E → cierre. | Claude Code |
 | 2026-11-24 | §9.1: propiedad de archivos precisada (Codex: `web/**` excepto `web/frontend/e2e/**`; Antigravity: `web/frontend/e2e/**`, reportes en `web/frontend/e2e/reportes/`, y como única excepción una línea por fallo en `docs/TABLERO.md` §5). §9.2 regla 5 reescrita: Codex ya no depende de datos de otro agente. | Claude Code |
+| 2026-11-24 | §9.1: `docs/TABLERO.md` pasa a ser archivo compartido (Claude Code es dueño de la estructura; cada agente marca sus tareas; Antigravity añade una línea por fallo en §5); se elimina la "única excepción". Principio de propiedad con división `tNNa` (Claude Code) / `tNNb` (Codex). `README.md` y `AGENTS.md` pasan a Claude Code. §9.2: regla 4 remite al archivo compartido y regla 9 (definición de terminado) incluye `ruff`, revisión, E2E y documentación. | Claude Code |

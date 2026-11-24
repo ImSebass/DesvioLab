@@ -233,7 +233,7 @@ Entorno: el `.venv` es de Windows (Python 3.11.9). El `python3` de WSL (3.14.4) 
 | DOC-01 | MEDIA | El árbol de `CLAUDE.md` §1 no coincide con el repo | No incluye `sim_core/simulate.py`, `scripts/`, `docs/01_…04_`, `docs/calibracion_agente.md` ni `web/frontend` + `web/backend` (el árbol muestra `web/` como raíz de Vite) |
 | DOC-02 | MEDIA | El stack declarado no es el real | `CLAUDE.md` §9.3 y `DISENO_UI.md` §7–8: Recharts, Leaflet, CARTO. `web/frontend/package.json`: solo `katex`, `react` y `react-dom`. El mapa es local (solicitud 8) |
 | DOC-03 | MEDIA | Configuración del LLM mal documentada | FUN-05 |
-| DOC-04 | MEDIA | Los roles cambiaron | `CLAUDE.md` §9.1 asigna `sim_core/**` y `tests/**` a Antigravity; esta auditoría asigna la implementación a Codex y el QA/E2E a Antigravity |
+| DOC-04 | MEDIA | Los roles cambiaron | `CLAUDE.md` §9.1 asigna `sim_core/**` y `tests/**` a Antigravity; esta auditoría asigna la implementación a Codex y el QA/E2E a Antigravity **Resuelto el 2026-11-24 (ver CLAUDE.md §11).** |
 | DOC-05 | BAJA | Rutas `web/src/…` obsoletas | `DISENO_UI.md:24,236,276`; `TABLERO.md` W2 |
 | DOC-06 | BAJA | Supuestos de E3 sin declarar | FUN-03 y FUN-04 no aparecen en `CLAUDE.md` §6 |
 
