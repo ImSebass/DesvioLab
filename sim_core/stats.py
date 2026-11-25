@@ -464,9 +464,14 @@ def ajustar_lmm_escenario(
 
     p_e2: float | None = None
     p_e3: float | None = None
+    motivo_p: str | None = None
     if se_diff <= 1e-12:
         # FIX03: con varianza residual nula el contraste no está definido; no se inventa p = 0 o 1
         motivo_p = "varianza residual nula: el estimador analítico no da p"
+    elif round(var_replica, 6) == 0.0:
+        # FIX12: varianza de réplica 0 (estimación en el borde): ajuste no válido, sin p
+        motivo_p = "varianza de réplica 0: el estimador analítico no da p"
+    if motivo_p is not None:
         motivo_respaldo = f"{motivo_respaldo}; {motivo_p}" if motivo_respaldo else motivo_p
         logger.warning("LMM %s: %s", escenario, motivo_p)
     else:
