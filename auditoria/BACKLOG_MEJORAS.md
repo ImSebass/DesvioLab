@@ -120,7 +120,7 @@
 - **Archivos:** `README.md` §5, `docs/calibracion_agente.md` §4, `CLAUDE.md` §6.
 - **Criterios de aceptación:** los tres documentos nombran `DESVIOLAB_LLM_API_KEY`/`OPENAI_API_KEY`, `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` y `DESVIOLAB_PERMITIR_LLM`, y remiten a `.env.example`.
 
-#### t05b · Implementación — Claude Code
+#### t05b · Implementación — Claude Code · **Hecha** (revisión pendiente). `cargar_env()` busca `.env` desde el directorio de trabajo (`find_dotenv(usecwd=True)`) y no pisa variables definidas; una variable vacía en `.env` cae al valor por defecto.
 - **Rama:** `t05b-cargar-env` · **Revisión:** Codex (punto de control) · **E2E:** no aplica
 - **Archivos:** `sim_core/agent_llm.py`, `.env.example` (nuevo).
 - **Descripción:** `try: from dotenv import load_dotenv; load_dotenv() except ImportError: pass` al importar `agent_llm` o al crear la app. `.env.example` lleva `DESVIOLAB_LLM_API_KEY=`, `DESVIOLAB_LLM_API_URL=`, `DESVIOLAB_LLM_MODEL=gpt-4o-mini` y `DESVIOLAB_PERMITIR_LLM=0`.
