@@ -3,7 +3,7 @@
 - **Fecha:** 2026-11-24 · **Base:** `main@7de3600` + árbol de trabajo
 - **Estados:** ✅ Correcto · 🕒 Desactualizado · ❌ Error · ➕ Incompleto (falta algo)
 
-Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`), salvo `web/README.md` (**Codex**). Esta auditoría no modificó ningún documento.
+Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`), salvo `web/README.md` (**Codex**). **Desde T-37 (2026-11-24) todos los cambios, incluido `web/README.md` (T-35), los hace Claude Code.** Esta auditoría no modificó ningún documento.
 
 ## 1. `CLAUDE.md`
 
