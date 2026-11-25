@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T07:31:46-05:00
-- **Paso en curso:** Lote 4b, paso 1: FIX13 definitivo (una sola función de saneamiento de URL para todos los logs y errores)
-- **Siguiente:** Paso 2: conclusiones exactas de H1, H2 y H3
+- **Actualizado:** 2026-11-25T07:34:09-05:00
+- **Paso en curso:** Lote 4b, paso 2: conclusiones exactas de H1 (31/48), H2 (parcial) y H3 (no contrastada)
+- **Siguiente:** Pasos 3 y 4: resoluciones del lote 4b y PARA_LA_TUTORA.md
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
