@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T04:35:01-05:00
-- **Paso en curso:** Paso 5: tarea de baja prioridad del envío automático por cercanía en la Sala (F-07)
-- **Siguiente:** Paso 6: Fase 2 (T-09 y T-14) hasta el punto de control del lote 3
+- **Actualizado:** 2026-11-25T04:35:49-05:00
+- **Paso en curso:** Paso 6a: T-09 (pruebas HTTP de la API, cobertura de api.py ≥ 85 %)
+- **Siguiente:** Paso 6b: T-14 (ruff/format, ESLint, typecheck, CI); después, punto de control del lote 3
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
