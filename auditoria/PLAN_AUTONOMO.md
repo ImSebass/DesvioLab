@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:39:20-05:00
-- **Paso en curso:** Lote 3, paso 7a: T-15 (lock de dependencias y versiones en metadatos.json)
-- **Siguiente:** Paso 7b: T-13 (paridad de contratos Python ↔ TypeScript)
+- **Actualizado:** 2026-11-25T05:44:56-05:00
+- **Paso en curso:** Lote 3, paso 7b: T-13 (paridad de contratos Python ↔ TypeScript)
+- **Siguiente:** Paso 8: Fase 3, T-36 (regenerar todos los datos con comparativa antes/después)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
