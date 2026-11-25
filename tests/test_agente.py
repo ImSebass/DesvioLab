@@ -38,3 +38,56 @@ def test_env_ignorado_y_plantilla_versionada() -> None:
     for variable in ("DESVIOLAB_LLM_API_KEY=", "DESVIOLAB_LLM_API_URL=", "DESVIOLAB_LLM_MODEL=gpt-4o-mini",
                      "DESVIOLAB_PERMITIR_LLM=0"):
         assert variable in plantilla
+
+
+def _lineas(directorio: Path) -> list[dict[str, object]]:
+    import json
+
+    archivo = directorio / "interacciones.jsonl"
+    return [json.loads(linea) for linea in archivo.read_text(encoding="utf-8").splitlines() if linea.strip()]
+
+
+def test_log_registra_cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """T-06: cada línea del JSONL dice qué cliente respondió; nunca se llama a la red."""
+    from sim_core.experiments import (
+        _cliente_llm_determinista_prompt,
+        calibrar_llm_vs_sustituto,
+        construir_estados_calibracion_estratificados,
+    )
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    agent_llm.limpiar_cache_llm()
+
+    # Cliente inyectado (pruebas)
+    dir_inyectado = tmp_path / "inyectado"
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=dir_inyectado)
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=dir_inyectado)
+    lineas = _lineas(dir_inyectado)
+    assert [linea["cliente"] for linea in lineas] == ["inyectado", "inyectado"]
+    assert lineas[1]["cache_hit"] is True
+
+    # Cliente HTTP real (sustituido aquí por una función local)
+    agent_llm.limpiar_cache_llm()
+    monkeypatch.setattr(agent_llm, "_llamar_api_openai_compatible", _cliente_llm_determinista_prompt)
+    dir_real = tmp_path / "openai"
+    agent_llm.recomendar_llm(estado, directorio_logs=dir_real)
+    assert [linea["cliente"] for linea in _lineas(dir_real)] == ["openai"]
+
+    # Fallo de ambos intentos → sustituto, con el cliente registrado
+    def falla(*_a: object) -> str:
+        raise RuntimeError("sin red")
+
+    agent_llm.limpiar_cache_llm()
+    dir_fallo = tmp_path / "fallo"
+    rec = agent_llm.recomendar_llm(estado, cliente_llm=falla, directorio_logs=dir_fallo)
+    assert rec.fuente == "sustituto"
+    assert _lineas(dir_fallo)[-1]["cliente"] == "inyectado" and _lineas(dir_fallo)[-1]["fallback_sustituto"] is True
+
+    # Calibración local
+    dir_calibracion = tmp_path / "calibracion"
+    monkeypatch.setattr(agent_llm, "RUTA_LOGS_DEFAULT", dir_calibracion)
+    calibrar_llm_vs_sustituto(n_corridas=3)
+    assert {linea["cliente"] for linea in _lineas(dir_calibracion)} == {"determinista_local"}
+    # Ninguna línea lleva la clave del proveedor
+    texto = (dir_calibracion / "interacciones.jsonl").read_text(encoding="utf-8")
+    assert "API_KEY" not in texto

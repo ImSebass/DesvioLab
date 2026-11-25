@@ -128,6 +128,7 @@
 - **Pruebas:** `tests/test_agente.py::test_carga_env` (con `monkeypatch.chdir`).
 
 ### T-06 · Registrar el cliente real en el log del agente (FUN-06)
+- **Estado:** hecha (revisión pendiente). `recomendar_llm(..., nombre_cliente=...)`: por defecto `inyectado` si se pasa `cliente_llm` y `openai` si no.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t06-log-cliente-llm`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `sim_core/agent_llm.py`, `sim_core/experiments.py`.
 - **Criterios:** cada línea del JSONL tiene `"cliente": "openai" | "inyectado" | "determinista_local"`, y la calibración local queda como `determinista_local`.
