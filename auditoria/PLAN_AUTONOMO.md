@@ -8,7 +8,7 @@
 
 - **Actualizado:** 2026-11-25T07:52:18-05:00
 - **Paso en curso:** **PROYECTO CERRADO v1.0** (etiqueta anotada `v1.0` en `main`). Fases 0–3 y puntos de control 1–4, 4b y verificación final completos; todas las tareas integradas, revisadas.
-- **Siguiente:** nada en curso. Abiertas para una versión posterior: decisiones de la tutora (`auditoria/PARA_LA_TUTORA.md`: T-42, T-43, T-44), T-08, T-16, T-20, T-24, T-39–T-41, T-45 y las pendientes externas (LLM real, Vensim, PRISMA, sesiones con operadores).
+- **Siguiente:** nada en curso. Abiertas para una versión posterior: decisiones del docente (`auditoria/PARA_LA_TUTORA.md`: T-42, T-43, T-44), T-08, T-16, T-20, T-24, T-39–T-41, T-45 y las pendientes externas (LLM real, Vensim, PRISMA, sesiones con operadores).
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado

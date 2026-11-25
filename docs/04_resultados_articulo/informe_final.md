@@ -2,10 +2,10 @@
 
 **Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0**
 
-Semillero SIDDFAI · Grupo de Investigación Automatización y Control (A&C) · Facultad de Ingenierías y Arquitecturas · Sede Villa del Rosario
-Tutora: Sandra Aranguren
+Semillero GIDAC · Grupo de Investigación Automatización y Control (A&C) · Facultad de Ingenierías y Arquitecturas · Sede Villa del Rosario
+Docente: Jesus Enrique Duran
 
-> **Estado del documento:** borrador para revisión de la tutora.
+> **Estado del documento:** borrador para revisión del docente.
 > - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-11-25 (T-36) desde un árbol limpio en `fde365e`, con semilla base 42, 30 réplicas y `usar_llm=false`. Incluyen las solicitudes 2–6 del tablero (E3 reevalúa cada hora, rechazo parametrizado, calibración estratificada, modo nominal y sensibilidad de Q_d en D3) y las correcciones de la auditoría que afectan a los resultados: semilla canónica 42 + r (T-02), re-consulta de E3 y escalamiento al segundo rechazo (T-03), muestreo de la incertidumbre cinética (t34b) y p = `null` en las pruebas degeneradas (T-10, FIX12).
 > - **Qué cambió respecto a la versión del 2026-11-20 y por qué:** §4.7 y `auditoria/revisiones/T-36_comparativa.md`.
 > - Las secciones que dependen de trabajo **no ejecutado todavía** están marcadas: búsqueda PRISMA, calibración con un LLM real, contraste con Vensim y sesiones con operadores.
@@ -272,7 +272,7 @@ Hallazgo de la revisión de Codex (lote 4): en pollo, D3, réplica 17 (semilla 5
 **Qué implica.**
 - Las afirmaciones anteriores de que el agente «acertó siempre» y de que «todos los desvíos de E3 se deben a rechazos» eran falsas por un caso en el diseño: quedan corregidas en este informe, en el artículo y en `CLAUDE.md` §10.
 - **H2** no cambia por este caso: E3 sigue superando a E2 en D3 en el 80–83 % de las réplicas.
-- **H3** sigue sin poder contrastarse con las campañas actuales: sin errores, la confianza solo puede subir. Dos decisiones para el equipo y la tutora:
+- **H3** sigue sin poder contrastarse con las campañas actuales: sin errores, la confianza solo puede subir. Dos decisiones para el equipo y el docente:
   1. **Definición de A_n (T-43):** juzgar la recomendación con la duración real (regla actual, §3.6) o con la información disponible al decidir. En la exploración, 66 de los 121 «errores» son recomendaciones correctas cuando se emitieron, antes de que empezara el bloqueo.
   2. **Campañas de confianza con margen estrecho (T-44),** por ejemplo con Q0 ≤ 0,8 o bloqueos ≥ 72 h, para que la tasa de acierto varíe y H3 sea contrastable.
 

@@ -1,6 +1,6 @@
 # DesvíoLab
 
-Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0. Semillero SIDDFAI · Grupo A&C.
+Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0. Semillero GIDAC · Grupo A&C.
 
 Corredor Cúcuta → Pamplona → Bucaramanga (200 km). Un camión refrigerado lleva un lote perecedero (fresa, lechuga, carne de res o pollo). Durante el viaje puede ocurrir una disrupción vial o una falla de frío (D0–D4). El simulador compara tres estrategias de decisión:
 

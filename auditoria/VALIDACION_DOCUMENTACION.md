@@ -122,6 +122,6 @@ Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`),
 | `.env.example` | Lo prevé `.gitignore` (`!.env.example`) y lo necesita FUN-05 | ✅ (T-05). |
 | `AGENTS.md` | Para Codex y Antigravity con el nuevo reparto (base en `CONVENCIONES.md`) | ✅ (T-37, FIX01, T-14). |
 | `CONTRIBUTING.md` o la sección "Desarrollo" del README | Ramas, commits, lint y pruebas | ✅ Sección «Desarrollo» del README; no se crea `CONTRIBUTING.md` (no hay colaboradores externos ni remoto). |
-| `LICENSE` | No existe; definirla antes de publicar | ➕ Justificada: decisión del equipo y la tutora; registrada como T-42 (antes de crear un remoto). |
+| `LICENSE` | No existe; definirla antes de publicar | ➕ Justificada: decisión del equipo y el docente; registrada como T-42 (antes de crear un remoto). |
 | `requirements.lock` o `uv.lock` | Reproducibilidad (OPS-02) | ✅ `requirements.lock` (T-15). |
 | Diagrama de arquitectura del software (`sim_core` ↔ API ↔ web) | `arquitectura_tecnologica.md` describe la arquitectura IoT objetivo, no la del software actual | ✅ `arquitectura_tecnologica.md` §7 (cierre, 2026-11-25). |

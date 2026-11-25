@@ -2,8 +2,8 @@
 
 *When should a perishable load be diverted? Simulating automatic and human–AI collaborative diversion strategies under road disruptions*
 
-**Autores:** Jorge Amilkar Bolívar Mora · Julio Sebastián Carrillo Reyes · Yarly Melitza Guerrero Berbesí · Sandra Aranguren (tutora)
-Semillero SIDDFAI, Grupo A&C, Facultad de Ingenierías y Arquitecturas, sede Villa del Rosario.
+**Autores:** Jorge Amilkar Bolívar Mora · Julio Sebastián Carrillo Reyes · Yarly Melitza Guerrero Berbesí · Jesus Enrique Duran (docente)
+Semillero GIDAC, Grupo A&C, Facultad de Ingenierías y Arquitecturas, sede Villa del Rosario.
 
 > **Borrador v0.6 (2026-11-25).** v0.6: sin afirmaciones absolutas sobre el desperdicio de E3 (3,3 % con "statu quo" en dos celdas de pérdida parcial) y lista exacta de las 28 celdas de pérdida total (verificación final). v0.5: conclusiones exactas de H1 (rechazada en el diseño; apoyo descriptivo en 31 de 48 celdas de la exploración), H2 (parcial) y H3 (no contrastada), tras la verificación de Codex (lote 4b). v0.4: errores del agente evaluados ex post (informe §4.8). Resultados regenerados en T-36 con la re-consulta de E3 tras un rechazo (L10 resuelta, T-03), la incertidumbre cinética muestreada por réplica (t34b) y la semilla canónica 42 + r (T-02). Qué cambió y por qué: informe final §4.7. Antes de someterlo:
 > - completar el estado del arte con la revisión PRISMA;

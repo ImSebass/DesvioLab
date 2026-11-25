@@ -88,7 +88,7 @@ Cada ejecución se registra en `registro_busquedas.csv`: base, cadena exacta, fe
 
 1. **Deduplicación** en Zotero o Rayyan por DOI, y luego por título + año. Se registra el número de duplicados eliminados.
 2. **Cribado por título y resumen.** Dos integrantes trabajan de forma **independiente y ciega** en Rayyan y marcan *incluir / excluir / dudoso*, con el criterio de exclusión que aplica.
-3. **Acuerdo.** Se calcula κ de Cohen sobre una muestra piloto de 50 registros antes del cribado completo. Si κ < 0,6, se refinan los criterios y se repite el piloto. Los desacuerdos se resuelven por consenso y, si persisten, decide la tutora.
+3. **Acuerdo.** Se calcula κ de Cohen sobre una muestra piloto de 50 registros antes del cribado completo. Si κ < 0,6, se refinan los criterios y se repite el piloto. Los desacuerdos se resuelven por consenso y, si persisten, decide el docente.
 4. **Texto completo.** Dos revisores evalúan cada registro con la lista CI/CE y registran el motivo de exclusión en `registro_texto_completo.csv`.
 5. **Bola de nieve** desde los incluidos. Se reportan como "otros métodos" en el diagrama.
 
@@ -136,7 +136,7 @@ Para estudios empíricos de confianza en automatización se usa MMAT 2018 (Hong 
 | 1 | Prueba de cadenas, piloto κ (50 registros), ajuste del protocolo | Integrantes 1 y 2 |
 | 2 | Búsqueda definitiva, deduplicación, cribado título/resumen | Integrantes 1 y 2 |
 | 3 | Texto completo, bola de nieve | Integrantes 1, 2 y 3 |
-| 4 | Extracción, calidad, matriz de vacíos, diagrama PRISMA | Integrantes 1, 2 y 3; revisión de la tutora |
+| 4 | Extracción, calidad, matriz de vacíos, diagrama PRISMA | Integrantes 1, 2 y 3; revisión del docente |
 
 ## 11. Desviaciones del protocolo
 
