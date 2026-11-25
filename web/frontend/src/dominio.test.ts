@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { L_KM, L_P_KM, kmActual } from './dominio';
+import type { PuntoSerie } from './types/contracts';
+
+const punto = (x_km: number, y_km: number, delta: 0 | 1) => ({ x_km, y_km, delta }) as PuntoSerie;
+
+describe('kmActual', () => {
+  it('sin desvío es la posición sobre la ruta principal', () => {
+    expect(kmActual(punto(0, 0, 0))).toBe(0);
+    expect(kmActual(punto(150, 0, 0))).toBe(150);
+    expect(kmActual(punto(L_KM, 0, 0))).toBe(L_KM);
+  });
+
+  it('desvío antes de Pamplona: avanza hacia Pamplona', () => {
+    expect(kmActual(punto(50, 10, 1))).toBe(60);
+    expect(kmActual(punto(50, L_P_KM - 50, 1))).toBe(L_P_KM);
+  });
+
+  it('desvío después de Pamplona: regresa hacia Pamplona', () => {
+    expect(kmActual(punto(130, 20, 1))).toBe(110);
+    expect(kmActual(punto(130, 130 - L_P_KM, 1))).toBe(L_P_KM);
+  });
+
+  it('desvío exactamente en Pamplona: se queda en Pamplona', () => {
+    expect(kmActual(punto(L_P_KM, 0, 1))).toBe(L_P_KM);
+  });
+});

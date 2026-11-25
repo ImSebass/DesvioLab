@@ -263,6 +263,16 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
         mensajes = [f"{'.'.join(str(loc) for loc in e['loc'])}: {e['msg']}" for e in exc.errors()]
         return JSONResponse({"error": " · ".join(mensajes)}, status_code=422)
 
+    @app.exception_handler(Exception)
+    async def manejar_error_interno(_request: Request, _exc: Exception) -> JSONResponse:
+        # T-17: el 500 del simulador lleva la cabecera de versión para que la web lo distinga de un
+        # proxy sin backend y no cargue datos exportados en silencio.
+        return JSONResponse(
+            {"error": "Error interno del simulador"},
+            status_code=500,
+            headers={"X-Contract-Version": c.CONTRACT_VERSION},
+        )
+
     @app.exception_handler(RecursoNoEncontrado)
     async def manejar_no_encontrado(_request: Request, exc: RecursoNoEncontrado) -> JSONResponse:
         return JSONResponse({"error": f"No existe el recurso {exc.recurso}"}, status_code=404)

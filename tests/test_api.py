@@ -207,3 +207,17 @@ def test_decisiones_secuenciales(cliente: TestClient) -> None:
     # Re-simular la corrida reinicia la lista de decisiones
     assert cliente.post("/api/simular", json=cuerpo).json() == base
     assert cliente.post("/api/decision", json=d1).status_code == 200
+
+
+def test_error_interno_lleva_cabecera_de_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    """T-17: un 500 del simulador es JSON y lleva X-Contract-Version (la web no cae a los exportados)."""
+    gestor = GestorSimulacionAPI(precalentar=False)
+
+    def roto(_producto: str) -> None:
+        raise RuntimeError("fallo interno simulado")
+
+    monkeypatch.setattr(gestor, "obtener_confianza", roto)
+    respuesta = TestClient(create_app(gestor), raise_server_exceptions=False).get("/api/confianza/fresa")
+    assert respuesta.status_code == 500
+    assert respuesta.json() == {"error": "Error interno del simulador"}
+    assert respuesta.headers["X-Contract-Version"]

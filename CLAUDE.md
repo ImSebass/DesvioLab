@@ -351,7 +351,7 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | Reproducibilidad | `test_reproducibility.py` | misma semilla ⇒ resultados idénticos byte a byte |
 | Contraste Vensim (E1, E2) | `test_vensim.py` (opcional) | diferencias < 1 % vs. CSV exportado de Vensim PLE |
 
-Estado al 2026-11-24 (tras T-10): existen los 12 archivos y además `test_api.py` (T-02, T-07), `test_stats.py` y `test_telemetria.py` (T-10) `test_cinetica.py` (t34b) `test_e3.py` (T-03, T-12) `test_agente.py` (T-05, T-06) y `test_fixtures_web.py` (T-11); 174 casos: 173 aprobados y 1 omitido hasta que exista `tests/fixtures/vensim/referencia_vensim_nominal.csv`. `test_reproducibility.py` cubre además el agente LLM con cliente inyectado, la calibración, la sensibilidad, el gestor de la API en proceso y las correcciones de E3 (solicitudes 2–3; la re-consulta de T-03 está en `test_e3.py`); T-20 lo dividirá. La cobertura HTTP completa de la API llega con T-09 ni pruebas unitarias del frontend (T-17): la web se verifica con `npm run build`.
+Estado al 2026-11-24 (tras T-17): existen los 12 archivos y además `test_api.py` (T-02, T-07, T-12, T-17), `test_stats.py` y `test_telemetria.py` (T-10), `test_cinetica.py` (t34b), `test_e3.py` (T-03, T-12), `test_agente.py` (T-05, T-06) y `test_fixtures_web.py` (T-11); 175 casos: 174 aprobados y 1 omitido hasta que exista `tests/fixtures/vensim/referencia_vensim_nominal.csv`. `test_reproducibility.py` cubre además el agente LLM con cliente inyectado, la calibración, la sensibilidad, el gestor de la API en proceso y las correcciones de E3 (solicitudes 2–3; la re-consulta de T-03 está en `test_e3.py`); T-20 lo dividirá. La cobertura HTTP completa de la API llega con T-09. Frontend (T-17): Vitest, `npm --prefix web test` (`src/api/datos.test.ts`: respaldo API → exportados, versión mayor incompatible y 5xx del simulador sin respaldo silencioso; `src/dominio.test.ts`: `kmActual`), además de `npm run build`.
 
 ---
 
@@ -387,7 +387,7 @@ Estado al 2026-11-24 (tras T-10): existen los 12 archivos y además `test_api.py
 6. **Idioma:** identificadores de dominio en español sin tildes (`calidad`, `desvio`, `inventario`), código y comentarios en español; nombres de símbolos de la propuesta se respetan (`Q_est`, `k_ref`, `S_E`).
 7. **Reproducibilidad:** sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché); `usar_llm=false` en todo el trabajo automatizado.
 8. **Secretos:** claves en `.env` (en `.gitignore`); nunca en código, logs ni JSON exportado.
-9. **Definición de terminado (para integrar):** `python -m pytest -q` en verde; `ruff check` sin errores en los archivos tocados; `npm run build` en verde si se toca `web/`; sin `NaN`/`inf` en las salidas JSON; contrato validado; tablero y §11 actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control (§9.1, paso 4).
+9. **Definición de terminado (para integrar):** `python -m pytest -q` en verde; `ruff check` sin errores en los archivos tocados; `npm run build` y `npm test` en verde si se toca `web/`; sin `NaN`/`inf` en las salidas JSON; contrato validado; tablero y §11 actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control (§9.1, paso 4).
 10. **Commits y ramas:** una rama por tarea desde `main` (`tNN-descripcion`); cada commit empieza por el ID (`T-02: …`); integración con `merge --no-ff` y borrado de la rama al integrar. Sin remotos ni `push` salvo decisión explícita del equipo.
 
 ### 9.3 Stack
@@ -399,7 +399,7 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 - `web/backend`: `requirements.txt` = `-e .[api]` (usa el mismo paquete `sim_core`).
 - Comandos:
   - Python: `pip install -e ".[api,dev]"` · `python -m pytest -q` · `ruff check .` · `uvicorn sim_core.api:app --reload --port 8000`.
-  - Web (una vez): `npm --prefix web/frontend ci`. Después: `npm --prefix web run dev` (Vite en `127.0.0.1:5173`, con proxy de `/api` a `127.0.0.1:8000`) · `npm --prefix web run build` (`tsc --noEmit` + `vite build` → `web/frontend/dist/`).
+  - Web (una vez): `npm --prefix web/frontend ci`. Después: `npm --prefix web run dev` (Vite en `127.0.0.1:5173`, con proxy de `/api` a `127.0.0.1:8000`) · `npm --prefix web run build` (`tsc --noEmit` + `vite build` → `web/frontend/dist/`) · `npm --prefix web test` (Vitest).
 
 ---
 
@@ -441,3 +441,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-24 | T-05 cerrada (t05b): `agent_llm.cargar_env()` carga `.env` al importar el módulo si está python-dotenv (sin pisar el entorno); `.env.example` versionado. Revisión pendiente. | Claude Code |
 | 2026-11-24 | T-06 cerrada: cada línea de `logs/agente/interacciones.jsonl` lleva `"cliente": "openai" | "inyectado" | "determinista_local"`; la calibración local se registra como `determinista_local`. Revisión pendiente. | Claude Code |
 | 2026-11-24 | T-11 cerrada: los fixtures (`web/backend/generar_fixtures.py`, `mock.py`) toman productos, ruta, cinética, umbrales y escenarios de `sim_core.params`; la web centraliza `L_P_KM` y `L_KM` en `dominio.ts` (verificadas contra `params.py`). Fixtures regenerados con los nombres y fuentes del catálogo real; valores idénticos. Revisión y E2E pendientes. | Claude Code |
+| 2026-11-24 | T-17 cerrada: Vitest en `web/frontend` (`npm --prefix web test`) con pruebas de `api/datos.ts` y `dominio.ts`; `LimiteError` (error boundary) en `App.tsx`. Cambio de CAL-03: un 5xx del simulador (lleva `X-Contract-Version`; la API añade un manejador de 500 en JSON con la cabecera) se muestra como error y **no** carga los datos exportados; un 5xx sin cabecera (proxy sin backend) sigue cayendo a los exportados. §8 y §9.2 regla 9 incluyen `npm test`. Revisión y E2E pendientes. | Claude Code |

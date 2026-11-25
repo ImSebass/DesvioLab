@@ -215,6 +215,7 @@
 - **Pruebas:** `tests/test_config.py` y `tests/test_agente.py::test_cache_persistente`.
 
 ### T-17 · Pruebas unitarias del frontend (PRU-02)
+- **Estado:** hecha (revisión y E2E pendientes). Para distinguir un 5xx del simulador de uno del proxy de Vite sin backend, la web mira la cabecera `X-Contract-Version` (la API ahora la añade también a sus 500).
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t17-pruebas-frontend`) · revisión: Codex (punto de control) · E2E: Antigravity (F-12, F-14)
 - **Archivos:** `web/frontend/package.json` (Vitest), `web/frontend/src/api/datos.test.ts`, `web/frontend/src/dominio.test.ts`, `ErrorBoundary` en `App.tsx`.
 - **Criterios:** se prueban el respaldo `api → exportado`, la versión mayor incompatible → error, `kmActual` con desvío antes y después de Pamplona, y que un 5xx **no** cargue los datos exportados en silencio (cambio de CAL-03).

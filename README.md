@@ -125,6 +125,7 @@ Antes de entregar una tarea (definición de terminado, `CLAUDE.md` §9.2 regla 9
 python -m pytest -q
 ruff check <archivos tocados>   # sin errores en lo que cambió la tarea
 npm --prefix web run build      # si se tocó web/
+npm --prefix web test           # pruebas del frontend (Vitest), si se tocó web/
 ```
 
 Ramas, mensajes de commit y propiedad de archivos: [`AGENTS.md`](AGENTS.md) y [`auditoria/CONVENCIONES.md`](auditoria/CONVENCIONES.md).
