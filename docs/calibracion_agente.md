@@ -35,7 +35,7 @@ Para cada estado se pidió una recomendación al sustituto y otra a `recomendar_
 
 | Paso | Detalle |
 |---|---|
-| Cliente | `_llamar_api_openai_compatible` (`sim_core/agent_llm.py`): endpoint compatible con *chat completions*, configurado con `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` (por defecto `gpt-4o-mini`) y `DESVIOLAB_LLM_API_KEY` en `.env` (ignorado por git). |
+| Cliente | `_llamar_api_openai_compatible` (`sim_core/agent_llm.py`): endpoint compatible con *chat completions*, configurado con `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` (por defecto `gpt-4o-mini`) y `DESVIOLAB_LLM_API_KEY` (o `OPENAI_API_KEY`) en `.env` (ignorado por git; plantilla en `.env.example`). Si la calibración se lanza por la API HTTP, el servidor necesita además `DESVIOLAB_PERMITIR_LLM=1`. |
 | Reproducibilidad | temperatura 0, semilla fija, caché por hash del estado, registro `.jsonl` en `logs/agente/`. |
 | Casos | Los 15 estados estratificados del §2 (`construir_estados_calibracion_estratificados`), ya implementados. |
 | Métrica | acuerdo de acción ≥ 80 % (criterio de la propuesta). Además: κ de Cohen, error absoluto medio de los valores esperados y tasa de respuestas JSON inválidas (con reintento único y caída al sustituto). |

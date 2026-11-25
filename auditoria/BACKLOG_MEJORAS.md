@@ -115,7 +115,7 @@
 
 ### T-05 · Cargar `.env` y documentar las variables del LLM (FUN-05, DOC-03)
 
-#### t05a · Documentación — Claude Code
+#### t05a · Documentación — Claude Code · **Hecha** (revisión pendiente)
 - **Rama:** `t05a-env-documentacion` · **E2E:** no aplica
 - **Archivos:** `README.md` §5, `docs/calibracion_agente.md` §4, `CLAUDE.md` §6.
 - **Criterios de aceptación:** los tres documentos nombran `DESVIOLAB_LLM_API_KEY`/`OPENAI_API_KEY`, `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` y `DESVIOLAB_PERMITIR_LLM`, y remiten a `.env.example`.
