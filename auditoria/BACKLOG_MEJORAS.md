@@ -44,22 +44,28 @@
 
 #### t34a · Regla y contrato — Claude Code · **Hecha**
 - **Rama:** `t34a-incertidumbre-spec` · **E2E:** no aplica
+- **Ajuste t34a2 (rama `t34a2-ajustes`, hecha):** E2 y E3 deciden con la cinética nominal; `conocer_cinetica` como sensibilidad en §7; contrafactual y `A_n` con la dinámica muestreada; `test_vensim.py` sigue en modo nominal sin regenerar CSV.
 - **Archivos:** `CLAUDE.md` §5 (regla exacta, marcada `SUPUESTO`) y §11; `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0: `ResultadoCorrida.parametros` lleva los valores usados en la corrida); `docs/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla define distribución, truncamiento, independencia, frecuencia de muestreo, números aleatorios comunes, orden de extracción, modo nominal, qué `k` usan las estrategias y dónde se reporta; `pytest -q` sigue en verde con la versión nueva.
 
 #### t34b · Implementación — Codex
 - **Rama:** `t34b-muestrear-cinetica` (tras integrar t34a) · **Revisión:** Claude Code · **E2E:** no aplica (los datos se regeneran al final; F-04 y F-11 se ejecutan sobre los datos regenerados)
-- **Archivos:** `sim_core/disruptions.py` (`MuestraAleatoriaCorrida` con `k_ref_h` y `ea_kj_mol`, extraídos al final de `muestrear_corrida`), `sim_core/simulate.py` (pasar al modelo, a las estrategias, a la rama contrafactual y a `ResultadoCorrida.parametros` un `ParametrosProducto` con los valores muestreados), `web/frontend/src/types/contracts.ts` (`CONTRACT_VERSION` 1.1.0), `tests/test_cinetica.py` (nuevo), `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv` (regenerado, con la justificación en el commit).
-- **No incluye:** regenerar `web/public/data/` ni `docs/04_resultados_articulo/datos/`. Excepción aprobada a `CLAUDE.md` §9.2 regla 5: la regeneración se hace una sola vez, tras t34b, T-02 y T-03.
+- **Archivos:** `sim_core/disruptions.py` (`MuestraAleatoriaCorrida` con `k_ref_h` y `ea_kj_mol`, extraídos al final de `muestrear_corrida`), `sim_core/simulate.py` (dinámica del lote, rama contrafactual, `A_n` y `ResultadoCorrida.parametros` con los valores muestreados; parámetro `conocer_cinetica=False`), `sim_core/strategies.py` (E2 y E3 deciden con la cinética nominal salvo `conocer_cinetica=True`), `sim_core/experiments.py` (barrido de sensibilidad `conocer_cinetica`), `web/frontend/src/types/contracts.ts` (`CONTRACT_VERSION` 1.1.0), `tests/test_cinetica.py` (nuevo). **No se toca** `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv`.
+- **No incluye:** regenerar `web/public/data/`, `docs/04_resultados_articulo/datos/` ni los CSV de `tests/fixtures/vensim/`. Excepción aprobada a `CLAUDE.md` §9.2 regla 5: la regeneración se hace una sola vez, tras t34b, T-02 y T-03.
 - **Criterios de aceptación:**
   - Con `nominal=True`, `parametros.k_ref_h` y `parametros.ea_kj_mol` son exactamente los de §4.
-  - Para una misma semilla, E1, E2 y E3 tienen `k_ref_h` y `ea_kj_mol` idénticos (y la rama contrafactual usa los mismos).
+  - Para una misma semilla, E1, E2 y E3 tienen `k_ref_h` y `ea_kj_mol` idénticos en la dinámica del lote y en `parametros`.
+  - Con `conocer_cinetica=False` (por defecto), E2 y E3 deciden con la cinética nominal aunque el lote tenga otro `k_ref`: `Q_est`, la alerta, el instante de decisión y `EstadoAgente.k_h` coinciden con los calculados con `k_ref,nom`, mientras `Q(t)` evoluciona con el valor muestreado.
+  - Con `conocer_cinetica=True`, E2 y E3 usan los valores muestreados (`EstadoAgente.k_h` = `k(T)` del lote).
+  - La rama contrafactual de `desvio_innecesario` y `A_n` usan la dinámica muestreada en ambos modos.
+  - `test_vensim.py` (incluida la regresión E1/E2) sigue corriendo con `nominal=True` y pasa **sin regenerar** `regresion_sim_core_e1_e2.csv`.
   - Q0, inicio, duración, ε, τ_H y la tirada de aceptación son idénticos a los de `main` antes del cambio para las semillas 42…71 (valores de referencia guardados en la prueba).
   - En 2 000 semillas: todos los valores quedan en ±10 % del nominal; la media de `z` está en ±0,005; la desviación estándar de `z` está entre 0,040 y 0,048; `|r(z_k, z_E)| < 0,1`.
   - La misma semilla da `ResultadoCorrida` idéntico byte a byte (`test_reproducibility.py` en verde).
   - `/api/parametros` y `parametros.json` siguen devolviendo el catálogo nominal.
   - Ningún otro uso de `PRODUCTOS[...]` en el cálculo de una corrida queda con el valor nominal (`grep` revisado en la revisión).
-- **Pruebas:** `tests/test_cinetica.py::test_nominal_sin_muestreo`, `test_crn_entre_estrategias`, `test_orden_rng_conservado`, `test_distribucion_truncada_e_independiente`, `test_parametros_reportados_en_resultado`, y la suite completa (`pytest -q`) con el CSV de regresión regenerado.
+- **Pruebas:** `tests/test_cinetica.py::test_nominal_sin_muestreo`, `test_crn_entre_estrategias`, `test_orden_rng_conservado`, `test_distribucion_truncada_e_independiente`, `test_parametros_reportados_en_resultado`, `test_e2_e3_deciden_con_cinetica_nominal` (semilla con `z_k` ≠ 0: la `Q_est` de decisión y `EstadoAgente.k_h` son las nominales y `Q(t)` difiere de la corrida nominal), `test_conocer_cinetica_usa_muestreado`, `test_contrafactual_usa_dinamica_muestreada`; y la suite completa (`pytest -q`) con `test_vensim.py` sin cambios en sus CSV.
+- **Inicio:** Codex no empieza t34b hasta que estén integradas **T-32, T-04, T-02, T-07 y T-10**.
 
 ### T-03 · E3: nueva consulta tras un rechazo y escalamiento al segundo rechazo (FUN-02, solicitud 10)
 - **Descripción general:** abrir una nueva decisión, como máximo una por hora, cuando el VE de la acción vigente sea 0 y el de la alternativa sea > 0. Tras un segundo rechazo de la misma recomendación, escalar al supervisor (`motivo_escalamiento` nuevo `"segundo_rechazo"` → cambio de contrato minor).
@@ -268,10 +274,10 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 | B · API | T-07 → T-08 → T-09 | `sim_core/api.py`, `sim_core/simulate.py` (solo `validar_config_corrida`), `tests/test_api.py` |
 | C · Estadística y telemetría | T-10 | `sim_core/stats.py`, `sim_core/telemetry.py`, `sim_core/datos/` |
 | D · Web y fixtures | T-11, T-17 | `web/backend/*`, `web/frontend/src/dominio.ts`, `web/frontend/src/api/datos.ts`, pruebas web |
-| J · Cinética | t34a (hecha) → t34b | `sim_core/disruptions.py`, `sim_core/simulate.py`, `tests/test_cinetica.py`, `tests/fixtures/vensim/`, `web/frontend/src/types/contracts.ts` |
+| J · Cinética | t34a y t34a2 (hechas) → t34b, **después de T-32, T-04, T-02, T-07 y T-10** | `sim_core/disruptions.py`, `sim_core/simulate.py`, `sim_core/strategies.py`, `sim_core/experiments.py`, `tests/test_cinetica.py`, `web/frontend/src/types/contracts.ts` |
 | E · Documentación | t05a (antes que t05b), T-18 (hecha en parte; quedan las partes "pendiente tras TNN") | `CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md` |
 
-> Conflicto a vigilar: J (t34b), B y T-02 tocan `simulate.py`; se integran de uno en uno y el siguiente se rebasa sobre `main`. **T-03 (Ola 2, carril F) no empieza hasta que t34b esté integrada.** B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B** (t02a → t02b), antes de T-07; t02a solo toca `CLAUDE.md` y `contracts.py`. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
+> Conflicto a vigilar: J (t34b), B y T-02 tocan `simulate.py`, y t34b también `strategies.py` (carril F); se integran de uno en uno y el siguiente se rebasa sobre `main`. **T-03 (Ola 2, carril F) no empieza hasta que t34b esté integrada.** B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B** (t02a → t02b), antes de T-07; t02a solo toca `CLAUDE.md` y `contracts.py`. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
 
 ### Ola 2
 | Carril | Tareas | Archivos |
