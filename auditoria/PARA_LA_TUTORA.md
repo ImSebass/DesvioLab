@@ -1,6 +1,6 @@
 # Para la tutora: resultados, decisiones pendientes y supuestos por validar
 
-*DesvioLab · Semillero SIDDFAI · 2026-11-25. Resumen para la reunión de revisión. El detalle está en `docs/04_resultados_articulo/informe_final.md` (sobre todo §4.5, §4.7, §4.8 y §5) y en el borrador del artículo (v0.5).*
+*DesvioLab · Semillero SIDDFAI · 2026-11-25. Resumen para la reunión de revisión. El detalle está en `docs/04_resultados_articulo/informe_final.md` (sobre todo §4.5, §4.7, §4.8 y §5) y en el borrador del artículo (v0.6).*
 
 ## Qué se hizo
 
@@ -25,7 +25,7 @@ El diseño de la propuesta suma **1 800 corridas**: 4 productos × 5 escenarios 
 - **Se observa la diferencia de rendimiento.**
   - En el bloqueo total, E3 supera a E2 en el 80–83 % de las réplicas, y en el 97–100 % si rechazar significa mantener el destino.
   - Donde desviar es necesario, E3 queda por debajo de E2, aunque por poco: 0,4–0,7 puntos de media, como máximo 5,2.
-- **No se observa el mecanismo** que propone la hipótesis. El retardo humano no llega a «cerrar la ventana de desvío»: E3 siempre llega a Pamplona y no desperdicia nada. La pequeña brecha es compatible con la calidad que el lote pierde mientras se toma la decisión.
+- **No se observa el mecanismo** que propone la hipótesis. El retardo humano no llega a «cerrar la ventana de desvío». En las 28 combinaciones en que la rígida pierde el lote, E3 siempre desvía, llega a Pamplona y no desperdicia nada. La única excepción está en dos combinaciones de res con pérdida parcial, si rechazar significa mantener el destino: un 3,3 % de desperdicio, de una réplica en que el operador rechazó el desvío y el lote llegó a Bucaramanga por debajo del mínimo. Fue un rechazo, no un cierre de la ventana. La pequeña brecha es compatible con la calidad que el lote pierde mientras se toma la decisión.
 
 ### H3: la confianza del operador converge a un nivel que depende del acierto del agente → **no contrastada**
 
