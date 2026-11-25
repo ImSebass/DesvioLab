@@ -24,6 +24,7 @@ from sim_core.integrator import integrar_corrida
 from sim_core.metrics import construir_indicadores, valor_recuperado_de_estado
 from sim_core.params import (
     ALPHA,
+    ERROR_REPORTE_TRUNC,
     I0_KG,
     MODO_RECHAZO_OPERADOR_DEFAULT,
     MODOS_RECHAZO_OPERADOR,
@@ -31,6 +32,7 @@ from sim_core.params import (
     Q_D,
     Q_MIN_D,
     Q_MIN_E,
+    REPLICA_MAX,
     SEMILLA_BASE_DEFAULT,
     T0_H,
     TAU_U_H,
@@ -108,6 +110,8 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
         raise ContratoInvalido(f"Producto inválido: {config.producto!r}")
     if config.replica < 0:
         raise ContratoInvalido("replica no puede ser negativa")
+    if config.replica > REPLICA_MAX:
+        raise ContratoInvalido(f"replica no puede superar {REPLICA_MAX}")
     if not (math.isfinite(config.dt_h) and math.isfinite(config.tf_h)):
         raise ContratoInvalido("dt_h y tf_h deben ser números finitos")
     if config.dt_h <= 0.0 or config.tf_h <= 0.0 or config.dt_h > config.tf_h:
@@ -129,6 +133,20 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
     ):
         if val is not None and float(val) < 0.0:
             raise ContratoInvalido(f"{nombre} no puede ser negativo")
+
+    # T-07: el inicio de la disrupción y el retardo del operador caben en el horizonte
+    for val, nombre in (
+        (config.inicio_disrupcion_h, "inicio_disrupcion_h"),
+        (config.tau_h_h, "tau_h_h"),
+    ):
+        if val is not None and float(val) > config.tf_h:
+            raise ContratoInvalido(f"{nombre} no puede superar tf_h")
+
+    # T-07: ε del reporte de vía en el mismo rango que el muestreo truncado (CLAUDE.md §5)
+    if config.error_reporte is not None and abs(float(config.error_reporte)) > ERROR_REPORTE_TRUNC:
+        raise ContratoInvalido(
+            f"error_reporte debe estar entre {-ERROR_REPORTE_TRUNC} y {ERROR_REPORTE_TRUNC}"
+        )
 
 
 def simular(

@@ -51,3 +51,116 @@ def test_corrida_bajo_demanda_usa_semilla_canonica(cliente: TestClient) -> None:
     r007 = cliente.get("/api/corridas/fresa-D3-E3-r007")
     assert r007.status_code == 200
     assert r007.json()["config"]["semilla"] == 49
+
+
+# --- T-07: endurecer la API -------------------------------------------------------------------
+
+
+def test_usar_llm_bloqueado(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """usar_llm=true → 422 salvo con DESVIOLAB_PERMITIR_LLM=1 (sin llamar nunca al LLM real)."""
+    monkeypatch.delenv("DESVIOLAB_PERMITIR_LLM", raising=False)
+    respuesta = cliente.post("/api/simular", json=_config(usar_llm=True))
+    assert respuesta.status_code == 422
+    assert "DESVIOLAB_PERMITIR_LLM" in respuesta.json()["error"]
+
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "0")
+    assert cliente.post("/api/simular", json=_config(usar_llm=True)).status_code == 422
+
+    # Con la variable activa la petición pasa la barrera; E2 no invoca al agente, así que no hay red.
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
+    respuesta = cliente.post("/api/simular", json=_config(usar_llm=True))
+    assert respuesta.status_code == 200
+    assert respuesta.json()["config"]["usar_llm"] is True
+
+
+def test_limite_corridas(monkeypatch: pytest.MonkeyPatch) -> None:
+    """La memoria del gestor no supera el límite tras 1 000 GET distintos (LRU).
+
+    `simular` se sustituye por una copia de una corrida real con el run_id de la config pedida:
+    la prueba mide el almacén, no el integrador (que ya cubren las demás pruebas).
+    """
+    import dataclasses
+
+    from sim_core import api
+    from sim_core.api import MAX_CORRIDAS_MEMORIA
+    from sim_core.contracts import ConfigCorrida
+    from sim_core.simulate import construir_run_id, simular
+
+    plantilla = simular(ConfigCorrida(producto="fresa", escenario="D0", estrategia="E1", semilla=42, replica=0))
+    monkeypatch.setattr(
+        api,
+        "simular",
+        lambda cfg, **_: dataclasses.replace(plantilla, run_id=construir_run_id(cfg), config=cfg),
+    )
+
+    gestor = GestorSimulacionAPI(precalentar=False, max_corridas=20)
+    cliente = TestClient(create_app(gestor))
+    for r in range(1000):
+        assert cliente.get(f"/api/corridas/fresa-D0-E1-r{r:03d}").status_code == 200
+        assert len(gestor.corridas) <= 20
+    assert len(gestor.corridas) == 20
+    assert "fresa-D0-E1-r999" in gestor.corridas and "fresa-D0-E1-r000" not in gestor.corridas
+    assert MAX_CORRIDAS_MEMORIA == 500
+    assert GestorSimulacionAPI(precalentar=False).max_corridas == MAX_CORRIDAS_MEMORIA
+
+    # Réplica fuera del límite (con el simulador real): 404 por GET y 422 por POST
+    monkeypatch.undo()
+    assert cliente.get("/api/corridas/fresa-D0-E1-r10000").status_code == 404
+    assert cliente.post("/api/simular", json=_config(replica=10000)).status_code == 422
+
+
+def test_lru_conserva_las_usadas_recientemente() -> None:
+    gestor = GestorSimulacionAPI(precalentar=False, max_corridas=3)
+    for r in range(3):
+        gestor.obtener_corrida(f"fresa-D0-E1-r{r:03d}")
+    gestor.obtener_corrida("fresa-D0-E1-r000")  # se usa de nuevo: pasa a ser la más reciente
+    gestor.obtener_corrida("fresa-D0-E1-r003")
+    assert list(gestor.corridas) == ["fresa-D0-E1-r002", "fresa-D0-E1-r000", "fresa-D0-E1-r003"]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"error_reporte": 0.6},
+        {"error_reporte": -0.51},
+        {"inicio_disrupcion_h": 80.0},
+        {"tau_h_h": 73.0},
+        {"tf_h": 10.0, "inicio_disrupcion_h": 11.0},
+    ],
+)
+def test_error_reporte_fuera_de_rango_422(cliente: TestClient, extra: dict[str, object]) -> None:
+    respuesta = cliente.post("/api/simular", json=_config(**extra))
+    assert respuesta.status_code == 422
+    assert "error" in respuesta.json()
+
+
+def test_valores_limite_validos(cliente: TestClient) -> None:
+    for extra in ({"error_reporte": 0.5}, {"error_reporte": -0.5}, {"inicio_disrupcion_h": 72.0}, {"tau_h_h": 72.0}):
+        assert cliente.post("/api/simular", json=_config(**extra)).status_code == 200
+
+
+def test_recurso_inexistente_404(cliente: TestClient) -> None:
+    assert cliente.get("/api/corridas/no-existe").status_code == 404
+    assert cliente.get("/api/telemetria/no-existe").status_code == 404
+    decision = {
+        "lote_id": "no-existe",
+        "t_alerta_h": 1.0,
+        "t_decision_h": 2.0,
+        "accion_recomendada": "continuar",
+        "accion_tomada": "continuar",
+        "actor": "operador",
+        "retardo_h": 1.0,
+    }
+    assert cliente.post("/api/decision", json=decision).status_code == 404
+
+
+def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un KeyError de un error de programación ya no se disfraza de 404."""
+    gestor = GestorSimulacionAPI(precalentar=False)
+
+    def roto(_producto: str) -> None:
+        raise KeyError("clave_interna")
+
+    monkeypatch.setattr(gestor, "obtener_experimento", roto)
+    cliente = TestClient(create_app(gestor), raise_server_exceptions=False)
+    assert cliente.get("/api/experimentos/fresa").status_code == 500

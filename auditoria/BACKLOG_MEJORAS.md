@@ -133,6 +133,7 @@
 - **Pruebas:** `tests/test_agente.py::test_log_registra_cliente`.
 
 ### T-07 · Endurecer la API: `usar_llm`, límites y errores (SEG-02, ARQ-04, CAL-03, FUN-07)
+- **Estado:** hecha (revisión y E2E pendientes). Se aplicaron las dos opciones de (b): LRU de 500 y `replica ≤ 9999` (`params.REPLICA_MAX`, también en `validar_config_corrida`). La prueba de 1 000 `GET` sustituye `simular` por una copia para medir el almacén sin integrar 1 000 corridas.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t07-endurecer-api`) · revisión: Codex (punto de control) · E2E: Antigravity (F-02, F-03)
 - **Archivos:** `sim_core/api.py`, `sim_core/simulate.py` (`validar_config_corrida`).
 - **Descripción:**
