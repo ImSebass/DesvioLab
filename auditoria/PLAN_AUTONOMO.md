@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T06:14:53-05:00
-- **Paso en curso:** DETENIDO EN PUNTO DE CONTROL 3 (lote 4): esperando la revisión de Codex del rango `f527ec5..` (`git log --first-parent`, código hasta `3877bf6`) y el E2E completo de Antigravity sobre los datos de T-36
-- **Siguiente:** confirmar los reportes del lote 4 (sin modificarlos) y resolver sus hallazgos en `auditoria/revisiones/AAAA-MM-DD_resoluciones_lote4.md`; después, T-08 y T-16 (Fase 2, pendientes por decisión del equipo)
+- **Actualizado:** 2026-11-25T06:58:02-05:00
+- **Paso en curso:** Lote 4, paso 2: análisis científico de pollo/D3 r017 (recomendación de desviar) y recuento de recomendaciones incorrectas ex post, sin cambiar modelo ni datos
+- **Siguiente:** Si es un error del modelo o del agente, DETENERSE; si no, corregir informe, artículo y CLAUDE.md §10
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
