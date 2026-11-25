@@ -78,7 +78,9 @@ NombreCliente = Literal["openai", "inyectado", "determinista_local"]
 
 # Caché por hash del EstadoAgente, separada por cliente y modelo (FIX06): una respuesta nunca se sirve
 # ni se registra como de otro cliente u otro modelo.
-_CACHE_MEMORIA: dict[tuple[str, str, str], dict[str, Any]] = {}
+# Clave: (cliente, identidad del cliente, modelo, hash del estado). FIX13: la identidad separa dos
+# clientes inyectados distintos con la misma etiqueta y dos endpoints HTTP distintos.
+_CACHE_MEMORIA: dict[tuple[str, str, str, str], dict[str, Any]] = {}
 
 
 def hash_estado_agente(estado: EstadoAgente) -> str:
@@ -136,6 +138,10 @@ def _validar_respuesta_llm(
     return rec
 
 
+def _url_api_llm() -> str:
+    return os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
+
+
 def _llamar_api_openai_compatible(
     prompt_sistema: str,
     prompt_usuario: str,
@@ -147,7 +153,7 @@ def _llamar_api_openai_compatible(
     if not api_key:
         raise RuntimeError("No se encontró clave DESVIOLAB_LLM_API_KEY u OPENAI_API_KEY en el entorno")
 
-    url = os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
+    url = _url_api_llm()
     cuerpo = json.dumps(
         {
             "model": modelo,
@@ -199,6 +205,7 @@ def recomendar_llm(
     cliente_llm: ClienteLLM | None = None,
     directorio_logs: Path | None = None,
     nombre_cliente: NombreCliente | None = None,
+    cliente_id: str | None = None,
 ) -> RecomendacionAgente:
     """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
     modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
@@ -207,7 +214,12 @@ def recomendar_llm(
     dir_logs = directorio_logs or RUTA_LOGS_DEFAULT
     clave_hash = hash_estado_agente(estado)
 
-    clave_cache = (cliente_registrado, modelo_efectivo, clave_hash)
+    # FIX13: identidad del cliente. El HTTP real se identifica por su endpoint; un cliente inyectado,
+    # por el `cliente_id` explícito de quien lo inyecta. Sin `cliente_id`, un cliente inyectado no usa
+    # la caché (ni lee ni escribe): id() de una función puede reutilizarse y no es una identidad fiable.
+    identidad = cliente_id if cliente_llm is not None else (cliente_id or _url_api_llm())
+    usar_cache = usar_cache and identidad is not None
+    clave_cache = (cliente_registrado, identidad or "", modelo_efectivo, clave_hash)
     if usar_cache and clave_cache in _CACHE_MEMORIA:
         rec_cache = desde_dict(RecomendacionAgente, _CACHE_MEMORIA[clave_cache])
         rec_hit = replace(rec_cache, cache_hit=True, t_h=estado.t_h)
@@ -224,6 +236,7 @@ def recomendar_llm(
                 "intentos": 0,
                 "fallback_sustituto": False,
                 "cliente": cliente_registrado,
+                "cliente_id": identidad,
                 "estado": a_dict(estado),
                 "recomendacion": a_dict(rec_hit),
             },
@@ -263,6 +276,7 @@ def recomendar_llm(
                     "intentos": intento,
                     "fallback_sustituto": False,
                     "cliente": cliente_registrado,
+                    "cliente_id": identidad,
                     "estado": a_dict(estado),
                     "recomendacion": a_dict(rec),
                 },
@@ -289,6 +303,7 @@ def recomendar_llm(
             "intentos": len(errores),
             "fallback_sustituto": True,
             "cliente": cliente_registrado,
+            "cliente_id": identidad,
             "errores": errores,
             "estado": a_dict(estado),
             "recomendacion": a_dict(rec_fallback),
