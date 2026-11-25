@@ -27,6 +27,7 @@ DesvioLab/
 ├── AGENTS.md                 # instrucciones operativas para los agentes (dueño: Claude Code)
 ├── README.md                 # instalación y uso (dueño: Claude Code)
 ├── pyproject.toml            # paquete sim_core; extras api, llm, dev; configuración de pytest y ruff
+├── requirements.lock         # versiones fijadas del entorno de referencia (T-15)
 ├── Propuesta Final.docx      # fuente académica: copia local NO versionada (ignorada por .gitignore; fuera del historial desde T-04)
 ├── Referencias/              # Referencia1..4.png — referencias visuales (solo lectura)
 ├── auditoria/                # AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, revisiones/
@@ -399,10 +400,10 @@ Estado al 2026-11-24 (tras T-17): existen los 12 archivos y además `test_api.py
 Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 2026-11-24):
 
 - `sim_core`: Python ≥ 3.11. Dependencias base: NumPy, SciPy, pandas, Matplotlib y statsmodels. Extras: `api` (FastAPI + Uvicorn), `llm` (python-dotenv) y `dev` (pytest, pytest-cov, ruff, httpx). El cliente del agente LLM usa `urllib` de la biblioteca estándar (sin SDK del proveedor). Ruff: `line-length = 110`, `target-version = "py311"`. Sin dependencias de UI.
-- `web/frontend`: Node.js ≥ 22.12, Vite 7, React 19, TypeScript 6 y KaTeX (ecuaciones de la vista Modelo). **Sin Recharts ni Leaflet:** las gráficas son SVG propios (`components/Graficas.tsx` y `views/Experimentos.tsx`) y el mapa es un esquema local en SVG sobre `corredor.geojson`, sin teselas externas (solicitud 8). CSS con variables (tokens de `DISENO_UI.md`), sin frameworks CSS. Las fuentes se cargan hoy desde Google Fonts (T-24).
+- `web/frontend`: Node.js ≥ 22.12 (`engines` en `package.json`), Vite 7, React 19, TypeScript 6 y KaTeX (ecuaciones de la vista Modelo). **Sin Recharts ni Leaflet:** las gráficas son SVG propios (`components/Graficas.tsx` y `views/Experimentos.tsx`) y el mapa es un esquema local en SVG sobre `corredor.geojson`, sin teselas externas (solicitud 8). CSS con variables (tokens de `DISENO_UI.md`), sin frameworks CSS. Las fuentes se cargan hoy desde Google Fonts (T-24).
 - `web/backend`: `requirements.txt` = `-e .[api]` (usa el mismo paquete `sim_core`).
 - Comandos:
-  - Python: `pip install -e ".[api,dev]"` · `python -m pytest -q` · `ruff check .` · `ruff format --check .` · `uvicorn sim_core.api:app --reload --port 8000`.
+  - Python: `pip install -r requirements.lock` (versiones fijadas, T-15; o `pip install -e ".[api,dev]"`) · `python -m pytest -q` · `ruff check .` · `ruff format --check .` · `uvicorn sim_core.api:app --reload --port 8000`.
   - Web (una vez): `npm --prefix web/frontend ci`. Después: `npm --prefix web run dev` (Vite en `127.0.0.1:5173`, con proxy de `/api` a `127.0.0.1:8000`) · `npm --prefix web run build` (`tsc --noEmit` + `vite build` → `web/frontend/dist/`) · `npm --prefix web test` (Vitest) · `npm --prefix web run lint` (ESLint 9) · `npm --prefix web run typecheck` (`tsc --noEmit`).
   - CI (T-14): `.github/workflows/ci.yml` ejecuta `ruff check`, `ruff format --check`, `pytest -m "not slow"`, `tsc`, ESLint, Vitest y `vite build` en cada PR y push a `main`; queda inactivo mientras no haya remoto (§9.2 regla 10).
 
@@ -468,3 +469,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-25 | T-14 integrada: reglas de ruff fijadas en `[tool.ruff.lint]` (las de 0.17 por defecto cambian entre versiones; sin RUF001–003, por los símbolos de la propuesta, ni B905, que pasa a T-40), `ruff --fix` y correcciones manuales sin cambio de comportamiento, `ruff format` en commit aislado; ESLint 9 + typescript-eslint + react-hooks y scripts `lint`/`typecheck` en el frontend, `vite` fijado a 7.3.8; CI de GitHub Actions (inactivo sin remoto). §8, §9.2 regla 9 y §9.3 actualizados. Revisión pendiente (lote 3). | Claude Code |
 | 2026-11-25 | FIX12, parte 3 (Codex lote 3, T-10): §7, el criterio de varianza nula pasa a ser relativo (`componente ≤ 1e-6 · s²_y`), invariante a la escala e igual en los dos motores; un componente no finito da p = `null` con motivo y se publica como `null`. Sin cambios en D3 (p idénticos a los del factorial recalculado); las 16 filas degeneradas siguen sin p. | Claude Code |
 | 2026-11-25 | FIX13, parte 2 (Codex lote 3, T-06): un `cliente_id` vacío o de solo espacios cuenta como ausente (sin caché); el log guarda del cliente HTTP solo `esquema://host[:puerto]` (§6 y §9.2 regla 8: sin credenciales de la URL). | Claude Code |
+| 2026-11-25 | T-15 integrada: `requirements.lock` (pip freeze del entorno de referencia, Windows y Python 3.11.9; `colorama` solo en Windows y `uvloop` solo fuera de él), verificado en un venv nuevo de Windows (mismas versiones, 252 pruebas aprobadas); no verificado en WSL/Linux (no hay Python 3.11 con `venv` en el WSL de referencia). `metadatos.json` registra Python, plataforma, numpy, scipy, pandas, statsmodels y matplotlib, y si el árbol de git estaba limpio (`sim_core.export.versiones_entorno`). `engines.node >= 22.12` en el frontend y CI con el lock. Revisión pendiente (lote 4). | Claude Code |

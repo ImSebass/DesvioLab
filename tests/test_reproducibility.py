@@ -381,3 +381,38 @@ def test_formato_run_id_con_sufijos() -> None:
     # El hash es determinista y distingue valores
     assert con_q0 == construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.75))
     assert con_q0 != construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.76))
+
+
+def test_metadatos_registran_versiones_de_las_librerias() -> None:
+    """T-15: metadatos.json lleva las versiones de Python y de las librerías numéricas."""
+    import platform
+    from importlib.metadata import version
+
+    from sim_core.export import LIBRERIAS_REGISTRADAS, versiones_entorno
+
+    v = versiones_entorno()
+    assert v["python"] == platform.python_version()
+    assert set(LIBRERIAS_REGISTRADAS) >= {"numpy", "scipy", "pandas", "statsmodels"}
+    for nombre in LIBRERIAS_REGISTRADAS:
+        assert v[nombre] == version(nombre)
+
+
+def test_lock_fija_las_dependencias_de_pyproject() -> None:
+    """T-15: cada dependencia de pyproject (base y extras) tiene versión fija en requirements.lock."""
+    import re
+    import tomllib
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parents[1]
+    proyecto = tomllib.loads((raiz / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    deps = list(proyecto["dependencies"]) + [
+        d for ext in proyecto["optional-dependencies"].values() for d in ext
+    ]
+    fijadas = {
+        re.split(r"==", linea)[0].strip().lower().replace("_", "-")
+        for linea in (raiz / "requirements.lock").read_text(encoding="utf-8").splitlines()
+        if "==" in linea and not linea.startswith("#")
+    }
+    for dep in deps:
+        nombre = re.match(r"[A-Za-z0-9_.-]+", dep).group(0).lower().replace("_", "-")  # type: ignore[union-attr]
+        assert nombre in fijadas, f"{nombre} no está fijada en requirements.lock"

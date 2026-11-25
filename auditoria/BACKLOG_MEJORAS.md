@@ -204,6 +204,7 @@
 - **Pruebas:** el propio CI.
 
 ### T-15 · Lock de dependencias y engines (OPS-02)
+- **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 4). Verificado en un venv nuevo de **Windows**; la verificación en **WSL/Linux** queda pendiente: el WSL de referencia solo tiene Python 3.14 sin `ensurepip`. `uvloop==0.23.0` (solo fuera de Windows) se fijó sin probarlo.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t15-lock-dependencias`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `requirements.lock` o `uv.lock`, `pyproject.toml`, `web/frontend/package.json` (`engines`), `scripts/correr_experimentos.py` (guardar las versiones en `metadatos.json`).
 - **Criterios:** `pip install -r requirements.lock && pytest -q` funciona en un venv nuevo (Windows y WSL); `metadatos.json` incluye las versiones de numpy, scipy, pandas y statsmodels.
