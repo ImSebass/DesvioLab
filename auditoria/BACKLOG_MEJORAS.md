@@ -211,7 +211,7 @@
 | T-29 | Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Claude Code · no aplica |
 | T-30 | Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
 | T-31 | Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
-| T-33 | Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
+| T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
 
 ---
 

@@ -266,28 +266,5 @@ web/public/data/
 | 2026-11-19 | Antigravity CLI | Resueltas las solicitudes 2–6 de §5: (S2) reevaluación horaria en E3 con `δ = 0` y reemplazo inmediato de recomendación pendiente al cambiar `ReporteVia` durante `τ_H`; (S3) semántica del rechazo `"contraria"` vs `"statu_quo"` en `simular(..., rechazo=...)` y `# SUPUESTO:` en `params.py`; (S4) `calibrar_llm_vs_sustituto(..., estados=...)` con 15 casos estratificados (5 continuar, 5 desviar, 5 límite) y `kappa_cohen`; (S5) modo `nominal=True` sin muestreo en `simular()`, CSV renombrado a `regresion_sim_core_e1_e2.csv` y prueba `test_contraste_vensim_nominal_cuando_exista`; (S6) barrido de sensibilidad de `Q_d` en D3 + `Q_d_q0_reducido` y `q0`. 113 pruebas en verde. |
 | 2026-11-20 | Claude Code | **Fase I cerrada (I1–I6).** Pruebas: 112 aprobadas y 1 omitida (Vensim nominal sin CSV). Experimentos regenerados: `correr_experimentos.py` (1 234 s) y `explorar_frontera.py` con E3 en ambos modos de rechazo. Resultados nuevos: (a) con rechazo `statu_quo`, E3 = E1 en D3 (fresa, lechuga, res) y gana a E2 en el 97–100 % de las réplicas; (b) en la frontera, E3 ya no pierde el lote (antes 21 %); ahora 53–67 % frente a 69 % de E2, por el rechazo sin nueva consulta (solicitud 10); (c) calibración estratificada 15/15 con κ = 1, solo de canal, sin LLM real. Documentos actualizados: `docs/04_resultados_articulo/`, `docs/calibracion_agente.md`, `docs/02_…/modelo_matematico.md`, `docs/03_…/protocolo_hitl.md`, `CLAUDE.md` §6 y §11, y `README.md`. Solicitudes 7–9 a Codex (build de katex, teselas CARTO con "API KEY REQUIRED", etiqueta de origen). |
 | 2026-11-20 | Codex CLI | W13 y solicitudes 7–9 cerradas. `npm install` y `npm run build` con Node 24.22.0 y npm 11.19.1. Chrome verificó el build con Uvicorn y con la API detenida. Panel mostró las corridas reales, Seguimiento reprodujo la serie y la telemetría, Experimentos cargó el factorial y las campañas de los cuatro productos, y Modelo mostró los parámetros, las dos figuras y las ecuaciones. En Sala IA, aceptar en fresa-D3-E3-r007 entregó en Bucaramanga con 86,2 % de valor recuperado y rechazar rescató en Pamplona con 69,0 %. Verificados el escalamiento a las 2 h, la aplicación de la primera recomendación en una corrida con varias y la actualización en Panel y Seguimiento. Pytest dio 112 aprobadas y 1 omitida por falta del CSV nominal de Vensim. |
-
-**Verificación de T-01 en PowerShell.** Desde la raíz del repositorio se creó un clon temporal de la rama. Los comandos de instalación, build y arranque se ejecutaron desde la raíz de ese clon.
-
-```powershell
-$clon = Join-Path $env:TEMP ('DesvioLab-T01-' + [guid]::NewGuid().ToString('N'))
-git clone --no-local --single-branch --branch t01-versionar-web . $clon
-Set-Location -LiteralPath $clon
-git status --porcelain
-npm.cmd --prefix web/frontend ci
-npm.cmd --prefix web/frontend run build
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r web/backend/requirements.txt
-.\.venv\Scripts\python.exe -m pip install -e ".[api,dev]"
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\ruff.exe check web/backend
-.\.venv\Scripts\python.exe -m uvicorn web.backend.main:app --host 127.0.0.1 --port 18731
-```
-
-Con Uvicorn en ejecución, desde otra terminal:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:18731/api/salud
-```
-
-El clon de `19b7b3d` compiló con Node 24.22.0, npm 11.19.1 y Vite 7.3.8. Los 158 JSON de `dist/data/` coincidieron por SHA-256 con los de `web/public/data/` (14 114 575 bytes). La API respondió `{"ok":true,"version":"1.0.0"}`. Pytest completó 112 pruebas y omitió la comparación nominal por falta del CSV de Vensim. Ruff 0.17.6 señaló seis hallazgos en el código incorporado: I001 (2), FURB167 (1), RUF007 (2) y SIM102 (1).
+| 2026-11-24 | Codex CLI | T-01 entregada en `t01-versionar-web`: verificación en un clon limpio con PowerShell (`npm ci`, `npm run build`, `pytest -q`, `ruff check web/backend`, arranque de Uvicorn) y corrección de los seis hallazgos de ruff en `5241288`. Procedimiento y resultados: `auditoria/revisiones/T-01_versionar_web.md` (trasladados desde este tablero en T-33). |
+| 2026-11-24 | Claude Code | T-01 revisada e integrada en `main` (`3876c4a`). T-32 (finales de línea) queda antes de T-02. |
