@@ -244,8 +244,11 @@ def test_decisiones_secuenciales(cliente: TestClient) -> None:
     d2 = humana(ciclo2, "continuar")
     paso2 = cliente.post("/api/decision", json=d2).json()
     assert paso2["decisiones"][1]["accion_tomada"] == "continuar"
-    # Repetir una decisión ya registrada es idempotente
-    assert cliente.post("/api/decision", json=d2).json() == paso2
+    # Repetir una decisión ya registrada es idempotente: 200 exacto y la corrida no cambia
+    repetida = cliente.post("/api/decision", json=d2)
+    assert repetida.status_code == 200
+    assert repetida.json() == paso2
+    assert cliente.get(f"/api/corridas/{paso2['run_id']}").json() == paso2
 
     d3 = humana(paso2["decisiones"][2], "desviar")
     final = cliente.post("/api/decision", json=d3).json()
@@ -424,8 +427,11 @@ def test_simular_decidir_y_reanudar(cliente: TestClient) -> None:
     assert reanudada["run_id"] == corrida["run_id"]
     assert reanudada["decisiones"][0]["actor"] == "operador"
     assert cliente.get(f"/api/corridas/{corrida['run_id']}").json() == reanudada
-    # Repetida: misma corrida, sin re-simular
-    assert cliente.post("/api/decision", json=decision).json() == reanudada
+    # Repetida: 200 exacto, misma corrida, sin re-simular (CLAUDE.md §6)
+    repetida = cliente.post("/api/decision", json=decision)
+    assert repetida.status_code == 200
+    assert repetida.json() == reanudada
+    assert cliente.get(f"/api/corridas/{corrida['run_id']}").json() == reanudada
     # Decisión que no corresponde a ningún ciclo: 422
     otra = {
         **decision,
