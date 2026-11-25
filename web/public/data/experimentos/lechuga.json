@@ -9,11 +9,11 @@
       "estrategia": "E1",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 98.9401,
-        "de": 0.0,
-        "ic95_inf": 98.9401,
-        "ic95_sup": 98.9401,
-        "mediana": 98.9401
+        "media": 98.9399,
+        "de": 0.0467,
+        "ic95_inf": 98.9224,
+        "ic95_sup": 98.9573,
+        "mediana": 98.9413
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -23,17 +23,17 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.0321,
-        "de": 0.0161,
-        "ic95_inf": 1.0261,
-        "ic95_sup": 1.0381,
-        "mediana": 1.0313
+        "media": 1.0323,
+        "de": 0.0492,
+        "ic95_inf": 1.014,
+        "ic95_sup": 1.0507,
+        "mediana": 1.0326
       },
       "indice_resiliencia": {
         "media": 0.99,
-        "de": 0.0,
-        "ic95_inf": 0.99,
-        "ic95_sup": 0.99,
+        "de": 0.0004,
+        "ic95_inf": 0.9898,
+        "ic95_sup": 0.9901,
         "mediana": 0.99
       },
       "frac_entregado": 1.0,
@@ -48,11 +48,11 @@
       "estrategia": "E2",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 98.9401,
-        "de": 0.0,
-        "ic95_inf": 98.9401,
-        "ic95_sup": 98.9401,
-        "mediana": 98.9401
+        "media": 98.9399,
+        "de": 0.0467,
+        "ic95_inf": 98.9224,
+        "ic95_sup": 98.9573,
+        "mediana": 98.9413
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -62,17 +62,17 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.0321,
-        "de": 0.0161,
-        "ic95_inf": 1.0261,
-        "ic95_sup": 1.0381,
-        "mediana": 1.0313
+        "media": 1.0323,
+        "de": 0.0492,
+        "ic95_inf": 1.014,
+        "ic95_sup": 1.0507,
+        "mediana": 1.0326
       },
       "indice_resiliencia": {
         "media": 0.99,
-        "de": 0.0,
-        "ic95_inf": 0.99,
-        "ic95_sup": 0.99,
+        "de": 0.0004,
+        "ic95_inf": 0.9898,
+        "ic95_sup": 0.9901,
         "mediana": 0.99
       },
       "frac_entregado": 1.0,
@@ -87,11 +87,11 @@
       "estrategia": "E3",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 98.9401,
-        "de": 0.0,
-        "ic95_inf": 98.9401,
-        "ic95_sup": 98.9401,
-        "mediana": 98.9401
+        "media": 98.9399,
+        "de": 0.0467,
+        "ic95_inf": 98.9224,
+        "ic95_sup": 98.9573,
+        "mediana": 98.9413
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -101,17 +101,17 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.0321,
-        "de": 0.0161,
-        "ic95_inf": 1.0261,
-        "ic95_sup": 1.0381,
-        "mediana": 1.0313
+        "media": 1.0323,
+        "de": 0.0492,
+        "ic95_inf": 1.014,
+        "ic95_sup": 1.0507,
+        "mediana": 1.0326
       },
       "indice_resiliencia": {
         "media": 0.99,
-        "de": 0.0,
-        "ic95_inf": 0.99,
-        "ic95_sup": 0.99,
+        "de": 0.0004,
+        "ic95_inf": 0.9898,
+        "ic95_sup": 0.9901,
         "mediana": 0.99
       },
       "frac_entregado": 1.0,
@@ -126,11 +126,11 @@
       "estrategia": "E1",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 98.5871,
-        "de": 0.0339,
-        "ic95_inf": 98.5744,
-        "ic95_sup": 98.5997,
-        "mediana": 98.5724
+        "media": 98.5865,
+        "de": 0.076,
+        "ic95_inf": 98.5581,
+        "ic95_sup": 98.6149,
+        "mediana": 98.579
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -140,17 +140,17 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.3759,
-        "de": 0.042,
-        "ic95_inf": 1.3602,
-        "ic95_sup": 1.3916,
-        "mediana": 1.3856
+        "media": 1.3765,
+        "de": 0.0794,
+        "ic95_inf": 1.3469,
+        "ic95_sup": 1.4062,
+        "mediana": 1.3822
       },
       "indice_resiliencia": {
         "media": 0.9869,
-        "de": 0.0003,
-        "ic95_inf": 0.9868,
-        "ic95_sup": 0.987,
+        "de": 0.0007,
+        "ic95_inf": 0.9866,
+        "ic95_sup": 0.9871,
         "mediana": 0.9868
       },
       "frac_entregado": 1.0,
@@ -165,11 +165,11 @@
       "estrategia": "E2",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 98.5871,
-        "de": 0.0339,
-        "ic95_inf": 98.5744,
-        "ic95_sup": 98.5997,
-        "mediana": 98.5724
+        "media": 98.5865,
+        "de": 0.076,
+        "ic95_inf": 98.5581,
+        "ic95_sup": 98.6149,
+        "mediana": 98.579
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -179,17 +179,17 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.3759,
-        "de": 0.042,
-        "ic95_inf": 1.3602,
-        "ic95_sup": 1.3916,
-        "mediana": 1.3856
+        "media": 1.3765,
+        "de": 0.0794,
+        "ic95_inf": 1.3469,
+        "ic95_sup": 1.4062,
+        "mediana": 1.3822
       },
       "indice_resiliencia": {
         "media": 0.9869,
-        "de": 0.0003,
-        "ic95_inf": 0.9868,
-        "ic95_sup": 0.987,
+        "de": 0.0007,
+        "ic95_inf": 0.9866,
+        "ic95_sup": 0.9871,
         "mediana": 0.9868
       },
       "frac_entregado": 1.0,
@@ -204,11 +204,11 @@
       "estrategia": "E3",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 98.5871,
-        "de": 0.0339,
-        "ic95_inf": 98.5744,
-        "ic95_sup": 98.5997,
-        "mediana": 98.5724
+        "media": 98.5865,
+        "de": 0.076,
+        "ic95_inf": 98.5581,
+        "ic95_sup": 98.6149,
+        "mediana": 98.579
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -218,17 +218,17 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.3759,
-        "de": 0.042,
-        "ic95_inf": 1.3602,
-        "ic95_sup": 1.3916,
-        "mediana": 1.3856
+        "media": 1.3765,
+        "de": 0.0794,
+        "ic95_inf": 1.3469,
+        "ic95_sup": 1.4062,
+        "mediana": 1.3822
       },
       "indice_resiliencia": {
         "media": 0.9869,
-        "de": 0.0003,
-        "ic95_inf": 0.9868,
-        "ic95_sup": 0.987,
+        "de": 0.0007,
+        "ic95_inf": 0.9866,
+        "ic95_sup": 0.9871,
         "mediana": 0.9868
       },
       "frac_entregado": 1.0,
@@ -243,11 +243,11 @@
       "estrategia": "E1",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 97.7122,
-        "de": 0.1168,
-        "ic95_inf": 97.6686,
-        "ic95_sup": 97.7558,
-        "mediana": 97.6618
+        "media": 97.7107,
+        "de": 0.1662,
+        "ic95_inf": 97.6487,
+        "ic95_sup": 97.7728,
+        "mediana": 97.6727
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -257,18 +257,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.228,
-        "de": 0.1236,
-        "ic95_inf": 2.1818,
-        "ic95_sup": 2.2742,
-        "mediana": 2.2694
+        "media": 2.2295,
+        "de": 0.1699,
+        "ic95_inf": 2.1661,
+        "ic95_sup": 2.293,
+        "mediana": 2.2596
       },
       "indice_resiliencia": {
         "media": 0.9798,
-        "de": 0.0009,
-        "ic95_inf": 0.9794,
-        "ic95_sup": 0.9801,
-        "mediana": 0.9794
+        "de": 0.0014,
+        "ic95_inf": 0.9792,
+        "ic95_sup": 0.9803,
+        "mediana": 0.9795
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -282,11 +282,11 @@
       "estrategia": "E2",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 97.7122,
-        "de": 0.1168,
-        "ic95_inf": 97.6686,
-        "ic95_sup": 97.7558,
-        "mediana": 97.6618
+        "media": 97.7107,
+        "de": 0.1662,
+        "ic95_inf": 97.6487,
+        "ic95_sup": 97.7728,
+        "mediana": 97.6727
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -296,18 +296,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.228,
-        "de": 0.1236,
-        "ic95_inf": 2.1818,
-        "ic95_sup": 2.2742,
-        "mediana": 2.2694
+        "media": 2.2295,
+        "de": 0.1699,
+        "ic95_inf": 2.1661,
+        "ic95_sup": 2.293,
+        "mediana": 2.2596
       },
       "indice_resiliencia": {
         "media": 0.9798,
-        "de": 0.0009,
-        "ic95_inf": 0.9794,
-        "ic95_sup": 0.9801,
-        "mediana": 0.9794
+        "de": 0.0014,
+        "ic95_inf": 0.9792,
+        "ic95_sup": 0.9803,
+        "mediana": 0.9795
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -321,11 +321,11 @@
       "estrategia": "E3",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 97.7122,
-        "de": 0.1168,
-        "ic95_inf": 97.6686,
-        "ic95_sup": 97.7558,
-        "mediana": 97.6618
+        "media": 97.7107,
+        "de": 0.1662,
+        "ic95_inf": 97.6487,
+        "ic95_sup": 97.7728,
+        "mediana": 97.6727
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -335,18 +335,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.228,
-        "de": 0.1236,
-        "ic95_inf": 2.1818,
-        "ic95_sup": 2.2742,
-        "mediana": 2.2694
+        "media": 2.2295,
+        "de": 0.1699,
+        "ic95_inf": 2.1661,
+        "ic95_sup": 2.293,
+        "mediana": 2.2596
       },
       "indice_resiliencia": {
         "media": 0.9798,
-        "de": 0.0009,
-        "ic95_inf": 0.9794,
-        "ic95_sup": 0.9801,
-        "mediana": 0.9794
+        "de": 0.0014,
+        "ic95_inf": 0.9792,
+        "ic95_sup": 0.9803,
+        "mediana": 0.9795
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -360,11 +360,11 @@
       "estrategia": "E1",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 94.2566,
-        "de": 0.7243,
-        "ic95_inf": 93.9862,
-        "ic95_sup": 94.527,
-        "mediana": 94.2424
+        "media": 94.2419,
+        "de": 0.87,
+        "ic95_inf": 93.917,
+        "ic95_sup": 94.5667,
+        "mediana": 94.2943
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -374,18 +374,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 5.5957,
-        "de": 0.7317,
-        "ic95_inf": 5.3225,
-        "ic95_sup": 5.8689,
-        "mediana": 5.6975
+        "media": 5.6102,
+        "de": 0.8682,
+        "ic95_inf": 5.286,
+        "ic95_sup": 5.9344,
+        "mediana": 5.6462
       },
       "indice_resiliencia": {
         "media": 0.9596,
-        "de": 0.0029,
-        "ic95_inf": 0.9586,
-        "ic95_sup": 0.9607,
-        "mediana": 0.9593
+        "de": 0.004,
+        "ic95_inf": 0.9581,
+        "ic95_sup": 0.9611,
+        "mediana": 0.9597
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -399,11 +399,11 @@
       "estrategia": "E2",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 69.6139,
-        "de": 0.0705,
-        "ic95_inf": 69.5875,
-        "ic95_sup": 69.6402,
-        "mediana": 69.6442
+        "media": 69.6144,
+        "de": 0.0675,
+        "ic95_inf": 69.5892,
+        "ic95_sup": 69.6396,
+        "mediana": 69.639
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -413,18 +413,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 0.5369,
-        "de": 0.0968,
-        "ic95_inf": 0.5007,
-        "ic95_sup": 0.573,
-        "mediana": 0.4972
+        "media": 0.5362,
+        "de": 0.0929,
+        "ic95_inf": 0.5015,
+        "ic95_sup": 0.5709,
+        "mediana": 0.5025
       },
       "indice_resiliencia": {
         "media": 0.7037,
         "de": 0.0041,
         "ic95_inf": 0.7022,
         "ic95_sup": 0.7052,
-        "mediana": 0.7038
+        "mediana": 0.7037
       },
       "frac_entregado": 0.0,
       "frac_rescatado": 1.0,
@@ -438,11 +438,11 @@
       "estrategia": "E3",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 90.1976,
-        "de": 9.4257,
-        "ic95_inf": 86.678,
-        "ic95_sup": 93.7172,
-        "mediana": 94.1354
+        "media": 90.1966,
+        "de": 9.4368,
+        "ic95_inf": 86.6728,
+        "ic95_sup": 93.7204,
+        "mediana": 94.1364
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -452,18 +452,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 4.7061,
-        "de": 1.968,
-        "ic95_inf": 3.9712,
-        "ic95_sup": 5.4409,
-        "mediana": 5.0175
+        "media": 4.708,
+        "de": 2.0063,
+        "ic95_inf": 3.9588,
+        "ic95_sup": 5.4572,
+        "mediana": 5.1519
       },
       "indice_resiliencia": {
         "media": 0.918,
-        "de": 0.0956,
+        "de": 0.0957,
         "ic95_inf": 0.8823,
         "ic95_sup": 0.9537,
-        "mediana": 0.9589
+        "mediana": 0.9591
       },
       "frac_entregado": 0.8333,
       "frac_rescatado": 0.1667,
@@ -477,11 +477,11 @@
       "estrategia": "E1",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 97.6306,
-        "de": 0.2321,
-        "ic95_inf": 97.544,
-        "ic95_sup": 97.7173,
-        "mediana": 97.6442
+        "media": 97.622,
+        "de": 0.308,
+        "ic95_inf": 97.507,
+        "ic95_sup": 97.737,
+        "mediana": 97.5951
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -491,18 +491,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.3088,
-        "de": 0.2467,
-        "ic95_inf": 2.2167,
-        "ic95_sup": 2.401,
-        "mediana": 2.2765
+        "media": 2.3174,
+        "de": 0.3174,
+        "ic95_inf": 2.1989,
+        "ic95_sup": 2.4359,
+        "mediana": 2.3089
       },
       "indice_resiliencia": {
-        "media": 0.9777,
-        "de": 0.0023,
-        "ic95_inf": 0.9769,
-        "ic95_sup": 0.9786,
-        "mediana": 0.9779
+        "media": 0.9776,
+        "de": 0.003,
+        "ic95_inf": 0.9765,
+        "ic95_sup": 0.9788,
+        "mediana": 0.9774
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -516,11 +516,11 @@
       "estrategia": "E2",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 97.6306,
-        "de": 0.2321,
-        "ic95_inf": 97.544,
-        "ic95_sup": 97.7173,
-        "mediana": 97.6442
+        "media": 97.622,
+        "de": 0.308,
+        "ic95_inf": 97.507,
+        "ic95_sup": 97.737,
+        "mediana": 97.5951
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -530,18 +530,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.3088,
-        "de": 0.2467,
-        "ic95_inf": 2.2167,
-        "ic95_sup": 2.401,
-        "mediana": 2.2765
+        "media": 2.3174,
+        "de": 0.3174,
+        "ic95_inf": 2.1989,
+        "ic95_sup": 2.4359,
+        "mediana": 2.3089
       },
       "indice_resiliencia": {
-        "media": 0.9777,
-        "de": 0.0023,
-        "ic95_inf": 0.9769,
-        "ic95_sup": 0.9786,
-        "mediana": 0.9779
+        "media": 0.9776,
+        "de": 0.003,
+        "ic95_inf": 0.9765,
+        "ic95_sup": 0.9788,
+        "mediana": 0.9774
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -555,11 +555,11 @@
       "estrategia": "E3",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 97.6306,
-        "de": 0.2321,
-        "ic95_inf": 97.544,
-        "ic95_sup": 97.7173,
-        "mediana": 97.6442
+        "media": 97.622,
+        "de": 0.308,
+        "ic95_inf": 97.507,
+        "ic95_sup": 97.737,
+        "mediana": 97.5951
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -569,18 +569,18 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.3088,
-        "de": 0.2467,
-        "ic95_inf": 2.2167,
-        "ic95_sup": 2.401,
-        "mediana": 2.2765
+        "media": 2.3174,
+        "de": 0.3174,
+        "ic95_inf": 2.1989,
+        "ic95_sup": 2.4359,
+        "mediana": 2.3089
       },
       "indice_resiliencia": {
-        "media": 0.9777,
-        "de": 0.0023,
-        "ic95_inf": 0.9769,
-        "ic95_sup": 0.9786,
-        "mediana": 0.9779
+        "media": 0.9776,
+        "de": 0.003,
+        "ic95_inf": 0.9765,
+        "ic95_sup": 0.9788,
+        "mediana": 0.9774
       },
       "frac_entregado": 1.0,
       "frac_rescatado": 0.0,
@@ -604,7 +604,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -612,7 +613,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -620,9 +622,11 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         }
-      ]
+      ],
+      "motivo_sin_p": null
     },
     {
       "producto": "lechuga",
@@ -638,7 +642,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -646,7 +651,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -654,9 +660,11 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         }
-      ]
+      ],
+      "motivo_sin_p": null
     },
     {
       "producto": "lechuga",
@@ -672,7 +680,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -680,7 +689,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -688,9 +698,11 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         }
-      ]
+      ],
+      "motivo_sin_p": null
     },
     {
       "producto": "lechuga",
@@ -706,7 +718,8 @@
           "estadistico_w": 0,
           "p_ajustado_holm": 1e-08,
           "tamano_efecto_r": 1.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -714,7 +727,8 @@
           "estadistico_w": 0,
           "p_ajustado_holm": 0.0625,
           "tamano_efecto_r": 1.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -722,9 +736,11 @@
           "estadistico_w": 3.0,
           "p_ajustado_holm": 1.5e-07,
           "tamano_efecto_r": 0.9841,
-          "pct_gana_a": 83.33
+          "pct_gana_a": 83.33,
+          "motivo_sin_p": null
         }
-      ]
+      ],
+      "motivo_sin_p": null
     },
     {
       "producto": "lechuga",
@@ -740,7 +756,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -748,7 +765,8 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         },
         {
           "a": "E3",
@@ -756,10 +774,12 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.0,
           "tamano_efecto_r": 0.0,
-          "pct_gana_a": 0.0
+          "pct_gana_a": 0.0,
+          "motivo_sin_p": null
         }
-      ]
+      ],
+      "motivo_sin_p": null
     }
   ],
-  "version": "1.0.0"
+  "version": "1.4.0"
 }
