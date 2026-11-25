@@ -1,6 +1,6 @@
-# Para la tutora: resultados, decisiones pendientes y supuestos por validar
+# Para el docente: resultados, decisiones pendientes y supuestos por validar
 
-*DesvioLab · Semillero SIDDFAI · 2026-11-25. Resumen para la reunión de revisión. El detalle está en `docs/04_resultados_articulo/informe_final.md` (sobre todo §4.5, §4.7, §4.8 y §5) y en el borrador del artículo (v0.6).*
+*DesvioLab · Semillero GIDAC · 2026-11-25. Resumen para la reunión de revisión. El detalle está en `docs/04_resultados_articulo/informe_final.md` (sobre todo §4.5, §4.7, §4.8 y §5) y en el borrador del artículo (v0.6).*
 
 ## Qué se hizo
 
