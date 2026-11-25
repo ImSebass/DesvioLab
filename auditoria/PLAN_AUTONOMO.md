@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:49:11-05:00
-- **Paso en curso:** Fase 3, paso 8a: T-36 en curso en la rama t36-regenerar-datos (correr_experimentos.py y explorar_frontera.py, ~25 min; no hacer commits durante la corrida; si la sesión se corta, restaurar los datos con git checkout y relanzar)
-- **Siguiente:** Comparativa antes/después en auditoria/revisiones/T-36_comparativa.md y cierre documental
+- **Actualizado:** 2026-11-25T06:14:53-05:00
+- **Paso en curso:** DETENIDO EN PUNTO DE CONTROL 3 (lote 4): esperando la revisión de Codex del rango `f527ec5..` (`git log --first-parent`, código hasta `3877bf6`) y el E2E completo de Antigravity sobre los datos de T-36
+- **Siguiente:** confirmar los reportes del lote 4 (sin modificarlos) y resolver sus hallazgos en `auditoria/revisiones/AAAA-MM-DD_resoluciones_lote4.md`; después, T-08 y T-16 (Fase 2, pendientes por decisión del equipo)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
@@ -34,7 +34,21 @@
 | Punto de control 2b | Correcciones FIX02–FIX11; resoluciones en `auditoria/revisiones/2026-11-24_resoluciones_lote2.md` | Hecho: Codex `2026-11-25_verificacion_codex_lote2b.md` (2 hallazgos), Antigravity 3/3 PASA | reportes `990ec41` |
 | Lote 3 · correcciones | FIX12 (LMM, T-10) y FIX13 (caché del agente, T-06); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote2b.md` | Integradas, verificación de Codex pendiente (lote 3) | FIX12 `17701e2`, `7b30909`; FIX13 `3354330` |
 | Fase 2 · 11 | T-09 (pruebas HTTP, cobertura de `api.py` 99 %) y T-14 (ruff fijado y formato, ESLint, typecheck, CI) | Integradas, revisión pendiente (lote 3) | T-09 `aa2fb3b`, T-14 `f1f1f8b` |
-| **Punto de control 3 (lote 3)** | Revisión de Codex del rango `a72cf84..f1f1f8b` (`git log --first-parent`); E2E: no aplica (sin cambios funcionales en la web; F-07 queda en T-39) | **Esperando a Codex** | `f1f1f8b` |
+| **Punto de control 3 (lote 3)** | Revisión de Codex del rango `a72cf84..f1f1f8b` (`git log --first-parent`); E2E: no aplica (sin cambios funcionales en la web; F-07 queda en T-39) | Hecho: `auditoria/revisiones/2026-11-25_revision_codex_lote3.md` (T-14 aprobada; FIX12, FIX13 y T-09 con cambios) | reporte `6c4fa37` |
+| Lote 3 · correcciones | FIX12 parte 3 (varianza relativa, T-10), explicación del cambio de D3 (solo t34b), FIX13 parte 2 (T-06), T-09 (200 exacto); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote3.md`; T-14 revisada | Integradas, verificación de Codex pendiente (lote 4) | `3871a13`, `ed450a8`, `0ed7324`, `cad69d2`, `cbc67f0` |
+| Fase 2 · 12 | T-15 (lock y versiones en `metadatos.json`, con la corrección t15b) y T-13 (paridad de contratos); T-08 y T-16 aplazadas por decisión del equipo | Integradas, revisión pendiente (lote 4) | T-15 `10ab7e7`, `d46aa41`; T-13 `aa5954d` |
+| Fase 3 · 13–14 | T-36 (regeneración con `usar_llm=false`, comparativa) y cierre documental | Integradas, revisión y E2E pendientes (lote 4) | `3877bf6` |
+| **Punto de control 3 (lote 4)** | Revisión de Codex del rango `f527ec5..` (first-parent); E2E completo de `PLAN_QA_E2E.md` (F-01 a F-14) sobre los datos regenerados | **Esperando a Codex y Antigravity** | `3877bf6` |
+
+Flujos E2E del punto de control 3 (lote 4; `PLAN_QA_E2E.md` completo, sobre los datos de T-36):
+
+| Prioridad | Flujos | Qué contrastar |
+|---|---|---|
+| P0 | F-05, F-06, F-07 | Sala IA con la re-consulta (T-03) y varias decisiones por corrida (T-12); cifras de E3 de los datos nuevos |
+| P0 | F-01, F-02, F-04, F-10 | Carga y navegación; Panel; Seguimiento de `fresa-D3-E3-r007` (semilla 49) con mapa y reproducción; modo estático sin backend con los JSON regenerados |
+| P1 | F-08, F-09 | Experimentos con los datos nuevos: D3 de fresa (E1 84,3 %, E2 68,9 %, E3 81,9 %; Friedman p = 1·10⁻¹⁰; Wilcoxon-Holm E3−E1 0,0625) y D0–D2 y D4 con p = 1 (empates exactos); un p `null` se muestra como «—» con el motivo en el título (la web no muestra el LMM); Modelo |
+| P1 | F-11, F-12 | Identificadores `run_id` con sufijos; errores 404/409/422/500 del backend |
+| P2 | F-03, F-13, F-14 | Validación de entradas; accesibilidad y responsive (fila pendiente de `VALIDACION_DOCUMENTACION.md`, `DISENO_UI.md` §9); contrato 1.4.0 |
 
 Flujos E2E entregados en el punto de control 2 (los ejecutó Antigravity en el lote 2):
 
