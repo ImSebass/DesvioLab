@@ -93,7 +93,7 @@ def calcular_estadistico(valores: Sequence[float]) -> Estadistico:
     )
 
 
-def _rangos_con_empates(valores: Sequence[float], tol: float = 1e-12) -> tuple[list[float], list[int]]:
+def _rangos_con_empates(valores: Sequence[float]) -> tuple[list[float], list[int]]:
     """Calcula rangos promedio (1..n) y tamaños de grupos empatados."""
     n = len(valores)
     pares = sorted(enumerate(valores), key=lambda item: item[1])
@@ -103,7 +103,8 @@ def _rangos_con_empates(valores: Sequence[float], tol: float = 1e-12) -> tuple[l
     i = 0
     while i < n:
         j = i + 1
-        while j < n and abs(pares[j][1] - pares[i][1]) <= tol:
+        # Empate solo con igualdad exacta, como SciPy (CLAUDE.md §7, FIX03 opción A)
+        while j < n and pares[j][1] == pares[i][1]:
             j += 1
         rango_prom = 0.5 * ((i + 1) + j)
         for idx_p in range(i, j):
@@ -139,7 +140,7 @@ def prueba_friedman_kendall(
 
     # Verificar si todas las estrategias son idénticas en todas las réplicas (p. ej. en D0)
     todas_iguales = all(
-        max(listas[c][r] for c in range(k)) - min(listas[c][r] for c in range(k)) <= 1e-12
+        max(listas[c][r] for c in range(k)) == min(listas[c][r] for c in range(k))
         for r in range(n)
     )
     if todas_iguales:
@@ -159,8 +160,8 @@ def prueba_friedman_kendall(
     ss_r = sum(sr**2 for sr in suma_rangos)
     num = 12.0 * ss_r - 3.0 * (n**2) * k * ((k + 1) ** 2)
     denom = n * k * (k + 1) - (suma_cubos_empates / float(k - 1))
-    if denom <= 1e-12:
-        # Empate total en cada bloque (equivale a todas_iguales con tolerancia): resultado exacto
+    if denom <= 0.0:
+        # Empate total en cada bloque (ya cubierto por todas_iguales): resultado exacto
         return 0.0, 1.0, 0.0, None
 
     chi2 = max(0.0, num / denom)
@@ -203,10 +204,11 @@ def _wilcoxon_par(
         motivo = "Wilcoxon no se calcula: hay valores no finitos"
         logger.warning(motivo)
         return 0.0, None, 0.0, 0.0, motivo
-    gana_a = sum(1 for d in diffs if d > 1e-9)
+    # Igualdad exacta (CLAUDE.md §7): la resolución la fija el redondeo de metrics.py
+    gana_a = sum(1 for d in diffs if d > 0.0)
     pct_gana_a = 100.0 * gana_a / n_total
 
-    no_cero = [d for d in diffs if abs(d) > 1e-9]
+    no_cero = [d for d in diffs if d != 0.0]
     n_ef = len(no_cero)
     if n_ef == 0:
         # Resultado exacto, no un fallo: todas las diferencias pareadas son cero
