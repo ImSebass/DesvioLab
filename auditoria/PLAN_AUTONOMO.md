@@ -4,6 +4,13 @@
 - **Hashes:** todos son del historial **posterior a T-04** (el anterior se reescribió; tabla de traducción en `auditoria/revisiones/T-04_mapa_hashes.md`).
 - **Reparto (T-37):** Claude Code hace todo el trabajo (spec, implementación, documentación e integración). Codex solo revisa y prueba (escribe únicamente sus reportes en `auditoria/revisiones/`). Antigravity hace QA E2E sin modificar código.
 
+## Estado actual
+
+- **Actualizado:** 2026-11-24T23:57:54-05:00
+- **Paso en curso:** Paso 1: confirmar los reportes del lote 2b y cerrar las solicitudes 11 y 12
+- **Siguiente:** Paso 2: FIX12 (T-10, LMM sin convergencia o con varianza nula)
+- **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
+
 ## Estado
 
 | Paso | Tarea | Estado | Integración en `main` |
