@@ -96,7 +96,16 @@ Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `w
 
 ### 5. Agente LLM (opcional)
 
-Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se define `DESVIOLAB_LLM_MODEL` y la clave correspondiente en un archivo `.env`, que no se versiona. La API HTTP rechaza `usar_llm=true` (HTTP 422) salvo que el servidor se arranque con `DESVIOLAB_PERMITIR_LLM=1`. Las pruebas nunca llaman a la API. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md).
+Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se copia [`.env.example`](.env.example) a `.env` (que no se versiona) y se completan las variables. `sim_core` lo carga al importarse si está instalado el extra `llm` (`pip install -e ".[llm]"`, python-dotenv); sin él, las variables se toman del entorno.
+
+| Variable | Uso |
+|---|---|
+| `DESVIOLAB_LLM_API_KEY` (o `OPENAI_API_KEY`) | Clave del proveedor. Nunca en el código, los registros ni los JSON exportados. |
+| `DESVIOLAB_LLM_API_URL` | Endpoint compatible con *chat completions* (por defecto `https://api.openai.com/v1/chat/completions`). |
+| `DESVIOLAB_LLM_MODEL` | Modelo (por defecto `gpt-4o-mini`). |
+| `DESVIOLAB_PERMITIR_LLM` | `1` para que la API HTTP acepte `usar_llm=true`; con cualquier otro valor responde HTTP 422 (T-07). |
+
+Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md).
 
 ## Trabajo multiagente
 
