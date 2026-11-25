@@ -90,7 +90,7 @@ A1 ─┬─> A2 ─┐
 W1 ─> W2 ─> W3 ─> W4 ─> W5 ─> {W6, W7, W8, W9, W10, W11} ─> W12 ─> W13 ─> I2
 ```
 
-Codex **no espera** a Antigravity: W1–W12 se hacen contra los mocks (§3.3). La integración real solo necesita A9 + A15 (o A14).
+Histórico (reparto anterior a T-37, fases ya cerradas): W1–W12 se desarrollaron contra los mocks (§3.3), sin esperar al núcleo; la integración real solo necesitó A9 + A15 (o A14).
 
 ---
 
@@ -131,7 +131,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe. Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
-### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 y 1.1.0, misma forma — Codex: copiarlos a `web/public/data/mock/`)
+### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 y 1.1.0, misma forma; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
 
 **ConfigCorrida**
 ```json
@@ -217,7 +217,7 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 
 > Los números de los ejemplos son **ilustrativos** (coherentes con CLAUDE.md §10), no resultados.
 
-### 3.4 Traducción a TypeScript (Codex)
+### 3.4 Traducción a TypeScript (Claude Code, en la misma tarea que cambia `contracts.py`)
 
 ```ts
 export const CONTRACT_VERSION = "1.1.0";
@@ -242,7 +242,7 @@ web/public/data/
 ├── confianza/{producto}.json            # CampanaConfianza
 └── telemetria/{run_id}.json             # MensajeTelemetria[] (una por corrida exportada: 61)
 ```
-`web/public/data/mock/` es de Codex; el resto de `web/public/data/` es de `export.py` (no editar a mano).
+`web/public/data/mock/` lo genera `web/backend/generar_fixtures.py` (Claude Code); el resto de `web/public/data/` lo escribe solo `export.py` (no editar a mano).
 
 ---
 
@@ -259,7 +259,7 @@ web/public/data/
 | 7 | Claude Code → Codex CLI | **`npm run build` falla** con katex 0.16.11: `"renderToString" is not exported by "node_modules/katex/dist/katex.mjs"` (`src/views/Modelo.tsx:2`). Corrección verificada en una copia: `import katex from 'katex'; const { renderToString } = katex;` (con ella `tsc --noEmit` y `vite build` pasan). | **Hecho** — importación por defecto, KaTeX 0.19.1 con sus tipos y carga diferida de Modelo. Build y renderizado de ecuaciones verificados. |
 | 8 | Claude Code → Codex CLI | El mapa base `https://basemaps.cartocdn.com/{dark_all,light_all}/…` devuelve teselas con la marca de agua **"API KEY REQUIRED"**: el respaldo local no se activa porque la imagen sí carga. Cambiar a un proveedor sin clave (p. ej. teselas OSM estándar con atribución) o detectar el caso y usar el esquema local del corredor. | **Hecho** — base local del corredor con zoom, centrado y posición del lote. |
 | 9 | Claude Code → Codex CLI | La etiqueta de origen (`Panel.tsx:25`, `Experimentos.tsx:48`) muestra **"Datos de ejemplo"** cuando los datos vienen de la API real (`origen === 'api'`). Solo `mock` debería decir "ejemplo"; `api` → "Simulador en vivo" y `exportado` → "Datos exportados". | **Hecho** — etiquetas «Simulador en vivo» y «Datos exportados» verificadas en ambos modos. |
-| 10 | Claude Code → Antigravity CLI | **E3 no vuelve a consultar al operador tras un rechazo.** En `strategies.py`, `requiere_nueva_decision` solo se activa si cambia la acción recomendada o el `ReporteVia`. Si el operador rechaza un "desviar" correcto, el agente reinvoca cada hora con la misma recomendación, pero no se abre otra decisión y el lote llega a Bucaramanga con Q < Q_min,E. Explica el 3–20 % de desperdicio de E3 en la exploración (informe §4.5, L10). Caso reproducible: fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`. El operador rechaza "desviar" a t = 3,57 h y la siguiente decisión es a t = 75,57 h, cuando el lote ya está perdido (valor 0 %). Propuesta (a validar contra `CLAUDE.md` §6 antes de implementarla): abrir una nueva decisión cuando la acción vigente lleve a pérdida (`VE` de la acción tomada = 0 y `VE` de la alternativa > 0), como máximo una por hora, y **escalar al supervisor tras un segundo rechazo** de la misma recomendación. Con esa regla, el caso anterior debe terminar rescatado. Agregar la prueba. Si se adopta, Claude Code registra la regla en `CLAUDE.md` §6. | Pendiente |
+| 10 | Claude Code → Claude Code (antes Antigravity CLI; reasignada en T-37) | **E3 no vuelve a consultar al operador tras un rechazo.** En `strategies.py`, `requiere_nueva_decision` solo se activa si cambia la acción recomendada o el `ReporteVia`. Si el operador rechaza un "desviar" correcto, el agente reinvoca cada hora con la misma recomendación, pero no se abre otra decisión y el lote llega a Bucaramanga con Q < Q_min,E. Explica el 3–20 % de desperdicio de E3 en la exploración (informe §4.5, L10). Caso reproducible: fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`. El operador rechaza "desviar" a t = 3,57 h y la siguiente decisión es a t = 75,57 h, cuando el lote ya está perdido (valor 0 %). Propuesta (a validar contra `CLAUDE.md` §6 antes de implementarla): abrir una nueva decisión cuando la acción vigente lleve a pérdida (`VE` de la acción tomada = 0 y `VE` de la alternativa > 0), como máximo una por hora, y **escalar al supervisor tras un segundo rechazo** de la misma recomendación. Con esa regla, el caso anterior debe terminar rescatado. Agregar la prueba. Si se adopta, Claude Code registra la regla en `CLAUDE.md` §6. | Pendiente — **cubierta por T-03** (`auditoria/BACKLOG_MEJORAS.md`, t03a/t03b), que implementa Claude Code. |
 
 ## 6. Bitácora
 

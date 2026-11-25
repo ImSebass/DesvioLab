@@ -2,6 +2,7 @@
 
 - **Fecha:** 2026-11-24
 - **Auditor:** Claude Code (líder técnico / revisor)
+- **Nota (T-37, 2026-11-24):** los responsables ("Resp.") de esta auditoría siguen el reparto vigente cuando se escribió. Desde T-37 toda la implementación la hace Claude Code y Codex solo revisa y prueba (`CLAUDE.md` §9.1); los responsables actuales están en `auditoria/BACKLOG_MEJORAS.md`.
 - **Alcance:** repositorio completo en `main` (`7de3600`) más el árbol de trabajo sin confirmar (`web/frontend/`, `web/backend/`, `web/README.md`, `web/package.json` y la modificación de `docs/TABLERO.md`).
 - **Modo:** solo lectura. No se modificó código ni documentación. Las únicas escrituras son los archivos de `auditoria/` y temporales fuera del repo (un build de Vite en `%TEMP%`, que se borró, y un script de sondeo en el scratchpad de la sesión).
 
