@@ -90,7 +90,7 @@ A1 ─┬─> A2 ─┐
 W1 ─> W2 ─> W3 ─> W4 ─> W5 ─> {W6, W7, W8, W9, W10, W11} ─> W12 ─> W13 ─> I2
 ```
 
-Codex **no espera** a Antigravity: W1–W12 se hacen contra los mocks (§3.3). La integración real solo necesita A9 + A15 (o A14).
+Histórico (reparto anterior a T-37, fases ya cerradas): W1–W12 se desarrollaron contra los mocks (§3.3), sin esperar al núcleo; la integración real solo necesitó A9 + A15 (o A14).
 
 ---
 
