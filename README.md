@@ -100,13 +100,13 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 
 ## Trabajo multiagente
 
-El proyecto lo construyen tres agentes, cada uno con archivos propios (roles definitivos desde el 2026-11-24; detalle en `CLAUDE.md` §9.1):
+El proyecto lo construyen tres agentes (reparto vigente desde el 2026-11-24, T-37; detalle en `CLAUDE.md` §9.1):
 
-- **Claude Code** — líder técnico, auditor y documentación: escribe las especificaciones y los criterios de aceptación, revisa los diffs e integra las ramas en `main`. Escribe en `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/`, `auditoria/` y `sim_core/contracts.py`.
-- **Codex CLI** — desarrollador principal: implementa cada tarea en su rama (`tNN-descripcion`, o `tNNb-…` si la tarea se divide) con pruebas unitarias. Escribe en `sim_core/` (salvo `contracts.py`), `tests/`, `web/` (salvo `web/frontend/e2e/`), `scripts/` y la configuración de la raíz.
+- **Claude Code** — hace todo el trabajo: especificación, implementación (código y pruebas unitarias), documentación e integración en `main`. Es dueño de todo el repositorio salvo `web/frontend/e2e/` y los reportes de Codex.
+- **Codex CLI** — revisor y tester: revisa los diffs integrados y ejecuta las pruebas en los puntos de control; no escribe código. Deja sus reportes en `auditoria/revisiones/`.
 - **Antigravity CLI** — QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción. Escribe en `web/frontend/e2e/`.
 
-Flujo por tarea: spec → implementación → revisión → E2E → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
+Flujo por tarea: spec → implementación → integración → punto de control (revisión y E2E por lotes) → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
 
 ## Desarrollo
 

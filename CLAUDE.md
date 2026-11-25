@@ -62,7 +62,7 @@ DesvioLab/
 ├── tests/                    # pytest (§8); fixtures/vensim/ con los CSV de regresión y contraste
 └── web/
     ├── package.json          # atajos: npm run dev | build | preview → web/frontend
-    ├── README.md             # desarrollo local de la web (dueño: Codex)
+    ├── README.md             # desarrollo local de la web
     ├── frontend/             # Vite + React + TypeScript: src/{views,components,api,types,styles,data}; contracts.ts en src/types/
     ├── backend/              # main.py (alias de sim_core.api) y generar_fixtures.py, mock.py, geografia.py
     └── public/               # publicDir de Vite: data/ (JSON de export.py; data/mock/ = fixtures) e img/ (Fig. 1 y 2)
@@ -325,37 +325,38 @@ Estado al 2026-11-24: existen los 12 archivos (113 casos: 112 aprobados y 1 omit
 
 ## 9. Reglas de división de trabajo (multi-agente)
 
-### 9.1 Roles y propiedad de carpetas
+### 9.1 Roles y propiedad de carpetas (desde el 2026-11-24, T-37)
 
 | Agente | Rol | Es dueño de (escribe) | Solo lee |
 |---|---|---|---|
-| **Claude Code** | Líder técnico, auditor y responsable de la documentación. Escribe las especificaciones y los criterios de aceptación, revisa los diffs, integra las ramas en `main` y mantiene `CLAUDE.md` y `auditoria/` | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/**` (de `docs/TABLERO.md`, su estructura; ver abajo), `auditoria/**`, `sim_core/contracts.py`; integración en `main` | todo |
-| **Codex CLI** | Desarrollador principal de las mejoras. Implementa cada tarea en una rama propia (`tNN-descripcion`, p. ej. `t02-run-id-semilla`) con pruebas unitarias | `sim_core/**` (excepto `contracts.py`), `tests/**`, `web/**` (excepto `web/frontend/e2e/**`), `scripts/**`, `logs/`, `data/`, configuración de la raíz (`pyproject.toml`, `.gitignore`, `.env.example`, CI) | `CLAUDE.md`, `docs/`, `auditoria/`, `contracts.py`, `Referencias/` |
+| **Claude Code** | Hace todo el trabajo del proyecto: especificación, implementación (código y pruebas unitarias), documentación e integración en `main` | Todo el repositorio, salvo `web/frontend/e2e/**` y los reportes de Codex en `auditoria/revisiones/` | todo |
+| **Codex CLI** | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas; **no escribe código** | Solo sus reportes de revisión en `auditoria/revisiones/` | todo |
 | **Antigravity CLI** | QA funcional y pruebas E2E según `auditoria/PLAN_QA_E2E.md`. Reporta cada fallo con una línea en `docs/TABLERO.md` §5; **no modifica el código de producción** | `web/frontend/e2e/**` (pruebas E2E y reportes en `web/frontend/e2e/reportes/`) | todo |
 
-**Principio de propiedad:** cada agente edita solo sus archivos. Si una tarea toca archivos de varios dueños, se divide en `tNNa` (Claude Code: spec, `CLAUDE.md`, `contracts.py`, documentación) y `tNNb` (Codex: implementación). `tNNa` se integra antes que `tNNb`.
+**Divisiones `tNNa`/`tNNb`:** se mantienen solo como orden interno de una tarea: primero la spec (`CLAUDE.md`, `sim_core/contracts.py`, backlog) en `tNNa`, después el código en `tNNb`. Ambas las hace Claude Code; `tNNa` se integra antes que `tNNb`.
 
-**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura. Cualquier agente marca `[~]`/`[x]` en sus propias tareas y Antigravity añade una línea por fallo en §5.
+**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5 y Codex puede enlazar allí sus reportes.
 
-#### Flujo de trabajo por tarea: spec → implementación → revisión → E2E → cierre
+#### Flujo de trabajo por tarea: spec → implementación → integración → (punto de control: revisión y E2E) → cierre
 
-1. **Spec (Claude Code).** Define la tarea en `auditoria/BACKLOG_MEJORAS.md`: descripción, archivos afectados, criterios de aceptación, pruebas requeridas y flujos E2E aplicables. Si la tarea cambia ecuaciones, supuestos o contratos, primero actualiza `CLAUDE.md` o `sim_core/contracts.py`.
-2. **Implementación (Codex).** Crea la rama `tNN-descripcion` desde `main` (o `tNNb-descripcion` si la tarea se divide, una vez integrada `tNNa`) e implementa solo lo especificado, con sus pruebas unitarias. Entrega con `pytest -q` en verde (y `npm run build` si toca `web/`) y lo avisa en `docs/TABLERO.md`.
-3. **Revisión (Claude Code).** Revisa el diff contra la spec y este archivo. Si pide cambios, la tarea vuelve al paso 2.
-4. **E2E (Antigravity).** Ejecuta sobre la rama los flujos de `auditoria/PLAN_QA_E2E.md` indicados en la tarea y reporta los resultados con evidencia. Si hay fallos, la tarea vuelve al paso 2. Las tareas sin impacto funcional se marcan "E2E: no aplica" y saltan este paso.
-5. **Cierre (Claude Code).** Integra la rama en `main`, marca la tarea `[x]` en `docs/TABLERO.md` y actualiza `CLAUDE.md` y `auditoria/` si corresponde.
+1. **Spec (Claude Code).** La tarea está definida en `auditoria/BACKLOG_MEJORAS.md` (descripción, archivos, criterios de aceptación, pruebas y flujos E2E). Si cambia ecuaciones, supuestos o contratos, primero se actualiza `CLAUDE.md` o `sim_core/contracts.py`.
+2. **Implementación (Claude Code).** Rama `tNN-descripcion` desde `main` (o `tNNa-…`/`tNNb-…`); la tarea se marca `[~]` en `docs/TABLERO.md` antes de empezar. Solo lo especificado, con sus pruebas unitarias.
+3. **Integración (Claude Code).** Con la definición de terminado (§9.2 regla 9) en verde: `merge --no-ff` en `main`, borrado de la rama, tarea marcada `[x] revisión y E2E pendientes` y entrada en §11.
+4. **Punto de control (por lotes).** Codex revisa los diffs integrados desde el punto anterior y ejecuta las pruebas, y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E indicados en las tareas del lote. Los hallazgos vuelven como tareas o correcciones de Claude Code. Las tareas sin impacto funcional llevan "E2E: no aplica".
+5. **Cierre.** Cuando la revisión y el E2E del lote están en verde, la tarea pasa a `[x]` sin la marca de pendientes.
 
 ### 9.2 Reglas
 
-1. **Nadie escribe fuera de su carpeta.** Si un agente necesita un cambio ajeno, lo pide en `docs/TABLERO.md` → sección *Solicitudes*.
-2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver) + nota en el tablero. Codex no infiere campos que no estén en el contrato.
+1. **Cada agente escribe solo en lo suyo** (§9.1). Si Codex o Antigravity necesitan un cambio, lo piden en `docs/TABLERO.md` → sección *Solicitudes* o en su reporte.
+2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver), replicarlo en `web/frontend/src/types/contracts.ts` en la misma tarea y dejar nota en el tablero. El código no infiere campos que no estén en el contrato.
 3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido "ajustar" constantes para que una gráfica se vea mejor. Todo supuesto nuevo se marca `# SUPUESTO:` en código y se agrega a §2/§5 aquí.
-4. **Antes de empezar una tarea**, el agente la marca `[~]` con su nombre en `docs/TABLERO.md` (archivo compartido, ver §9.1); al terminar, `[x]` + archivo(s) tocados. Cada agente marca solo sus propias tareas. Una tarea a la vez por agente.
-5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`. Ese directorio (salvo `mock/`) solo lo escribe `sim_core/export.py` (directamente o vía `scripts/correr_experimentos.py`); nadie lo edita a mano. `web/public/data/mock/` conserva los fixtures históricos que genera `web/backend/generar_fixtures.py`. Codex es dueño del núcleo y de la web, así que no depende de datos de otro agente: si un cambio rompe los datos exportados, los regenera en la misma rama `tNN-…`.
+4. **Antes de empezar una tarea** se marca `[~]` en `docs/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` + archivo(s) tocados; tras el punto de control, `[x]`. Una tarea a la vez.
+5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`. Ese directorio (salvo `mock/`) solo lo escribe `sim_core/export.py` (directamente o vía `scripts/correr_experimentos.py`); nadie lo edita a mano. `web/public/data/mock/` conserva los fixtures históricos que genera `web/backend/generar_fixtures.py`. La regeneración completa de los datos se hace una sola vez, en la fase prevista del plan; una tarea solo regenera lo que su spec pida expresamente.
 6. **Idioma:** identificadores de dominio en español sin tildes (`calidad`, `desvio`, `inventario`), código y comentarios en español; nombres de símbolos de la propuesta se respetan (`Q_est`, `k_ref`, `S_E`).
-7. **Reproducibilidad:** sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché).
+7. **Reproducibilidad:** sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché); `usar_llm=false` en todo el trabajo automatizado.
 8. **Secretos:** claves en `.env` (en `.gitignore`); nunca en código, logs ni JSON exportado.
-9. **Definición de terminado:** pruebas en verde (`pytest -q`, y `npm run build` si se toca `web/`); `ruff check` sin errores; revisión de Claude Code aprobada; E2E en verde o marcado "E2E: no aplica"; documentación actualizada (incluido el tablero). Se mantienen: sin `NaN`/`inf` en las salidas JSON y contrato validado.
+9. **Definición de terminado (para integrar):** `python -m pytest -q` en verde; `ruff check` sin errores en los archivos tocados; `npm run build` en verde si se toca `web/`; sin `NaN`/`inf` en las salidas JSON; contrato validado; tablero y §11 actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control (§9.1, paso 4).
+10. **Commits y ramas:** una rama por tarea desde `main` (`tNN-descripcion`); cada commit empieza por el ID (`T-02: …`); integración con `merge --no-ff` y borrado de la rama al integrar. Sin remotos ni `push` salvo decisión explícita del equipo.
 
 ### 9.3 Stack
 
@@ -390,3 +391,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-24 | §5: regla exacta de la incertidumbre cinética (t34a): `k_ref` y `Ea` ~ nominal · (1 + z), z ~ N(0 ; 0,05) truncada a ±0,10, independientes (**SUPUESTO**), un valor por réplica y producto, común a E1–E3 (números aleatorios comunes), extraídos después de las variables actuales, con conocimiento perfecto del lote en las estrategias (**SUPUESTO**). `contracts.py` 1.1.0: `ResultadoCorrida.parametros` lleva los valores usados en la corrida. Implementación en t34b; hasta entonces el simulador usa los nominales. | Claude Code |
 | 2026-11-24 | §5 y §7 (t34a2, revisión de t34a): E2 y E3 deciden con la cinética **nominal** de §4 (`Q_est`, `Q_est_rep`, alerta, `EstadoAgente.k_h`), mientras la dinámica del lote usa los valores muestreados (**SUPUESTO**). La rama contrafactual y `A_n` usan la dinámica muestreada (verdad ex post). Nuevo parámetro `conocer_cinetica` (por defecto `False`) y su análisis de sensibilidad en §7. Se mantiene el contrato 1.1.0. | Claude Code |
 | 2026-11-24 | T-32 cerrada: rama `t32-finales-de-linea` de Codex integrada en `main` (`c582eb4`) tras la revisión de Claude Code. `.gitattributes` fija `eol=lf` para `.py`, `.ts`, `.tsx`, `.js`, `.json`, `.md` y `.css`, marca los binarios y deja el resto en `text=auto`; el repositorio queda renormalizado (este archivo y `docs/TABLERO.md` pasan de CRLF a LF). E2E: no aplica. | Claude Code |
+| 2026-11-24 | T-37: nuevo reparto. Claude Code hace todo el trabajo (spec, implementación, documentación e integración) y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Codex pasa a revisor y tester sin escribir código. `tNNa`/`tNNb` quedan como orden interno. La revisión y el E2E por tarea se sustituyen por **puntos de control por lotes**; las tareas se integran como `[x] revisión y E2E pendientes`. §9.2: reglas 1, 2, 4, 5, 7 y 9 reescritas y regla 10 nueva (ramas y commits). | Claude Code |

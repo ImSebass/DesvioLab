@@ -1,12 +1,12 @@
 # TABLERO.md — Coordinación de trabajo en paralelo
 
 > Leyenda: `[ ]` pendiente · `[~] (Agente)` en curso · `[x]` hecho (+ archivos) · `[!]` bloqueado (+ motivo).
-> Reglas completas en `CLAUDE.md` §9 (roles definitivos desde el 2026-11-24). Resumen: cada agente escribe **solo** en sus archivos; lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.1.0** desde t34a; `contracts.ts` pasa a 1.1.0 en t34b). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura, cada agente marca `[~]`/`[x]` en sus propias tareas y Antigravity añade una línea por fallo en §5. Tareas y criterios de aceptación: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → revisión → E2E → cierre.
+> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.1.0** desde t34a; `contracts.ts` pasa a 1.1.0 en t34b). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
 
 | Agente | Rol | Escribe en | Fuente de verdad |
 |---|---|---|---|
-| **Claude Code** | Líder técnico, auditor y documentación; revisa e integra ramas | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/`, `auditoria/`, `sim_core/contracts.py` | Propuesta Final.docx, `CLAUDE.md` |
-| **Codex CLI** | Desarrollador principal; una rama por tarea (`tNN-descripcion`, o `tNNb-…` si la tarea se divide) con pruebas unitarias | `sim_core/` (salvo contracts), `tests/`, `web/` (salvo `web/frontend/e2e/`), `scripts/`, configuración de la raíz | `CLAUDE.md`, `auditoria/BACKLOG_MEJORAS.md`, `docs/DISENO_UI.md` |
+| **Claude Code** | Todo el trabajo: spec, implementación, documentación e integración | Todo el repositorio salvo `web/frontend/e2e/` y los reportes de Codex | Propuesta Final.docx, `CLAUDE.md` |
+| **Codex CLI** | Revisor y tester; no escribe código | Sus reportes en `auditoria/revisiones/` | `CLAUDE.md`, `auditoria/BACKLOG_MEJORAS.md` |
 | **Antigravity CLI** | QA funcional y E2E; no modifica código de producción | `web/frontend/e2e/` (pruebas y reportes en `web/frontend/e2e/reportes/`) | `auditoria/PLAN_QA_E2E.md` |
 
 ---
@@ -64,6 +64,9 @@
 - [x] T-01 Versionar la web — Codex CLI · rama `t01-versionar-web` (7ef8669, ef48df2, 19b7b3d, 1818065, 5241288), integrada en `main` con `3876c4a` tras la revisión de Claude Code (2026-11-24): sin secretos ni artefactos en el diff, `Propuesta Final.docx` en `.gitignore`, 5241288 sin cambio de comportamiento, ruff limpio en `web/backend`, pytest 112 + 1 omitida y `npm ci` + `npm run build` correctos en un clon limpio. Nota: el backlog prevé E2E F-01 y F-10 (Antigravity) sobre `main`.
 
 - [x] T-32 Normalizar finales de línea — Codex CLI · rama `t32-finales-de-linea`, integrada en `main` con `c582eb4` tras la revisión de Claude Code (2026-11-24). `e8a522d` define los atributos y `5411243` normaliza 179 archivos. Los 249 archivos con `eol=lf` tienen LF en el índice y los 12 binarios conservan sus hashes. Clon limpio tras el checkout, pytest 112 aprobadas y 1 omitida (CSV nominal de Vensim pendiente), Ruff sin hallazgos en `web/backend`, `npm ci` y `npm run build` correctos en `web/frontend`. E2E no aplica.
+
+### Fase M — Mejoras del backlog (Claude Code; revisión y E2E por puntos de control)
+- [x] T-37 Reparto con Claude Code como único desarrollador — Claude Code · rama `t37-roles-claude-unico` · `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, `auditoria/BACKLOG_MEJORAS.md`, este tablero. Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 
 ### Fase I — Integración y cierre (Claude Code)
 - [x] I1 Revisar que `contracts.ts` ≡ `contracts.py` (campos, opcionalidad, enums) — Claude Code · comparación automática de las 19 dataclasses contra las 19 interfaces de `web/frontend/src/types/contracts.ts` y de los 9 enums: 0 diferencias, `CONTRACT_VERSION` 1.0.0 en ambos

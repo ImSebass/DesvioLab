@@ -1,44 +1,48 @@
 # AGENTS.md — DesvioLab
 
-Instrucciones operativas para los agentes (Codex CLI, Antigravity CLI y Claude Code). **Antes de tocar nada, lee `CLAUDE.md`**: es la fuente única de verdad de ecuaciones, parámetros, roles (§9.1) y reglas (§9.2). Si este archivo y `CLAUDE.md` difieren, gana `CLAUDE.md`. Dueño de este archivo: Claude Code.
+Instrucciones operativas para los agentes (Claude Code, Codex CLI y Antigravity CLI). **Antes de tocar nada, lee `CLAUDE.md`**: es la fuente única de verdad de ecuaciones, parámetros, roles (§9.1) y reglas (§9.2). Si este archivo y `CLAUDE.md` difieren, gana `CLAUDE.md`. Dueño de este archivo: Claude Code.
 
-## Roles y archivos propios (resumen de `CLAUDE.md` §9.1)
+## Roles (reparto de T-37, `CLAUDE.md` §9.1)
 
 | Agente | Rol | Escribe en |
 |---|---|---|
-| Claude Code | Líder técnico, auditor y documentación; spec, revisión e integración en `main` | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/**`, `auditoria/**`, `sim_core/contracts.py` |
-| Codex CLI | Desarrollador principal; implementa con pruebas unitarias | `sim_core/**` (salvo `contracts.py`), `tests/**`, `web/**` (salvo `web/frontend/e2e/**`), `scripts/**`, configuración de la raíz |
+| Claude Code | Todo el trabajo: spec, implementación (código y pruebas unitarias), documentación e integración en `main` | Todo el repositorio, salvo `web/frontend/e2e/**` y los reportes de Codex |
+| Codex CLI | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas; **no escribe código** | Solo sus reportes en `auditoria/revisiones/` |
 | Antigravity CLI | QA funcional y E2E (`auditoria/PLAN_QA_E2E.md`); no modifica código de producción | `web/frontend/e2e/**` (reportes en `web/frontend/e2e/reportes/`) |
 
-`docs/TABLERO.md` es compartido: cada agente marca `[~]`/`[x]` en sus tareas y Antigravity añade una línea por fallo en §5. Si necesitas un cambio en un archivo ajeno, pídelo en `docs/TABLERO.md` §5 (*Solicitudes*).
+`docs/TABLERO.md` es compartido: Claude Code marca las tareas; Antigravity añade una línea por fallo en §5; Codex enlaza allí sus reportes. Las peticiones de cambio van a `docs/TABLERO.md` §5 (*Solicitudes*).
 
 ## Flujo por tarea
 
-spec (Claude Code, en `auditoria/BACKLOG_MEJORAS.md`) → implementación (Codex) → revisión (Claude Code) → E2E (Antigravity, si aplica) → cierre (Claude Code integra en `main` con `merge --no-ff`).
+spec (en `auditoria/BACKLOG_MEJORAS.md`) → implementación → integración → punto de control → cierre.
 
-1. Toma solo tareas con spec en el backlog. Implementa solo lo especificado.
-2. Rama desde `main`: `tNN-descripcion` (dos dígitos, minúsculas, sin tildes, guiones). Si la tarea se divide por propiedad: `tNNa-…` (Claude Code) se integra antes que `tNNb-…` (Codex).
-3. Marca la tarea `[~]` en `docs/TABLERO.md` al empezar y `[x]` con los archivos tocados al terminar. Una tarea a la vez por agente.
-4. Nadie hace commits directos en `main` salvo Claude Code al integrar o al cerrar una tarea.
+1. Claude Code marca la tarea `[~]` en `docs/TABLERO.md` y crea la rama desde `main`: `tNN-descripcion` (dos dígitos, minúsculas, sin tildes, guiones). Si la tarea separa spec y código: `tNNa-…` antes que `tNNb-…`.
+2. Implementa solo lo especificado, con sus pruebas unitarias.
+3. Con la definición de terminado en verde: `merge --no-ff` en `main`, borra la rama, marca `[x] revisión y E2E pendientes` y añade la entrada en `CLAUDE.md` §11.
+4. **Punto de control (por lotes):** Codex revisa los diffs integrados desde el punto anterior, ejecuta las pruebas y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E de las tareas del lote. Con todo en verde, la tarea pasa a `[x]`.
 
 ## Commits
 
-En español, en imperativo y con el ID de la tarea; el cuerpo explica el porqué y cita los hallazgos de la auditoría (p. ej. `T-02: incluir la semilla en run_id de corridas no canónicas`). El formateo masivo y los cambios de finales de línea van en commits aislados. Detalle en `auditoria/CONVENCIONES.md` §6.
+En español, en imperativo y empezando por el ID de la tarea (`T-02: incluir la semilla en run_id de corridas no canónicas`); el cuerpo explica el porqué y cita los hallazgos de la auditoría. El formateo masivo y los cambios de finales de línea van en commits aislados. Sin remotos ni `push` salvo decisión del equipo. Detalle en `auditoria/CONVENCIONES.md` §6.
 
 ## Definición de terminado (`CLAUDE.md` §9.2 regla 9)
 
 ```bash
 python -m pytest -q             # en verde
-ruff check .                    # sin errores
+ruff check <archivos tocados>   # sin errores
 npm --prefix web run build      # si se tocó web/ (tsc --noEmit + vite build)
 ```
 
-Además: revisión de Claude Code aprobada, E2E en verde o "E2E: no aplica", documentación y tablero actualizados, sin `NaN`/`inf` en el JSON exportado y contrato validado.
+Además: sin `NaN`/`inf` en el JSON exportado, contrato validado, tablero y §11 actualizados.
+
+## Para Codex (revisión)
+
+Por cada punto de control: lista de merges desde el anterior (`git log --merges`), revisión de cada diff contra su spec del backlog y `CLAUDE.md`, ejecución de `pytest -q`, `ruff check` y `npm --prefix web run build`, y un reporte `auditoria/revisiones/PC-N_codex.md` con hallazgos (archivo, línea, criterio incumplido). Codex no modifica código.
 
 ## Reglas que no se negocian
 
-- Ecuaciones y parámetros solo salen de `CLAUDE.md`. Todo supuesto nuevo se marca `# SUPUESTO:` y se pide a Claude Code que lo agregue a `CLAUDE.md`.
-- `sim_core/contracts.py` es la frontera Python ↔ web. Cambiarlo sube `CONTRACT_VERSION` (lo hace Claude Code en `tNNa`); Codex replica el cambio en `web/frontend/src/types/contracts.ts`.
-- `web/public/data/` (salvo `mock/`) solo lo escribe `sim_core/export.py`; nadie lo edita a mano.
-- Sin aleatoriedad sin semilla y sin llamadas reales al LLM en las pruebas.
+- Ecuaciones y parámetros solo salen de `CLAUDE.md`. Todo supuesto nuevo se marca `# SUPUESTO:` y se agrega a `CLAUDE.md`.
+- `sim_core/contracts.py` es la frontera Python ↔ web. Cambiarlo sube `CONTRACT_VERSION` y se replica en `web/frontend/src/types/contracts.ts` en la misma tarea.
+- `web/public/data/` (salvo `mock/`) solo lo escribe `sim_core/export.py`; la regeneración completa se hace una vez, en la fase prevista.
+- Sin aleatoriedad sin semilla y sin llamadas reales al LLM (`usar_llm=false`).
 - Secretos solo en `.env` (ignorado por git); nunca en código, logs ni JSON.
