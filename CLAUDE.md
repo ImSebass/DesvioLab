@@ -13,40 +13,61 @@ Fuente: `Propuesta Final.docx` (raíz del repo). Figuras de referencia del model
 ## 1. Qué se construye
 
 1. **`sim_core/`** — Simulador híbrido en Python: modelo continuo de dinámica de sistemas (RK4, dt = 0,25 h, eventos por bisección) + agentes de decisión (regla E2, agente IA/LLM y sustituto por reglas para E3, operador con confianza) + experimentos Monte Carlo + estadística.
-2. **`web/`** — Sitio web de simulación (tablero) que consume los contratos JSON de `sim_core/contracts.py`. Diseño en `docs/DISENO_UI.md`.
+2. **`web/`** — Sitio web de simulación (tablero) que consume los contratos JSON de `sim_core/contracts.py`: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures) y `web/public/` (datos exportados e imágenes). Funciona con la API o, sin ella, con los JSON exportados. Diseño en `docs/DISENO_UI.md`.
 3. **`tests/`** — Pruebas de verificación y validación (Barlas, 1996; Sterman, 2000).
-4. **`docs/`** — Diseño UI (`DISENO_UI.md`), tablero de tareas y contratos (`TABLERO.md`).
+4. **`scripts/`** — Experimentos completos (`correr_experimentos.py`) y exploración de la frontera de desvío en D3 (`explorar_frontera.py`).
+5. **`docs/`** — Diseño UI (`DISENO_UI.md`), tablero de tareas y contratos (`TABLERO.md`), calibración del agente y entregables de las fases (`01_…04_`).
+6. **`auditoria/`** — Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones y revisiones de tareas.
 
-Árbol objetivo:
+Árbol del repositorio (archivos versionados; actualizado el 2026-11-24):
 
 ```
 DesvioLab/
 ├── CLAUDE.md                 # este archivo (dueño: Claude Code)
-├── Propuesta Final.docx      # fuente académica (solo lectura)
+├── AGENTS.md                 # instrucciones operativas para los agentes (dueño: Claude Code)
+├── README.md                 # instalación y uso (dueño: Claude Code)
+├── pyproject.toml            # paquete sim_core; extras api, llm, dev; configuración de pytest y ruff
+├── Propuesta Final.docx      # fuente académica (solo lectura; ignorada por .gitignore desde T-01, pero sigue en el historial hasta T-04)
 ├── Referencias/              # Referencia1..4.png — referencias visuales (solo lectura)
+├── auditoria/                # AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, revisiones/
 ├── docs/
 │   ├── DISENO_UI.md          # sistema de diseño del sitio
-│   └── TABLERO.md            # checklist + contratos + bitácora de coordinación
+│   ├── TABLERO.md            # checklist + contratos + bitácora (archivo compartido, ver §9.1)
+│   ├── calibracion_agente.md # calibración agente LLM vs. sustituto
+│   ├── 01_revision_prisma/   # protocolo y matrices de la revisión sistemática
+│   ├── 02_modelo_matematico/ # modelo matemático y guía de contraste con Vensim
+│   ├── 03_arquitectura_hitl/ # arquitectura tecnológica propuesta y protocolo humano–IA
+│   └── 04_resultados_articulo/  # informe final, borrador del artículo, datos/ y figuras/
 ├── sim_core/
 │   ├── __init__.py
 │   ├── contracts.py          # contratos JSON compartidos (dueño: Claude Code)
-│   ├── params.py             # productos, escenarios, estrategias, constantes
-│   ├── model.py              # ecuaciones (1)–(12), estado, derivadas
+│   ├── params.py             # productos, escenarios, estrategias, constantes y supuestos
+│   ├── model.py              # ecuaciones (1)–(12), estado, derivadas, (7') y Q_est_rep
 │   ├── integrator.py         # RK4 + localización de eventos por bisección
-│   ├── disruptions.py        # c(t), T(t), muestreo de inicio/duración
+│   ├── disruptions.py        # c(t), T(t) y muestreo de la corrida (Q0, inicio, duración, ε, τ_H, tirada de aceptación)
 │   ├── strategies.py         # E1, E2, E3 (+ operador, escalamiento)
 │   ├── agent_llm.py          # agente LLM (temp 0, caché, semilla, log JSON)
 │   ├── agent_surrogate.py    # agente sustituto por reglas (mismo contrato)
 │   ├── trust.py              # ecuación (12), campañas de 40 viajes
 │   ├── metrics.py            # indicadores y ecuación (8)
-│   ├── experiments.py        # factorial 3×5×30, números aleatorios comunes
+│   ├── simulate.py           # API pública: simular(ConfigCorrida) -> ResultadoCorrida, resumir_corrida
+│   ├── experiments.py        # factorial 3×5×30, números aleatorios comunes, calibración y sensibilidad
 │   ├── stats.py              # Friedman, Wilcoxon-Holm, tamaños del efecto, LMM
-│   ├── telemetry.py          # emulador de telemetría (mensajes MQTT simulados)
+│   ├── telemetry.py          # emulador de telemetría (mensajes MQTT simulados; usa corredor.geojson de la web)
 │   ├── export.py             # escribe JSON para web/public/data/
-│   └── api.py                # FastAPI: expone los contratos por HTTP
-├── tests/                    # pytest
-└── web/                      # Vite + React + TypeScript
+│   └── api.py                # FastAPI: expone los contratos por HTTP (sim_core.api:app)
+├── scripts/
+│   ├── correr_experimentos.py   # factorial de los 4 productos, estadística, figuras y export
+│   └── explorar_frontera.py     # frontera Q0 × duración en D3, E3 en ambos modos de rechazo
+├── tests/                    # pytest (§8); fixtures/vensim/ con los CSV de regresión y contraste
+└── web/
+    ├── package.json          # atajos: npm run dev | build | preview → web/frontend
+    ├── README.md             # desarrollo local de la web (dueño: Codex)
+    ├── frontend/             # Vite + React + TypeScript: src/{views,components,api,types,styles,data}; contracts.ts en src/types/
+    ├── backend/              # main.py (alias de sim_core.api) y generar_fixtures.py, mock.py, geografia.py
+    └── public/               # publicDir de Vite: data/ (JSON de export.py; data/mock/ = fixtures) e img/ (Fig. 1 y 2)
 ```
+No versionados (ver `.gitignore`): `.env`, `.venv/`, `logs/` (registro JSONL del agente), `node_modules/`, `web/frontend/dist/` y cachés.
 
 ---
 
@@ -168,6 +189,7 @@ Q_est_rep = Q · exp[−k(T) · τ_rem_rep]
 
 - `A_n = 1` si la acción recomendada era la mejor **con la duración real** de la disrupción (se evalúa ex post corriendo ambas ramas, continuar vs. desviar, con los mismos números aleatorios).
 - `τ_C` (en viajes) y `C_0` no están en la propuesta → **SUPUESTOS** iniciales: `τ_C = 5 viajes`, `C_0 = 0,5`; se calibran en las sesiones interactivas y entran en el análisis de sensibilidad.
+- **Tirada de aceptación — SUPUESTO (comportamiento implementado):** cada corrida muestrea **una sola** `u ~ U(0, 1)` (`disruptions.py`, campo `u_aceptacion_operador`) y todas las decisiones del operador en ese viaje usan la misma `u`: acepta si `u < C_n`. Con `nominal=True`, `u = 0`. La alternativa (una tirada por decisión) se decide en t19a (`auditoria/BACKLOG_MEJORAS.md`).
 
 ### 3.7 Indicadores (Fase 6)
 
@@ -230,7 +252,7 @@ Comunes a todos los productos. Disrupciones viales en `X ≥ L_P`. Inicio ~ U(0,
 Fuera de la ventana de disrupción: `c = 1`, `T = 4 °C`. Para D4, el inicio también ~ U(0, 4) h y la duración ±25 %.
 
 **Fuentes de incertidumbre Monte Carlo** (rangos exactos no dados en la propuesta → **SUPUESTOS** en `params.py`, marcados y sometidos a sensibilidad):
-`k_ref` (±10 %, normal truncada), `Ea` (±10 %), `Q0` (U(0,95 ; 1,00)), inicio de disrupción (U(0,4) h), duración (±25 %), `τ_H` (U(0,5 ; 3) h), error del reporte de vía (`D̂ = D_real · (1 + ε)`, ε ~ N(0 ; 0,2) truncado a ±0,5).
+`k_ref` y `Ea` (normal con σ = 5 % del valor nominal, truncada a ±10 %, según `params.py` `INCERTIDUMBRE_*_SD_REL` y `*_TRUNC_REL`; **hoy no se muestrean**: el simulador usa los valores nominales de §4, ver T-34), `Q0` (U(0,95 ; 1,00)), inicio de disrupción (U(0,4) h), duración (±25 %), `τ_H` (U(0,5 ; 3) h), error del reporte de vía (`D̂ = D_real · (1 + ε)`, ε ~ N(0 ; 0,2) truncado a ±0,5).
 **Números aleatorios comunes** entre estrategias: la réplica `r` usa la misma semilla `seed = base + r` para todas las estrategias.
 
 ---
@@ -280,6 +302,8 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | Reproducibilidad | `test_reproducibility.py` | misma semilla ⇒ resultados idénticos byte a byte |
 | Contraste Vensim (E1, E2) | `test_vensim.py` (opcional) | diferencias < 1 % vs. CSV exportado de Vensim PLE |
 
+Estado al 2026-11-24: existen los 12 archivos (113 casos: 112 aprobados y 1 omitido hasta que exista `tests/fixtures/vensim/referencia_vensim_nominal.csv`). `test_reproducibility.py` cubre además el agente LLM con cliente inyectado, la calibración, la sensibilidad, el gestor de la API en proceso y las correcciones de E3 (solicitudes 2–3); T-20 lo dividirá. Aún no hay pruebas HTTP de la API (T-09) ni pruebas unitarias del frontend (T-17): la web se verifica con `npm run build`.
+
 ---
 
 ## 9. Reglas de división de trabajo (multi-agente)
@@ -318,9 +342,14 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 
 ### 9.3 Stack
 
-- `sim_core`: Python ≥ 3.11, NumPy, SciPy, pandas, Matplotlib, statsmodels, FastAPI + Uvicorn (API), pytest. Sin dependencias de UI.
-- `web`: Vite + React + TypeScript, Recharts (gráficas), Leaflet + react-leaflet (mapa del corredor), CSS con variables (tokens de `DISENO_UI.md`). Sin frameworks CSS pesados.
-- Comandos: `python -m pytest -q` · `uvicorn sim_core.api:app --reload` · `cd web && npm run dev`.
+Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 2026-11-24):
+
+- `sim_core`: Python ≥ 3.11. Dependencias base: NumPy, SciPy, pandas, Matplotlib y statsmodels. Extras: `api` (FastAPI + Uvicorn), `llm` (python-dotenv) y `dev` (pytest, pytest-cov, ruff, httpx). El cliente del agente LLM usa `urllib` de la biblioteca estándar (sin SDK del proveedor). Ruff: `line-length = 110`, `target-version = "py311"`. Sin dependencias de UI.
+- `web/frontend`: Node.js ≥ 22.12, Vite 7, React 19, TypeScript 6 y KaTeX (ecuaciones de la vista Modelo). **Sin Recharts ni Leaflet:** las gráficas son SVG propios (`components/Graficas.tsx` y `views/Experimentos.tsx`) y el mapa es un esquema local en SVG sobre `corredor.geojson`, sin teselas externas (solicitud 8). CSS con variables (tokens de `DISENO_UI.md`), sin frameworks CSS. Las fuentes se cargan hoy desde Google Fonts (T-24).
+- `web/backend`: `requirements.txt` = `-e .[api]` (usa el mismo paquete `sim_core`).
+- Comandos:
+  - Python: `pip install -e ".[api,dev]"` · `python -m pytest -q` · `ruff check .` · `uvicorn sim_core.api:app --reload --port 8000`.
+  - Web (una vez): `npm --prefix web/frontend ci`. Después: `npm --prefix web run dev` (Vite en `127.0.0.1:5173`, con proxy de `/api` a `127.0.0.1:8000`) · `npm --prefix web run build` (`tsc --noEmit` + `vite build` → `web/frontend/dist/`).
 
 ---
 

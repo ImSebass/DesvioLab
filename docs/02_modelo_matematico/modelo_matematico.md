@@ -134,7 +134,7 @@ Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200�
 |---|---|
 | E1 Rígida | δ = 0 siempre. |
 | E2 Reglas (I4.0) | δ ← 1 en el primer instante en que Q_est (7′) < Q_d. |
-| E3 Humano–IA (I5.0) | Con alerta, el agente compara VE_continuar = Q_est,rep (si ≥ 0,70) frente a VE_desviar = α·Q_Pamplona (si ≥ 0,50). El agente se reinvoca como máximo una vez por hora mientras la alerta siga activa y δ = 0, y una recomendación pendiente se reemplaza si cambia el reporte de vía. Tras τ_H, el operador acepta con probabilidad C. Si **rechaza**, ejecuta la acción contraria (`rechazo="contraria"`, por defecto) o mantiene el destino original (`rechazo="statu_quo"`). Es un supuesto; ver informe §4.6. Sin respuesta en 2 h o a < 10 km de Pamplona, se escala al supervisor, que aplica la recomendación. |
+| E3 Humano–IA (I5.0) | Con alerta, el agente compara VE_continuar = Q_est,rep (si ≥ 0,70) frente a VE_desviar = α·Q_Pamplona (si ≥ 0,50). El agente se reinvoca como máximo una vez por hora mientras la alerta siga activa y δ = 0, y una recomendación pendiente se reemplaza si cambia el reporte de vía. Tras τ_H, el operador acepta con probabilidad C, con una sola tirada `u` por viaje común a todas sus decisiones (supuesto; `CLAUDE.md` §3.6). Si **rechaza**, ejecuta la acción contraria (`rechazo="contraria"`, por defecto) o mantiene el destino original (`rechazo="statu_quo"`). Es un supuesto; ver informe §4.6. Sin respuesta en 2 h o a < 10 km de Pamplona, se escala al supervisor, que aplica la recomendación. |
 
 ## 7. Integración numérica
 

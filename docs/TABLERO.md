@@ -47,8 +47,8 @@
 - [x] T11 (opcional) `test_vensim.py` contra CSV de Vensim PLE en `tests/fixtures/vensim/` — Antigravity CLI · `tests/test_vensim.py`, `tests/fixtures/vensim/referencia_fresa_d2_e1_e2.csv`
 
 ### Fase W — Sitio web (Codex CLI) — ver `docs/DISENO_UI.md`
-- [x] W1 Scaffold Vite + React + TS en `web/`; fuentes Urbanist, Inter, JetBrains Mono; `tokens.css` claro/oscuro — Codex CLI · web/frontend/package.json, vite.config.ts, src/styles/tokens.css
-- [x] W2 `web/src/types/contracts.ts`: traducción 1:1 de `contracts.py` (mismos nombres de campo; Literal → unión de strings; Optional → `| null`) — Codex CLI · web/frontend/src/types/contracts.ts
+- [x] W1 Scaffold Vite + React + TS en `web/frontend/`; fuentes Urbanist, Inter, JetBrains Mono; `tokens.css` claro/oscuro — Codex CLI · web/frontend/package.json, vite.config.ts, src/styles/tokens.css
+- [x] W2 `web/frontend/src/types/contracts.ts`: traducción 1:1 de `contracts.py` (mismos nombres de campo; Literal → unión de strings; Optional → `| null`) — Codex CLI · web/frontend/src/types/contracts.ts
 - [x] W3 Mocks en `web/public/data/mock/` copiando los ejemplos de §3.3 (y un `corrida_*.json` sintético con ~300 puntos) — Codex CLI · web/public/data/mock/, web/backend/generar_fixtures.py
 - [x] W4 Capa de datos con `sim_core.api` y respaldo en los JSON definitivos de `web/public/data/` — Codex CLI · `web/frontend/src/api/datos.ts`, `web/backend/main.py` (alias compatible del motor). Los ejemplos de W3 se conservan como fixtures históricos.
 - [x] W5 Shell: `TopNav`, `Sidebar`/`RunConfigPanel`, `ThemeToggle`, enrutador (Panel, Seguimiento, Experimentos, Sala IA, Modelo) — Codex CLI · web/frontend/src/components/Shell.tsx, App.tsx
@@ -123,7 +123,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 | POST | `/api/decision` | `DecisionOperador` | `ResultadoCorrida` (corrida reanudada con esa decisión) |
 | GET | `/api/telemetria/{run_id}` | — | `MensajeTelemetria[]` |
 
-Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}`.
+Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe. Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
 ### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 — Codex: copiarlos a `web/public/data/mock/`)
 
@@ -231,10 +231,10 @@ La web verifica `version` de cada respuesta: si el **major** difiere de `CONTRAC
 web/public/data/
 ├── indice.json                          # {"version", "generado", "productos": [...], "corridas": ResumenCorrida[]}
 ├── parametros.json                      # ParametrosProducto[]
-├── corridas/{run_id}.json               # ResultadoCorrida (réplica 0 de cada producto×escenario×estrategia = 60 archivos)
+├── corridas/{run_id}.json               # ResultadoCorrida (réplica 0 de cada producto×escenario×estrategia = 60 archivos, más fresa-D3-E3-r007 = 61)
 ├── experimentos/{producto}.json         # ResultadoExperimento
 ├── confianza/{producto}.json            # CampanaConfianza
-└── telemetria/{run_id}.json             # MensajeTelemetria[]
+└── telemetria/{run_id}.json             # MensajeTelemetria[] (una por corrida exportada: 61)
 ```
 `web/public/data/mock/` es de Codex; el resto de `web/public/data/` es de `export.py` (no editar a mano).
 
