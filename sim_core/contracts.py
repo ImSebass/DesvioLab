@@ -3,7 +3,7 @@
 Dueño: Claude Code. Antigravity y Codex solo leen este archivo; los cambios se piden en docs/TABLERO.md.
 Cualquier cambio de forma sube CONTRACT_VERSION (semver):
   - patch: documentación / campos opcionales nuevos con valor por defecto
-  - minor: campos nuevos que la web debe mostrar
+  - minor: campos nuevos que la web debe mostrar, o cambio de significado de un campo existente
   - major: renombrar o eliminar campos, cambiar unidades
 
 Convenciones (ver CLAUDE.md §2):
@@ -11,6 +11,11 @@ Convenciones (ver CLAUDE.md §2):
   - tiempo en horas (sufijo _h), distancia en km (_km), temperatura en °C (_c)
   - calidad Q, Q_est, C, fracciones: en [0, 1]; los campos *_pct están en [0, 100]
   - prohibidos NaN e inf en el JSON: usar None (null)
+
+Historial:
+  - 1.0.0 (2026-11-19): versión inicial.
+  - 1.1.0 (2026-11-24, t34a): ResultadoCorrida.parametros lleva los k_ref_h y ea_kj_mol usados en la
+    corrida (muestreados según CLAUDE.md §5), no los del catálogo. Sin cambio de forma.
 
 Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
 """
@@ -23,7 +28,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, Optional, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.0.0"
+CONTRACT_VERSION = "1.1.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -213,6 +218,8 @@ class Indicadores:
 class ResultadoCorrida:
     run_id: str  # p. ej. "fresa-D3-E3-r007"
     config: ConfigCorrida
+    # Desde 1.1.0: k_ref_h y ea_kj_mol son los usados en esta corrida (muestreados, CLAUDE.md §5);
+    # el resto de campos y el catálogo nominal (/api/parametros, parametros.json) no cambian.
     parametros: ParametrosProducto
     q0: float
     inicio_disrupcion_h: Optional[float]

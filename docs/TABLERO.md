@@ -1,7 +1,7 @@
 # TABLERO.md — Coordinación de trabajo en paralelo
 
 > Leyenda: `[ ]` pendiente · `[~] (Agente)` en curso · `[x]` hecho (+ archivos) · `[!]` bloqueado (+ motivo).
-> Reglas completas en `CLAUDE.md` §9 (roles definitivos desde el 2026-11-24). Resumen: cada agente escribe **solo** en sus archivos; lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.0.0**). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura, cada agente marca `[~]`/`[x]` en sus propias tareas y Antigravity añade una línea por fallo en §5. Tareas y criterios de aceptación: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → revisión → E2E → cierre.
+> Reglas completas en `CLAUDE.md` §9 (roles definitivos desde el 2026-11-24). Resumen: cada agente escribe **solo** en sus archivos; lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.1.0** desde t34a; `contracts.ts` pasa a 1.1.0 en t34b). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura, cada agente marca `[~]`/`[x]` en sus propias tareas y Antigravity añade una línea por fallo en §5. Tareas y criterios de aceptación: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → revisión → E2E → cierre.
 
 | Agente | Rol | Escribe en | Fuente de verdad |
 |---|---|---|---|
@@ -112,7 +112,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| GET | `/api/salud` | — | `{"ok": true, "version": "1.0.0"}` |
+| GET | `/api/salud` | — | `{"ok": true, "version": "1.1.0"}` |
 | GET | `/api/parametros` | — | `ParametrosProducto[]` |
 | POST | `/api/simular` | `ConfigCorrida` | `ResultadoCorrida` |
 | GET | `/api/corridas?producto=&escenario=&estrategia=` | — | `ResumenCorrida[]` |
@@ -125,7 +125,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe. Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
-### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 — Codex: copiarlos a `web/public/data/mock/`)
+### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 y 1.1.0, misma forma — Codex: copiarlos a `web/public/data/mock/`)
 
 **ConfigCorrida**
 ```json
@@ -214,7 +214,7 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 ### 3.4 Traducción a TypeScript (Codex)
 
 ```ts
-export const CONTRACT_VERSION = "1.0.0";
+export const CONTRACT_VERSION = "1.1.0";
 export type ProductoId = "fresa" | "lechuga" | "res" | "pollo";
 export type EscenarioId = "D0" | "D1" | "D2" | "D3" | "D4";
 export type EstrategiaId = "E1" | "E2" | "E3";
@@ -269,3 +269,4 @@ web/public/data/
 | 2026-11-24 | Codex CLI | T-01 entregada en `t01-versionar-web`: verificación en un clon limpio con PowerShell (`npm ci`, `npm run build`, `pytest -q`, `ruff check web/backend`, arranque de Uvicorn) y corrección de los seis hallazgos de ruff en `5241288`. Procedimiento y resultados: `auditoria/revisiones/T-01_versionar_web.md` (trasladados desde este tablero en T-33). |
 | 2026-11-24 | Claude Code | T-01 revisada e integrada en `main` (`3876c4a`). T-32 (finales de línea) queda antes de T-02. |
 | 2026-11-24 | Claude Code | `t18a-documentacion` integrada en `main` (`3a97678`): T-33, T-29, T-30, T-31, T-28 y T-18 en parte (pendientes en `auditoria/BACKLOG_MEJORAS.md`, T-18). Nueva T-34: la incertidumbre de `k_ref`/`Ea` no está implementada. |
+| 2026-11-24 | Claude Code | **Contrato 1.1.0** (t34a): `ResultadoCorrida.parametros` lleva los `k_ref_h` y `ea_kj_mol` usados en la corrida (regla en `CLAUDE.md` §5). Sin cambio de forma; la web solo compara la versión mayor. Codex: actualizar `contracts.ts` a 1.1.0 en t34b. |

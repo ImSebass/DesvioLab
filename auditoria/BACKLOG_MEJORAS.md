@@ -23,11 +23,11 @@
 - **Pruebas:** build en un clon limpio y `pytest -q`.
 
 ### T-02 · Identidad de corrida inequívoca y r007 con la semilla correcta (FUN-01)
-- **Descripción general:** (1) exportar y precalentar `fresa-D3-E3-r007` con `semilla = SEMILLA_BASE + 7`; (2) evitar que un `POST /api/simular` con semilla u otras sobrescrituras pise una corrida canónica. Opción recomendada: `construir_run_id` añade el sufijo `-s{semilla}` cuando `semilla != SEMILLA_BASE + replica`, y `-x{hash8}` cuando hay sobrescrituras no nulas. No cambia la forma del contrato, pero sí la semántica de `run_id` → `CONTRACT_VERSION` 1.1.0.
+- **Descripción general:** (1) exportar y precalentar `fresa-D3-E3-r007` con `semilla = SEMILLA_BASE + 7`; (2) evitar que un `POST /api/simular` con semilla u otras sobrescrituras pise una corrida canónica. Opción recomendada: `construir_run_id` añade el sufijo `-s{semilla}` cuando `semilla != SEMILLA_BASE + replica`, y `-x{hash8}` cuando hay sobrescrituras no nulas. No cambia la forma del contrato, pero sí la semántica de `run_id` → `CONTRACT_VERSION` 1.2.0 (1.1.0 la usó t34a).
 
 #### t02a · Spec y contrato — Claude Code
 - **Rama:** `t02a-run-id-spec` · **E2E:** no aplica
-- **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0 y docstring de `run_id`), `docs/TABLERO.md` (nota de contrato).
+- **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.2.0, minor siguiente: 1.1.0 la usó t34a y docstring de `run_id`), `docs/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla y el formato quedan escritos en `CLAUDE.md`; `pytest -q` sigue en verde con la versión nueva.
 
 #### t02b · Implementación — Codex
@@ -39,6 +39,28 @@
   - Las corridas canónicas conservan el id actual (`fresa-D3-E3-r000`).
 - **Pruebas:** `tests/test_api.py::test_run_id_no_colisiona` y `tests/test_reproducibility.py::test_r007_usa_semilla_base_mas_replica`.
 
+### T-34 · Muestrear la incertidumbre cinética de `k_ref` y `Ea` (detectado en T-18)
+- **Descripción general:** `CLAUDE.md` §5 declara incertidumbre en `k_ref` y `Ea`, pero `INCERTIDUMBRE_K_REF_*` e `INCERTIDUMBRE_EA_*` de `params.py` no se usan en ningún módulo: las 1 800 corridas usaron los valores nominales de §4. Cambia todos los resultados Monte Carlo, por eso va **antes de T-03**: ambas obligan a regenerar los datos y se regenera **una sola vez**, al final (ver "Grupos paralelizables").
+
+#### t34a · Regla y contrato — Claude Code · **Hecha**
+- **Rama:** `t34a-incertidumbre-spec` · **E2E:** no aplica
+- **Archivos:** `CLAUDE.md` §5 (regla exacta, marcada `SUPUESTO`) y §11; `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0: `ResultadoCorrida.parametros` lleva los valores usados en la corrida); `docs/TABLERO.md` (nota de contrato).
+- **Criterios de aceptación:** la regla define distribución, truncamiento, independencia, frecuencia de muestreo, números aleatorios comunes, orden de extracción, modo nominal, qué `k` usan las estrategias y dónde se reporta; `pytest -q` sigue en verde con la versión nueva.
+
+#### t34b · Implementación — Codex
+- **Rama:** `t34b-muestrear-cinetica` (tras integrar t34a) · **Revisión:** Claude Code · **E2E:** no aplica (los datos se regeneran al final; F-04 y F-11 se ejecutan sobre los datos regenerados)
+- **Archivos:** `sim_core/disruptions.py` (`MuestraAleatoriaCorrida` con `k_ref_h` y `ea_kj_mol`, extraídos al final de `muestrear_corrida`), `sim_core/simulate.py` (pasar al modelo, a las estrategias, a la rama contrafactual y a `ResultadoCorrida.parametros` un `ParametrosProducto` con los valores muestreados), `web/frontend/src/types/contracts.ts` (`CONTRACT_VERSION` 1.1.0), `tests/test_cinetica.py` (nuevo), `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv` (regenerado, con la justificación en el commit).
+- **No incluye:** regenerar `web/public/data/` ni `docs/04_resultados_articulo/datos/`. Excepción aprobada a `CLAUDE.md` §9.2 regla 5: la regeneración se hace una sola vez, tras t34b, T-02 y T-03.
+- **Criterios de aceptación:**
+  - Con `nominal=True`, `parametros.k_ref_h` y `parametros.ea_kj_mol` son exactamente los de §4.
+  - Para una misma semilla, E1, E2 y E3 tienen `k_ref_h` y `ea_kj_mol` idénticos (y la rama contrafactual usa los mismos).
+  - Q0, inicio, duración, ε, τ_H y la tirada de aceptación son idénticos a los de `main` antes del cambio para las semillas 42…71 (valores de referencia guardados en la prueba).
+  - En 2 000 semillas: todos los valores quedan en ±10 % del nominal; la media de `z` está en ±0,005; la desviación estándar de `z` está entre 0,040 y 0,048; `|r(z_k, z_E)| < 0,1`.
+  - La misma semilla da `ResultadoCorrida` idéntico byte a byte (`test_reproducibility.py` en verde).
+  - `/api/parametros` y `parametros.json` siguen devolviendo el catálogo nominal.
+  - Ningún otro uso de `PRODUCTOS[...]` en el cálculo de una corrida queda con el valor nominal (`grep` revisado en la revisión).
+- **Pruebas:** `tests/test_cinetica.py::test_nominal_sin_muestreo`, `test_crn_entre_estrategias`, `test_orden_rng_conservado`, `test_distribucion_truncada_e_independiente`, `test_parametros_reportados_en_resultado`, y la suite completa (`pytest -q`) con el CSV de regresión regenerado.
+
 ### T-03 · E3: nueva consulta tras un rechazo y escalamiento al segundo rechazo (FUN-02, solicitud 10)
 - **Descripción general:** abrir una nueva decisión, como máximo una por hora, cuando el VE de la acción vigente sea 0 y el de la alternativa sea > 0. Tras un segundo rechazo de la misma recomendación, escalar al supervisor (`motivo_escalamiento` nuevo `"segundo_rechazo"` → cambio de contrato minor).
 
@@ -49,7 +71,7 @@
 
 #### t03b · Implementación — Codex
 - **Rama:** `t03b-e3-reconsulta` (tras integrar t03a) · **Revisión:** Claude Code · **E2E:** Antigravity (F-05, F-06, F-07)
-- **Archivos:** `sim_core/strategies.py` (`_evaluar_invocacion_e3`, l. 405-411), `web/frontend/src/types/contracts.ts`, `tests/test_e3.py` (nuevo), datos regenerados (`scripts/correr_experimentos.py`).
+- **Archivos:** `sim_core/strategies.py` (`_evaluar_invocacion_e3`, l. 405-411), `web/frontend/src/types/contracts.ts`, `tests/test_e3.py` (nuevo). Sin regenerar datos en la rama: la regeneración única se hace al final, tras t34b y T-03.
 - **Criterios de aceptación:** el caso de la solicitud 10 (fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`) termina `rescatado` con valor > 0. Las pruebas existentes de S2 y S3 siguen en verde.
 - **Pruebas:** la prueba nueva del caso, una de "como máximo una consulta por hora" y una de "escalamiento tras el segundo rechazo".
 - **Cierre (Claude Code):** actualizar `docs/04_resultados_articulo/` con los datos regenerados.
@@ -203,7 +225,7 @@
   - **Pendiente tras T-10:** ruta de `corredor.geojson` en `CLAUDE.md` §1 y `DISENO_UI.md` §8 si se mueve a `sim_core/datos/`.
   - **Pendiente tras T-15:** `README.md` §2, "reproducible byte a byte" con versiones fijadas.
   - **Pendiente tras T-24:** `CLAUDE.md` §9.3, fuentes locales en lugar de Google Fonts.
-  - Fuera de T-18 por propiedad: `web/README.md` (Codex) — limitación de la Sala IA (T-12), advertencia de seguridad en producción (T-07) y parámetros duplicados (T-11).
+  - Fuera de T-18 por propiedad: `web/README.md` (Codex) — pasa a **T-35**.
 
 ---
 
@@ -228,7 +250,7 @@
 | T-30 | **Hecha (rama `t18a-documentacion`).** Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
 | T-31 | **Hecha (rama `t18a-documentacion`).** Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
 | T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
-| T-34 | La incertidumbre de `k_ref` y `Ea` de `CLAUDE.md` §5 no está implementada (detectado en T-18) | `sim_core/disruptions.py`, `sim_core/simulate.py` o `model.py`, `tests/` | `INCERTIDUMBRE_K_REF_*` e `INCERTIDUMBRE_EA_*` de `params.py` no se usan en ningún módulo: todas las corridas usan los valores nominales de §4. Decidir (t34a, Claude Code) si se implementa el muestreo (cambia todos los resultados y exige regenerar datos) o se retira de §5; t34b implementa y añade una prueba de que `k_ref` varía entre réplicas y no con `nominal=True` | `pytest -q`; regenerar datos si se implementa | Claude Code (t34a) · Codex `t34b-incertidumbre-cinetica` · no aplica |
+| T-35 | Actualizar `web/README.md`, **después de T-12** | `web/README.md` | Documenta: (1) cuántas decisiones admite la Sala IA por corrida y si se re-consulta, según t12a; (2) aviso de seguridad para producción: `/api/*` sin autenticación ni límites, y `usar_llm` (estado tras T-07); (3) los parámetros duplicados en `web/backend` y `dominio.ts`, o su eliminación si T-11 ya se integró | revisión | Claude Code · Codex `t35-web-readme` · no aplica |
 
 ---
 
@@ -246,9 +268,10 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 | B · API | T-07 → T-08 → T-09 | `sim_core/api.py`, `sim_core/simulate.py` (solo `validar_config_corrida`), `tests/test_api.py` |
 | C · Estadística y telemetría | T-10 | `sim_core/stats.py`, `sim_core/telemetry.py`, `sim_core/datos/` |
 | D · Web y fixtures | T-11, T-17 | `web/backend/*`, `web/frontend/src/dominio.ts`, `web/frontend/src/api/datos.ts`, pruebas web |
+| J · Cinética | t34a (hecha) → t34b | `sim_core/disruptions.py`, `sim_core/simulate.py`, `tests/test_cinetica.py`, `tests/fixtures/vensim/`, `web/frontend/src/types/contracts.ts` |
 | E · Documentación | t05a (antes que t05b), T-18 (hecha en parte; quedan las partes "pendiente tras TNN") | `CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md` |
 
-> Conflicto a vigilar: B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B** (t02a → t02b), antes de T-07; t02a solo toca `CLAUDE.md` y `contracts.py`. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
+> Conflicto a vigilar: J (t34b), B y T-02 tocan `simulate.py`; se integran de uno en uno y el siguiente se rebasa sobre `main`. **T-03 (Ola 2, carril F) no empieza hasta que t34b esté integrada.** B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B** (t02a → t02b), antes de T-07; t02a solo toca `CLAUDE.md` y `contracts.py`. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
 
 ### Ola 2
 | Carril | Tareas | Archivos |
@@ -261,4 +284,4 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 ### Ola 3 (limpieza)
 T-20, T-21, T-22 (mismo módulo `experiments.py` → secuenciales entre sí), T-23 a T-27 (independientes).
 
-Después de las olas 1 y 2: **regenerar datos** (`scripts/correr_experimentos.py`, `scripts/explorar_frontera.py`) y que **Antigravity ejecute `PLAN_QA_E2E.md`** completo.
+Después de las olas 1 y 2: **regenerar datos una sola vez** (tras t34b, T-02 y T-03; t34b y t03b no regeneran `web/public/data/` en su rama, y lo que regenere t02b para su criterio de r007 se vuelve a generar aquí) (`scripts/correr_experimentos.py`, `scripts/explorar_frontera.py`) y que **Antigravity ejecute `PLAN_QA_E2E.md`** completo.
