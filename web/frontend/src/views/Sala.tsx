@@ -3,7 +3,7 @@ import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, registrarDecisi
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
-import { L_P_KM, baseConfig, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, puntoEn } from '../dominio';
+import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn } from '../dominio';
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
@@ -106,12 +106,12 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         respuesta = `Corrida ${fuente === 'exportado' ? 'exportada ' : ''}${lote.run_id} cargada. Valor recuperado de ${pct(lote.indicadores.valor_recuperado_pct)} e IR de ${formatear(lote.indicadores.indice_resiliencia, 2)}.`;
         recomendacion = lote.recomendaciones[0];
       } else if (/umbral|q_d/.test(consulta)) {
-        respuesta = 'Q_d es el umbral de alerta del 75 %. El comprador de Bucaramanga acepta el lote desde el 70 % y Pamplona desde el 50 %. La alerta deja margen para decidir antes de llegar al mínimo de aceptación.';
+        respuesta = `Q_d es el umbral de alerta del ${pctEntero(Q_D)}. El comprador de Bucaramanga acepta el lote desde el ${pctEntero(Q_MIN_E)} y Pamplona desde el ${pctEntero(Q_MIN_D)}. La alerta deja margen para decidir antes de llegar al mínimo de aceptación.`;
       } else if (/compar|e2.*e3/.test(consulta)) {
         const escenario = ESCENARIOS.includes(sesion.contexto as EscenarioId) ? sesion.contexto as EscenarioId : lote.config.escenario;
         const exp = await obtenerExperimento(sesion.contexto ? productoContexto : lote.config.producto);
         const dupla = (['E2', 'E3'] as const).map(e => exp.datos.celdas.find(c => c.escenario === escenario && c.estrategia === e));
-        respuesta = 'E2 desvía al caer la calidad estimada por debajo del 75 %. E3 usa el reporte de vía para estimar cuánto se recuperaría al esperar o desviar. El operador decide y puede escalar el caso al supervisor.';
+        respuesta = `E2 desvía al caer la calidad estimada por debajo del ${pctEntero(Q_D)}. E3 usa el reporte de vía para estimar cuánto se recuperaría al esperar o desviar. El operador decide y puede escalar el caso al supervisor.`;
         if (dupla.every(c => c !== undefined)) {
           respuesta += ` En ${nombresProducto[exp.datos.producto]} · ${escenario}, el valor medio es ${pct(dupla[0]!.valor_recuperado_pct.media)} para E2 y ${pct(dupla[1]!.valor_recuperado_pct.media)} para E3.`;
         }
@@ -253,7 +253,7 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
       <button className="boton" disabled={ocupado} onClick={rechazar}>Rechazar</button>
       <button className="boton texto" aria-expanded={info} onClick={() => setInfo(!info)}>{info ? 'Menos información' : 'Más información'}</button>
     </div>}
-    {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ 70 %. Pamplona acepta Q ≥ 50 % y paga el 70 % del precio inicial. Rechazar aplica la acción alternativa.</p>}
+    {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ {pctEntero(Q_MIN_E)}. Pamplona acepta Q ≥ {pctEntero(Q_MIN_D)} y paga el {pctEntero(ALPHA)} del precio inicial. Rechazar aplica la acción alternativa.</p>}
     <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
       {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}` :
         origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :

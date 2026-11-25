@@ -3,6 +3,11 @@ import type { ConfigCorrida, EscenarioId, EstadoLote, EstrategiaId, Evento, Prod
 // Constantes de la ruta: espejo de sim_core/params.py (L_P_KM, L_KM); tests/test_fixtures_web.py las verifica (T-11)
 export const L_P_KM = 80;
 export const L_KM = 200;
+// Umbrales y precio relativo: espejo de sim_core/params.py (Q_D, Q_MIN_E, Q_MIN_D, ALPHA), verificados igual (FIX07)
+export const Q_D = 0.75;
+export const Q_MIN_E = 0.70;
+export const Q_MIN_D = 0.50;
+export const ALPHA = 0.70;
 export const nombresProducto: Record<ProductoId, string> = { fresa: 'Fresa', lechuga: 'Lechuga', res: 'Res', pollo: 'Pollo' };
 export const nombresEscenario: Record<EscenarioId, string> = {
   D0: 'Operación normal', D1: 'Retraso moderado', D2: 'Retraso severo',
@@ -26,6 +31,7 @@ export const formatear = (n: number, decimales = 1) => n.toLocaleString('es-CO',
 });
 export const pct = (n: number) => `${formatear(n)}\u202f%`;
 export const fraccion = (n: number) => pct(100 * n);
+export const pctEntero = (f: number) => `${formatear(100 * f, 0)}\u202f%`;
 export const horas = (n: number) => `${formatear(n, Number.isInteger(n) ? 0 : 1)} h`;
 export const signo = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatear(Math.abs(n))}`;
 export const destinoAccion = (accion: 'continuar' | 'desviar') => accion === 'desviar' ? 'Desviar a Pamplona' : 'Continuar a Bucaramanga';

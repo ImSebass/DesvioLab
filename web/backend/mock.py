@@ -9,13 +9,24 @@ from random import Random
 from sim_core import contracts as c
 from sim_core.params import (
     ALPHA,
+    C_0_INICIAL,
     CELSIUS_A_KELVIN,
+    FACTOR_DURACION_MAX,
+    FACTOR_DURACION_MIN,
+    I0_KG,
+    INICIO_DISRUPCION_MAX_H,
+    INICIO_DISRUPCION_MIN_H,
     L_KM,
     L_P_KM,
+    Q0_MAX,
+    Q0_MIN,
     Q_D,
+    Q_MIN_D,
+    Q_MIN_E,
     R_G_J_MOL_K,
     T_REF_C,
     T_REF_K,
+    TAU_U_H,
     V0_KMH,
     obtener_escenario,
 )
@@ -87,11 +98,11 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
     frio = config.escenario == "D4"
     aleatorio = Random(config.semilla)
     inicio = (config.inicio_disrupcion_h if config.inicio_disrupcion_h is not None
-              else (2.0 if base else round(aleatorio.uniform(0, 4), 2))) if hay_incidente else None
+              else (2.0 if base else round(aleatorio.uniform(INICIO_DISRUPCION_MIN_H, INICIO_DISRUPCION_MAX_H), 2))) if hay_incidente else None
     duracion = (config.duracion_disrupcion_h if config.duracion_disrupcion_h is not None
-                else (36.0 if base else round(nominal * aleatorio.uniform(.75, 1.25), 2))) if hay_incidente else None
+                else (36.0 if base else round(nominal * aleatorio.uniform(FACTOR_DURACION_MIN, FACTOR_DURACION_MAX), 2))) if hay_incidente else None
     fin = inicio + duracion if inicio is not None else 0.0
-    q0 = config.q0 if config.q0 is not None else (1.0 if base else round(aleatorio.uniform(.95, 1), 4))
+    q0 = config.q0 if config.q0 is not None else (1.0 if base else round(aleatorio.uniform(Q0_MIN, Q0_MAX), 4))
     k_ref = parametros.k_ref_h
     k_caliente = k_ref * math.exp(parametros.ea_kj_mol * 1000 / R_G_J_MOL_K * (1/T_REF_K - 1/(_T_FALLA_C + CELSIUS_A_KELVIN)))
     run_id = id_corrida(config)
@@ -156,7 +167,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
         t_decision = min(config.tf_h, alerta + (config.tau_h_h if config.tau_h_h is not None else 1.1))
         decisiones.append(decision or (ejemplo(c.DecisionOperador) if base else c.DecisionOperador(
             run_id, alerta, t_decision, rec.accion, rec.accion, "operador", t_decision-alerta,
-            confianza_operador=config.confianza_inicial if config.confianza_inicial is not None else .5)))
+            confianza_operador=config.confianza_inicial if config.confianza_inicial is not None else C_0_INICIAL)))
     if config.estrategia == "E2" and alerta is not None:
         decisiones.append(c.DecisionOperador(run_id, alerta, alerta, None, "desviar", "regla", 0.0))
     tomada = decisiones[-1] if decisiones else None
@@ -182,7 +193,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
             eventos.append(c.Evento(tomada.t_decision_h, "escalamiento", "La decisión pasó al supervisor"))
         eventos.append(c.Evento(tomada.t_decision_h, "decision", tomada.accion_tomada.capitalize()))
     q_llegada = calidad(llegada)
-    perdida = q_llegada < (.50 if desvio else .70)
+    perdida = q_llegada < (Q_MIN_D if desvio else Q_MIN_E)
     if llegada <= config.tf_h:
         eventos.append(c.Evento(llegada, "llegada_pamplona" if desvio else "llegada_bucaramanga",
                                 "Llegada a Pamplona" if desvio else "Llegada a Bucaramanga"))
@@ -196,14 +207,14 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
         y = min(abs(x_decision - L_P_KM), V0_KMH * (t - tomada.t_decision_h)) if desviando else 0.0
         if desviando:
             x = x_decision
-        descargado = min(max(0, t - llegada), 1) * 1000
-        inventario = 1000 - descargado
+        descargado = min(max(0, t - llegada) / TAU_U_H, 1) * I0_KG
+        inventario = I0_KG - descargado
         e = descargado if not perdida and not desvio else 0.0
         r = descargado if not perdida and desvio else 0.0
         w = descargado if perdida else 0.0
         q = calidad(t)
         s_e, s_r = e * q_llegada, r * q_llegada
-        valor = ((ALPHA if desviando else 1) * inventario * q + s_e + ALPHA * s_r) / (1000 * q0) if q0 else 0.0
+        valor = ((ALPHA if desviando else 1) * inventario * q + s_e + ALPHA * s_r) / (I0_KG * q0) if q0 else 0.0
         valores = [t, x, y, inventario, e, r, w, s_e, s_r, q, estimada, cap, int(_T_FALLA_C) if activa and frio else int(T_REF_C), k]
         serie.append(c.PuntoSerie(*[round(v, 6) for v in valores], int(desviando),
                                   int(perdida and t >= llegada), estimada < Q_D and t < llegada and not desviando,
@@ -217,10 +228,10 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
     estado = ("perdido" if perdida else "rescatado" if desvio else "entregado") if llegada <= config.tf_h else (
         "desviado" if desvio else "detenido" if ultimo.c == 0 and ultimo.x_km >= L_P_KM else "en_transito")
     destino = {"perdido": "perdido", "rescatado": "pamplona", "entregado": "bucaramanga"}.get(estado, "en_transito")
-    ind = c.Indicadores(round(100*(ultimo.s_e + ALPHA*ultimo.s_r)/(1000*q0), 3) if q0 else 0.0,
+    ind = c.Indicadores(round(100*(ultimo.s_e + ALPHA*ultimo.s_r)/(I0_KG*q0), 3) if q0 else 0.0,
                         ultimo.perdido_kg/10, aprovechado/10, round(100*(q0-(q_media or 0)), 3),
                         q_media, round(ir, 4), destino, desvio, tomada.t_decision_h if tomada else None,
-                        (calidad(llegada_principal) >= .70) if desvio else None,
+                        (calidad(llegada_principal) >= Q_MIN_E) if desvio else None,
                         (tomada.accion_tomada == recomendaciones[-1].accion) if recomendaciones else None)
     if base and (decision is None or decision.accion_tomada == "continuar"):
         ind = replace(ejemplo(c.Indicadores), t_decision_h=tomada.t_decision_h)

@@ -6,6 +6,7 @@ from pathlib import Path
 from random import Random
 
 from sim_core import contracts as c
+from sim_core.params import C_0_INICIAL, TAU_C_VIAJES
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
 
 from .mock import DATOS, crear_corrida, ejemplo, resumir, telemetria
@@ -43,8 +44,8 @@ def celda(corrida):
 def confianza(producto):
     azar = Random(42)
     viajes = []
-    valor = .5
-    lambda_c = 1 - math.exp(-1/5)
+    valor = C_0_INICIAL
+    lambda_c = 1 - math.exp(-1/TAU_C_VIAJES)
     for n in range(1, 41):
         acierto = azar.random() < .79
         aceptada = azar.random() < valor
@@ -54,7 +55,7 @@ def confianza(producto):
             viaje = ejemplo(c.ViajeConfianza)
         viajes.append(viaje)
         valor = viaje.confianza + lambda_c * (int(viaje.acierto) - viaje.confianza)
-    return c.CampanaConfianza(producto, 5.0, .5, viajes, round(valor, 3),
+    return c.CampanaConfianza(producto, TAU_C_VIAJES, C_0_INICIAL, viajes, round(valor, 3),
                              sum(int(v.acierto) for v in viajes) / len(viajes))
 
 
