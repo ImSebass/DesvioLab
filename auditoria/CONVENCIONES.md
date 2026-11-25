@@ -51,7 +51,7 @@ Reglas detectadas:
 - Docstring de módulo que cita la sección de `CLAUDE.md`/`TABLERO.md` que implementa.
 - Constantes en MAYÚSCULAS en `params.py`; los demás módulos las importan.
 - Errores de contrato → `ContratoInvalido` (la API los traduce a 422).
-- **[Propuesta]** `ruff` con `select = ["E","F","I","UP","B","SIM","BLE"]` y `ruff format`; prohibido `except Exception` sin registro.
+- **Vigente (T-14):** `ruff` con la selección de `[tool.ruff.lint]` en `pyproject.toml` (E4, E7, E9, F, W, I, UP, B, SIM, RUF, BLE, PIE, PLE, C4, LOG, ASYNC; sin RUF001–003 ni B905) y `ruff format`; prohibido `except Exception` sin registro.
 
 ### TypeScript / React
 - React 19 con componentes funcionales y hooks; vistas en `src/views/` y componentes en `src/components/`, con nombres en español y PascalCase (`MapaCorredor.tsx`, `TablaCorridas.tsx`).
@@ -68,7 +68,8 @@ Reglas detectadas:
 | Crear el entorno | `python -m venv .venv` · `.venv\Scripts\activate` · `pip install -e ".[api,dev]"` | En WSL usar `./.venv/Scripts/python.exe` o crear un venv de Linux con Python 3.11 |
 | Pruebas | `python -m pytest -q` | Estado actual: 112 aprobadas y 1 omitida (~12 s; con cobertura ~1 min) |
 | Cobertura | `python -m pytest --cov=sim_core --cov-report=term-missing` | Actual: 87 % |
-| Lint Python | `python -m ruff check sim_core tests scripts web/backend` | Actual: 162 hallazgos (pendiente T-14) |
+| Lint Python | `ruff check .` · `ruff format --check .` | Actual (T-14): 0 hallazgos; reglas fijadas en `[tool.ruff.lint]` |
+| Lint web | `npm --prefix web run lint` (ESLint) · `npm --prefix web run typecheck` | Actual (T-14): OK |
 | API | `python -m uvicorn sim_core.api:app --host 127.0.0.1 --port 8000 [--reload]` | Documentación en `http://127.0.0.1:8000/docs` |
 | Web (dev) | `cd web/frontend && npm ci && npm run dev` | `http://127.0.0.1:5173`, proxy `/api` → 8000 |
 | Web (dev desde `web/`) | `npm --prefix frontend install` · `npm run dev` | `web/package.json` delega en `frontend` |
@@ -130,7 +131,7 @@ Reglas que se mantienen:
 5. `web/public/data/` (salvo `mock/`) lo escribe solo `sim_core/export.py`.
 
 **Definición de terminado (vigente en `CLAUDE.md` §9.2 regla 9; si difieren, gana `CLAUDE.md`):**
-`pytest -q` en verde · `ruff check` sin errores en los archivos tocados · `npm run build` en verde si se toca `web/` (incluye `tsc --noEmit` y `vite build`) · sin `NaN`/`inf` en las salidas JSON · contrato validado · tablero y `CLAUDE.md` §11 actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control. La paridad automática Python/TS se añadirá cuando exista T-13.
+`pytest -q` en verde · `ruff check .` y `ruff format --check .` sin errores · `npm --prefix web run lint` y `npm test` si se toca `web/` · `npm run build` en verde si se toca `web/` (incluye `tsc --noEmit` y `vite build`) · sin `NaN`/`inf` en las salidas JSON · contrato validado · tablero y `CLAUDE.md` §11 actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control. La paridad automática Python/TS se añadirá cuando exista T-13.
 
 ## 8. Entorno y secretos
 
