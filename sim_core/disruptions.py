@@ -19,6 +19,10 @@ from sim_core.params import (
     ERROR_REPORTE_TRUNC,
     FACTOR_DURACION_MAX,
     FACTOR_DURACION_MIN,
+    INCERTIDUMBRE_EA_SD_REL,
+    INCERTIDUMBRE_EA_TRUNC_REL,
+    INCERTIDUMBRE_K_REF_SD_REL,
+    INCERTIDUMBRE_K_REF_TRUNC_REL,
     INICIO_DISRUPCION_MAX_H,
     INICIO_DISRUPCION_MIN_H,
     L_P_KM,
@@ -75,6 +79,10 @@ class MuestraAleatoriaCorrida:
     tau_h_h: float
     confianza_operador: float
     u_aceptacion_operador: float
+    # SUPUESTO (CLAUDE.md §5, t34b): desviaciones relativas de la cinética del lote,
+    # k_ref = k_ref,nom · (1 + z_k_ref) y Ea = Ea,nom · (1 + z_ea); 0 en modo nominal.
+    z_k_ref: float = 0.0
+    z_ea: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -212,6 +220,22 @@ def muestrear_corrida(
     )
     tau_h_muestreado = 1.0 if nominal else rng.uniforme(TAU_H_MIN_H, TAU_H_MAX_H)
     u_acep = 0.0 if nominal else rng.uniforme(0.0, 1.0)
+    # t34b: la cinética se extrae DESPUÉS de todas las variables anteriores para no alterarlas
+    # con la misma semilla (CLAUDE.md §5). z_k y z_E independientes (SUPUESTO).
+    z_k_ref = (
+        0.0
+        if nominal
+        else rng.normal_truncada(
+            0.0, INCERTIDUMBRE_K_REF_SD_REL, -INCERTIDUMBRE_K_REF_TRUNC_REL, INCERTIDUMBRE_K_REF_TRUNC_REL
+        )
+    )
+    z_ea = (
+        0.0
+        if nominal
+        else rng.normal_truncada(
+            0.0, INCERTIDUMBRE_EA_SD_REL, -INCERTIDUMBRE_EA_TRUNC_REL, INCERTIDUMBRE_EA_TRUNC_REL
+        )
+    )
 
     q0 = float(config.q0) if config.q0 is not None else q0_muestreado
     if not (0.0 <= q0 <= 1.0):
@@ -257,6 +281,8 @@ def muestrear_corrida(
         tau_h_h=tau_h,
         confianza_operador=confianza,
         u_aceptacion_operador=u_acep,
+        z_k_ref=z_k_ref,
+        z_ea=z_ea,
     )
     perfil = PerfilDisrupcion(
         escenario=esc,

@@ -794,4 +794,34 @@ def analisis_sensibilidad(
         )
     resultados["dt"] = filas_dt
 
+    # 9. Cinética conocida por las estrategias (CLAUDE.md §7, t34b): E2 y E3 en D3 y D4 deciden con
+    # la cinética nominal (por defecto) o con la muestreada del lote (conocimiento perfecto).
+    filas_cin: list[dict[str, Any]] = []
+    for esc_cin in ("D3", "D4"):
+        for est_cin in ("E2", "E3"):
+            for conocer in (False, True):
+                vals_cin = [
+                    simular(
+                        ConfigCorrida(
+                            producto=producto,
+                            escenario=esc_cin,  # type: ignore[arg-type]
+                            estrategia=est_cin,  # type: ignore[arg-type]
+                            semilla=semilla_base + r,
+                            replica=r,
+                        ),
+                        conocer_cinetica=conocer,
+                    ).indicadores.valor_recuperado_pct
+                    for r in range(replicas)
+                ]
+                filas_cin.append(
+                    {
+                        "parametro": "conocer_cinetica",
+                        "valor": conocer,
+                        "escenario": esc_cin,
+                        "estrategia": est_cin,
+                        "media_valor_pct": round(sum(vals_cin) / len(vals_cin), 3),
+                    }
+                )
+    resultados["conocer_cinetica"] = filas_cin
+
     return resultados
