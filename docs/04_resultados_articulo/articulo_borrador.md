@@ -5,7 +5,7 @@
 **Autores:** Jorge Amilkar Bolívar Mora · Julio Sebastián Carrillo Reyes · Yarly Melitza Guerrero Berbesí · Sandra Aranguren (tutora)
 Semillero SIDDFAI, Grupo A&C, Facultad de Ingenierías y Arquitecturas, sede Villa del Rosario.
 
-> **Borrador v0.5 (2026-11-25).** v0.5: conclusiones exactas de H1 (rechazada en el diseño; apoyo descriptivo en 31 de 48 celdas de la exploración), H2 (parcial) y H3 (no contrastada), tras la verificación de Codex (lote 4b). v0.4: errores del agente evaluados ex post (informe §4.8). Resultados regenerados en T-36 con la re-consulta de E3 tras un rechazo (L10 resuelta, T-03), la incertidumbre cinética muestreada por réplica (t34b) y la semilla canónica 42 + r (T-02). Qué cambió y por qué: informe final §4.7. Antes de someterlo:
+> **Borrador v0.6 (2026-11-25).** v0.6: sin afirmaciones absolutas sobre el desperdicio de E3 (3,3 % con "statu quo" en dos celdas de pérdida parcial) y lista exacta de las 28 celdas de pérdida total (verificación final). v0.5: conclusiones exactas de H1 (rechazada en el diseño; apoyo descriptivo en 31 de 48 celdas de la exploración), H2 (parcial) y H3 (no contrastada), tras la verificación de Codex (lote 4b). v0.4: errores del agente evaluados ex post (informe §4.8). Resultados regenerados en T-36 con la re-consulta de E3 tras un rechazo (L10 resuelta, T-03), la incertidumbre cinética muestreada por réplica (t34b) y la semilla canónica 42 + r (T-02). Qué cambió y por qué: informe final §4.7. Antes de someterlo:
 > - completar el estado del arte con la revisión PRISMA;
 > - calibrar el agente con un LLM real;
 > - ajustar el formato a la plantilla de la revista.
@@ -133,7 +133,12 @@ En las campañas, el agente acertó en los 384 viajes con alerta (todos en D3); 
 
 ### 4.4 Exploración: frontera del desvío
 
-Cuando la calidad inicial es ≤ 0,80 (fresa, pollo) o 0,75 (res) o el bloqueo dura ≥ 72 h (pollo y fresa con Q0 ≤ 0,9) o ≥ 120 h (todos salvo la lechuga con Q0 ≥ 0,9), E1 pierde el 100 % del lote (28 de 48 celdas). En esas celdas (Figura 2):
+E1 pierde el 100 % del lote en 28 de 48 celdas:
+- **fresa y pollo:** Q0 ≤ 0,80 con cualquier duración, Q0 = 0,90 con ≥ 72 h, o Q0 = 1 con 120 h;
+- **res:** Q0 = 0,75, Q0 = 0,80 con ≥ 72 h, o cualquier Q0 con 120 h;
+- **lechuga:** Q0 = 0,75 con ≥ 72 h, o Q0 = 0,80 con 120 h.
+
+En esas celdas (Figura 2):
 - E2 recupera entre el 68,6 y el 69,6 %, sin desperdicio.
 - E3 desvía todos los lotes y recupera entre el 65,7 y el 69,6 % con rechazo "contraria" y entre el 64,0 y el 69,5 % con "statu quo", sin desperdicio (0,4 y 0,7 pp de media por debajo de E2).
 
@@ -151,7 +156,7 @@ E3 queda algo por debajo de E2 por el tiempo de la decisión: la respuesta del o
 
 **Hipótesis.**
 - **H1: se rechaza en el diseño principal.** En los cinco escenarios de la propuesta no hay desperdicio y, en D3, E1 recupera más valor que E2 y E3. Tiene **apoyo descriptivo en la exploración** Q0 × duración: en **31 de 48 celdas**, E2 y las dos variantes de E3 recuperan más valor y desperdician menos que E1. Son las 28 celdas en que E1 pierde el lote completo y las 3 con pérdida parcial (res Q0 = 0,80 y 36 h, res 0,90 y 72 h, pollo 1,00 y 72 h). En las 17 restantes E1 es la mejor.
-- **H2: sostenida parcialmente.** La brecha de rendimiento se observa. E3 supera a E2 donde la regla desvía de más (D3: en el 80–83 % de las réplicas con rechazo "contraria" y en el 97–100 % con "statu quo"). Queda por debajo de E2 donde desviar es necesario (exploración: 0,4–0,7 pp de media, hasta 5,2 pp), una brecha compatible con la pérdida de calidad durante la espera de la decisión. **El cierre de la ventana de desvío por el retardo humano no se observa:** E3 siempre llega a Pamplona y no desperdicia.
+- **H2: sostenida parcialmente.** La brecha de rendimiento se observa. E3 supera a E2 donde la regla desvía de más (D3: en el 80–83 % de las réplicas con rechazo "contraria" y en el 97–100 % con "statu quo"). Queda por debajo de E2 donde desviar es necesario (exploración: 0,4–0,7 pp de media, hasta 5,2 pp), una brecha compatible con la pérdida de calidad durante la espera de la decisión. **El cierre de la ventana de desvío por el retardo humano no se observa:** en las 28 celdas de pérdida total, E3 desvía todos los lotes, llega a Pamplona y no desperdicia, con las dos semánticas del rechazo. La única excepción al desperdicio nulo está en dos celdas de pérdida parcial con rechazo "statu quo" (res Q0 = 0,80 y 36 h, res 0,90 y 72 h): un 3,33 % de desperdicio, de la réplica 11. El agente recomendó desviar al final del bloqueo, el operador lo rechazó y el camión siguió a Bucaramanga y llegó con Q < 0,70. Es un rechazo, no un cierre de la ventana hacia Pamplona.
 - **H3: no contrastada.** La confianza converge como predice la ecuación (12), pero el agente no falló en ninguno de los 384 viajes con alerta de las campañas y solo en 1 de 120 corridas del diseño, así que la tasa de acierto no varía lo suficiente para relacionarla con el nivel de convergencia. En la exploración el agente sí falla (8,4 %, informe §4.8); contrastar H3 requiere decidir la definición de A_n y campañas con margen estrecho.
 
 **Limitaciones.**

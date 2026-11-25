@@ -314,4 +314,4 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 ### Ola 3 (limpieza)
 T-20, T-21, T-22 (mismo módulo `experiments.py` → secuenciales entre sí), T-23 a T-27 (independientes).
 
-**Hecho en T-36 (2026-11-25), E2E completo pendiente (lote 4).** Después de las olas 1 y 2: **regenerar datos una sola vez** (tras t34b, T-02 y T-03; t34b y t03b no regeneran `web/public/data/` en su rama, y lo que regenere t02b para su criterio de r007 se vuelve a generar aquí) (`scripts/correr_experimentos.py`, `scripts/explorar_frontera.py`) y que **Antigravity ejecute `PLAN_QA_E2E.md`** completo.
+**Hecho en T-36 (2026-11-25); revisada y E2E completo PASA (lotes 4, 4b y verificación final; correcciones FIX14–FIX17).** Después de las olas 1 y 2: **regenerar datos una sola vez** (tras t34b, T-02 y T-03; t34b y t03b no regeneran `web/public/data/` en su rama, y lo que regenere t02b para su criterio de r007 se vuelve a generar aquí) (`scripts/correr_experimentos.py`, `scripts/explorar_frontera.py`) y que **Antigravity ejecute `PLAN_QA_E2E.md`** completo.
