@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:38:09-05:00
-- **Paso en curso:** Lote 3, paso 5: T-09, la decisión repetida exige 200 exacto y la corrida sin cambios
-- **Siguiente:** Paso 6: resoluciones del lote 3 y T-14 revisada
+- **Actualizado:** 2026-11-25T05:38:53-05:00
+- **Paso en curso:** Lote 3, paso 6: resoluciones del lote 3 y T-14 revisada
+- **Siguiente:** Paso 7: T-15 (lock de dependencias, versiones en metadatos.json) y T-13 (paridad de contratos)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
