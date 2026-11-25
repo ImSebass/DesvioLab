@@ -176,7 +176,7 @@
 ### T-12 · Sala IA con varias decisiones y sin perder el historial (FUN-04)
 - **Descripción general:** conservar todas las recomendaciones (agregar en lugar de reemplazar) y permitir decisiones interactivas secuenciales, una por recomendación pendiente, con reinvocación horaria también en el modo interactivo.
 
-#### t12a · Spec y contrato — Claude Code
+#### t12a · Spec y contrato — Claude Code · **Hecha** (sin cambio de contrato; la API recibe una decisión por llamada y guarda la lista)
 - **Rama:** `t12a-sala-decisiones-spec` · **E2E:** no aplica
 - **Archivos:** `CLAUDE.md` §6 (comportamiento del modo interactivo), `sim_core/contracts.py` (solo si hace falta una lista de decisiones forzadas → `CONTRACT_VERSION`).
 - **Criterios de aceptación:** queda definido cuántas decisiones admite una corrida interactiva y cómo se valida cada una frente a su recomendación.
