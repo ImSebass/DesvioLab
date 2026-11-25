@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T07:18:22-05:00
-- **Paso en curso:** DETENIDO: plan autónomo terminado (Fases 0–3 y lotes 1–4). Pendiente solo la verificación de Codex de FIX13 parte 3, FIX14 y FIX15 (rango `b3c0eb4..` con `git log --first-parent`; código hasta `6c30431`)
-- **Siguiente:** decisiones del equipo y la tutora (T-43 definición de A_n, T-44 campañas para H3, T-42 licencia, supuestos de CLAUDE.md §10); después, las tareas abiertas T-08, T-16, T-20, T-24, T-39–T-41 y T-45
+- **Actualizado:** 2026-11-25T07:31:46-05:00
+- **Paso en curso:** Lote 4b, paso 1: FIX13 definitivo (una sola función de saneamiento de URL para todos los logs y errores)
+- **Siguiente:** Paso 2: conclusiones exactas de H1, H2 y H3
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
