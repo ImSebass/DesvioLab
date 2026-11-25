@@ -12,9 +12,8 @@ Características:
 
 from __future__ import annotations
 
-import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Callable, Optional, Sequence
 
 from sim_core.contracts import Evento, ParametrosProducto, PuntoSerie
 from sim_core.disruptions import PerfilDisrupcion
@@ -217,16 +216,19 @@ def _construir_punto_serie(
     q_d: float = Q_D,
     alpha: float = ALPHA,
     v0_kmh: float = V0_KMH,
+    producto_decision: ParametrosProducto | None = None,
 ) -> PuntoSerie:
     temp_c = perfil.temperatura_c(t_h)
     c_actual = perfil.capacidad_tramo_afectado(t_h)
+    # k_h del punto = k(T) real del lote; q_est = la Q_est de decisión (CLAUDE.md §5, t34a2)
     k_h = calcular_k(temp_c, producto)
+    k_decision = calcular_k(temp_c, producto_decision or producto)
     q_actual = max(0.0, min(1.0, estado[IDX_Q]))
     x_actual = estado[IDX_X]
     q_est_actual = q_est(
         q=q_actual,
         x_km=x_actual,
-        k_h=k_h,
+        k_h=k_decision,
         c_actual=c_actual,
         a_e=latches.a_e,
         v0_kmh=v0_kmh,
@@ -294,8 +296,15 @@ def integrar_corrida(
     tau_u_h: float = TAU_U_H,
     tau_w_h: float = TAU_W_H,
     tol_biseccion_h: float = TOL_BISECCION_H,
+    producto_decision: ParametrosProducto | None = None,
 ) -> ResultadoIntegracion:
-    """Ejecuta la integración híbrida RK4 + eventos por bisección en [t0_h, tf_h]."""
+    """Ejecuta la integración híbrida RK4 + eventos por bisección en [t0_h, tf_h].
+
+    `producto` fija la dinámica real del lote (ecuaciones (1)–(2)); `producto_decision`, la
+    cinética con la que la estrategia proyecta `Q_est`, la alerta y `EstadoAgente.k_h`
+    (CLAUDE.md §5, t34a2). Si es None, ambas coinciden.
+    """
+    cinetica_decision = producto_decision or producto
     if dt_h <= 0.0 or tf_h <= t0_h:
         raise ValueError("Se requiere dt_h > 0 y tf_h > t0_h")
 
@@ -382,21 +391,26 @@ def integrar_corrida(
                         )
 
         # 4. Rechazo en tránsito si Q cae bajo Q_min,D antes de llegar al destino
-        if latches.a_e == 0 and latches.a_d == 0 and latches.phi == 0:
-            if estado[IDX_Q] < q_min_d + 1e-9 and estado[IDX_Q] <= q_min_d:
-                if latches.activar_rechazo():
-                    eventos.append(
-                        Evento(
-                            t_h=round(t_actual, 6),
-                            tipo="rechazo",
-                            detalle=f"Lote perdido en tránsito: Q={estado[IDX_Q]:.3f} < Q_min,D={q_min_d:.2f}",
-                        )
-                    )
+        if (
+            latches.a_e == 0
+            and latches.a_d == 0
+            and latches.phi == 0
+            and estado[IDX_Q] < q_min_d + 1e-9
+            and estado[IDX_Q] <= q_min_d
+            and latches.activar_rechazo()
+        ):
+            eventos.append(
+                Evento(
+                    t_h=round(t_actual, 6),
+                    tipo="rechazo",
+                    detalle=f"Lote perdido en tránsito: Q={estado[IDX_Q]:.3f} < Q_min,D={q_min_d:.2f}",
+                )
+            )
 
         # 5. Estrategia (alerta, recomendación, decisión, escalamiento)
         temp_c = perfil.temperatura_c(t_actual)
         c_actual = perfil.capacidad_tramo_afectado(t_actual)
-        k_h = calcular_k(temp_c, producto)
+        k_h = calcular_k(temp_c, cinetica_decision)
         q_est_actual = q_est(
             q=estado[IDX_Q],
             x_km=estado[IDX_X],
@@ -451,11 +465,12 @@ def integrar_corrida(
             q_d=q_d,
             alpha=alpha,
             v0_kmh=v0_kmh,
+            producto_decision=cinetica_decision,
         ),
     )
 
     # Malla base de pasos fijos dt_h
-    n_pasos = int(round((tf_h - t0_h) / dt_h))
+    n_pasos = round((tf_h - t0_h) / dt_h)
     malla_base = [min(tf_h, t0_h + i * dt_h) for i in range(1, n_pasos + 1)]
     if not malla_base or abs(malla_base[-1] - tf_h) > 1e-9:
         malla_base.append(tf_h)
@@ -492,9 +507,8 @@ def integrar_corrida(
             candidatos_biseccion: list[tuple[str, FuncionEvento]] = []
 
             # (a) Cruce de X = L_P (cambio de tramo no afectado a tramo afectado)
-            if latches.delta == 0 and latches.a_e == 0:
-                if estado[IDX_X] < L_P_KM - 1e-9 and estado_prop[IDX_X] >= L_P_KM - 1e-9:
-                    candidatos_biseccion.append(("cruce_lp", lambda _t, y: y[IDX_X] - L_P_KM))
+            if latches.delta == 0 and latches.a_e == 0 and estado[IDX_X] < L_P_KM - 1e-9 and estado_prop[IDX_X] >= L_P_KM - 1e-9:
+                candidatos_biseccion.append(("cruce_lp", lambda _t, y: y[IDX_X] - L_P_KM))
 
             # (b) Escalamiento por cercanía a Pamplona en E3 (X cruza L_P - 10 km = 70 km)
             if (
@@ -508,9 +522,8 @@ def integrar_corrida(
                     candidatos_biseccion.append(("escalamiento_10km", lambda _t, y, xe=x_esc: y[IDX_X] - xe))
 
             # (c) Llegada a Bucaramanga (X cruza L = 200 km)
-            if latches.delta == 0 and latches.a_e == 0:
-                if estado[IDX_X] < L_KM - 1e-9 and estado_prop[IDX_X] >= L_KM - 1e-9:
-                    candidatos_biseccion.append(("llegada_bga", lambda _t, y: y[IDX_X] - L_KM))
+            if latches.delta == 0 and latches.a_e == 0 and estado[IDX_X] < L_KM - 1e-9 and estado_prop[IDX_X] >= L_KM - 1e-9:
+                candidatos_biseccion.append(("llegada_bga", lambda _t, y: y[IDX_X] - L_KM))
 
             # (d) Llegada a Pamplona tras desvío (Y cruza |X(t_delta) - L_P|)
             if latches.delta == 1 and latches.a_d == 0:
@@ -521,11 +534,10 @@ def integrar_corrida(
                     )
 
             # (e) Caída de calidad Q bajo Q_min,D en tránsito (phi: 0 -> 1)
-            if latches.a_e == 0 and latches.a_d == 0 and latches.phi == 0:
-                if estado[IDX_Q] > q_min_d + 1e-12 and estado_prop[IDX_Q] <= q_min_d:
-                    candidatos_biseccion.append(
-                        ("rechazo_q", lambda _t, y: q_min_d - y[IDX_Q])
-                    )
+            if latches.a_e == 0 and latches.a_d == 0 and latches.phi == 0 and estado[IDX_Q] > q_min_d + 1e-12 and estado_prop[IDX_Q] <= q_min_d:
+                candidatos_biseccion.append(
+                    ("rechazo_q", lambda _t, y: q_min_d - y[IDX_Q])
+                )
 
             # (f) Activación continua de alerta (Q_est cruza Q_d hacia abajo)
             if (
@@ -535,7 +547,7 @@ def integrar_corrida(
                 and not estrategia_ctrl.alerta_registrada
             ):
                 t_mid = t_actual + 0.5 * h
-                k_mid = calcular_k(perfil.temperatura_c(t_mid), producto)
+                k_mid = calcular_k(perfil.temperatura_c(t_mid), cinetica_decision)
                 c_mid = perfil.capacidad_tramo_afectado(t_mid)
                 q_est_a = q_est(estado[IDX_Q], estado[IDX_X], k_mid, c_mid, latches.a_e, v0_kmh=v0_kmh)
                 q_est_b = q_est(
@@ -606,6 +618,7 @@ def integrar_corrida(
                         q_d=q_d,
                         alpha=alpha,
                         v0_kmh=v0_kmh,
+                        producto_decision=cinetica_decision,
                     ),
                 )
             else:
@@ -625,6 +638,7 @@ def integrar_corrida(
                         q_d=q_d,
                         alpha=alpha,
                         v0_kmh=v0_kmh,
+                        producto_decision=cinetica_decision,
                     ),
                 )
 

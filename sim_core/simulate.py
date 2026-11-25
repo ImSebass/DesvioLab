@@ -5,6 +5,7 @@ Usado por `api.py`, `experiments.py`, `trust.py`, `export.py` y la suite de prue
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -71,6 +72,17 @@ def sobrescrituras_corrida(config: ConfigCorrida) -> dict[str, float | bool]:
     if config.usar_llm:
         salida["usar_llm"] = True
     return salida
+
+
+def cinetica_del_lote(nominal: ParametrosProducto, z_k_ref: float, z_ea: float) -> ParametrosProducto:
+    """Parámetros del lote con k_ref y Ea desviados en z (CLAUDE.md §5); sin desviación, el mismo objeto."""
+    if z_k_ref == 0.0 and z_ea == 0.0:
+        return nominal
+    return dataclasses.replace(
+        nominal,
+        k_ref_h=nominal.k_ref_h * (1.0 + z_k_ref),
+        ea_kj_mol=nominal.ea_kj_mol * (1.0 + z_ea),
+    )
 
 
 def construir_run_id(config: ConfigCorrida) -> str:
@@ -157,6 +169,7 @@ def simular(
     parametros_override: ParametrosProducto | None = None,
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
     nominal: bool = False,
+    conocer_cinetica: bool = False,
     q_d: float = Q_D,
     q_min_e: float = Q_MIN_E,
     q_min_d: float = Q_MIN_D,
@@ -167,7 +180,12 @@ def simular(
     tau_w_h: float = TAU_W_H,
     tol_biseccion_h: float = TOL_BISECCION_H,
 ) -> ResultadoCorrida:
-    """Ejecuta una simulación completa del modelo híbrido y devuelve `ResultadoCorrida`."""
+    """Ejecuta una simulación completa del modelo híbrido y devuelve `ResultadoCorrida`.
+
+    Cinética (CLAUDE.md §5): la dinámica del lote, los contrafactuales y `A_n` usan los `k_ref` y
+    `Ea` muestreados de la réplica; E2 y E3 proyectan `Q_est` con la cinética nominal salvo
+    `conocer_cinetica=True` (análisis de sensibilidad, §7). Con `nominal=True` no se muestrea.
+    """
     validar_config_corrida(config)
     if rechazo not in MODOS_RECHAZO_OPERADOR:
         raise ContratoInvalido(f"Modo de rechazo inválido: {rechazo!r}")
@@ -185,8 +203,11 @@ def simular(
             raise ContratoInvalido("Los tiempos de la decisión deben estar dentro de [0, tf_h]")
 
     run_id = construir_run_id(config)
-    producto = parametros_override or obtener_producto(config.producto)
+    producto_nominal = parametros_override or obtener_producto(config.producto)
     muestra, perfil = muestrear_corrida(config, nominal=nominal)
+    producto = cinetica_del_lote(producto_nominal, muestra.z_k_ref, muestra.z_ea)
+    # SUPUESTO (CLAUDE.md §5, t34a2): las estrategias deciden con la cinética nominal
+    producto_decision = producto if conocer_cinetica else producto_nominal
 
     ctrl = ControladorEstrategia(
         lote_id=run_id,
@@ -224,6 +245,7 @@ def simular(
         tau_u_h=tau_u_h,
         tau_w_h=tau_w_h,
         tol_biseccion_h=tol_biseccion_h,
+        producto_decision=producto_decision,
     )
 
     if decision_operador is not None:
@@ -282,6 +304,7 @@ def simular(
             tau_u_h=tau_u_h,
             tau_w_h=tau_w_h,
             tol_biseccion_h=tol_biseccion_h,
+            producto_decision=producto_decision,
         )
         val_continuar_pct = valor_recuperado_de_estado(
             res_cont.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
@@ -326,6 +349,7 @@ def simular(
             tau_u_h=tau_u_h,
             tau_w_h=tau_w_h,
             tol_biseccion_h=tol_biseccion_h,
+            producto_decision=producto_decision,
         )
         val_desviar_pct = valor_recuperado_de_estado(
             res_desv.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha

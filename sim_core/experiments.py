@@ -13,8 +13,9 @@ Implementa:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sim_core.agent_llm import ClienteLLM, recomendar_llm
 from sim_core.agent_surrogate import recomendar_sustituto
@@ -105,11 +106,11 @@ def ejecutar_experimento_producto(
     semilla_base: int = SEMILLA_BASE_DEFAULT,
     *,
     paralelo: bool = False,
-    max_workers: Optional[int] = None,
+    max_workers: int | None = None,
     dt_h: float = DT_H,
     tf_h: float = TF_H,
-    escenarios: Optional[Sequence[EscenarioId]] = None,
-    estrategias: Optional[Sequence[EstrategiaId]] = None,
+    escenarios: Sequence[EscenarioId] | None = None,
+    estrategias: Sequence[EstrategiaId] | None = None,
 ) -> tuple[ResultadoExperimento, list[ResultadoCorrida]]:
     """Ejecuta el factorial 3x5xN para un producto con números aleatorios comunes entre estrategias.
 
@@ -396,8 +397,8 @@ def calibrar_llm_vs_sustituto(
     n_corridas: int = 15,
     producto: ProductoId = "fresa",
     semilla_base: int = SEMILLA_BASE_DEFAULT,
-    cliente_llm: Optional[ClienteLLM] = None,
-    estados: Optional[Sequence[EstadoAgente]] = None,
+    cliente_llm: ClienteLLM | None = None,
+    estados: Sequence[EstadoAgente] | None = None,
 ) -> dict[str, Any]:
     """Compara las decisiones del agente LLM y el agente sustituto (A16 y Solicitud 4).
 
@@ -792,5 +793,35 @@ def analisis_sensibilidad(
             }
         )
     resultados["dt"] = filas_dt
+
+    # 9. Cinética conocida por las estrategias (CLAUDE.md §7, t34b): E2 y E3 en D3 y D4 deciden con
+    # la cinética nominal (por defecto) o con la muestreada del lote (conocimiento perfecto).
+    filas_cin: list[dict[str, Any]] = []
+    for esc_cin in ("D3", "D4"):
+        for est_cin in ("E2", "E3"):
+            for conocer in (False, True):
+                vals_cin = [
+                    simular(
+                        ConfigCorrida(
+                            producto=producto,
+                            escenario=esc_cin,  # type: ignore[arg-type]
+                            estrategia=est_cin,  # type: ignore[arg-type]
+                            semilla=semilla_base + r,
+                            replica=r,
+                        ),
+                        conocer_cinetica=conocer,
+                    ).indicadores.valor_recuperado_pct
+                    for r in range(replicas)
+                ]
+                filas_cin.append(
+                    {
+                        "parametro": "conocer_cinetica",
+                        "valor": conocer,
+                        "escenario": esc_cin,
+                        "estrategia": est_cin,
+                        "media_valor_pct": round(sum(vals_cin) / len(vals_cin), 3),
+                    }
+                )
+    resultados["conocer_cinetica"] = filas_cin
 
     return resultados
