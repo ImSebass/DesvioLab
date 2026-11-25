@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T07:37:29-05:00
-- **Paso en curso:** DETENIDO para la verificación final de Codex: FIX13 definitivo y FIX16 (rango `23102b4..` con `git log --first-parent`). **No se ha creado la etiqueta v1.0** (instrucción del equipo).
-- **Siguiente:** con la verificación en verde y la aprobación del equipo, etiquetar v1.0; después, decisiones de la tutora (`auditoria/PARA_LA_TUTORA.md`: T-42, T-43, T-44) y tareas abiertas (T-08, T-16, T-20, T-24, T-39–T-41, T-45)
+- **Actualizado:** 2026-11-25T07:49:46-05:00
+- **Paso en curso:** Cierre, paso 1: FIX17 (afirmaciones absolutas sobre los resultados)
+- **Siguiente:** Paso 2: cierre, etiqueta v1.0 y página para la tutora
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
