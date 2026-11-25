@@ -11,8 +11,10 @@
 | Fase 0 · 1 | T-37 roles (Claude Code único desarrollador) | Hecha; revisada por Codex (lote 1) con 7 hallazgos corregidos en FIX01 | `b1521d5` (T-37), `7169ec3` (FIX01) |
 | Fase 0 · 2 | T-04 retirar `Propuesta Final.docx` del historial | Hecha; **aprobada** por Codex (lote 1) | `d605e6d` |
 | Punto de control 1 | Reanudar OneDrive | Hecho (OneDrive reanudado) | Reporte de Codex: `e45f2f1` |
-| Fase 1 · 3 | T-02 (t02a, t02b) | Pendiente | — |
-| Fase 1 · 4–10 | T-07, T-10, t34b, T-03, T-12, T-05/T-06/T-11/T-17/T-35, pendientes de T-18 | Pendiente | — |
+| Fase 1 · 3 | T-02 (t02a, t02b) | Integrada, revisión y E2E pendientes | t02a `6c09a92`, t02b `30a4a59` |
+| Fase 1 · 4 | T-07 | Integrada, revisión y E2E pendientes | `df01b65` |
+| Fase 1 · 5 | T-10 | Integrada, revisión y E2E pendientes | `0887a67` |
+| Fase 1 · 6–10 | t34b, T-03, T-12, T-05/T-06/T-11/T-17/T-35, pendientes de T-18 | Pendiente | — |
 
 Antes de este plan (historial nuevo): T-01 `6c18d97`, T-32 `aa17cba`, t18a `258bb34`, t34a `05bc8bd`, t34a2 `9433170`.
 
