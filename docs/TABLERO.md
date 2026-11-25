@@ -67,6 +67,7 @@
 
 ### Fase M — Mejoras del backlog (Claude Code; revisión y E2E por puntos de control)
 - [x] T-37 Reparto con Claude Code como único desarrollador — Claude Code · rama `t37-roles-claude-unico` · `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, `auditoria/BACKLOG_MEJORAS.md`, este tablero. Revisión pendiente (Codex, punto de control 1); E2E no aplica.
+- [x] T-04 Retirar `Propuesta Final.docx` del historial — Claude Code · `git filter-repo` sobre los 32 commits; respaldo en `..\DesvioLab-respaldo.git` y `..\DesvioLab-privado\`. `git log --all -- "Propuesta Final.docx"` vacío; el archivo sigue en el árbol, ignorado (`.gitignore:43`); pytest 112 + 1 omitida. **Hashes anteriores no válidos:** tabla en `auditoria/revisiones/T-04_mapa_hashes.md`. Ramas integradas borradas (`t01-versionar-web`, `t34a-incertidumbre-spec`). Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 
 ### Fase I — Integración y cierre (Claude Code)
 - [x] I1 Revisar que `contracts.ts` ≡ `contracts.py` (campos, opcionalidad, enums) — Claude Code · comparación automática de las 19 dataclasses contra las 19 interfaces de `web/frontend/src/types/contracts.ts` y de los 9 enums: 0 diferencias, `CONTRACT_VERSION` 1.0.0 en ambos

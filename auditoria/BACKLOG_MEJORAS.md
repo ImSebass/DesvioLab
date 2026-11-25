@@ -84,6 +84,7 @@
 - **Cierre (Claude Code):** actualizar `docs/04_resultados_articulo/` con los datos regenerados.
 
 ### T-04 · Retirar `Propuesta Final.docx` del historial (SEG-01)
+- **Estado:** **hecha** el 2026-11-24 (revisión pendiente, punto de control 1). Mapa de hashes en `auditoria/revisiones/T-04_mapa_hashes.md`.
 - **Responsable:** Claude Code, con la aprobación explícita del equipo (reescribe el historial de `main`) · E2E: no aplica
 - **Alcance:** solo la reescritura del historial. Requiere T-01 integrada (que ya agrega `Propuesta Final.docx` a `.gitignore`). La actualización del aviso en `README.md` y de `CLAUDE.md` §1 pasa a T-18.
 - **Descripción:** antes de crear cualquier remoto, eliminar el archivo de todos los commits (`git filter-repo --path "Propuesta Final.docx" --invert-paths`) y conservar una copia fuera del repo o una versión anonimizada.
