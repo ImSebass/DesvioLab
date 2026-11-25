@@ -22,7 +22,7 @@ from typing import Any
 from sim_core import contracts as c
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.experiments import ejecutar_experimento
-from sim_core.export import RUTA_DATA_WEB_DEFAULT
+from sim_core.export import RUTA_DATA_WEB_DEFAULT, config_corrida_referencia
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
 from sim_core.params import SEMILLA_BASE_DEFAULT
 from sim_core.simulate import resumir_corrida, simular
@@ -86,15 +86,8 @@ class GestorSimulacionAPI:
                     corrida = simular(cfg)
                     self.corridas[corrida.run_id] = corrida
 
-        # Corrida de referencia fresa-D3-E3-r007 usada por las vistas de ejemplo
-        cfg_ref = c.ConfigCorrida(
-            producto="fresa",
-            escenario="D3",
-            estrategia="E3",
-            semilla=SEMILLA_BASE_DEFAULT,
-            replica=7,
-        )
-        corrida_ref = simular(cfg_ref)
+        # Corrida de referencia fresa-D3-E3-r007 usada por las vistas de ejemplo (semilla 42 + 7)
+        corrida_ref = simular(config_corrida_referencia())
         self.corridas[corrida_ref.run_id] = corrida_ref
 
     def ejecutar_simulacion(self, config: c.ConfigCorrida) -> c.ResultadoCorrida:

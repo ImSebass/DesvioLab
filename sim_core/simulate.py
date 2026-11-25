@@ -5,6 +5,8 @@ Usado por `api.py`, `experiments.py`, `trust.py`, `export.py` y la suite de prue
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 
 from sim_core.agent_llm import ClienteLLM
@@ -29,6 +31,7 @@ from sim_core.params import (
     Q_D,
     Q_MIN_D,
     Q_MIN_E,
+    SEMILLA_BASE_DEFAULT,
     T0_H,
     TAU_U_H,
     TAU_W_H,
@@ -39,10 +42,49 @@ from sim_core.params import (
 )
 from sim_core.strategies import ControladorEstrategia
 
+# Campos de ConfigCorrida que, si no son null, convierten la corrida en "a medida" (CLAUDE.md §5).
+_SOBRESCRITURAS_OPCIONALES = (
+    "q0",
+    "inicio_disrupcion_h",
+    "duracion_disrupcion_h",
+    "tau_h_h",
+    "confianza_inicial",
+    "error_reporte",
+)
+_DT_H_CANONICO = ConfigCorrida.dt_h
+_TF_H_CANONICO = ConfigCorrida.tf_h
+
+
+def sobrescrituras_corrida(config: ConfigCorrida) -> dict[str, float | bool]:
+    """Sobrescrituras que distinguen la corrida de la canónica de su réplica (CLAUDE.md §5)."""
+    salida: dict[str, float | bool] = {}
+    for campo in _SOBRESCRITURAS_OPCIONALES:
+        valor = getattr(config, campo)
+        if valor is not None:
+            salida[campo] = float(valor)
+    if float(config.dt_h) != float(_DT_H_CANONICO):
+        salida["dt_h"] = float(config.dt_h)
+    if float(config.tf_h) != float(_TF_H_CANONICO):
+        salida["tf_h"] = float(config.tf_h)
+    if config.usar_llm:
+        salida["usar_llm"] = True
+    return salida
+
 
 def construir_run_id(config: ConfigCorrida) -> str:
-    """Construye el identificador canónico de corrida, p. ej. 'fresa-D3-E3-r007'."""
-    return f"{config.producto}-{config.escenario}-{config.estrategia}-r{config.replica:03d}"
+    """Identificador de corrida según CLAUDE.md §5.
+
+    Canónica: 'fresa-D3-E3-r007'. Si la semilla no es SEMILLA_BASE + réplica se añade
+    '-s{semilla}', y si hay sobrescrituras, '-x{hash8}' (SHA-256 del JSON canónico de ellas).
+    """
+    run_id = f"{config.producto}-{config.escenario}-{config.estrategia}-r{config.replica:03d}"
+    if int(config.semilla) != SEMILLA_BASE_DEFAULT + int(config.replica):
+        run_id += f"-s{int(config.semilla)}"
+    sobrescrituras = sobrescrituras_corrida(config)
+    if sobrescrituras:
+        texto = json.dumps(sobrescrituras, sort_keys=True, separators=(",", ":"))
+        run_id += f"-x{hashlib.sha256(texto.encode('utf-8')).hexdigest()[:8]}"
+    return run_id
 
 
 def resumir_corrida(corrida: ResultadoCorrida) -> ResumenCorrida:

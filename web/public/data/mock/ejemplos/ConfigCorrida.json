@@ -2,7 +2,7 @@
   "producto": "fresa",
   "escenario": "D3",
   "estrategia": "E3",
-  "semilla": 42,
+  "semilla": 49,
   "replica": 7,
   "dt_h": 0.25,
   "tf_h": 72.0,

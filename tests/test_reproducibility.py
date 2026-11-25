@@ -239,7 +239,7 @@ def test_gestor_simulacion_api() -> None:
     gestor = GestorSimulacionAPI(precalentar=False)
     assert len(gestor.parametros) == 4
 
-    cfg = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=42, replica=7)
+    cfg = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7)  # T-02: semilla canónica 42 + 7
     corrida = gestor.ejecutar_simulacion(cfg)
     assert corrida.run_id == "fresa-D3-E3-r007"
     assert gestor.obtener_corrida("fresa-D3-E3-r007").run_id == "fresa-D3-E3-r007"
@@ -341,4 +341,42 @@ def test_semantica_rechazo_operador_contraria_vs_statu_quo() -> None:
     assert res_statu_quo.indicadores.hubo_desvio is False
 
 
+def test_r007_usa_semilla_base_mas_replica(tmp_path: Path) -> None:
+    """T-02: la corrida ilustrativa r007 usa la semilla 42 + 7 y su run_id es canónico."""
+    import json
+
+    from sim_core.export import RUN_ID_REFERENCIA, config_corrida_referencia, exportar_corrida_referencia
+
+    cfg = config_corrida_referencia()
+    assert cfg.semilla == 49 and cfg.replica == 7
+    (tmp_path / "indice.json").write_text(
+        json.dumps({"version": "1.0.0", "corridas": [{"run_id": RUN_ID_REFERENCIA, "replica": 7}]}),
+        encoding="utf-8",
+    )
+    run_id = exportar_corrida_referencia(tmp_path)
+    assert run_id == RUN_ID_REFERENCIA
+    datos = json.loads((tmp_path / "corridas" / f"{run_id}.json").read_text(encoding="utf-8"))
+    assert datos["config"]["semilla"] == 49
+    assert (tmp_path / "telemetria" / f"{run_id}.json").exists()
+    filas = json.loads((tmp_path / "indice.json").read_text(encoding="utf-8"))["corridas"]
+    assert [f["run_id"] for f in filas].count(run_id) == 1
+    assert filas[0]["valor_recuperado_pct"] >= 0.0
+
+
+def test_formato_run_id_con_sufijos() -> None:
+    """T-02: sufijos -s{semilla} y -x{hash8} (CLAUDE.md §5)."""
+    from sim_core.simulate import construir_run_id
+
+    base = {"producto": "fresa", "escenario": "D3", "estrategia": "E3"}
+    assert construir_run_id(ConfigCorrida(**base, semilla=42, replica=0)) == "fresa-D3-E3-r000"
+    assert construir_run_id(ConfigCorrida(**base, semilla=49, replica=7)) == "fresa-D3-E3-r007"
+    assert construir_run_id(ConfigCorrida(**base, semilla=42, replica=7)) == "fresa-D3-E3-r007-s42"
+    con_q0 = construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.75))
+    assert con_q0.startswith("fresa-D3-E3-r000-x") and len(con_q0.split("-x")[1]) == 8
+    # Sobrescribir con el valor por defecto de dt_h/tf_h no cambia el id; con otro valor, sí
+    assert construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, tf_h=72.0)) == "fresa-D3-E3-r000"
+    assert construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, tf_h=200.0)) != "fresa-D3-E3-r000"
+    # El hash es determinista y distingue valores
+    assert con_q0 == construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.75))
+    assert con_q0 != construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.76))
 
