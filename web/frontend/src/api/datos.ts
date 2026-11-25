@@ -16,8 +16,11 @@ export const etiquetaFuente: Record<Fuente<unknown>['origen'], string> = {
 class VersionIncompatible extends Error {}
 class SinApi extends Error {}
 export class ErrorHttp extends Error {
-  // desdeApi: la respuesta la emitió el simulador (lleva X-Contract-Version), no un proxy sin backend
-  constructor(readonly codigo: number, mensaje: string, readonly desdeApi = false) { super(mensaje); }
+  // desdeApi: la respuesta la emitió el simulador (lleva X-Contract-Version), no un proxy sin backend.
+  // conMensaje: el cuerpo trae el {"error": …} del simulador (no un 404 de ruta inexistente).
+  constructor(readonly codigo: number, mensaje: string, readonly desdeApi = false, readonly conMensaje = false) {
+    super(mensaje);
+  }
 }
 
 function verificar(datos: unknown, versionCabecera?: string | null) {
@@ -33,9 +36,12 @@ async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   const respuesta = await fetch(ruta, { signal: AbortSignal.timeout(7000), ...opciones });
   const esJson = respuesta.headers.get('content-type')?.includes('application/json');
   if (!respuesta.ok) {
-    const cuerpo = esJson ? await respuesta.json() : null;
-    throw new ErrorHttp(respuesta.status, cuerpo?.error || `Solicitud fallida (HTTP ${respuesta.status}).`,
-      respuesta.headers.has('X-Contract-Version'));
+    // FIX08: la cabecera se lee antes de decodificar; un cuerpo truncado no oculta que respondió el simulador
+    const desdeApi = respuesta.headers.has('X-Contract-Version');
+    let cuerpo: { error?: unknown } | null = null;
+    if (esJson) { try { cuerpo = await respuesta.json(); } catch { cuerpo = null; } }
+    const mensaje = typeof cuerpo?.error === 'string' && cuerpo.error ? cuerpo.error : null;
+    throw new ErrorHttp(respuesta.status, mensaje ?? `Solicitud fallida (HTTP ${respuesta.status}).`, desdeApi, mensaje !== null);
   }
   if (!esJson) throw new SinApi('Respuesta sin datos JSON.');
   const datos = await respuesta.json();
@@ -48,12 +54,15 @@ function envio<T>(ruta: string, cuerpo: object) {
   return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
 }
 // La API se considera ausente (y se usan los datos exportados) si no responde, si responde sin JSON,
-// con 404/405, o con un 5xx que no viene del simulador (proxy de Vite sin backend). Un 5xx del propio
-// simulador es un error real y se muestra: no se cargan datos exportados en silencio (T-17, CAL-03).
+// con un 5xx que no viene del simulador (proxy de Vite sin backend) o con un 404/405 que no es un
+// mensaje del simulador (ruta inexistente en una API antigua). Un 5xx del simulador, aunque su cuerpo
+// esté truncado, y su 404 «No existe el recurso …» son errores reales y se muestran (T-17, FIX08).
 export function ausente(error: unknown) {
   if (error instanceof VersionIncompatible) return false;
   if (!(error instanceof ErrorHttp)) return true;
-  return [404, 405].includes(error.codigo) || (error.codigo >= 500 && !error.desdeApi);
+  if (error.codigo >= 500) return !error.desdeApi;
+  if ([404, 405].includes(error.codigo)) return !(error.desdeApi && error.conMensaje);
+  return false;
 }
 async function disponibles<T>(api: () => Promise<T>, exportado: () => Promise<T>): Promise<Fuente<T>> {
   try {

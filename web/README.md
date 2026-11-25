@@ -42,7 +42,11 @@ El resultado queda en `web/frontend/dist/`. Al servir ese directorio, configura 
 
 En modo estático, las cinco vistas consultan los JSON exportados. Si la configuración solicitada coincide con una corrida exportada, se abre esa corrida. Una configuración nueva o una decisión del operador requiere el motor en ejecución. El mapa usa el esquema local del corredor y conserva el desplazamiento, el zoom y la posición del lote.
 
-Si la API responde con un error del propio simulador (HTTP 5xx con la cabecera `X-Contract-Version`), la web lo muestra y no recurre a los datos exportados. Solo cae a ellos si la API no responde, si devuelve 404/405 o un 5xx sin esa cabecera (proxy sin backend), o si la respuesta no es JSON.
+Si la API responde con un error del propio simulador, la web lo muestra y no recurre a los datos exportados. Eso incluye un HTTP 5xx con la cabecera `X-Contract-Version`, aunque el cuerpo llegue truncado, y un 404 con el mensaje `{"error": "No existe el recurso …"}`. Solo cae a los exportados en estos casos:
+
+- la API no responde, o la respuesta no es JSON;
+- devuelve un 5xx sin esa cabecera (proxy sin backend);
+- devuelve un 404/405 que no es un mensaje del simulador (ruta inexistente).
 
 ## Parámetros
 

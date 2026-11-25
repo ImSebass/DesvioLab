@@ -67,3 +67,25 @@ describe('ausente', () => {
     expect(ausente(new TypeError('red'))).toBe(true);
   });
 });
+
+describe('errores del simulador (FIX08)', () => {
+  it('un 500 del simulador con JSON truncado no cae a los exportados', async () => {
+    const espia = simularFetch(() => new Response('{', {
+      status: 500, headers: { 'content-type': 'application/json', 'X-Contract-Version': CONTRACT_VERSION },
+    }));
+    await expect(obtenerParametros()).rejects.toThrow(/HTTP 500/);
+    expect(espia).toHaveBeenCalledTimes(1);
+  });
+
+  it('un 404 del simulador («no existe el recurso») se muestra con su mensaje', async () => {
+    const espia = simularFetch(() => respuesta({ error: 'No existe el recurso no-existe' }, 404,
+      { 'X-Contract-Version': CONTRACT_VERSION }));
+    await expect(obtenerParametros()).rejects.toThrow('No existe el recurso no-existe');
+    expect(espia).toHaveBeenCalledTimes(1);
+  });
+
+  it('un 404 de ruta inexistente (API antigua) sí cae a los exportados', async () => {
+    simularFetch(() => respuesta({ detail: 'Not Found' }, 404, { 'X-Contract-Version': CONTRACT_VERSION }));
+    expect((await obtenerParametros()).origen).toBe('exportado');
+  });
+});
