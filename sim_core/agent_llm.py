@@ -16,10 +16,11 @@ import json
 import os
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.contracts import (
@@ -82,7 +83,7 @@ def _extraer_objeto_json(texto: str) -> dict[str, Any]:
         limpio = "\n".join(lineas).strip()
     datos = json.loads(limpio)
     if not isinstance(datos, dict):
-        raise ValueError("La respuesta JSON no es un objeto")
+        raise ValueError("La respuesta JSON no es un objeto")  # noqa: TRY004 (error de contenido, no de tipo)
     return datos
 
 
@@ -172,10 +173,10 @@ def recomendar_llm(
     estado: EstadoAgente,
     *,
     semilla: int = 42,
-    modelo: Optional[str] = None,
+    modelo: str | None = None,
     usar_cache: bool = True,
-    cliente_llm: Optional[ClienteLLM] = None,
-    directorio_logs: Optional[Path] = None,
+    cliente_llm: ClienteLLM | None = None,
+    directorio_logs: Path | None = None,
 ) -> RecomendacionAgente:
     """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
     modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL", MODELO_LLM_DEFAULT)
@@ -188,7 +189,7 @@ def recomendar_llm(
         _registrar_log_jsonl(
             dir_logs,
             {
-                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "hash_estado": clave_hash,
                 "lote_id": estado.lote_id,
                 "t_h": estado.t_h,
@@ -226,7 +227,7 @@ def recomendar_llm(
             _registrar_log_jsonl(
                 dir_logs,
                 {
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": datetime.now(UTC).isoformat(),
                     "hash_estado": clave_hash,
                     "lote_id": estado.lote_id,
                     "t_h": estado.t_h,
@@ -240,7 +241,7 @@ def recomendar_llm(
                 },
             )
             return rec
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 (captura documentada, ver comentario)
             errores.append(f"{type(exc).__name__}: {exc}")
 
     # Si ambos intentos fallan, cae al agente sustituto y registra el evento
@@ -248,7 +249,7 @@ def recomendar_llm(
     _registrar_log_jsonl(
         dir_logs,
         {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "hash_estado": clave_hash,
             "lote_id": estado.lote_id,
             "t_h": estado.t_h,

@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Sequence
+from itertools import pairwise
 from pathlib import Path
-from typing import Sequence
 
 from sim_core.contracts import MensajeTelemetria, PuntoSerie, ResultadoCorrida
 from sim_core.params import L_KM, L_P_KM
@@ -57,7 +58,7 @@ def _preparar_tramo(
 ) -> tuple[list[tuple[float, float]], list[float]]:
     pts = [(float(p[0]), float(p[1])) for p in puntos]
     distancias = [0.0]
-    for ant, act in zip(pts, pts[1:]):
+    for ant, act in pairwise(pts):
         distancias.append(distancias[-1] + _distancia_angular(ant, act))
     return pts, distancias
 
