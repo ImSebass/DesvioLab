@@ -188,3 +188,50 @@ def test_cache_separa_clientes_inyectados_por_cliente_id(tmp_path: Path) -> None
         ("B", True),
         ("A", True),
     ]
+
+
+@pytest.mark.parametrize("vacio", ["", "   ", "\t"])
+def test_cliente_id_vacio_cuenta_como_ausente(tmp_path: Path, vacio: str) -> None:
+    """FIX13 (Codex lote 3): un cliente_id vacío no reactiva la caché compartida."""
+    from sim_core.experiments import construir_estados_calibracion_estratificados
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    a, b = _clientes_distinguibles()
+    agent_llm.limpiar_cache_llm()
+    acciones = [
+        agent_llm.recomendar_llm(
+            estado, cliente_llm=f, cliente_id=vacio, modelo="m", directorio_logs=tmp_path
+        ).accion
+        for f in (a, b)
+    ]
+    assert acciones == ["continuar", "desviar"]
+    assert [(linea["cliente_id"], linea["cache_hit"]) for linea in _lineas(tmp_path)] == [
+        (None, False),
+        (None, False),
+    ]
+    assert agent_llm._CACHE_MEMORIA == {}
+
+
+def test_log_sin_credenciales_de_la_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """FIX13 (Codex lote 3): usuario, contraseña, ruta y consulta de la URL nunca llegan al log."""
+    from sim_core.experiments import (
+        _cliente_llm_determinista_prompt,
+        construir_estados_calibracion_estratificados,
+    )
+
+    url = "https://usuario:CONTRASENA_FALSA@api.example.invalid:8443/v1/chat?key=MARCADOR_DE_PRUEBA"
+    monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
+    # Transporte local: no hay peticiones de red
+    monkeypatch.setattr(agent_llm, "_llamar_api_openai_compatible", _cliente_llm_determinista_prompt)
+    estado = construir_estados_calibracion_estratificados()[0]
+    agent_llm.limpiar_cache_llm()
+    for _ in range(2):
+        agent_llm.recomendar_llm(estado, directorio_logs=tmp_path)
+    texto = "".join(f.read_text(encoding="utf-8") for f in tmp_path.glob("*.jsonl"))
+    for secreto in ("usuario", "CONTRASENA_FALSA", "MARCADOR_DE_PRUEBA", "key=", "/v1/chat"):
+        assert secreto not in texto
+    lineas = _lineas(tmp_path)
+    assert [(linea["cliente"], linea["cliente_id"], linea["cache_hit"]) for linea in lineas] == [
+        ("openai", "https://api.example.invalid:8443", False),
+        ("openai", "https://api.example.invalid:8443", True),
+    ]
