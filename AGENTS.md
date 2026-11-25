@@ -29,9 +29,14 @@ En español, en imperativo y empezando por el ID de la tarea (`T-02: incluir la 
 
 ```bash
 python -m pytest -q             # en verde
-ruff check <archivos tocados>   # sin errores
+ruff check .                    # sin errores (reglas fijadas en pyproject.toml, T-14)
+ruff format --check .           # sin cambios pendientes
 npm --prefix web run build      # si se tocó web/ (tsc --noEmit + vite build)
+npm --prefix web run lint       # si se tocó web/ (ESLint)
+npm --prefix web test           # si se tocó web/ (Vitest)
 ```
+
+El CI (`.github/workflows/ci.yml`) ejecuta lo mismo cuando haya remoto.
 
 Además: sin `NaN`/`inf` en el JSON exportado, contrato validado, tablero y §11 actualizados.
 

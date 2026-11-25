@@ -123,8 +123,10 @@ Antes de entregar una tarea (definición de terminado, `CLAUDE.md` §9.2 regla 9
 
 ```bash
 python -m pytest -q
-ruff check <archivos tocados>   # sin errores en lo que cambió la tarea
+ruff check .                    # sin errores (reglas fijadas en pyproject.toml, T-14)
+ruff format --check .           # formato
 npm --prefix web run build      # si se tocó web/
+npm --prefix web run lint       # ESLint, si se tocó web/
 npm --prefix web test           # pruebas del frontend (Vitest), si se tocó web/
 ```
 

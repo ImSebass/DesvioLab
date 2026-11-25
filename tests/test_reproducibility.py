@@ -53,9 +53,7 @@ def test_numeros_aleatorios_comunes_entre_estrategias() -> None:
     ]
     assert corridas[0].q0 == corridas[1].q0 == corridas[2].q0
     assert (
-        corridas[0].inicio_disrupcion_h
-        == corridas[1].inicio_disrupcion_h
-        == corridas[2].inicio_disrupcion_h
+        corridas[0].inicio_disrupcion_h == corridas[1].inicio_disrupcion_h == corridas[2].inicio_disrupcion_h
     )
     assert (
         corridas[0].duracion_disrupcion_h
@@ -241,7 +239,9 @@ def test_gestor_simulacion_api() -> None:
     gestor = GestorSimulacionAPI(precalentar=False)
     assert len(gestor.parametros) == 4
 
-    cfg = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7)  # T-02: semilla canónica 42 + 7
+    cfg = ConfigCorrida(
+        producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7
+    )  # T-02: semilla canónica 42 + 7
     corrida = gestor.ejecutar_simulacion(cfg)
     assert corrida.run_id == "fresa-D3-E3-r007"
     assert gestor.obtener_corrida("fresa-D3-E3-r007").run_id == "fresa-D3-E3-r007"
@@ -381,4 +381,3 @@ def test_formato_run_id_con_sufijos() -> None:
     # El hash es determinista y distingue valores
     assert con_q0 == construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.75))
     assert con_q0 != construir_run_id(ConfigCorrida(**base, semilla=42, replica=0, q0=0.76))
-

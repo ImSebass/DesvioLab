@@ -15,7 +15,7 @@ from sim_core.params import L_KM, L_P_KM
 def test_geojson_del_nucleo(tmp_path: Path) -> None:
     """El trazado vive en sim_core/datos, la telemetría lo usa y export publica una copia idéntica."""
     ruta = Path(telemetry.__file__).resolve().parent / "datos" / "corredor.geojson"
-    assert telemetry.RUTA_GEOJSON == ruta and ruta.exists()
+    assert ruta == telemetry.RUTA_GEOJSON and ruta.exists()
 
     datos = json.loads(ruta.read_text(encoding="utf-8"))
     inicio = datos["features"][0]["geometry"]["coordinates"][0]
@@ -29,7 +29,7 @@ def test_geojson_del_nucleo(tmp_path: Path) -> None:
 
 
 def test_geojson_ausente_falla_con_mensaje_claro(tmp_path: Path) -> None:
-    with pytest.raises(FileNotFoundError, match="corredor.geojson"):
+    with pytest.raises(FileNotFoundError, match=r"corredor\.geojson"):
         telemetry._cargar_rutas(tmp_path / "no_existe.geojson")
 
 
@@ -43,5 +43,7 @@ def test_geojson_incompleto_falla(tmp_path: Path) -> None:
 def test_except_exception_solo_en_agent_llm() -> None:
     """Criterio de T-10: la única captura amplia del núcleo es la documentada del agente LLM."""
     raiz = Path(telemetry.__file__).resolve().parent
-    con_captura = sorted(p.name for p in raiz.glob("*.py") if "except Exception" in p.read_text(encoding="utf-8"))
+    con_captura = sorted(
+        p.name for p in raiz.glob("*.py") if "except Exception" in p.read_text(encoding="utf-8")
+    )
     assert con_captura == ["agent_llm.py"]

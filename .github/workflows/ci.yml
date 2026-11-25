@@ -1,0 +1,52 @@
+# T-14: integración continua. Corre en cada PR y en cada push a main.
+# El repositorio aún no tiene remoto (CLAUDE.md §9.2 regla 10): el flujo queda listo para cuando se publique.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Instalar sim_core con extras api y dev
+        run: pip install -e ".[api,dev]"
+      - name: ruff check
+        run: ruff check .
+      - name: ruff format --check
+        run: ruff format --check .
+      - name: pytest (sin las pruebas marcadas slow)
+        # usar_llm=false en todo el trabajo automatizado (CLAUDE.md §9.2 regla 7): sin claves de API
+        run: python -m pytest -q -m "not slow"
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+          cache: npm
+          cache-dependency-path: web/frontend/package-lock.json
+      - run: npm ci
+      - name: tsc
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Vitest
+        run: npm test
+      - name: vite build
+        run: npm run build

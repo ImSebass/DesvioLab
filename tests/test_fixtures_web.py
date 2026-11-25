@@ -16,7 +16,7 @@ def test_parametros_fixtures_igual_params() -> None:
     from web.backend.generar_fixtures import PARAMETROS
     from web.backend.mock import ESCENARIOS
 
-    assert PARAMETROS == list(PRODUCTOS.values())
+    assert list(PRODUCTOS.values()) == PARAMETROS
     fixture = json.loads((RAIZ / "web/public/data/mock/parametros.json").read_text(encoding="utf-8"))
     assert fixture == [a_dict(p) for p in PRODUCTOS.values()]
     exportado = json.loads((RAIZ / "web/public/data/parametros.json").read_text(encoding="utf-8"))
@@ -51,10 +51,17 @@ def test_sin_umbrales_literales_en_mock_ni_en_la_sala() -> None:
 
 def test_sin_parametros_cineticos_literales_en_la_web() -> None:
     """Criterio de T-11: ningún archivo de código de la web repite Ea o k_ref del catálogo."""
-    patrones = [re.escape(f"{p.ea_kj_mol}") for p in PRODUCTOS.values()] + [r"0?\.0040\b", r"0?\.00139\b",
-                                                                              r"0?\.00325\b", r"0?\.00499\b"]
-    archivos = [*(RAIZ / "web/backend").glob("*.py"), *(RAIZ / "web/frontend/src").rglob("*.ts"),
-                *(RAIZ / "web/frontend/src").rglob("*.tsx")]
+    patrones = [re.escape(f"{p.ea_kj_mol}") for p in PRODUCTOS.values()] + [
+        r"0?\.0040\b",
+        r"0?\.00139\b",
+        r"0?\.00325\b",
+        r"0?\.00499\b",
+    ]
+    archivos = [
+        *(RAIZ / "web/backend").glob("*.py"),
+        *(RAIZ / "web/frontend/src").rglob("*.ts"),
+        *(RAIZ / "web/frontend/src").rglob("*.tsx"),
+    ]
     for archivo in archivos:
         texto = archivo.read_text(encoding="utf-8")
         for patron in patrones:
@@ -89,4 +96,3 @@ def test_textos_de_escenarios_y_modelo_igual_params() -> None:
     modelo = (RAIZ / "web/frontend/src/views/Modelo.tsx").read_text(encoding="utf-8")
     assert f"km {_num(L_P_KM)}" in modelo and f"km {_num(L_KM)}" in modelo
     assert f"α = {ALPHA:.2f}".replace(".", ",") in modelo
-

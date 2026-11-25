@@ -11,7 +11,8 @@ Incluye:
 
 from __future__ import annotations
 
-from typing import Optional, Sequence
+from collections.abc import Sequence
+from itertools import pairwise
 
 from sim_core.contracts import (
     Accion,
@@ -39,7 +40,7 @@ def calcular_ir_trapecio(serie: Sequence[PuntoSerie], tf_h: float, t0_h: float =
         return max(0.0, min(1.0, float(serie[0].valor_rel)))
 
     area = 0.0
-    for a, b in zip(serie, serie[1:]):
+    for a, b in pairwise(serie):
         dt = float(b.t_h) - float(a.t_h)
         if dt > 0.0:
             area += 0.5 * (float(a.valor_rel) + float(b.valor_rel)) * dt
@@ -100,9 +101,9 @@ def construir_indicadores(
     alpha: float = ALPHA,
     recomendaciones: Sequence[RecomendacionAgente] = (),
     decisiones: Sequence[DecisionOperador] = (),
-    valor_recuperado_continuar_pct: Optional[float] = None,
-    valor_recuperado_desviar_pct: Optional[float] = None,
-    entregado_en_bucaramanga_sin_desvio: Optional[bool] = None,
+    valor_recuperado_continuar_pct: float | None = None,
+    valor_recuperado_desviar_pct: float | None = None,
+    entregado_en_bucaramanga_sin_desvio: bool | None = None,
 ) -> tuple[Indicadores, EstadoLote]:
     """Construye el contrato `Indicadores` y el `EstadoLote` final de una corrida."""
     e_kg = max(0.0, float(estado_final[IDX_E]))
@@ -117,7 +118,7 @@ def construir_indicadores(
 
     masa_aprovechada = e_kg + r_kg
     if masa_aprovechada > 1e-6:
-        qm: Optional[float] = max(0.0, min(1.0, (s_e + s_r) / masa_aprovechada))
+        qm: float | None = max(0.0, min(1.0, (s_e + s_r) / masa_aprovechada))
         perdida_pp = max(0.0, (float(q0) - qm) * 100.0)
     else:
         qm = None
@@ -129,7 +130,7 @@ def construir_indicadores(
     t_decision = decisiones[-1].t_decision_h if decisiones else None
 
     # Evaluación de desvío innecesario (solo cuando hubo desvío)
-    desvio_innecesario: Optional[bool] = None
+    desvio_innecesario: bool | None = None
     if hubo_desvio:
         if entregado_en_bucaramanga_sin_desvio is not None and valor_recuperado_continuar_pct is not None:
             desvio_innecesario = bool(
@@ -141,7 +142,7 @@ def construir_indicadores(
             desvio_innecesario = False
 
     # Evaluación ex post de A_n (acierto de la recomendación del agente IA en E3)
-    acierto_rec: Optional[bool] = None
+    acierto_rec: bool | None = None
     if estrategia == "E3" and recomendaciones:
         accion_rec: Accion = recomendaciones[-1].accion
         v_cont = (

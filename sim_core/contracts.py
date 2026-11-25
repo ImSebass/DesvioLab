@@ -202,7 +202,9 @@ class DecisionOperador:
     actor: Actor
     retardo_h: float
     escalado: bool = False
-    motivo_escalamiento: Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona", "segundo_rechazo"] | None = None
+    motivo_escalamiento: Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona", "segundo_rechazo"] | None = (
+        None
+    )
     confianza_operador: float | None = None  # C_n usada como p_acep
 
 

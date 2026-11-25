@@ -65,10 +65,7 @@ def calcular_estadistico(valores: Sequence[float]) -> Estadistico:
 
     media = sum(datos) / n
     ordenados = sorted(datos)
-    if n % 2 == 1:
-        mediana = ordenados[n // 2]
-    else:
-        mediana = 0.5 * (ordenados[n // 2 - 1] + ordenados[n // 2])
+    mediana = ordenados[n // 2] if n % 2 == 1 else 0.5 * (ordenados[n // 2 - 1] + ordenados[n // 2])
 
     if n <= 1:
         return Estadistico(
@@ -141,8 +138,7 @@ def prueba_friedman_kendall(
 
     # Verificar si todas las estrategias son idénticas en todas las réplicas (p. ej. en D0)
     todas_iguales = all(
-        max(listas[c][r] for c in range(k)) == min(listas[c][r] for c in range(k))
-        for r in range(n)
+        max(listas[c][r] for c in range(k)) == min(listas[c][r] for c in range(k)) for r in range(n)
     )
     if todas_iguales:
         # Resultado exacto, no un fallo: ninguna estrategia difiere en ninguna réplica
@@ -223,9 +219,7 @@ def _wilcoxon_par(
     w_stat = min(r_pos, r_neg)
 
     suma_total_rangos = r_pos + r_neg
-    r_biserial = (
-        abs(r_pos - r_neg) / suma_total_rangos if suma_total_rangos > 0.0 else 0.0
-    )
+    r_biserial = abs(r_pos - r_neg) / suma_total_rangos if suma_total_rangos > 0.0 else 0.0
 
     motivo: str | None = None
     p_val: float | None
@@ -388,7 +382,9 @@ def ajustar_lmm_escenario(
                 filas.append({"replica": r, "estrategia": "E2", "valor": e2[r]})
                 filas.append({"replica": r, "estrategia": "E3", "valor": e3[r]})
             df = _pd.DataFrame(filas)
-            modelo = _smf.mixedlm("valor ~ C(estrategia, Treatment(reference='E1'))", df, groups=df["replica"])
+            modelo = _smf.mixedlm(
+                "valor ~ C(estrategia, Treatment(reference='E1'))", df, groups=df["replica"]
+            )
             with warnings.catch_warnings(record=True) as avisos:
                 warnings.simplefilter("always")
                 ajuste = modelo.fit(reml=True, disp=False)
@@ -440,7 +436,9 @@ def ajustar_lmm_escenario(
                 motivo=motivo_lmm,
             )
         except _ERRORES_NUMERICOS as exc:
-            motivo_respaldo = f"statsmodels falló ({type(exc).__name__}: {exc}); se usa el estimador analítico"
+            motivo_respaldo = (
+                f"statsmodels falló ({type(exc).__name__}: {exc}); se usa el estimador analítico"
+            )
             logger.warning("LMM %s: %s", escenario, motivo_respaldo)
 
     # Estimador REML analítico exacto para diseño balanceado de bloques aleatorios (3 estrategias x n réplicas)

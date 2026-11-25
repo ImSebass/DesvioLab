@@ -359,4 +359,3 @@ def __getattr__(nombre: str) -> Any:
         globals()["app"] = instancia
         return instancia
     raise AttributeError(f"module {__name__!r} has no attribute {nombre!r}")
-

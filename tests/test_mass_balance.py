@@ -9,9 +9,9 @@ from __future__ import annotations
 import pytest
 
 from sim_core.contracts import ESCENARIOS, ESTRATEGIAS, ConfigCorrida, EscenarioId, EstrategiaId
+from sim_core.disruptions import muestrear_corrida
 from sim_core.integrator import integrar_corrida
 from sim_core.params import I0_KG, PRODUCTOS
-from sim_core.disruptions import muestrear_corrida
 from sim_core.strategies import ControladorEstrategia
 
 
@@ -56,7 +56,5 @@ def test_balance_masa_exacto_en_toda_la_trayectoria(
         # el estado continuo sin redondear conserva I + E + R + W con error < 1e-9 * I0.
         assert abs(masa_total - I0_KG) < 5e-5
 
-    masa_estado_final = (
-        res.estado_final[2] + res.estado_final[4] + res.estado_final[5] + res.estado_final[6]
-    )
+    masa_estado_final = res.estado_final[2] + res.estado_final[4] + res.estado_final[5] + res.estado_final[6]
     assert abs(masa_estado_final - I0_KG) < tol_masa

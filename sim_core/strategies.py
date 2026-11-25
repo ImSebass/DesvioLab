@@ -129,6 +129,7 @@ def construir_estado_agente(
 # Tolerancia para casar una decisión humana con el instante de su ciclo (CLAUDE.md §6, ±0,01 h)
 _TOL_T_ALERTA_H = 1e-2
 
+
 @dataclass
 class ControladorEstrategia:
     """Gestiona el ciclo Detección -> Alerta -> Recomendación -> Decisión -> Ejecución durante una corrida."""
@@ -238,10 +239,7 @@ class ControladorEstrategia:
             t_reeval = self.t_ultima_invocacion_h + INTERVALO_MIN_INVOCACION_AGENTE_H
             if 0.0 <= t_reeval <= tf_h:
                 pts.append(t_reeval)
-        if (
-            self.desvio_forzado_t_h is not None
-            and 0.0 <= self.desvio_forzado_t_h <= tf_h
-        ):
+        if self.desvio_forzado_t_h is not None and 0.0 <= self.desvio_forzado_t_h <= tf_h:
             pts.append(self.desvio_forzado_t_h)
         return sorted(pts)
 
@@ -479,7 +477,11 @@ class ControladorEstrategia:
         eventos: list[Evento],
     ) -> None:
         """Verifica si la decisión pendiente en E3 se resuelve por tiempo o por cercanía a Pamplona."""
-        if not self.decision_pendiente or self.recomendacion_pendiente is None or self.t_alerta_pendiente_h is None:
+        if (
+            not self.decision_pendiente
+            or self.recomendacion_pendiente is None
+            or self.t_alerta_pendiente_h is None
+        ):
             return
 
         rec = self.recomendacion_pendiente
@@ -527,8 +529,7 @@ class ControladorEstrategia:
         # Caso B: Escalamiento por cercanía a Pamplona (< 10 km antes de llegar a Pamplona sin decisión)
         cerca_pamplona = (x_km < L_P_KM) and ((L_P_KM - x_km) <= ESCALAMIENTO_DIST_PAMPLONA_KM + 1e-7)
         tiempo_cumplido = (
-            self.t_resolucion_programada_h is not None
-            and t_h >= self.t_resolucion_programada_h - 1e-9
+            self.t_resolucion_programada_h is not None and t_h >= self.t_resolucion_programada_h - 1e-9
         )
 
         if not cerca_pamplona and not tiempo_cumplido:
@@ -537,7 +538,8 @@ class ControladorEstrategia:
         retardo_real = max(0.0, t_h - t_alerta)
 
         if cerca_pamplona and (
-            self.t_resolucion_programada_h is None or t_h < self.t_resolucion_programada_h - 1e-7
+            self.t_resolucion_programada_h is None
+            or t_h < self.t_resolucion_programada_h - 1e-7
             or self.tau_h_operador > retardo_real + 1e-7
         ):
             # Escalamiento al supervisor por estar a < 10 km de Pamplona sin decisión

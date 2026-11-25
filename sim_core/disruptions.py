@@ -243,9 +243,7 @@ def muestrear_corrida(
 
     if esc.tiene_disrupcion:
         inicio_h: float | None = (
-            float(config.inicio_disrupcion_h)
-            if config.inicio_disrupcion_h is not None
-            else inicio_muestreado
+            float(config.inicio_disrupcion_h) if config.inicio_disrupcion_h is not None else inicio_muestreado
         )
         duracion_h: float | None = (
             float(config.duracion_disrupcion_h)
@@ -265,11 +263,7 @@ def muestrear_corrida(
     if tau_h < 0.0:
         raise ValueError(f"tau_h_h no puede ser negativo: {tau_h}")
 
-    confianza = (
-        float(config.confianza_inicial)
-        if config.confianza_inicial is not None
-        else C_0_INICIAL
-    )
+    confianza = float(config.confianza_inicial) if config.confianza_inicial is not None else C_0_INICIAL
     if not (0.0 <= confianza <= 1.0):
         raise ValueError(f"confianza_inicial debe estar en [0, 1], recibido: {confianza}")
 

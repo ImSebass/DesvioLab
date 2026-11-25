@@ -6,6 +6,7 @@ Tolerancia relativa exigida: 1e-3.
 from __future__ import annotations
 
 import math
+
 import pytest
 
 from sim_core.contracts import ProductoId

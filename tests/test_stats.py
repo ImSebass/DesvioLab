@@ -18,7 +18,9 @@ SERIES = {
 }
 
 
-def test_wilcoxon_error_registra_advertencia(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+def test_wilcoxon_error_registra_advertencia(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     def falla(*_a: object, **_k: object) -> None:
         raise ValueError("fallo numérico simulado")
 
@@ -120,7 +122,9 @@ def test_friedman_error_numerico_de_scipy_da_motivo(
 
     monkeypatch.setattr(stats._scipy_stats.chi2, "sf", falla)
     with caplog.at_level(logging.WARNING, logger="sim_core.stats"):
-        chi2, p, w, motivo = stats.prueba_friedman_kendall({"E1": [1.0, 2.0], "E2": [2.0, 3.0], "E3": [3.0, 4.0]})
+        chi2, p, w, motivo = stats.prueba_friedman_kendall(
+            {"E1": [1.0, 2.0], "E2": [2.0, 3.0], "E3": [3.0, 4.0]}
+        )
     assert chi2 is None and p is None and w is None
     assert motivo is not None and "ValueError" in motivo
     assert caplog.records
@@ -142,12 +146,15 @@ def test_lmm_bloques_desiguales_da_motivo_sin_excepcion() -> None:
 
 def test_lmm_analitico_sin_varianza_residual_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
     """Respaldo analítico con varianza residual nula: no hay p válido (antes devolvía 0 o 1)."""
+
     def falla(*_a: object, **_k: object) -> None:
         raise np.linalg.LinAlgError("singular")
 
     monkeypatch.setattr(stats._smf, "mixedlm", falla)
     # E2 = E1 + 1 exacto en cada réplica: residuo nulo
-    lmm = stats.ajustar_lmm_escenario("D3", {"E1": [1.0, 2.0, 3.0], "E2": [2.0, 3.0, 4.0], "E3": [1.0, 2.0, 3.0]})
+    lmm = stats.ajustar_lmm_escenario(
+        "D3", {"E1": [1.0, 2.0, 3.0], "E2": [2.0, 3.0, 4.0], "E3": [1.0, 2.0, 3.0]}
+    )
     assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
     assert lmm.motivo is not None and "residual" in lmm.motivo
 
@@ -178,7 +185,11 @@ def test_friedman_diferencias_pequenas_sistematicas_no_son_empate() -> None:
 def test_friedman_y_wilcoxon_igualan_a_scipy_con_empates_exactos() -> None:
     from scipy.stats import friedmanchisquare
 
-    series = {"E1": [1.0, 2.0, 3.0, 4.0, 5.0], "E2": [1.0, 2.5, 3.0, 4.5, 6.0], "E3": [1.0, 2.5, 2.0, 5.0, 6.0]}
+    series = {
+        "E1": [1.0, 2.0, 3.0, 4.0, 5.0],
+        "E2": [1.0, 2.5, 3.0, 4.5, 6.0],
+        "E3": [1.0, 2.5, 2.0, 5.0, 6.0],
+    }
     _chi2, p, _w, _m = stats.prueba_friedman_kendall(series)
     assert p == pytest.approx(float(friedmanchisquare(*series.values()).pvalue))
 
@@ -189,7 +200,9 @@ _K_E2 = "C(estrategia, Treatment(reference='E1'))[T.E2]"
 _K_E3 = "C(estrategia, Treatment(reference='E1'))[T.E3]"
 
 
-@pytest.mark.parametrize(("e2", "e3"), [([1.0, 2.0, 3.0], [2.0, 3.0, 4.0]), ([0.0, 1.0, 2.0], [0.0, 1.0, 2.0])])
+@pytest.mark.parametrize(
+    ("e2", "e3"), [([1.0, 2.0, 3.0], [2.0, 3.0, 4.0]), ([0.0, 1.0, 2.0], [0.0, 1.0, 2.0])]
+)
 def test_lmm_residuo_nulo_en_statsmodels_no_da_p(e2: list[float], e3: list[float]) -> None:
     """Contraejemplos de Codex: diseños exactamente aditivos (varianza residual 0)."""
     with np.errstate(all="ignore"), warnings.catch_warnings():
@@ -204,8 +217,13 @@ def _ajuste_falso(**campos: object):  # type: ignore[no-untyped-def]
 
     import pandas as pd
 
-    base = {"converged": True, "scale": 1.0, "cov_re": pd.DataFrame([[1.0]]), "fe_params": pd.Series(dtype=float),
-            "pvalues": pd.Series({_K_E2: 0.02, _K_E3: 0.03})}
+    base = {
+        "converged": True,
+        "scale": 1.0,
+        "cov_re": pd.DataFrame([[1.0]]),
+        "fe_params": pd.Series(dtype=float),
+        "pvalues": pd.Series({_K_E2: 0.02, _K_E3: 0.03}),
+    }
     base.update(campos)
     return SimpleNamespace(**base)
 
@@ -242,7 +260,11 @@ def test_lmm_varianza_de_replica_nula_no_da_p(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_lmm_ajuste_singular_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
-    _sustituir_ajuste(monkeypatch, _ajuste_falso(), aviso="The Hessian matrix at the estimated parameter values is not positive definite.")
+    _sustituir_ajuste(
+        monkeypatch,
+        _ajuste_falso(),
+        aviso="The Hessian matrix at the estimated parameter values is not positive definite.",
+    )
     lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
     assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
     assert lmm.motivo is not None and "singular" in lmm.motivo
@@ -256,12 +278,15 @@ def test_lmm_ajuste_valido_si_publica_p(monkeypatch: pytest.MonkeyPatch) -> None
 
 def test_lmm_analitico_varianza_de_replica_nula_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
     """FIX12 (parte 2): la regla de varianza de réplica 0 vale también para el estimador analítico."""
+
     def falla(*_a: object, **_k: object) -> None:
         raise np.linalg.LinAlgError("singular")
 
     monkeypatch.setattr(stats._smf, "mixedlm", falla)
     # Medias por réplica idénticas → MS_rep = 0 < MS_err → varianza de réplica 0
-    lmm = stats.ajustar_lmm_escenario("D3", {"E1": [1.0, 3.0, 2.0], "E2": [3.0, 1.0, 2.0], "E3": [2.0, 2.0, 2.0]})
+    lmm = stats.ajustar_lmm_escenario(
+        "D3", {"E1": [1.0, 3.0, 2.0], "E2": [3.0, 1.0, 2.0], "E3": [2.0, 2.0, 2.0]}
+    )
     assert lmm.var_replica == 0.0
     assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
     assert lmm.motivo is not None and "réplica" in lmm.motivo

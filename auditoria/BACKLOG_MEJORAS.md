@@ -197,6 +197,7 @@
 - **Pruebas:** la misma tarea, más una prueba negativa con un `.ts` alterado en `tmp_path`.
 
 ### T-14 · Lint, formato y CI (CAL-01, CAL-04, OPS-01)
+- **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 3). Reglas de ruff fijadas (sin RUF001–003 ni B905, ver T-40); CI en `.github/workflows/ci.yml`, no ejecutado mientras no haya remoto.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t14-lint-ci`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `pyproject.toml` (`[tool.ruff.lint]`), commit aislado con `ruff check --fix` + `ruff format`, `web/frontend/package.json` (scripts `lint` y `typecheck`, ESLint y versión fija de `vite`), `web/frontend/eslint.config.js`, `.github/workflows/ci.yml` (o equivalente si el remoto no es GitHub).
 - **Criterios:** `ruff check .` en 0; `npm run lint` en 0; el CI ejecuta `ruff`, `pytest -m "not slow"`, `tsc` y `vite build` en cada PR.
@@ -271,6 +272,7 @@
 | T-37 | **Hecha (rama `t37-roles-claude-unico`).** Reparto con Claude Code como único desarrollador; Codex revisor y tester; puntos de control por lotes | `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, este backlog, `docs/TABLERO.md` | Todos los documentos describen el mismo reparto y la misma definición de terminado | revisión | Claude Code `t37-roles-claude-unico` · Codex · no aplica |
 | T-38 | **Hecha (rama `t38-plan-autonomo`).** Guardar el plan autónomo con su estado y los hashes posteriores a T-04 | `auditoria/PLAN_AUTONOMO.md` | El plan se puede retomar si la sesión se corta | revisión | Claude Code `t38-plan-autonomo` · Codex · no aplica |
 | T-39 | Envío automático del supervisor por cercanía en la Sala IA (observación de Antigravity, E2E lote 2, F-07 paso 3) | `web/frontend/src/views/Sala.tsx`, `web/frontend/src/views/Sala.test.tsx` (nuevo) | Cuando el camión de la corrida mostrada está a < 10 km de Pamplona sin decisión (CLAUDE.md §2, escalamiento), la Sala envía **una sola vez** `POST /api/decision` con `actor = "supervisor"`, `escalado = true`, `motivo_escalamiento = "a_menos_de_10km_pamplona"` (valor del contrato 1.4.0) y la acción recomendada, igual que hoy al vencer el reloj de 2 h; hoy solo muestra «Escalado al supervisor» y espera a que se pulse Aceptar/Rechazar o venza el reloj. No cambia el simulador (que ya escala por cercanía) ni el contrato | Vitest: un solo envío por cercanía; E2E F-07 | Claude Code `t39-sala-envio-cercania` · Codex · Antigravity F-07 |
+| T-40 | `zip()` con `strict=` explícito (ruff B905, excluida en T-14) | `sim_core/stats.py`, `sim_core/metrics.py`, `scripts/*.py` | Cada `zip` lleva `strict=True` donde las secuencias deben tener igual longitud (y una prueba que lo justifique) o `strict=False` donde no; se quita B905 de `ignore` | `pytest -q`; resultados idénticos byte a byte | Claude Code `t40-zip-strict` · Codex · no aplica |
 
 ---
 
