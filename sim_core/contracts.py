@@ -16,6 +16,8 @@ Historial:
   - 1.0.0 (2026-11-19): versión inicial.
   - 1.1.0 (2026-11-24, t34a): ResultadoCorrida.parametros lleva los k_ref_h y ea_kj_mol usados en la
     corrida (muestreados según CLAUDE.md §5), no los del catálogo. Sin cambio de forma.
+  - 1.2.0 (2026-11-24, t02a): run_id (y lote_id) llevan los sufijos -s{semilla} y -x{hash8} cuando la
+    corrida no es canónica (CLAUDE.md §5). Sin cambio de forma.
 
 Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
 """
@@ -28,7 +30,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, Optional, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.1.0"
+CONTRACT_VERSION = "1.2.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -216,7 +218,8 @@ class Indicadores:
 
 @dataclass
 class ResultadoCorrida:
-    run_id: str  # p. ej. "fresa-D3-E3-r007"
+    # p. ej. "fresa-D3-E3-r007" (canónica) o "fresa-D3-E3-r000-s99-x1a2b3c4d" (CLAUDE.md §5, desde 1.2.0)
+    run_id: str
     config: ConfigCorrida
     # Desde 1.1.0: k_ref_h y ea_kj_mol son los usados en esta corrida (muestreados, CLAUDE.md §5);
     # el resto de campos y el catálogo nominal (/api/parametros, parametros.json) no cambian.

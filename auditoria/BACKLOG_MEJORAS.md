@@ -26,7 +26,7 @@
 ### T-02 · Identidad de corrida inequívoca y r007 con la semilla correcta (FUN-01)
 - **Descripción general:** (1) exportar y precalentar `fresa-D3-E3-r007` con `semilla = SEMILLA_BASE + 7`; (2) evitar que un `POST /api/simular` con semilla u otras sobrescrituras pise una corrida canónica. Opción recomendada: `construir_run_id` añade el sufijo `-s{semilla}` cuando `semilla != SEMILLA_BASE + replica`, y `-x{hash8}` cuando hay sobrescrituras no nulas. No cambia la forma del contrato, pero sí la semántica de `run_id` → `CONTRACT_VERSION` 1.2.0 (1.1.0 la usó t34a).
 
-#### t02a · Spec y contrato — Claude Code
+#### t02a · Spec y contrato — Claude Code · **Hecha** (revisión pendiente)
 - **Rama:** `t02a-run-id-spec` · **E2E:** no aplica
 - **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.2.0, minor siguiente: 1.1.0 la usó t34a y docstring de `run_id`), `docs/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla y el formato quedan escritos en `CLAUDE.md`; `pytest -q` sigue en verde con la versión nueva.
@@ -51,7 +51,7 @@
 
 #### t34b · Implementación — Claude Code
 - **Rama:** `t34b-muestrear-cinetica` (tras integrar t34a) · **Revisión:** Codex (punto de control) · **E2E:** no aplica (los datos se regeneran al final; F-04 y F-11 se ejecutan sobre los datos regenerados)
-- **Archivos:** `sim_core/disruptions.py` (`MuestraAleatoriaCorrida` con `k_ref_h` y `ea_kj_mol`, extraídos al final de `muestrear_corrida`), `sim_core/simulate.py` (dinámica del lote, rama contrafactual, `A_n` y `ResultadoCorrida.parametros` con los valores muestreados; parámetro `conocer_cinetica=False`), `sim_core/strategies.py` (E2 y E3 deciden con la cinética nominal salvo `conocer_cinetica=True`), `sim_core/experiments.py` (barrido de sensibilidad `conocer_cinetica`), `web/frontend/src/types/contracts.ts` (`CONTRACT_VERSION` 1.1.0), `tests/test_cinetica.py` (nuevo). **No se toca** `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv`.
+- **Archivos:** `sim_core/disruptions.py` (`MuestraAleatoriaCorrida` con `k_ref_h` y `ea_kj_mol`, extraídos al final de `muestrear_corrida`), `sim_core/simulate.py` (dinámica del lote, rama contrafactual, `A_n` y `ResultadoCorrida.parametros` con los valores muestreados; parámetro `conocer_cinetica=False`), `sim_core/strategies.py` (E2 y E3 deciden con la cinética nominal salvo `conocer_cinetica=True`), `sim_core/experiments.py` (barrido de sensibilidad `conocer_cinetica`), `web/frontend/src/types/contracts.ts` (ya en 1.2.0 desde t02b; sin cambio de versión), `tests/test_cinetica.py` (nuevo). **No se toca** `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv`.
 - **No incluye:** regenerar `web/public/data/`, `docs/04_resultados_articulo/datos/` ni los CSV de `tests/fixtures/vensim/`. Excepción aprobada a `CLAUDE.md` §9.2 regla 5: la regeneración se hace una sola vez, tras t34b, T-02 y T-03.
 - **Criterios de aceptación:**
   - Con `nominal=True`, `parametros.k_ref_h` y `parametros.ea_kj_mol` son exactamente los de §4.

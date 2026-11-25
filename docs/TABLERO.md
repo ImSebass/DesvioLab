@@ -1,7 +1,7 @@
 # TABLERO.md — Coordinación de trabajo en paralelo
 
 > Leyenda: `[ ]` pendiente · `[~] (Agente)` en curso · `[x]` hecho (+ archivos) · `[!]` bloqueado (+ motivo).
-> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.1.0** desde t34a; `contracts.ts` pasa a 1.1.0 en t34b). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
+> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.2.0** desde t02a; `contracts.ts` pasa a 1.2.0 en t02b). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
 
 | Agente | Rol | Escribe en | Fuente de verdad |
 |---|---|---|---|
@@ -67,6 +67,7 @@
 
 ### Fase M — Mejoras del backlog (Claude Code; revisión y E2E por puntos de control)
 - [x] T-37 Reparto con Claude Code como único desarrollador — Claude Code · rama `t37-roles-claude-unico` · `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, `auditoria/BACKLOG_MEJORAS.md`, este tablero. Revisión pendiente (Codex, punto de control 1); E2E no aplica.
+- [~] T-02 Identidad de corrida inequívoca y r007 con semilla 49 — Claude Code · t02a (rama `t02a-run-id-spec`) en curso.
 - [x] T-04 Retirar `Propuesta Final.docx` del historial — Claude Code · `git filter-repo` sobre los 32 commits; respaldo en `..\DesvioLab-respaldo.git` y `..\DesvioLab-privado\`. `git log --all -- "Propuesta Final.docx"` vacío; el archivo sigue en el árbol, ignorado (`.gitignore:43`); pytest 112 + 1 omitida. **Hashes anteriores no válidos:** tabla en `auditoria/revisiones/T-04_mapa_hashes.md`. Ramas integradas borradas (`t01-versionar-web`, `t34a-incertidumbre-spec`). Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 
 ### Fase I — Integración y cierre (Claude Code)
@@ -118,7 +119,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| GET | `/api/salud` | — | `{"ok": true, "version": "1.1.0"}` |
+| GET | `/api/salud` | — | `{"ok": true, "version": "1.2.0"}` |
 | GET | `/api/parametros` | — | `ParametrosProducto[]` |
 | POST | `/api/simular` | `ConfigCorrida` | `ResultadoCorrida` |
 | GET | `/api/corridas?producto=&escenario=&estrategia=` | — | `ResumenCorrida[]` |
@@ -131,11 +132,11 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe. Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
-### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 y 1.1.0, misma forma; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
+### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 a 1.2.0, misma forma; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
 
 **ConfigCorrida**
 ```json
-{"producto": "fresa", "escenario": "D3", "estrategia": "E3", "semilla": 42, "replica": 7,
+{"producto": "fresa", "escenario": "D3", "estrategia": "E3", "semilla": 49, "replica": 7,
  "dt_h": 0.25, "tf_h": 72.0, "usar_llm": false,
  "q0": null, "inicio_disrupcion_h": null, "duracion_disrupcion_h": null,
  "tau_h_h": null, "confianza_inicial": null, "error_reporte": null}
@@ -220,7 +221,7 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 ### 3.4 Traducción a TypeScript (Claude Code, en la misma tarea que cambia `contracts.py`)
 
 ```ts
-export const CONTRACT_VERSION = "1.1.0";
+export const CONTRACT_VERSION = "1.2.0";
 export type ProductoId = "fresa" | "lechuga" | "res" | "pollo";
 export type EscenarioId = "D0" | "D1" | "D2" | "D3" | "D4";
 export type EstrategiaId = "E1" | "E2" | "E3";
@@ -276,3 +277,4 @@ web/public/data/
 | 2026-11-24 | Claude Code | T-01 revisada e integrada en `main` (`3876c4a`). T-32 (finales de línea) queda antes de T-02. |
 | 2026-11-24 | Claude Code | `t18a-documentacion` integrada en `main` (`3a97678`): T-33, T-29, T-30, T-31, T-28 y T-18 en parte (pendientes en `auditoria/BACKLOG_MEJORAS.md`, T-18). Nueva T-34: la incertidumbre de `k_ref`/`Ea` no está implementada. |
 | 2026-11-24 | Claude Code | **Contrato 1.1.0** (t34a): `ResultadoCorrida.parametros` lleva los `k_ref_h` y `ea_kj_mol` usados en la corrida (regla en `CLAUDE.md` §5). Sin cambio de forma; la web solo compara la versión mayor. Codex: actualizar `contracts.ts` a 1.1.0 en t34b. |
+| 2026-11-24 | Claude Code | **Contrato 1.2.0** (t02a): `run_id`/`lote_id` con sufijos `-s{semilla}` y `-x{hash8}` para corridas no canónicas (`CLAUDE.md` §5). Sin cambio de forma. El ejemplo `ConfigCorrida` de §3.3 pasa a semilla 49 (réplica 7). `contracts.ts` se actualiza a 1.2.0 en t02b. |
