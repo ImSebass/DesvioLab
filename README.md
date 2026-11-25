@@ -71,7 +71,7 @@ python scripts/correr_experimentos.py       # ~15–25 min: factorial 3×5×30×
 python scripts/explorar_frontera.py         # ~20 min: exploración Q0 × duración del bloqueo (figura 7)
 ```
 
-Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte.
+Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte con las versiones de `requirements.lock` (T-15); `docs/04_resultados_articulo/datos/metadatos.json` registra el commit, si el árbol estaba limpio y las versiones de Python, numpy, scipy, pandas, statsmodels y matplotlib usadas.
 
 ### 3. Levantar la API y el sitio web
 

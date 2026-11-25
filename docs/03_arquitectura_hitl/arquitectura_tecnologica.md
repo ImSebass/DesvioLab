@@ -100,3 +100,46 @@ Los contratos están definidos en `sim_core/contracts.py` (v1.0.0) y documentado
 | Costo del LLM | Invocación solo ante alerta, caché por hash del estado y sustituto por reglas como respaldo. |
 | Seguridad | TLS en MQTT y HTTPS, credenciales por dispositivo y claves de API en `.env` (plantilla `.env.example`: `DESVIOLAB_LLM_API_KEY`, `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL`, `DESVIOLAB_PERMITIR_LLM`; T-05) o un gestor de secretos. En el prototipo, la API HTTP no llama al LLM salvo con `DESVIOLAB_PERMITIR_LLM=1`. Sin datos personales en la telemetría. |
 | Reproducibilidad | Temperatura 0 y semilla fija en el LLM; registro JSONL de cada interacción. |
+
+## 6. Implementado frente a propuesto
+
+La arquitectura de las secciones 1–5 es la **propuesta** para un despliegue real. En el proyecto se implementó solo lo necesario para simularla y mostrarla:
+
+| Elemento | Propuesto | Implementado en el repositorio |
+|---|---|---|
+| Sensores, pasarela del camión y LoRaWAN/celular | Hardware en el vehículo | **No.** `sim_core/telemetry.py` emula los mensajes (`MensajeTelemetria`) a partir de la simulación y de `sim_core/datos/corredor.geojson`. |
+| Broker MQTT con TLS | Servicio en la nube | **No.** Los tópicos y la carga útil se reproducen en el contrato; no hay broker ni conexión de red. |
+| Cálculo de Q_est en el borde | Pasarela del camión | En `sim_core/model.py` (ecuación (7′) y `Q_est_rep`), dentro de la simulación. |
+| Reporte de vía | Servicio externo de estado vial | Muestreado en `sim_core/disruptions.py` con el error ε de CLAUDE.md §5. |
+| Agente de IA | LLM con caché y registro | `sim_core/agent_llm.py` (desactivado en todo el trabajo automatizado, `usar_llm=false`) y el sustituto por reglas `sim_core/agent_surrogate.py`, con el mismo contrato. |
+| Operador y supervisor | Aplicación del operador | Operador simulado (`sim_core/strategies.py`, `trust.py`) y la Sala IA de la web para las decisiones humanas. |
+| Registro inmutable de trazabilidad | Base de datos con marca de tiempo | **No.** La API guarda las corridas en memoria (LRU de 500) y el agente escribe `logs/agente/*.jsonl`. |
+| Autenticación y límite de tasa de la API | Requisito de producción | **No.** La API es de desarrollo (aviso en `web/README.md`); `usar_llm` está bloqueado salvo `DESVIOLAB_PERMITIR_LLM=1`. |
+
+## 7. Arquitectura del software implementado
+
+```mermaid
+flowchart LR
+  subgraph PY["sim_core (Python)"]
+    P["params.py<br/>CLAUDE.md §2–§6"] --> M["model.py + integrator.py<br/>ecuaciones (1)–(12), RK4 y eventos"]
+    D["disruptions.py<br/>muestreo por réplica"] --> SIM["simulate.py<br/>simular(ConfigCorrida)"]
+    M --> SIM
+    ST["strategies.py<br/>E1, E2, E3 + operador"] --> SIM
+    AG["agent_surrogate.py / agent_llm.py"] --> ST
+    SIM --> MET["metrics.py<br/>indicadores y (8)"]
+    SIM --> EXP["experiments.py<br/>factorial, campañas, sensibilidad"]
+    EXP --> STA["stats.py<br/>Friedman, Wilcoxon-Holm, LMM"]
+    SIM --> TEL["telemetry.py"]
+    C["contracts.py<br/>contratos JSON (1.4.0)"]
+  end
+  SCR["scripts/correr_experimentos.py<br/>scripts/explorar_frontera.py"] --> EXP
+  SCR --> EXPORT["export.py"]
+  EXPORT --> DATA["web/public/data/*.json"]
+  SCR --> DOCS["docs/04_resultados_articulo/datos y figuras"]
+  SIM --> API["api.py (FastAPI)<br/>10 endpoints, X-Contract-Version"]
+  API -->|HTTP /api| WEB["web/frontend (React + TS)<br/>contracts.ts"]
+  DATA -->|sin API| WEB
+  C -.paridad: tests/test_contracts_ts.py.- WEB
+```
+
+Todo lo que cruza entre Python y la web pasa por `sim_core/contracts.py`, replicado en `web/frontend/src/types/contracts.ts`; `tests/test_contracts_ts.py` falla si los dos lados difieren (T-13). La web funciona con la API o, sin ella, con los JSON exportados (CLAUDE.md §9.2 regla 5).
