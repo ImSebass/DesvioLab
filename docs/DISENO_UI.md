@@ -268,7 +268,7 @@ Estados obligatorios en cada componente con datos: **cargando** (skeleton con sh
 - **Esquema local sin teselas ni proveedor externo** (solicitud 8, `components/MapaCorredor.tsx`): proyección Web Mercator propia dibujada en SVG con los tokens `--map-*` (§1.1); vías secundarias y localidades de referencia dibujadas en el propio componente. Sin Leaflet ni CARTO: las teselas de CARTO devolvían "API KEY REQUIRED".
 - Interacción: zoom 6–13 con botones +/− y teclas `+`/`-`, arrastre para desplazar y vista ampliada en un diálogo.
 - Coordenadas: **Cúcuta** (7.8939, −72.5078), **Pamplona** (7.3754, −72.6479), **Bucaramanga** (7.1193, −73.1227).
-- La ruta es una polilínea aproximada por la vía 55/66 guardada en `web/frontend/src/data/corredor.geojson` (la misma que lee `sim_core/telemetry.py`); la posición del camión se obtiene **interpolando por distancia acumulada** normalizada para que el km 80 caiga exactamente en Pamplona y el km 200 en Bucaramanga (`X` del modelo → punto en la polilínea; con δ = 1 y X > 80, recorrer hacia atrás `Y` km).
+- La ruta es una polilínea aproximada por la vía 55/66 guardada en `sim_core/datos/corredor.geojson` (la que lee `sim_core/telemetry.py`; la web lee la copia que publica `sim_core/export.py` en `web/public/data/corredor.geojson`, T-10); la posición del camión se obtiene **interpolando por distancia acumulada** normalizada para que el km 80 caiga exactamente en Pamplona y el km 200 en Bucaramanga (`X` del modelo → punto en la polilínea; con δ = 1 y X > 80, recorrer hacia atrás `Y` km).
 - Zoom inicial calculado para que el corredor quepa en el tamaño del contenedor (entre 6 y 12).
 
 ## 9. Accesibilidad e i18n

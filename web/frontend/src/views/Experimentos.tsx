@@ -174,10 +174,10 @@ function Estadistica({ exp, escenario }: { exp: ResultadoExperimento; escenario?
   const par = prueba?.pares.find(p => p.a === 'E3' && p.b === 'E2') ?? prueba?.pares[0];
   return <Tarjeta titulo="Estadística" accion={prueba && <span className="chip mono">{prueba.escenario}</span>}>
     {!prueba ? <Vacio titulo="Sin prueba disponible" detalle="Selecciona otro escenario para consultar las pruebas estadísticas." /> :
-      <div className="estadistica"><div><b>Friedman</b><span className="mono">χ² {prueba.friedman_chi2 === null ? '—' : formatear(prueba.friedman_chi2)} · p {cientifico(prueba.friedman_p)}</span></div>
+      <div className="estadistica"><div><b>Friedman</b><span className="mono" title={prueba.motivo_sin_p ?? undefined}>χ² {prueba.friedman_chi2 === null ? '—' : formatear(prueba.friedman_chi2)} · p {cientifico(prueba.friedman_p)}</span></div>
         <div><span>Kendall W</span><b>{prueba.kendall_w === null ? '—' : formatear(prueba.kendall_w, 2)}</b></div>
         {prueba.pares.map(p => <div key={`${p.a}-${p.b}`}><span>Wilcoxon-Holm · {p.a} vs. {p.b}</span>
-          <b className="mono">p {cientifico(p.p_ajustado_holm)} · r {formatear(p.tamano_efecto_r, 2)}</b></div>)}
+          <b className="mono" title={p.motivo_sin_p ?? undefined}>p {cientifico(p.p_ajustado_holm)} · r {formatear(p.tamano_efecto_r, 2)}</b></div>)}
         {par && <div className="estadistica-ganancia"><Barra valor={par.pct_gana_a} />
           <span>{par.a} gana en {pct(par.pct_gana_a)} de pares</span><span>{par.b} · resto o empate</span></div>}
       </div>}

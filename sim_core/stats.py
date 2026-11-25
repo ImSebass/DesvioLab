@@ -6,14 +6,25 @@ Implementa:
 - Comparaciones por pares con prueba de rangos con signo de Wilcoxon, corrección de Holm
   y correlación rango-biserial de pares emparejados `r`.
 - Modelo Lineal Mixto (LMM, réplica como efecto aleatorio) con `statsmodels` (y estimador
-  REML analítico de respaldo si `statsmodels` no está instalado en el intérprete).
+  REML analítico de bloques balanceados si el ajuste de statsmodels falla, registrado en el log).
+
+Pruebas que fallan (CLAUDE.md §7, T-10): el p-valor es `None` con un motivo y un
+`logging.warning`; nunca se sustituye por p = 1. SciPy, pandas y statsmodels son dependencias
+base del paquete (pyproject.toml), así que no hay respaldos de importación.
 """
 
 from __future__ import annotations
 
+import logging
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Optional, Sequence
+from typing import Any
+
+import numpy as np
+import pandas as _pd  # type: ignore[import-untyped]
+import statsmodels.formula.api as _smf  # type: ignore[import-untyped]
+from scipy import stats as _scipy_stats  # type: ignore[import-untyped]
 
 from sim_core.contracts import (
     ComparacionPar,
@@ -24,17 +35,10 @@ from sim_core.contracts import (
     PruebaEscenario,
 )
 
-try:
-    from scipy import stats as _scipy_stats  # type: ignore[import-untyped]
-except Exception:
-    _scipy_stats = None
+logger = logging.getLogger(__name__)
 
-try:
-    import pandas as _pd  # type: ignore[import-untyped]
-    import statsmodels.formula.api as _smf  # type: ignore[import-untyped]
-except Exception:
-    _pd = None
-    _smf = None
+# Errores numéricos esperables de SciPy/statsmodels que se reportan como p = None (CLAUDE.md §7)
+_ERRORES_NUMERICOS = (ValueError, ArithmeticError, np.linalg.LinAlgError)
 
 
 PARES_ESTRATEGIAS: tuple[tuple[EstrategiaId, EstrategiaId], ...] = (
@@ -48,18 +52,7 @@ def _cuantil_t_975(gl: int) -> float:
     """Cuantil t_{0.975, gl} para intervalos de confianza al 95 %."""
     if gl <= 0:
         return 0.0
-    if _scipy_stats is not None:
-        return float(_scipy_stats.t.ppf(0.975, df=gl))
-    # Aproximación de Peizer-Pratt de alta precisión para t_{0.975}
-    tabla = {
-        1: 12.7062, 2: 4.3027, 3: 3.1824, 4: 2.7764, 5: 2.5706,
-        6: 2.4469, 7: 2.3646, 8: 2.3060, 9: 2.2622, 10: 2.2281,
-        15: 2.1314, 20: 2.0860, 25: 2.0595, 29: 2.0452, 30: 2.0423,
-    }
-    if gl in tabla:
-        return tabla[gl]
-    z = 1.959963984540054
-    return z + (z**3 + z) / (4.0 * gl) + (5.0 * z**5 + 16.0 * z**3 + 3.0 * z) / (96.0 * gl**2)
+    return float(_scipy_stats.t.ppf(0.975, df=gl))
 
 
 def calcular_estadistico(valores: Sequence[float]) -> Estadistico:
@@ -125,17 +118,24 @@ def _rangos_con_empates(valores: Sequence[float], tol: float = 1e-12) -> tuple[l
 
 def prueba_friedman_kendall(
     series_por_estrategia: dict[EstrategiaId, Sequence[float]],
-) -> tuple[float, float, float]:
+) -> tuple[float | None, float | None, float | None, str | None]:
     """Ejecuta la prueba de Friedman y calcula W de Kendall sobre k=3 estrategias pareadas por réplica.
 
-    Devuelve (chi2_friedman, p_valor, kendall_w).
+    Devuelve (chi2_friedman, p_valor, kendall_w, motivo_sin_p). Si la prueba no puede calcularse,
+    los tres primeros son None y `motivo_sin_p` explica por qué (CLAUDE.md §7).
     """
     estrategias: tuple[EstrategiaId, ...] = ("E1", "E2", "E3")
     listas = [[float(v) for v in series_por_estrategia[e]] for e in estrategias]
     k = len(estrategias)
     n = len(listas[0]) if listas else 0
     if n < 2 or any(len(lst) != n for lst in listas):
-        return 0.0, 1.0, 0.0
+        motivo = f"Friedman requiere al menos 2 réplicas pareadas por estrategia (n = {n})"
+        logger.warning(motivo)
+        return None, None, None, motivo
+    if not all(math.isfinite(v) for lst in listas for v in lst):
+        motivo = "Friedman no se calcula: hay valores no finitos"
+        logger.warning(motivo)
+        return None, None, None, motivo
 
     # Verificar si todas las estrategias son idénticas en todas las réplicas (p. ej. en D0)
     todas_iguales = all(
@@ -143,7 +143,8 @@ def prueba_friedman_kendall(
         for r in range(n)
     )
     if todas_iguales:
-        return 0.0, 1.0, 0.0
+        # Resultado exacto, no un fallo: ninguna estrategia difiere en ninguna réplica
+        return 0.0, 1.0, 0.0, None
 
     suma_rangos = [0.0] * k
     suma_cubos_empates = 0
@@ -159,31 +160,36 @@ def prueba_friedman_kendall(
     num = 12.0 * ss_r - 3.0 * (n**2) * k * ((k + 1) ** 2)
     denom = n * k * (k + 1) - (suma_cubos_empates / float(k - 1))
     if denom <= 1e-12:
-        return 0.0, 1.0, 0.0
+        # Empate total en cada bloque (equivale a todas_iguales con tolerancia): resultado exacto
+        return 0.0, 1.0, 0.0, None
 
     chi2 = max(0.0, num / denom)
     kendall_w = max(0.0, min(1.0, chi2 / (n * (k - 1))))
 
-    if _scipy_stats is not None:
-        p_val = float(_scipy_stats.chi2.sf(chi2, df=k - 1))
-    else:
-        # Para k = 3 estrategias (gl = 2), la función de supervivencia de Chi^2(2) es exactamente exp(-chi2 / 2)
-        p_val = math.exp(-0.5 * chi2)
+    p_val = float(_scipy_stats.chi2.sf(chi2, df=k - 1))
+    if not math.isfinite(p_val):
+        motivo = f"Friedman devolvió un p no finito ({p_val})"
+        logger.warning(motivo)
+        return None, None, None, motivo
 
-    return chi2, max(0.0, min(1.0, p_val)), kendall_w
+    return chi2, max(0.0, min(1.0, p_val)), kendall_w, None
 
 
 def _wilcoxon_par(
     valores_a: Sequence[float],
     valores_b: Sequence[float],
-) -> tuple[float, float, float, float]:
+) -> tuple[float, float | None, float, float, str | None]:
     """Prueba de rangos con signo de Wilcoxon para muestras pareadas (A vs B).
 
-    Devuelve (estadistico_w, p_valor_crudo, tamano_efecto_r, pct_gana_a).
+    Devuelve (estadistico_w, p_valor_crudo, tamano_efecto_r, pct_gana_a, motivo_sin_p).
+    Si la prueba falla, `p_valor_crudo` es None, `motivo_sin_p` lo explica y se registra
+    una advertencia (CLAUDE.md §7); nunca se devuelve p = 1 por un fallo.
     """
     n_total = len(valores_a)
     if n_total == 0 or len(valores_b) != n_total:
-        return 0.0, 1.0, 0.0, 0.0
+        motivo = f"Wilcoxon requiere muestras pareadas no vacías (n_a = {n_total}, n_b = {len(valores_b)})"
+        logger.warning(motivo)
+        return 0.0, None, 0.0, 0.0, motivo
 
     diffs = [float(a) - float(b) for a, b in zip(valores_a, valores_b)]
     gana_a = sum(1 for d in diffs if d > 1e-9)
@@ -192,10 +198,11 @@ def _wilcoxon_par(
     no_cero = [d for d in diffs if abs(d) > 1e-9]
     n_ef = len(no_cero)
     if n_ef == 0:
-        return 0.0, 1.0, 0.0, round(pct_gana_a, 2)
+        # Resultado exacto, no un fallo: todas las diferencias pareadas son cero
+        return 0.0, 1.0, 0.0, round(pct_gana_a, 2), None
 
     abs_diffs = [abs(d) for d in no_cero]
-    rangos, empates = _rangos_con_empates(abs_diffs)
+    rangos, _empates = _rangos_con_empates(abs_diffs)
 
     r_pos = sum(r for r, d in zip(rangos, no_cero) if d > 0.0)
     r_neg = sum(r for r, d in zip(rangos, no_cero) if d < 0.0)
@@ -206,45 +213,48 @@ def _wilcoxon_par(
         abs(r_pos - r_neg) / suma_total_rangos if suma_total_rangos > 0.0 else 0.0
     )
 
-    if _scipy_stats is not None:
-        try:
-            res = _scipy_stats.wilcoxon(no_cero, zero_method="wilcox", correction=True)
-            p_val = float(res.pvalue)
-            if not math.isfinite(p_val):
-                p_val = 1.0
-        except Exception:
-            p_val = 1.0
+    motivo: str | None = None
+    p_val: float | None
+    try:
+        res = _scipy_stats.wilcoxon(no_cero, zero_method="wilcox", correction=True)
+        p_val = float(res.pvalue)
+    except _ERRORES_NUMERICOS as exc:
+        p_val = None
+        motivo = f"Wilcoxon falló ({type(exc).__name__}: {exc})"
     else:
-        mu = n_ef * (n_ef + 1.0) / 4.0
-        ajuste_empates = sum(t**3 - t for t in empates) / 48.0
-        var = (n_ef * (n_ef + 1.0) * (2.0 * n_ef + 1.0) / 24.0) - ajuste_empates
-        if var <= 1e-12:
-            p_val = 1.0
-        else:
-            z = max(0.0, abs(w_stat - mu) - 0.5) / math.sqrt(var)
-            p_val = math.erfc(z / math.sqrt(2.0))
+        if not math.isfinite(p_val):
+            motivo = f"Wilcoxon devolvió un p no finito ({p_val})"
+            p_val = None
+    if motivo is not None:
+        logger.warning("%s; n efectivo = %d", motivo, n_ef)
 
     return (
         round(w_stat, 4),
-        max(0.0, min(1.0, p_val)),
+        None if p_val is None else max(0.0, min(1.0, p_val)),
         round(max(0.0, min(1.0, r_biserial)), 4),
         round(pct_gana_a, 2),
+        motivo,
     )
 
 
-def ajustar_p_holm(p_valores: Sequence[float]) -> list[float]:
-    """Aplica la corrección secuencial de Holm-Bonferroni a una lista de p-valores."""
+def ajustar_p_holm(p_valores: Sequence[float | None]) -> list[float | None]:
+    """Aplica la corrección secuencial de Holm-Bonferroni a una lista de p-valores.
+
+    Un p None (prueba fallida) cuenta en la familia como p = 1, para no relajar la corrección
+    de las demás, y su p ajustado sigue siendo None (CLAUDE.md §7).
+    """
     m = len(p_valores)
     if m == 0:
         return []
-    orden = sorted(enumerate(p_valores), key=lambda item: item[1])
-    ajustados = [0.0] * m
+    efectivos = [1.0 if p is None else float(p) for p in p_valores]
+    orden = sorted(enumerate(efectivos), key=lambda item: item[1])
+    ajustados: list[float | None] = [0.0] * m
     acumulado_max = 0.0
     for rank_idx, (orig_idx, p_val) in enumerate(orden):
         factor = m - rank_idx
-        p_adj = min(1.0, max(0.0, float(p_val) * factor))
+        p_adj = min(1.0, max(0.0, p_val * factor))
         acumulado_max = max(acumulado_max, p_adj)
-        ajustados[orig_idx] = acumulado_max
+        ajustados[orig_idx] = None if p_valores[orig_idx] is None else acumulado_max
     return ajustados
 
 
@@ -255,28 +265,25 @@ def evaluar_escenario(
     indicador: str = "valor_recuperado_pct",
 ) -> PruebaEscenario:
     """Construye el contrato `PruebaEscenario` con Friedman, Kendall W y Wilcoxon-Holm por pares."""
-    chi2, p_friedman, kendall_w = prueba_friedman_kendall(series_por_estrategia)
+    chi2, p_friedman, kendall_w, motivo_friedman = prueba_friedman_kendall(series_por_estrategia)
 
-    resultados_crudos: list[tuple[EstrategiaId, EstrategiaId, float, float, float, float]] = []
-    for est_a, est_b in PARES_ESTRATEGIAS:
-        w_stat, p_raw, r_ef, pct_gana = _wilcoxon_par(
-            series_por_estrategia[est_a],
-            series_por_estrategia[est_b],
-        )
-        resultados_crudos.append((est_a, est_b, w_stat, p_raw, r_ef, pct_gana))
-
-    p_holm = ajustar_p_holm([item[3] for item in resultados_crudos])
+    crudos = [
+        (est_a, est_b, *_wilcoxon_par(series_por_estrategia[est_a], series_por_estrategia[est_b]))
+        for est_a, est_b in PARES_ESTRATEGIAS
+    ]
+    p_holm = ajustar_p_holm([item[3] for item in crudos])
 
     pares: list[ComparacionPar] = []
-    for (est_a, est_b, w_stat, _p_raw, r_ef, pct_gana), p_adj in zip(resultados_crudos, p_holm):
+    for (est_a, est_b, w_stat, _p_raw, r_ef, pct_gana, motivo), p_adj in zip(crudos, p_holm, strict=True):
         pares.append(
             ComparacionPar(
                 a=est_a,
                 b=est_b,
                 estadistico_w=w_stat,
-                p_ajustado_holm=round(p_adj, 8),
+                p_ajustado_holm=None if p_adj is None else round(p_adj, 8),
                 tamano_efecto_r=r_ef,
                 pct_gana_a=pct_gana,
+                motivo_sin_p=motivo,
             )
         )
 
@@ -284,10 +291,11 @@ def evaluar_escenario(
         producto=producto,
         escenario=escenario,
         indicador=indicador,
-        friedman_chi2=round(chi2, 4),
-        friedman_p=round(p_friedman, 10),
-        kendall_w=round(kendall_w, 4),
+        friedman_chi2=None if chi2 is None else round(chi2, 4),
+        friedman_p=None if p_friedman is None else round(p_friedman, 10),
+        kendall_w=None if kendall_w is None else round(kendall_w, 4),
         pares=pares,
+        motivo_sin_p=motivo_friedman,
     )
 
 
@@ -300,12 +308,13 @@ class ResultadoLMM:
     intercepto_e1: float
     efecto_e2_vs_e1: float
     efecto_e3_vs_e1: float
-    p_e2_vs_e1: float
-    p_e3_vs_e1: float
+    p_e2_vs_e1: float | None
+    p_e3_vs_e1: float | None
     var_replica: float
     var_residual: float
     convergio: bool
     motor: str
+    motivo: str | None = None  # por qué falta un p o por qué se usó el estimador analítico (CLAUDE.md §7)
 
 
 def ajustar_lmm_escenario(
@@ -323,7 +332,11 @@ def ajustar_lmm_escenario(
     m2 = sum(e2) / n if n else 0.0
     m3 = sum(e3) / n if n else 0.0
 
-    if _pd is not None and _smf is not None and n >= 3:
+    motivo_respaldo: str | None = None
+    if n < 3:
+        motivo_respaldo = f"statsmodels no se ajusta con n = {n} < 3 réplicas"
+        logger.warning("LMM %s: %s", escenario, motivo_respaldo)
+    else:
         try:
             filas: list[dict[str, Any]] = []
             for r in range(n):
@@ -338,21 +351,36 @@ def ajustar_lmm_escenario(
             k_e2 = "C(estrategia, Treatment(reference='E1'))[T.E2]"
             k_e3 = "C(estrategia, Treatment(reference='E1'))[T.E3]"
             cov_re = float(ajuste.cov_re.iloc[0, 0]) if hasattr(ajuste.cov_re, "iloc") else 0.0
+            p_e2, p_e3, motivos = None, None, []
+            for clave, nombre in ((k_e2, "E2"), (k_e3, "E3")):
+                valor = float(pvals[clave]) if clave in pvals.index else math.nan
+                if math.isfinite(valor):
+                    if nombre == "E2":
+                        p_e2 = round(valor, 8)
+                    else:
+                        p_e3 = round(valor, 8)
+                else:
+                    motivos.append(f"p de {nombre} vs E1 no disponible en statsmodels ({valor})")
+            motivo_lmm = "; ".join(motivos) or None
+            if motivo_lmm:
+                logger.warning("LMM %s: %s", escenario, motivo_lmm)
             return ResultadoLMM(
                 escenario=escenario,
                 indicador=indicador,
                 intercepto_e1=round(float(params.get("Intercept", m1)), 4),
                 efecto_e2_vs_e1=round(float(params.get(k_e2, m2 - m1)), 4),
                 efecto_e3_vs_e1=round(float(params.get(k_e3, m3 - m1)), 4),
-                p_e2_vs_e1=round(float(pvals.get(k_e2, 1.0)), 8),
-                p_e3_vs_e1=round(float(pvals.get(k_e3, 1.0)), 8),
+                p_e2_vs_e1=p_e2,
+                p_e3_vs_e1=p_e3,
                 var_replica=round(max(0.0, cov_re), 6),
                 var_residual=round(max(0.0, float(ajuste.scale)), 6),
                 convergio=bool(getattr(ajuste, "converged", True)),
                 motor="statsmodels",
+                motivo=motivo_lmm,
             )
-        except Exception:
-            pass
+        except _ERRORES_NUMERICOS as exc:
+            motivo_respaldo = f"statsmodels falló ({type(exc).__name__}: {exc}); se usa el estimador analítico"
+            logger.warning("LMM %s: %s", escenario, motivo_respaldo)
 
     # Estimador REML analítico exacto para diseño balanceado de bloques aleatorios (3 estrategias x n réplicas)
     k = 3
@@ -391,4 +419,5 @@ def ajustar_lmm_escenario(
         var_residual=round(var_residual, 6),
         convergio=True,
         motor="reml_bloques_balanceados",
+        motivo=motivo_respaldo,
     )

@@ -4,7 +4,7 @@ import math
 from itertools import pairwise
 from pathlib import Path
 
-ARCHIVO_RUTA = Path(__file__).resolve().parents[1] / "frontend/src/data/corredor.geojson"
+ARCHIVO_RUTA = Path(__file__).resolve().parents[2] / "sim_core/datos/corredor.geojson"
 TRAMOS = json.loads(ARCHIVO_RUTA.read_text(encoding="utf-8"))["features"]
 
 

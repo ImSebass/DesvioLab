@@ -4,12 +4,13 @@ Estructura que genera:
   web/public/data/
   ├── indice.json
   ├── parametros.json
+  ├── corredor.geojson              (copia de sim_core/datos/corredor.geojson para el mapa)
   ├── corridas/{run_id}.json        (réplica 0 de cada producto×escenario×estrategia = 60 archivos + fresa-D3-E3-r007)
   ├── experimentos/{producto}.json
   ├── confianza/{producto}.json
   └── telemetria/{run_id}.json
 
-Nota: No modifica `web/public/data/mock/` (propiedad de Codex CLI).
+Nota: No modifica `web/public/data/mock/` (lo genera `web/backend/generar_fixtures.py`).
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ from sim_core.params import (
     PRODUCTOS as CATALOGO_PRODUCTOS,
 )
 from sim_core.simulate import resumir_corrida, simular
-from sim_core.telemetry import generar_telemetria
+from sim_core.telemetry import RUTA_GEOJSON, generar_telemetria
 from sim_core.trust import simular_campana_confianza
 
 RUTA_DATA_WEB_DEFAULT = Path(__file__).resolve().parents[1] / "web" / "public" / "data"
@@ -95,6 +96,13 @@ def exportar_corrida_referencia(destino: Path | str = RUTA_DATA_WEB_DEFAULT) -> 
     return corrida.run_id
 
 
+def exportar_corredor(destino: Path | str = RUTA_DATA_WEB_DEFAULT) -> Path:
+    """Publica la copia del trazado del corredor que lee el mapa de la web (T-10)."""
+    ruta = Path(destino) / "corredor.geojson"
+    _escribir_json_seguro(ruta, RUTA_GEOJSON.read_text(encoding="utf-8"))
+    return ruta
+
+
 def _escribir_json_seguro(ruta: Path, payload_json: str) -> None:
     ruta.parent.mkdir(parents=True, exist_ok=True)
     ruta.write_text(payload_json, encoding="utf-8")
@@ -126,7 +134,8 @@ def exportar_datos_web(
     dir_confianza = destino / "confianza"
     dir_telemetria = destino / "telemetria"
 
-    # 1. parametros.json
+    # 1. parametros.json y trazado del corredor
+    exportar_corredor(destino)
     lista_parametros = [CATALOGO_PRODUCTOS[p] for p in PRODUCTOS]  # type: ignore[index]
     _escribir_json_seguro(
         destino / "parametros.json",

@@ -242,6 +242,9 @@ def recomendar_llm(
             )
             return rec
         except Exception as exc:  # noqa: BLE001 (captura documentada, ver comentario)
+            # Captura amplia deliberada (T-10): el cliente LLM es externo (red, HTTP, JSON del
+            # proveedor, contrato de la respuesta) y cualquier fallo debe acabar en el sustituto
+            # por reglas, con el error en el registro JSONL, sin interrumpir la corrida.
             errores.append(f"{type(exc).__name__}: {exc}")
 
     # Si ambos intentos fallan, cae al agente sustituto y registra el evento

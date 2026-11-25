@@ -604,10 +604,12 @@
           "estadistico_w": 0.0,
           "p_ajustado_holm": 1.9e-06,
           "tamano_efecto_r": 0.87,
-          "pct_gana_a": 93.3
+          "pct_gana_a": 93.3,
+          "motivo_sin_p": null
         }
-      ]
+      ],
+      "motivo_sin_p": null
     }
   ],
-  "version": "1.2.0"
+  "version": "1.3.0"
 }

@@ -159,6 +159,7 @@
 - **Pruebas:** la misma tarea.
 
 ### T-10 · Excepciones explícitas en estadística y telemetría (CAL-02, ARQ-02)
+- **Estado:** hecha (revisión y E2E pendientes). Además de lo descrito, y por el plan autónomo, un fallo nunca da p = 1: p = `null` con `motivo_sin_p` (contrato 1.3.0, `CLAUDE.md` §7). El criterio del `grep` se automatiza en `tests/test_telemetria.py::test_except_exception_solo_en_agent_llm`.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t10-excepciones-explicitas`) · revisión: Codex (punto de control) · E2E: Antigravity (F-04, F-08)
 - **Archivos:** `sim_core/stats.py` (l. 27-37, 205-216, 354), `sim_core/telemetry.py` (l. 18-20, 65-77), `sim_core/agent_llm.py` (l. 243).
 - **Descripción:** quitar los respaldos de importación de SciPy y pandas; en Wilcoxon y LMM capturar `ValueError` y `np.linalg.LinAlgError` y registrar con `logging.warning`; mover `corredor.geojson` a `sim_core/datos/` (que el frontend importe la copia exportada) y fallar con un mensaje claro si falta.
