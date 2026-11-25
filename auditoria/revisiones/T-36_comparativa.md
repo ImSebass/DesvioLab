@@ -115,3 +115,20 @@
 | Q0 | 0,80 | E3 | 58,4 % | 67,5 % | T-03 |
 | τ_H | 1,5 h | E3 | 80,82 % | 80,88 % | t34b |
 | dt | 0,125 / 0,25 / 0,5 h | valor recuperado (corrida de verificación) | 86,23 % | 85,20 % | t34b (otra cinética en la réplica; sigue igual entre los tres dt) |
+| τ_W | 0,5 / 1 / 2 h | IR (corrida fija: pollo, D3, E1, Q0 = 0,60; igual en los cuatro productos) | 0,470 / 0,475 / 0,487 | 0,435 / 0,441 / 0,452 | t34b (el lote se pierde antes con la cinética muestreada de la semilla 42; desperdicio 100 % antes y después) |
+
+#### Sensibilidad OAT (lechuga, res y pollo): cambios de más del 1 %
+
+| Producto | Parámetro | Valor | Indicador | Antes | Después | Causa |
+|---|---|---|---|---:|---:|---|
+| lechuga | Q0 | 0,75 | E1 / E3 | 88,1 / 83,6 % | 78,7 / 80,4 % | t34b (Q0 = 0,75 queda en el límite de Q_min,E: algunas réplicas pasan a perder el lote) |
+| res | Q_d (Q0 = 0,78) | 0,70–0,85 | E3 | 58,8–65,6 % | 68,0–68,9 % | T-03 |
+| res | Q0 | 0,75 | E3 | 64,4 % | 69,0 % | T-03 |
+| pollo | Q_d (Q0 = 0,78) | 0,70–0,85 | E3 | 57,1–63,9 % | 68,4–68,5 % | T-03 |
+| pollo | Q_d | 0,80 | E3 | 77,8 % | 78,7 % | t34b |
+| pollo | Q0 | 0,75 / 0,80 | E3 | 63,9 / 59,4 % | 68,4 / 68,5 % | T-03 |
+| pollo | Q0 | 0,90 | E1 / E3 | 75,7 / 76,0 % | 73,2 / 77,2 % | t34b |
+| pollo | τ_H | 0,5 / 1,5 h | escalados | 30,0 / 56,7 % | 33,3 / 60,0 % | t34b (una réplica más llega al escalamiento) |
+| pollo | dt | 0,125 / 0,25 / 0,5 h | valor recuperado / IR | 83,12 % / 0,873 | 81,89 % / 0,864 | t34b (sigue igual entre los tres dt: convergencia intacta) |
+
+Todos los cambios de más del 1 % se explican por T-03 (E3 con calidad inicial reducida) o por t34b (cinética muestreada). No queda ninguno sin causa.
