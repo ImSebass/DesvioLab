@@ -4,6 +4,8 @@ import {
   type ProductoId, type ResultadoCorrida, type ResultadoExperimento, type ResumenCorrida,
 } from '../types/contracts';
 
+const SEMILLA_BASE = 42; // CLAUDE.md §5 (params.SEMILLA_BASE_DEFAULT)
+
 type Indice = { version: string; productos: ProductoId[]; corridas: ResumenCorrida[] };
 export interface Fuente<T> { datos: T; origen: 'api' | 'exportado' }
 export interface Filtros { producto?: ProductoId; escenario?: EscenarioId; estrategia?: EstrategiaId }
@@ -87,7 +89,11 @@ export async function obtenerTelemetria(id: string, origen: Fuente<unknown>['ori
 
 export function simular(config: ConfigCorrida) {
   return disponibles<ResultadoCorrida>(() => envio('/api/simular', config), async () => {
-    const id = `${config.producto}-${config.escenario}-${config.estrategia}-r${String(config.replica).padStart(3, '0')}`;
+    // Solo se exportan corridas canónicas (semilla 42 + réplica, sin sobrescrituras; CLAUDE.md §5).
+    // El sufijo -s{semilla} reproduce el run_id del núcleo; si hay sobrescrituras (-x{hash8}),
+    // la comparación de config de abajo rechaza la corrida y se pide conectar el simulador.
+    const base = `${config.producto}-${config.escenario}-${config.estrategia}-r${String(config.replica).padStart(3, '0')}`;
+    const id = config.semilla === SEMILLA_BASE + config.replica ? base : `${base}-s${config.semilla}`;
     const mensaje = 'Conecta el simulador para ejecutar esta configuración. Puedes abrir las corridas exportadas desde el Panel.';
     const corrida = await lectura<ResultadoCorrida>(`/data/corridas/${encodeURIComponent(id)}.json`).catch(error => {
       if (!ausente(error)) throw error;

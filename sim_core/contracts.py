@@ -28,7 +28,7 @@ import json
 import math
 import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
-from typing import Any, Literal, Optional, TypeVar, Union, get_args, get_origin, get_type_hints
+from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
 CONTRACT_VERSION = "1.2.0"
 
@@ -83,12 +83,12 @@ class ConfigCorrida:
     tf_h: float = 72.0
     usar_llm: bool = False  # True solo en corridas puntuales de E3; Monte Carlo usa el sustituto
     # Sobrescrituras opcionales (None = muestrear según CLAUDE.md §5)
-    q0: Optional[float] = None
-    inicio_disrupcion_h: Optional[float] = None
-    duracion_disrupcion_h: Optional[float] = None
-    tau_h_h: Optional[float] = None  # retardo del operador τ_H
-    confianza_inicial: Optional[float] = None  # C_n del viaje
-    error_reporte: Optional[float] = None  # ε en D̂ = D·(1+ε)
+    q0: float | None = None
+    inicio_disrupcion_h: float | None = None
+    duracion_disrupcion_h: float | None = None
+    tau_h_h: float | None = None  # retardo del operador τ_H
+    confianza_inicial: float | None = None  # C_n del viaje
+    error_reporte: float | None = None  # ε en D̂ = D·(1+ε)
 
 
 # --------------------------------------------------------------------------------------
@@ -140,9 +140,9 @@ class Evento:
 @dataclass
 class ReporteVia:
     cierre_reportado: bool
-    t_inicio_h: Optional[float]
-    duracion_estimada_h: Optional[float]  # D̂ (con error)
-    capacidad_reportada: Optional[float]
+    t_inicio_h: float | None
+    duracion_estimada_h: float | None  # D̂ (con error)
+    capacidad_reportada: float | None
 
 
 @dataclass
@@ -154,7 +154,7 @@ class EstadoAgente:
     producto: ProductoId
     q: float
     q_est: float  # miope, ecuación (7')
-    q_est_reporte: Optional[float]  # con duración reportada (CLAUDE.md §3.5)
+    q_est_reporte: float | None  # con duración reportada (CLAUDE.md §3.5)
     q_en_pamplona: float  # calidad estimada al llegar a Pamplona si se desvía ahora
     x_km: float
     distancia_a_pamplona_km: float
@@ -180,9 +180,9 @@ class RecomendacionAgente:
     justificacion: str  # lenguaje natural, español, ≤ 600 caracteres
     confianza_agente: float  # [0,1] autoevaluada; no confundir con C del operador
     fuente: FuenteAgente = "sustituto"
-    modelo: Optional[str] = None
+    modelo: str | None = None
     cache_hit: bool = False
-    t_h: Optional[float] = None
+    t_h: float | None = None
 
 
 @dataclass
@@ -192,13 +192,13 @@ class DecisionOperador:
     lote_id: str
     t_alerta_h: float
     t_decision_h: float
-    accion_recomendada: Optional[Accion]
+    accion_recomendada: Accion | None
     accion_tomada: Accion
     actor: Actor
     retardo_h: float
     escalado: bool = False
-    motivo_escalamiento: Optional[Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"]] = None
-    confianza_operador: Optional[float] = None  # C_n usada como p_acep
+    motivo_escalamiento: Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"] | None = None
+    confianza_operador: float | None = None  # C_n usada como p_acep
 
 
 @dataclass
@@ -207,13 +207,13 @@ class Indicadores:
     desperdicio_pct: float
     inventario_aprovechado_pct: float
     perdida_calidad_pp: float  # (Q0 − Qm)·100
-    calidad_media: Optional[float]  # Qm; None si E + R = 0
+    calidad_media: float | None  # Qm; None si E + R = 0
     indice_resiliencia: float  # ecuación (8), [0,1]
     destino_final: Destino
     hubo_desvio: bool
-    t_decision_h: Optional[float]
-    desvio_innecesario: Optional[bool]  # None si no hubo desvío
-    acierto_recomendacion: Optional[bool]  # A_n (solo E3)
+    t_decision_h: float | None
+    desvio_innecesario: bool | None  # None si no hubo desvío
+    acierto_recomendacion: bool | None  # A_n (solo E3)
 
 
 @dataclass
@@ -225,8 +225,8 @@ class ResultadoCorrida:
     # el resto de campos y el catálogo nominal (/api/parametros, parametros.json) no cambian.
     parametros: ParametrosProducto
     q0: float
-    inicio_disrupcion_h: Optional[float]
-    duracion_disrupcion_h: Optional[float]
+    inicio_disrupcion_h: float | None
+    duracion_disrupcion_h: float | None
     serie: list[PuntoSerie]
     eventos: list[Evento]
     recomendaciones: list[RecomendacionAgente]
@@ -297,9 +297,9 @@ class PruebaEscenario:
     producto: ProductoId
     escenario: EscenarioId
     indicador: str  # "valor_recuperado_pct", ...
-    friedman_chi2: Optional[float]
-    friedman_p: Optional[float]
-    kendall_w: Optional[float]
+    friedman_chi2: float | None
+    friedman_p: float | None
+    kendall_w: float | None
     pares: list[ComparacionPar]
 
 
@@ -318,9 +318,9 @@ class ViajeConfianza:
     n: int
     escenario: EscenarioId
     confianza: float  # C_n antes del viaje
-    accion_recomendada: Optional[Accion]
-    aceptada: Optional[bool]
-    acierto: Optional[bool]  # A_n
+    accion_recomendada: Accion | None
+    aceptada: bool | None
+    acierto: bool | None  # A_n
 
 
 @dataclass
@@ -350,7 +350,7 @@ class MensajeTelemetria:
     q: float
     q_est: float
     alerta: bool
-    humedad_pct: Optional[float] = None
+    humedad_pct: float | None = None
     topico: str = "desviolab/lote/telemetria"
 
 

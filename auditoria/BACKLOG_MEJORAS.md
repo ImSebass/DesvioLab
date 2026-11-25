@@ -31,7 +31,7 @@
 - **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.2.0, minor siguiente: 1.1.0 la usó t34a y docstring de `run_id`), `docs/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla y el formato quedan escritos en `CLAUDE.md`; `pytest -q` sigue en verde con la versión nueva.
 
-#### t02b · Implementación — Claude Code
+#### t02b · Implementación — Claude Code · **Hecha** (revisión y E2E pendientes)
 - **Rama:** `t02b-run-id-semilla` (tras integrar t02a) · **Revisión:** Codex (punto de control) · **E2E:** Antigravity (F-11, F-04)
 - **Archivos:** `sim_core/simulate.py`, `sim_core/api.py` (precalentado, l. 89-95), `sim_core/export.py` (l. 125 aprox.), `web/frontend/src/api/datos.ts` (respaldo estático que reconstruye el id, l. 90), `web/frontend/src/types/contracts.ts` (versión), datos regenerados en `web/public/data/`.
 - **Criterios de aceptación:**

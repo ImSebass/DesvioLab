@@ -15,9 +15,10 @@ Nota: No modifica `web/public/data/mock/` (propiedad de Codex CLI).
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sim_core.contracts import (
     CONTRACT_VERSION,
@@ -34,16 +35,64 @@ from sim_core.experiments import ejecutar_experimento_producto
 from sim_core.params import (
     DT_H,
     N_REPLICAS_EXPERIMENTO,
-     N_VIAJES_CAMPANA,
-    PRODUCTOS as CATALOGO_PRODUCTOS,
+    N_VIAJES_CAMPANA,
     SEMILLA_BASE_DEFAULT,
     TF_H,
+)
+from sim_core.params import (
+    PRODUCTOS as CATALOGO_PRODUCTOS,
 )
 from sim_core.simulate import resumir_corrida, simular
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
 
 RUTA_DATA_WEB_DEFAULT = Path(__file__).resolve().parents[1] / "web" / "public" / "data"
+
+
+RUN_ID_REFERENCIA = "fresa-D3-E3-r007"
+
+
+def config_corrida_referencia(
+    semilla_base: int = SEMILLA_BASE_DEFAULT,
+    dt_h: float = DT_H,
+    tf_h: float = TF_H,
+) -> ConfigCorrida:
+    """Corrida ilustrativa fresa-D3-E3-r007 con la semilla canónica base + 7 (CLAUDE.md §5)."""
+    replica = 7
+    return ConfigCorrida(
+        producto="fresa",
+        escenario="D3",
+        estrategia="E3",
+        semilla=int(semilla_base) + replica,
+        replica=replica,
+        dt_h=dt_h,
+        tf_h=tf_h,
+        usar_llm=False,
+    )
+
+
+def exportar_corrida_referencia(destino: Path | str = RUTA_DATA_WEB_DEFAULT) -> str:
+    """Regenera solo la corrida ilustrativa r007 (JSON, telemetría y su fila de indice.json).
+
+    La usa T-02 para corregir la semilla de r007 sin regenerar el resto de los datos.
+    Devuelve el run_id escrito.
+    """
+    destino = Path(destino)
+    corrida = simular(config_corrida_referencia())
+    _escribir_json_seguro(destino / "corridas" / f"{corrida.run_id}.json", a_json(corrida, indent=2))
+    _escribir_json_seguro(
+        destino / "telemetria" / f"{corrida.run_id}.json",
+        _serializar_lista_contratos(generar_telemetria(corrida)),
+    )
+    ruta_indice = destino / "indice.json"
+    if ruta_indice.exists():
+        indice = json.loads(ruta_indice.read_text(encoding="utf-8"))
+        resumen = a_dict(resumir_corrida(corrida))
+        filas = [f for f in indice.get("corridas", []) if f.get("run_id") != corrida.run_id]
+        filas.append(resumen)
+        indice["corridas"] = filas
+        _escribir_json_seguro(ruta_indice, json.dumps(indice, ensure_ascii=False, allow_nan=False, indent=2))
+    return corrida.run_id
 
 
 def _escribir_json_seguro(ruta: Path, payload_json: str) -> None:
@@ -57,9 +106,9 @@ def _serializar_lista_contratos(items: Sequence[Any]) -> str:
 
 
 def exportar_datos_web(
-    directorio_destino: Optional[Path] = None,
+    directorio_destino: Path | None = None,
     *,
-    productos: Optional[Sequence[ProductoId]] = None,
+    productos: Sequence[ProductoId] | None = None,
     replicas: int = N_REPLICAS_EXPERIMENTO,
     n_viajes_confianza: int = N_VIAJES_CAMPANA,
     semilla_base: int = SEMILLA_BASE_DEFAULT,
@@ -124,17 +173,7 @@ def exportar_datos_web(
 
     # Asegurar que la corrida ilustrativa fresa-D3-E3-r007 también esté disponible si fresa fue exportada
     if "fresa" in lista_productos:
-        cfg_r007 = ConfigCorrida(
-            producto="fresa",
-            escenario="D3",
-            estrategia="E3",
-            semilla=semilla_base,
-            replica=7,
-            dt_h=dt_h,
-            tf_h=tf_h,
-            usar_llm=False,
-        )
-        corrida_r007 = simular(cfg_r007)
+        corrida_r007 = simular(config_corrida_referencia(semilla_base=semilla_base, dt_h=dt_h, tf_h=tf_h))
         _escribir_json_seguro(
             dir_corridas / f"{corrida_r007.run_id}.json",
             a_json(corrida_r007, indent=2),
@@ -150,7 +189,7 @@ def exportar_datos_web(
     # 3. indice.json
     indice = {
         "version": CONTRACT_VERSION,
-        "generado": datetime.now(timezone.utc).isoformat(),
+        "generado": datetime.now(UTC).isoformat(),
         "productos": list(lista_productos),
         "escenarios": list(ESCENARIOS),
         "estrategias": list(ESTRATEGIAS),

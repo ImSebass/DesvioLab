@@ -67,7 +67,7 @@
 
 ### Fase M — Mejoras del backlog (Claude Code; revisión y E2E por puntos de control)
 - [x] T-37 Reparto con Claude Code como único desarrollador — Claude Code · rama `t37-roles-claude-unico` · `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, `auditoria/BACKLOG_MEJORAS.md`, este tablero. Revisión pendiente (Codex, punto de control 1); E2E no aplica.
-- [~] T-02 Identidad de corrida inequívoca y r007 con semilla 49 — Claude Code · t02a (rama `t02a-run-id-spec`) en curso.
+- [x] T-02 Identidad de corrida inequívoca y r007 con semilla 49 — Claude Code · **revisión y E2E pendientes** (E2E F-11, F-04) · t02a (`CLAUDE.md` §5, `contracts.py` 1.2.0) y t02b (`sim_core/simulate.py` `construir_run_id`, `sim_core/api.py`, `sim_core/export.py` `config_corrida_referencia`/`exportar_corrida_referencia`, `web/frontend/src/api/datos.ts`, `dominio.ts`, `types/contracts.ts` 1.2.0, `tests/test_api.py`, `tests/test_reproducibility.py`; r007 regenerada con semilla 49 y fixtures mock).
 - [x] T-04 Retirar `Propuesta Final.docx` del historial — Claude Code · `git filter-repo` sobre los 32 commits; respaldo en `..\DesvioLab-respaldo.git` y `..\DesvioLab-privado\`. `git log --all -- "Propuesta Final.docx"` vacío; el archivo sigue en el árbol, ignorado (`.gitignore:43`); pytest 112 + 1 omitida. **Hashes anteriores no válidos:** tabla en `auditoria/revisiones/T-04_mapa_hashes.md`. Ramas integradas borradas (`t01-versionar-web`, `t34a-incertidumbre-spec`). Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 
 ### Fase I — Integración y cierre (Claude Code)

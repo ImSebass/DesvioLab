@@ -687,9 +687,9 @@
       "estrategia": "E3",
       "replica": 7,
       "estado": "entregado",
-      "valor_recuperado_pct": 86.2264,
+      "valor_recuperado_pct": 86.7135,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.89685
+      "indice_resiliencia": 0.899262
     }
   ]
 }

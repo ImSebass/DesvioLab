@@ -30,7 +30,7 @@ export const colorEstrategia = (e: EstrategiaId) => `var(--${e.toLowerCase()})`;
 export const coloresEscenario = (e: EscenarioId) => `var(--${e.toLowerCase()})`;
 export const patronEstrategia = { E1: '4 4', E2: '8 3', E3: undefined };
 export const baseConfig: ConfigCorrida = {
-  producto: 'fresa', escenario: 'D3', estrategia: 'E3', semilla: 42, replica: 7, dt_h: .25, tf_h: 72,
+  producto: 'fresa', escenario: 'D3', estrategia: 'E3', semilla: 49, replica: 7, dt_h: .25, tf_h: 72,
   usar_llm: false, q0: null, inicio_disrupcion_h: null, duracion_disrupcion_h: null,
   tau_h_h: null, confianza_inicial: null, error_reporte: null,
 };

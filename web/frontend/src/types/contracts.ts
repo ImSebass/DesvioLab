@@ -1,4 +1,6 @@
-export const CONTRACT_VERSION = '1.0.0';
+// 1.2.0: run_id/lote_id con sufijos -s{semilla} y -x{hash8} en corridas no canónicas (CLAUDE.md §5);
+// 1.1.0: ResultadoCorrida.parametros lleva la cinética usada en la corrida. Sin cambios de forma.
+export const CONTRACT_VERSION = '1.2.0';
 export type ProductoId = 'fresa' | 'lechuga' | 'res' | 'pollo';
 export type EscenarioId = 'D0' | 'D1' | 'D2' | 'D3' | 'D4';
 export type EstrategiaId = 'E1' | 'E2' | 'E3';
