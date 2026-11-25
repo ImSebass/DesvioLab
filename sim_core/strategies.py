@@ -295,6 +295,7 @@ class ControladorEstrategia:
                     latches=latches,
                 )
                 self.t_ultima_invocacion_h = t_h
+                self._observar_recomendacion(rec_actualizada.accion)
                 self.recomendacion_pendiente = rec_actualizada
                 self.reporte_pendiente = rep_nuevo
                 self.t_alerta_pendiente_h = t_h
@@ -417,6 +418,7 @@ class ControladorEstrategia:
         if not requiere_nueva_decision:
             return
 
+        self._observar_recomendacion(rec.accion)
         self.recomendaciones.append(rec)
         self.recomendacion_pendiente = rec
         self.reporte_pendiente = reporte_actual
@@ -444,6 +446,11 @@ class ControladorEstrategia:
             self.t_resolucion_programada_h = max(t_h, float(self.decision_forzada.t_decision_h))
         else:
             self.t_resolucion_programada_h = t_h + min(self.tau_h_operador, ESCALAMIENTO_TIEMPO_MAX_H)
+
+    def _observar_recomendacion(self, accion: Accion) -> None:
+        """FIX04: si cambia la acción recomendada respecto a la rechazada, el contador se reinicia (CLAUDE.md §6)."""
+        if self.accion_rechazada is not None and accion != self.accion_rechazada:
+            self.accion_rechazada, self.rechazos_consecutivos = None, 0
 
     def _registrar_respuesta_operador(self, accion_recomendada: Accion | None, rechazo: bool) -> None:
         """Actualiza el contador de rechazos consecutivos de la misma recomendación (CLAUDE.md §6)."""

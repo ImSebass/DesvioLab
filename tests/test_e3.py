@@ -158,3 +158,35 @@ def test_decision_humana_que_no_coincide_con_su_ciclo() -> None:
     sin_ciclos = ConfigCorrida(producto="fresa", escenario="D0", estrategia="E3", semilla=42, replica=0)
     with pytest.raises(ContratoInvalido, match="no abrió"):
         simular(sin_ciclos, decisiones_operador=[DecisionOperador(**{**d1.__dict__, "lote_id": "x"})])
+
+
+def test_contador_de_rechazos_se_reinicia_si_cambia_la_recomendacion(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FIX04 (Codex lote 2, T-03): desviar (rechazado) → continuar → desviar no es un segundo rechazo
+    consecutivo de la misma recomendación; el cambio intermedio reinicia el contador (CLAUDE.md §6)."""
+    from sim_core.contracts import RecomendacionAgente
+
+    def agente(estado):  # type: ignore[no-untyped-def]
+        continuar = 1.0 <= estado.t_h < 1.25
+        return RecomendacionAgente(
+            accion="continuar" if continuar else "desviar",
+            valor_esperado_continuar=1.0 if continuar else 0.0,
+            valor_esperado_desviar=0.0 if continuar else 1.0,
+            justificacion="agente determinista de prueba",
+            confianza_agente=0.9,
+            t_h=estado.t_h,
+        )
+
+    monkeypatch.setattr(modulo_estrategias, "recomendar_sustituto", agente)
+    r = simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=42, replica=0, q0=0.70,
+                              inicio_disrupcion_h=1.25, duracion_disrupcion_h=72.0, tau_h_h=0.5,
+                              confianza_inicial=0.0))
+    acciones = [rec.accion for rec in r.recomendaciones]
+    assert "continuar" in acciones[1:], acciones  # hubo un cambio intermedio de recomendación
+    for previa, dec in pairwise(r.decisiones):
+        if dec.motivo_escalamiento == "segundo_rechazo":
+            # Solo es segundo rechazo si nada cambió la recomendación desde el rechazo anterior
+            intermedias = [rec.accion for rec in r.recomendaciones
+                           if previa.t_decision_h < (rec.t_h or 0.0) <= dec.t_decision_h]
+            assert all(a == dec.accion_recomendada for a in intermedias), (previa, dec, intermedias)
+    assert not any(d.motivo_escalamiento == "segundo_rechazo" and d.t_decision_h == pytest.approx(1.75)
+                   for d in r.decisiones), [(d.t_decision_h, d.actor, d.motivo_escalamiento) for d in r.decisiones]
