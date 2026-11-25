@@ -21,6 +21,8 @@ Historial:
   - 1.3.0 (2026-11-24, T-10): ComparacionPar.p_ajustado_holm admite null y ComparacionPar y
     PruebaEscenario ganan motivo_sin_p (opcional, null por defecto) cuando una prueba no pudo
     calcularse (CLAUDE.md §7). Cambio de forma compatible: los JSON anteriores siguen validando.
+  - 1.4.0 (2026-11-24, t03a): DecisionOperador.motivo_escalamiento admite "segundo_rechazo"
+    (CLAUDE.md §6, re-consulta de E3). Compatible hacia atrás.
 
 Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
 """
@@ -33,7 +35,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.3.0"
+CONTRACT_VERSION = "1.4.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -200,7 +202,7 @@ class DecisionOperador:
     actor: Actor
     retardo_h: float
     escalado: bool = False
-    motivo_escalamiento: Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"] | None = None
+    motivo_escalamiento: Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona", "segundo_rechazo"] | None = None
     confianza_operador: float | None = None  # C_n usada como p_acep
 
 
