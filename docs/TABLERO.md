@@ -131,7 +131,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe. Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
-### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 y 1.1.0, misma forma — Codex: copiarlos a `web/public/data/mock/`)
+### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 y 1.1.0, misma forma; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
 
 **ConfigCorrida**
 ```json
@@ -242,7 +242,7 @@ web/public/data/
 ├── confianza/{producto}.json            # CampanaConfianza
 └── telemetria/{run_id}.json             # MensajeTelemetria[] (una por corrida exportada: 61)
 ```
-`web/public/data/mock/` es de Codex; el resto de `web/public/data/` es de `export.py` (no editar a mano).
+`web/public/data/mock/` lo genera `web/backend/generar_fixtures.py` (Claude Code); el resto de `web/public/data/` lo escribe solo `export.py` (no editar a mano).
 
 ---
 
