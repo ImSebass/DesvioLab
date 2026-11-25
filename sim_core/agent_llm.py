@@ -76,7 +76,9 @@ ClienteLLM = Callable[[str, str, str, int], str]
 # T-06: cliente que respondió, registrado en cada línea del JSONL
 NombreCliente = Literal["openai", "inyectado", "determinista_local"]
 
-_CACHE_MEMORIA: dict[str, dict[str, Any]] = {}
+# Caché por hash del EstadoAgente, separada por cliente y modelo (FIX06): una respuesta nunca se sirve
+# ni se registra como de otro cliente u otro modelo.
+_CACHE_MEMORIA: dict[tuple[str, str, str], dict[str, Any]] = {}
 
 
 def hash_estado_agente(estado: EstadoAgente) -> str:
@@ -205,8 +207,9 @@ def recomendar_llm(
     dir_logs = directorio_logs or RUTA_LOGS_DEFAULT
     clave_hash = hash_estado_agente(estado)
 
-    if usar_cache and clave_hash in _CACHE_MEMORIA:
-        rec_cache = desde_dict(RecomendacionAgente, _CACHE_MEMORIA[clave_hash])
+    clave_cache = (cliente_registrado, modelo_efectivo, clave_hash)
+    if usar_cache and clave_cache in _CACHE_MEMORIA:
+        rec_cache = desde_dict(RecomendacionAgente, _CACHE_MEMORIA[clave_cache])
         rec_hit = replace(rec_cache, cache_hit=True, t_h=estado.t_h)
         _registrar_log_jsonl(
             dir_logs,
@@ -246,7 +249,7 @@ def recomendar_llm(
             texto_crudo = llamador(PROMPT_SISTEMA_AGENTE, prompt_actual, modelo_efectivo, semilla)
             rec = _validar_respuesta_llm(texto_crudo, estado, modelo_efectivo)
             if usar_cache:
-                _CACHE_MEMORIA[clave_hash] = a_dict(rec)
+                _CACHE_MEMORIA[clave_cache] = a_dict(rec)
             _registrar_log_jsonl(
                 dir_logs,
                 {
@@ -259,7 +262,7 @@ def recomendar_llm(
                     "cache_hit": False,
                     "intentos": intento,
                     "fallback_sustituto": False,
-                "cliente": cliente_registrado,
+                    "cliente": cliente_registrado,
                     "estado": a_dict(estado),
                     "recomendacion": a_dict(rec),
                 },
