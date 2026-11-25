@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:46:58-05:00
-- **Paso en curso:** Fase 3, paso 8a: T-36 (regenerar todos los datos con usar_llm=false y comparativa antes/después)
-- **Siguiente:** Paso 8b: cierre documental (T-18, docs/04 con H1–H3, VALIDACION_DOCUMENTACION, backlog)
+- **Actualizado:** 2026-11-25T05:49:11-05:00
+- **Paso en curso:** Fase 3, paso 8a: T-36 en curso en la rama t36-regenerar-datos (correr_experimentos.py y explorar_frontera.py, ~25 min; no hacer commits durante la corrida; si la sesión se corta, restaurar los datos con git checkout y relanzar)
+- **Siguiente:** Comparativa antes/después en auditoria/revisiones/T-36_comparativa.md y cierre documental
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
