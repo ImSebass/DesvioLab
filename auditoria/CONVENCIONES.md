@@ -129,8 +129,8 @@ Reglas que se mantienen:
 4. Secretos solo en `.env` (ignorado), nunca en código, logs ni JSON.
 5. `web/public/data/` (salvo `mock/`) lo escribe solo `sim_core/export.py`.
 
-**Definición de terminado [Propuesta ampliada]:**
-`pytest -q` en verde · `ruff check` sin hallazgos nuevos · `tsc --noEmit` y `vite build` en verde (si se toca la web) · sin `NaN`/`inf` en el JSON · contrato validado (paridad Python/TS) · tablero actualizado · PR revisado.
+**Definición de terminado (vigente en `CLAUDE.md` §9.2 regla 9; si difieren, gana `CLAUDE.md`):**
+`pytest -q` en verde · `npm run build` en verde si se toca `web/` (incluye `tsc --noEmit` y `vite build`) · `ruff check` sin errores · revisión de Claude Code aprobada · E2E en verde o marcado "E2E: no aplica" · documentación actualizada (incluido el tablero) · sin `NaN`/`inf` en las salidas JSON · contrato validado. La paridad automática Python/TS se añadirá cuando exista T-13.
 
 ## 8. Entorno y secretos
 
