@@ -217,7 +217,7 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 
 > Los números de los ejemplos son **ilustrativos** (coherentes con CLAUDE.md §10), no resultados.
 
-### 3.4 Traducción a TypeScript (Codex)
+### 3.4 Traducción a TypeScript (Claude Code, en la misma tarea que cambia `contracts.py`)
 
 ```ts
 export const CONTRACT_VERSION = "1.1.0";
