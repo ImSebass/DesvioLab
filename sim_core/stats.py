@@ -166,7 +166,13 @@ def prueba_friedman_kendall(
     chi2 = max(0.0, num / denom)
     kendall_w = max(0.0, min(1.0, chi2 / (n * (k - 1))))
 
-    p_val = float(_scipy_stats.chi2.sf(chi2, df=k - 1))
+    try:
+        p_val = float(_scipy_stats.chi2.sf(chi2, df=k - 1))
+    except _ERRORES_NUMERICOS as exc:
+        # FIX03: el fallo de SciPy se reporta como prueba sin p (CLAUDE.md §7), no aborta el análisis
+        motivo = f"Friedman falló ({type(exc).__name__}: {exc})"
+        logger.warning(motivo)
+        return None, None, None, motivo
     if not math.isfinite(p_val):
         motivo = f"Friedman devolvió un p no finito ({p_val})"
         logger.warning(motivo)
@@ -192,6 +198,11 @@ def _wilcoxon_par(
         return 0.0, None, 0.0, 0.0, motivo
 
     diffs = [float(a) - float(b) for a, b in zip(valores_a, valores_b)]
+    if not all(math.isfinite(d) for d in diffs):
+        # FIX03: un NaN no es una diferencia nula; la prueba no se calcula
+        motivo = "Wilcoxon no se calcula: hay valores no finitos"
+        logger.warning(motivo)
+        return 0.0, None, 0.0, 0.0, motivo
     gana_a = sum(1 for d in diffs if d > 1e-9)
     pct_gana_a = 100.0 * gana_a / n_total
 
@@ -328,6 +339,36 @@ def ajustar_lmm_escenario(
     e3 = [float(x) for x in series_por_estrategia["E3"]]
     n = len(e1)
 
+    # FIX03: sin bloques estimables no hay ajuste, ni convergencia, ni p (CLAUDE.md §7)
+    motivo_invalido: str | None = None
+    if len(e2) != n or len(e3) != n:
+        motivo_invalido = f"LMM requiere réplicas pareadas (n = {n}, {len(e2)}, {len(e3)})"
+    elif n < 2:
+        motivo_invalido = f"LMM requiere al menos 2 réplicas pareadas (n = {n})"
+    elif not all(math.isfinite(v) for v in (*e1, *e2, *e3)):
+        motivo_invalido = "LMM no se ajusta: hay valores no finitos"
+    if motivo_invalido is not None:
+        logger.warning("LMM %s: %s", escenario, motivo_invalido)
+
+        def _media(xs: list[float]) -> float:
+            finitos = [x for x in xs if math.isfinite(x)]
+            return sum(finitos) / len(finitos) if finitos else 0.0
+
+        return ResultadoLMM(
+            escenario=escenario,
+            indicador=indicador,
+            intercepto_e1=round(_media(e1), 4),
+            efecto_e2_vs_e1=round(_media(e2) - _media(e1), 4),
+            efecto_e3_vs_e1=round(_media(e3) - _media(e1), 4),
+            p_e2_vs_e1=None,
+            p_e3_vs_e1=None,
+            var_replica=0.0,
+            var_residual=0.0,
+            convergio=False,
+            motor="ninguno",
+            motivo=motivo_invalido,
+        )
+
     m1 = sum(e1) / n if n else 0.0
     m2 = sum(e2) / n if n else 0.0
     m3 = sum(e3) / n if n else 0.0
@@ -401,11 +442,16 @@ def ajustar_lmm_escenario(
     var_replica = max(0.0, (ms_rep - ms_err) / k)
     se_diff = math.sqrt(2.0 * var_residual / max(1, n))
 
-    def _p_norm(diff: float) -> float:
-        if se_diff <= 1e-12:
-            return 1.0 if abs(diff) <= 1e-12 else 0.0
-        z = abs(diff) / se_diff
-        return math.erfc(z / math.sqrt(2.0))
+    p_e2: float | None = None
+    p_e3: float | None = None
+    if se_diff <= 1e-12:
+        # FIX03: con varianza residual nula el contraste no está definido; no se inventa p = 0 o 1
+        motivo_p = "varianza residual nula: el estimador analítico no da p"
+        motivo_respaldo = f"{motivo_respaldo}; {motivo_p}" if motivo_respaldo else motivo_p
+        logger.warning("LMM %s: %s", escenario, motivo_p)
+    else:
+        p_e2 = round(math.erfc(abs(m2 - m1) / se_diff / math.sqrt(2.0)), 8)
+        p_e3 = round(math.erfc(abs(m3 - m1) / se_diff / math.sqrt(2.0)), 8)
 
     return ResultadoLMM(
         escenario=escenario,
@@ -413,8 +459,8 @@ def ajustar_lmm_escenario(
         intercepto_e1=round(m1, 4),
         efecto_e2_vs_e1=round(m2 - m1, 4),
         efecto_e3_vs_e1=round(m3 - m1, 4),
-        p_e2_vs_e1=round(_p_norm(m2 - m1), 8),
-        p_e3_vs_e1=round(_p_norm(m3 - m1), 8),
+        p_e2_vs_e1=p_e2,
+        p_e3_vs_e1=p_e3,
         var_replica=round(var_replica, 6),
         var_residual=round(var_residual, 6),
         convergio=True,
