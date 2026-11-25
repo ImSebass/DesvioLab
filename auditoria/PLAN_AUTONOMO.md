@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:33:08-05:00
-- **Paso en curso:** Lote 3, paso 3: explicar el cambio de las 4 filas D3 del LMM (modelo vs. FIX12)
-- **Siguiente:** Paso 4: FIX13 (cliente_id vacío y URL sin credenciales)
+- **Actualizado:** 2026-11-25T05:36:39-05:00
+- **Paso en curso:** Lote 3, paso 4: FIX13 (cliente_id vacío ausente y URL sin credenciales en el log)
+- **Siguiente:** Paso 5: T-09, decisión repetida con 200 exacto
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
