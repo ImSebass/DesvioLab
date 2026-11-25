@@ -150,3 +150,34 @@ def test_lmm_analitico_sin_varianza_residual_no_da_p(monkeypatch: pytest.MonkeyP
     lmm = stats.ajustar_lmm_escenario("D3", {"E1": [1.0, 2.0, 3.0], "E2": [2.0, 3.0, 4.0], "E3": [1.0, 2.0, 3.0]})
     assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
     assert lmm.motivo is not None and "residual" in lmm.motivo
+
+
+# --- FIX03 parte 2 (opción A): empate solo con igualdad exacta, como SciPy ---
+
+
+def test_wilcoxon_diferencias_pequenas_sistematicas_no_son_empate() -> None:
+    from scipy.stats import wilcoxon
+
+    _w, p, _r, pct, motivo = stats._wilcoxon_par([1e-10] * 12, [0.0] * 12)
+    assert motivo is None
+    assert p == pytest.approx(float(wilcoxon([1e-10] * 12, correction=True).pvalue))
+    assert p < 0.001
+    assert pct == 100.0  # pct_gana_a también usa igualdad exacta
+
+
+def test_friedman_diferencias_pequenas_sistematicas_no_son_empate() -> None:
+    from scipy.stats import friedmanchisquare
+
+    series = {"E1": [0.0] * 12, "E2": [1e-13] * 12, "E3": [2e-13] * 12}
+    _chi2, p, w, motivo = stats.prueba_friedman_kendall(series)
+    assert motivo is None and w == pytest.approx(1.0)
+    assert p == pytest.approx(float(friedmanchisquare(*series.values()).pvalue))
+    assert p < 1e-4
+
+
+def test_friedman_y_wilcoxon_igualan_a_scipy_con_empates_exactos() -> None:
+    from scipy.stats import friedmanchisquare
+
+    series = {"E1": [1.0, 2.0, 3.0, 4.0, 5.0], "E2": [1.0, 2.5, 3.0, 4.5, 6.0], "E3": [1.0, 2.5, 2.0, 5.0, 6.0]}
+    _chi2, p, _w, _m = stats.prueba_friedman_kendall(series)
+    assert p == pytest.approx(float(friedmanchisquare(*series.values()).pvalue))
