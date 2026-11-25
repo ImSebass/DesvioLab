@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import math
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -388,7 +389,9 @@ def ajustar_lmm_escenario(
                 filas.append({"replica": r, "estrategia": "E3", "valor": e3[r]})
             df = _pd.DataFrame(filas)
             modelo = _smf.mixedlm("valor ~ C(estrategia, Treatment(reference='E1'))", df, groups=df["replica"])
-            ajuste = modelo.fit(reml=True, disp=False)
+            with warnings.catch_warnings(record=True) as avisos:
+                warnings.simplefilter("always")
+                ajuste = modelo.fit(reml=True, disp=False)
             params = ajuste.fe_params
             pvals = ajuste.pvalues
             k_e2 = "C(estrategia, Treatment(reference='E1'))[T.E2]"
@@ -404,6 +407,21 @@ def ajustar_lmm_escenario(
                         p_e3 = round(valor, 8)
                 else:
                     motivos.append(f"p de {nombre} vs E1 no disponible en statsmodels ({valor})")
+            # FIX12: nunca se publica un p de un ajuste no válido (CLAUDE.md §7)
+            convergio = bool(getattr(ajuste, "converged", True))
+            invalidez: list[str] = []
+            if not convergio:
+                invalidez.append("el ajuste de statsmodels no convergió")
+            # Igual a 0 con la resolución publicada (6 decimales), la de var_residual y var_replica
+            if round(max(0.0, float(ajuste.scale)), 6) == 0.0:
+                invalidez.append("varianza residual 0")
+            if round(max(0.0, cov_re), 6) == 0.0:
+                invalidez.append("varianza de réplica 0")
+            textos = " ".join(str(a.message) for a in avisos).lower()
+            if any(s in textos for s in ("singular", "positive definite", "hessian")):
+                invalidez.append("ajuste singular (Hessiana no definida positiva)")
+            if invalidez:
+                p_e2, p_e3, motivos = None, None, [*motivos, *invalidez]
             motivo_lmm = "; ".join(motivos) or None
             if motivo_lmm:
                 logger.warning("LMM %s: %s", escenario, motivo_lmm)
@@ -417,7 +435,7 @@ def ajustar_lmm_escenario(
                 p_e3_vs_e1=p_e3,
                 var_replica=round(max(0.0, cov_re), 6),
                 var_residual=round(max(0.0, float(ajuste.scale)), 6),
-                convergio=bool(getattr(ajuste, "converged", True)),
+                convergio=convergio,
                 motor="statsmodels",
                 motivo=motivo_lmm,
             )

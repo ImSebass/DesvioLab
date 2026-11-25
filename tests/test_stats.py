@@ -181,3 +181,74 @@ def test_friedman_y_wilcoxon_igualan_a_scipy_con_empates_exactos() -> None:
     series = {"E1": [1.0, 2.0, 3.0, 4.0, 5.0], "E2": [1.0, 2.5, 3.0, 4.5, 6.0], "E3": [1.0, 2.5, 2.0, 5.0, 6.0]}
     _chi2, p, _w, _m = stats.prueba_friedman_kendall(series)
     assert p == pytest.approx(float(friedmanchisquare(*series.values()).pvalue))
+
+
+# --- FIX12 (Codex lote 2b, T-10): nunca se publica un p de un ajuste LMM no válido ---
+
+_K_E2 = "C(estrategia, Treatment(reference='E1'))[T.E2]"
+_K_E3 = "C(estrategia, Treatment(reference='E1'))[T.E3]"
+
+
+@pytest.mark.parametrize(("e2", "e3"), [([1.0, 2.0, 3.0], [2.0, 3.0, 4.0]), ([0.0, 1.0, 2.0], [0.0, 1.0, 2.0])])
+def test_lmm_residuo_nulo_en_statsmodels_no_da_p(e2: list[float], e3: list[float]) -> None:
+    """Contraejemplos de Codex: diseños exactamente aditivos (varianza residual 0)."""
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        lmm = stats.ajustar_lmm_escenario("D3", {"E1": [0.0, 1.0, 2.0], "E2": e2, "E3": e3})
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None
+
+
+def _ajuste_falso(**campos: object):  # type: ignore[no-untyped-def]
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    base = {"converged": True, "scale": 1.0, "cov_re": pd.DataFrame([[1.0]]), "fe_params": pd.Series(dtype=float),
+            "pvalues": pd.Series({_K_E2: 0.02, _K_E3: 0.03})}
+    base.update(campos)
+    return SimpleNamespace(**base)
+
+
+def _sustituir_ajuste(monkeypatch: pytest.MonkeyPatch, ajuste: object, aviso: str | None = None) -> None:
+    from types import SimpleNamespace
+
+    def fit(**_k: object) -> object:
+        if aviso:
+            warnings.warn(aviso, stacklevel=1)
+        return ajuste
+
+    monkeypatch.setattr(stats._smf, "mixedlm", lambda *_a, **_k: SimpleNamespace(fit=fit))
+
+
+SERIES_LMM = {"E1": [1.0, 2.0, 3.0], "E2": [1.0, 3.0, 4.0], "E3": [2.0, 3.0, 3.0]}
+
+
+def test_lmm_sin_convergencia_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
+    _sustituir_ajuste(monkeypatch, _ajuste_falso(converged=False))
+    lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
+    assert lmm.convergio is False
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "converg" in lmm.motivo
+
+
+def test_lmm_varianza_de_replica_nula_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
+    import pandas as pd
+
+    _sustituir_ajuste(monkeypatch, _ajuste_falso(cov_re=pd.DataFrame([[0.0]])))
+    lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "réplica" in lmm.motivo
+
+
+def test_lmm_ajuste_singular_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
+    _sustituir_ajuste(monkeypatch, _ajuste_falso(), aviso="The Hessian matrix at the estimated parameter values is not positive definite.")
+    lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "singular" in lmm.motivo
+
+
+def test_lmm_ajuste_valido_si_publica_p(monkeypatch: pytest.MonkeyPatch) -> None:
+    _sustituir_ajuste(monkeypatch, _ajuste_falso())
+    lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
+    assert (lmm.p_e2_vs_e1, lmm.p_e3_vs_e1, lmm.motivo) == (0.02, 0.03, None)
