@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-24T23:57:54-05:00
-- **Paso en curso:** Paso 1: confirmar los reportes del lote 2b y cerrar las solicitudes 11 y 12
-- **Siguiente:** Paso 2: FIX12 (T-10, LMM sin convergencia o con varianza nula)
+- **Actualizado:** 2026-11-24T23:58:19-05:00
+- **Paso en curso:** Paso 2: FIX12 (T-10, LMM sin convergencia, varianza nula o ajuste singular)
+- **Siguiente:** Paso 3: FIX13 (FIX06, identidad del cliente inyectado en la caché)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
