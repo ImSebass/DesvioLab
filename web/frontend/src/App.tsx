@@ -24,7 +24,8 @@ function cursorInicial(r: ResultadoCorrida) {
     r.eventos.find(e => e.tipo === 'inicio_disrupcion' || e.tipo === 'inicio_falla_frio')?.t_h ?? 0;
 }
 const rutaLote = (id: string) => `/seguimiento/${encodeURIComponent(id)}`;
-type CorridaCargada = Fuente<ResultadoCorrida> & { decisionInteractiva?: DecisionOperador };
+// Decisiones humanas registradas en la Sala, una por ciclo de decisión y en orden (CLAUDE.md §6, T-12)
+type CorridaCargada = Fuente<ResultadoCorrida> & { decisionesInteractivas?: DecisionOperador[] };
 const avisoCorrida = ({ datos, origen }: Fuente<ResultadoCorrida>) => origen === 'api'
   ? `Corrida ${datos.run_id} disponible.` : `Corrida exportada ${datos.run_id} cargada.`;
 
@@ -142,9 +143,10 @@ export default function App() {
                       abrirConfig={abrirConfig} revision={revision} origen={visible.origen} />
                       : vista === 'seguimiento' ? <Seguimiento key={corrida.run_id} corrida={corrida} punto={punto} origen={visible.origen} navegar={navegar} cambiarTiempo={cambiarTiempo}
                         abrirConfig={abrirConfig} revision={revision} />
-                        : <Sala corrida={corrida} loteSolicitado={id} origen={visible.origen} decisionInteractiva={visible.decisionInteractiva}
+                        : <Sala corrida={corrida} loteSolicitado={id} origen={visible.origen} decisionesInteractivas={visible.decisionesInteractivas ?? []}
                           contexto={contexto} productoContexto={productoSala} navegar={navegar} simular={simularDesdeSala}
-                          cambiarCorrida={(r, decision) => guardar({ datos: r, origen: 'api', decisionInteractiva: decision })}
+                          cambiarCorrida={(r, decision) => guardar({ datos: r, origen: 'api',
+                            decisionesInteractivas: [...(visible.decisionesInteractivas ?? []), decision] })}
                           revision={revision} />}
       </main>
     </div>

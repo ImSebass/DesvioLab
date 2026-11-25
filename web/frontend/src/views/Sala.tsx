@@ -12,8 +12,8 @@ type Sesion = {
   id: number; lote: string; contexto: string; mensajes: Mensaje[]; iniciada?: number;
 };
 
-export function Sala({ corrida, loteSolicitado, origen, decisionInteractiva, contexto, productoContexto, navegar, simular, cambiarCorrida, revision }: {
-  corrida: ResultadoCorrida; loteSolicitado: string; origen: Fuente<ResultadoCorrida>['origen']; decisionInteractiva?: DecisionOperador;
+export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, contexto, productoContexto, navegar, simular, cambiarCorrida, revision }: {
+  corrida: ResultadoCorrida; loteSolicitado: string; origen: Fuente<ResultadoCorrida>['origen']; decisionesInteractivas: DecisionOperador[];
   contexto: string; productoContexto: ProductoId; navegar: Navegar;
   simular: (config: ConfigCorrida) => Promise<Fuente<ResultadoCorrida>>;
   cambiarCorrida: (corrida: ResultadoCorrida, decision: DecisionOperador) => void; revision: number;
@@ -31,10 +31,18 @@ export function Sala({ corrida, loteSolicitado, origen, decisionInteractiva, con
   const { datos, cargando, error: errorLista, reintentar } = useDatos(() => obtenerCorridas({ estrategia: 'E3' }), `sala-${revision}`);
   const sesion = sesiones.find(s => s.id === activo)!;
   const cargandoLote = sesion.lote !== corrida.run_id || corrida.run_id !== loteSolicitado;
-  // La decisión interactiva se aplica a la primera recomendación emitida por el motor.
-  const rec = cargandoLote || sesion.iniciada === undefined ? undefined : corrida.recomendaciones[0];
-  const instante = rec?.t_h ?? null;
-  const puedeDecidir = origen === 'api' && instante !== null && !decisionInteractiva;
+  // T-12: la decisión humana k se aplica al ciclo de decisión k. Tras k decisiones humanas, el ciclo
+  // pendiente es el que resolvió el operador simulado (corrida.decisiones[k]); su recomendación es la
+  // emitida en su t_alerta_h. Si no quedan ciclos, se muestra la última decisión humana.
+  const activa = !cargandoLote && sesion.iniciada !== undefined;
+  const k = decisionesInteractivas.length;
+  const ciclo = activa ? corrida.decisiones[k] : undefined;
+  const ultimaHumana = activa ? decisionesInteractivas.at(-1) : undefined;
+  const recDe = (t: number) => corrida.recomendaciones.findLast(r => r.t_h !== null && Math.abs(r.t_h - t) < 1e-3);
+  const rec = !activa ? undefined : ciclo ? recDe(ciclo.t_alerta_h) ?? corrida.recomendaciones[k]
+    : ultimaHumana ? recDe(ultimaHumana.t_alerta_h) : corrida.recomendaciones[0];
+  const instante = ciclo?.t_alerta_h ?? rec?.t_h ?? null;
+  const puedeDecidir = origen === 'api' && ciclo !== undefined && rec !== undefined;
   const distancia = Math.abs(80 - puntoEn(corrida.serie, instante ?? 0).x_km);
   const minutos = sesion.iniciada === undefined ? 0 : Math.max(0, (reloj - sesion.iniciada)/1000);
   const restante = Math.max(0, Math.ceil(120 - minutos));
@@ -137,33 +145,37 @@ export function Sala({ corrida, loteSolicitado, origen, decisionInteractiva, con
   async function decidir(aceptar: boolean, automatico = false) {
     if (!rec || instante === null || !puedeDecidir || ocupado) return;
     const tDecision = Math.min(corrida.config.tf_h, instante + Math.min(2, minutos / 60));
+    const recomendada = ciclo?.accion_recomendada ?? rec.accion;
     const decision: DecisionOperador = {
       lote_id: corrida.run_id, t_alerta_h: instante, t_decision_h: tDecision, retardo_h: tDecision - instante,
-      accion_recomendada: rec.accion, accion_tomada: aceptar ? rec.accion : rec.accion === 'desviar' ? 'continuar' : 'desviar',
+      accion_recomendada: recomendada, accion_tomada: aceptar ? recomendada : recomendada === 'desviar' ? 'continuar' : 'desviar',
       actor: motivos ? 'supervisor' : 'operador', escalado: !!motivos, motivo_escalamiento: motivos,
       confianza_operador: corrida.decisiones[0]?.confianza_operador ?? corrida.config.confianza_inicial,
     };
     setOcupado(true); setError('');
     try {
       const resultado = await registrarDecision(decision);
-      const aplicada = resultado.decisiones[0];
+      const aplicada = resultado.decisiones[k];
       if (!aplicada || aplicada.accion_tomada !== decision.accion_tomada) {
         throw new Error('El simulador no confirmó la decisión en esta corrida.');
       }
       cambiarCorrida(resultado, aplicada);
+      // El reloj de respuesta se reinicia para el siguiente ciclo de decisión
+      const ahora = Date.now();
+      actualizar(activo, s => ({ ...s, iniciada: ahora })); setReloj(ahora);
     } catch (e) {
       setError((automatico ? 'Escalamiento pendiente. ' : '') + (e instanceof Error ? e.message : 'No se pudo registrar la decisión.'));
     } finally { setOcupado(false); }
   }
   const intentoEscala = useRef('');
   useEffect(() => {
-    const clave = `${corrida.run_id}-${activo}-${sesion.iniciada}`;
+    const clave = `${corrida.run_id}-${activo}-${sesion.iniciada}-${k}`;
     if (!puedeDecidir || ocupado || restante > 0 || intentoEscala.current === clave) return;
     intentoEscala.current = clave;
     void decidir(true, true);
   // El reloj inicia el escalamiento una sola vez por recomendación.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restante, activo, sesion.iniciada, puedeDecidir, ocupado, corrida.run_id]);
+  }, [restante, activo, sesion.iniciada, puedeDecidir, ocupado, corrida.run_id, k]);
   const mandar = (e: FormEvent) => { e.preventDefault(); void enviar(texto); };
   const tieneConversacion = sesion.mensajes.length > 0;
   return <div className={`sala ${tieneConversacion ? 'sala--conversacion' : ''}`}>
@@ -196,7 +208,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionInteractiva, con
             <div><b>Agente DesvíoLab</b><p>{m.respuesta}</p></div></div>
         </div>)}
         {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
-          decision={decisionInteractiva} minutos={restante} distancia={distancia}
+          decision={ciclo ? undefined : ultimaHumana} minutos={restante} distancia={distancia}
           ocupado={ocupado} aceptar={() => void decidir(true)} rechazar={() => void decidir(false)} />}
         <div ref={final} />
       </div>}

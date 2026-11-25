@@ -9,6 +9,7 @@ import dataclasses
 import hashlib
 import json
 import math
+from collections.abc import Sequence
 
 from sim_core.agent_llm import ClienteLLM
 from sim_core.contracts import (
@@ -165,6 +166,7 @@ def simular(
     config: ConfigCorrida,
     *,
     decision_operador: DecisionOperador | None = None,
+    decisiones_operador: Sequence[DecisionOperador] | None = None,
     cliente_llm: ClienteLLM | None = None,
     parametros_override: ParametrosProducto | None = None,
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
@@ -190,17 +192,23 @@ def simular(
     if rechazo not in MODOS_RECHAZO_OPERADOR:
         raise ContratoInvalido(f"Modo de rechazo inválido: {rechazo!r}")
 
-    if decision_operador is not None:
-        if config.estrategia != "E3":
-            raise ContratoInvalido("Solo la estrategia E3 admite decision_operador interactiva")
-        if decision_operador.retardo_h < 0.0 or not math.isclose(
-            decision_operador.retardo_h,
-            decision_operador.t_decision_h - decision_operador.t_alerta_h,
-            abs_tol=1e-4,
+    # Modo interactivo (CLAUDE.md §6, t12a): una decisión humana por ciclo de decisión, en orden
+    if decision_operador is not None and decisiones_operador is not None:
+        raise ContratoInvalido("Usa decision_operador o decisiones_operador, no ambos")
+    humanas: tuple[DecisionOperador, ...] = (
+        (decision_operador,) if decision_operador is not None else tuple(decisiones_operador or ())
+    )
+    if humanas and config.estrategia != "E3":
+        raise ContratoInvalido("Solo la estrategia E3 admite decisiones interactivas")
+    for i, humana in enumerate(humanas, start=1):
+        if humana.retardo_h < 0.0 or not math.isclose(
+            humana.retardo_h, humana.t_decision_h - humana.t_alerta_h, abs_tol=1e-4
         ):
-            raise ContratoInvalido("retardo_h debe coincidir con t_decision_h - t_alerta_h (>= 0)")
-        if not (0.0 <= decision_operador.t_alerta_h <= decision_operador.t_decision_h <= config.tf_h):
-            raise ContratoInvalido("Los tiempos de la decisión deben estar dentro de [0, tf_h]")
+            raise ContratoInvalido(f"Decisión {i}: retardo_h debe coincidir con t_decision_h - t_alerta_h (>= 0)")
+        if not (0.0 <= humana.t_alerta_h <= humana.t_decision_h <= config.tf_h):
+            raise ContratoInvalido(f"Decisión {i}: los tiempos deben estar dentro de [0, tf_h]")
+        if i > 1 and humana.t_alerta_h < humanas[i - 2].t_decision_h - 1e-9:
+            raise ContratoInvalido(f"Decisión {i}: su ciclo no puede abrirse antes de la decisión anterior")
 
     run_id = construir_run_id(config)
     producto_nominal = parametros_override or obtener_producto(config.producto)
@@ -225,7 +233,7 @@ def simular(
         alpha=alpha,
         v0_kmh=v0_kmh,
         rechazo=rechazo,
-        decision_forzada=decision_operador,
+        decisiones_forzadas=humanas,
     )
 
     res = integrar_corrida(
@@ -248,18 +256,11 @@ def simular(
         producto_decision=producto_decision,
     )
 
-    if decision_operador is not None:
-        if not ctrl.recomendaciones:
-            raise ContratoInvalido("La corrida no generó alerta E3 donde aplicar decision_operador")
-        t_alerta_real = ctrl.recomendaciones[-1].t_h
-        if t_alerta_real is not None and not math.isclose(
-            t_alerta_real, decision_operador.t_alerta_h, abs_tol=1e-2
-        ):
-            raise ContratoInvalido(
-                f"t_alerta_h ({decision_operador.t_alerta_h}) no coincide con la alerta de la corrida ({t_alerta_real})"
-            )
-        if decision_operador.accion_recomendada not in (None, ctrl.recomendaciones[-1].accion):
-            raise ContratoInvalido("accion_recomendada no coincide con la recomendación del agente")
+    if ctrl.indice_forzada < len(humanas):
+        raise ContratoInvalido(
+            f"La corrida no abrió el ciclo de decisión {ctrl.indice_forzada + 1} donde aplicar la "
+            f"decisión interactiva (se recibieron {len(humanas)})"
+        )
 
     val_actual_pct = valor_recuperado_de_estado(
         res.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
