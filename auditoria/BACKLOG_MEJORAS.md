@@ -72,7 +72,7 @@
 ### T-03 · E3: nueva consulta tras un rechazo y escalamiento al segundo rechazo (FUN-02, solicitud 10)
 - **Descripción general:** abrir una nueva decisión, como máximo una por hora, cuando el VE de la acción vigente sea 0 y el de la alternativa sea > 0. Tras un segundo rechazo de la misma recomendación, escalar al supervisor (`motivo_escalamiento` nuevo `"segundo_rechazo"` → cambio de contrato minor).
 
-#### t03a · Regla y contrato — Claude Code
+#### t03a · Regla y contrato — Claude Code · **Hecha** (revisión pendiente)
 - **Rama:** `t03a-e3-reconsulta-spec` · **E2E:** no aplica
 - **Archivos:** `CLAUDE.md` §6 y §11 (regla de re-consulta y escalamiento al segundo rechazo), `sim_core/contracts.py` (literal `"segundo_rechazo"` y `CONTRACT_VERSION` minor), `docs/TABLERO.md` (solicitud 10 → en curso).
 - **Criterios de aceptación:** la regla queda en `CLAUDE.md` §6 sin ambigüedad (condición, frecuencia y escalamiento); `test_contracts.py` en verde.

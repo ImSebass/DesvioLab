@@ -293,6 +293,17 @@ Fuera de la ventana de disrupción: `c = 1`, `T = 4 °C`. Para D4, el inicio tam
 
 Ciclo de decisión E3 (Fase 4): **Detección → Alerta → Recomendación → Decisión → Ejecución y retroalimentación** (al cerrar el viaje se calcula `A_n` y se actualiza `C` con (12)).
 
+**Re-consulta y escalamiento al segundo rechazo — regla (t03a, 2026-11-24; solicitud 10). SUPUESTO.**
+
+- **Cuándo se consulta al agente:** mientras `δ = 0`, la alerta siga activa y no haya una decisión pendiente, el agente se invoca **como máximo una vez por hora simulada** (igual que antes).
+- **Cuándo una invocación abre una nueva decisión** (además de la primera):
+  1. la acción recomendada cambió respecto a la última decisión, o cambió el `ReporteVia` (regla anterior), **o**
+  2. **la acción vigente lleva a pérdida:** `valor_esperado_continuar = 0` y `valor_esperado_desviar > 0` en la recomendación actual. Con `δ = 0` la acción vigente siempre es continuar, así que esta condición equivale a que continuar ya no tenga valor y desviar sí.
+- **Segundo rechazo:** si el operador rechaza **por segunda vez consecutiva la misma acción recomendada**, la decisión no queda en el rechazo: pasa al **supervisor**, que aplica la recomendación del agente (`actor = "supervisor"`, `escalado = true`, `motivo_escalamiento = "segundo_rechazo"`), en el mismo instante de la respuesta del operador. Se registra una sola `DecisionOperador` (la del supervisor). El contador se reinicia si cambia la acción recomendada o si el operador acepta.
+- Vale para los dos modos de rechazo (`"contraria"` y `"statu_quo"`). En `"contraria"`, rechazar "continuar" ejecuta el desvío (δ = 1) y ya no hay más decisiones, así que en la práctica la regla actúa sobre el rechazo de "desviar".
+- No se aplica a la decisión interactiva de la web (`decision_operador` en `simular`): tras ella E3 no vuelve a decidir.
+
+
 Agentes:
 - **LLM** (`agent_llm.py`): solo ante alertas, temperatura 0, semilla fija, caché por hash del `EstadoAgente`, registro JSON de cada interacción (`logs/agente/*.jsonl`). Modelo por defecto configurable por variable de entorno (`DESVIOLAB_LLM_MODEL`); clave por `.env` (nunca en el repo).
 - **Sustituto** (`agent_surrogate.py`): reglas de valor esperado con **el mismo contrato** (`EstadoAgente → RecomendacionAgente`). Las réplicas Monte Carlo usan el sustituto. Calibración: 15 corridas LLM vs. sustituto, **acuerdo ≥ 80 %**.
@@ -412,3 +423,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-24 | T-10 (spec): §7, regla de las pruebas que fallan: p = `null` con `motivo_sin_p` y advertencia en el log, nunca p = 1 silencioso; Holm cuenta la comparación fallida en la familia. `contracts.py` 1.3.0: `ComparacionPar.p_ajustado_holm` admite `null` y `ComparacionPar`/`PruebaEscenario` ganan `motivo_sin_p` opcional (cambio de forma compatible). | Claude Code |
 | 2026-11-24 | T-10 integrada: `stats.py` sin respaldos de importación ni `except Exception`; Wilcoxon, Friedman y LMM reportan p = `null` con motivo y `logging.warning` (§7); Holm cuenta la prueba fallida en la familia. `corredor.geojson` pasa a `sim_core/datos/` (dato de paquete), sin respaldo embebido en `telemetry.py`; `export.py` publica la copia `web/public/data/corredor.geojson` (único archivo de datos regenerado, más los fixtures mock) y el mapa la lee de ahí. La única captura amplia del núcleo es la documentada de `agent_llm.py`. `contracts.ts` 1.3.0. Revisión y E2E pendientes. | Claude Code |
 | 2026-11-24 | t34b integrada: `muestrear_corrida` extrae `z_k` y `z_E` (normal truncada ±0,10, σ = 0,05, independientes) después de las variables previas, que no cambian para la misma semilla; `simular` aplica la cinética muestreada a la dinámica del lote, a los contrafactuales y, por tanto, a `A_n`, y E2/E3 deciden con la nominal salvo `conocer_cinetica=True` (barrido nuevo en `analisis_sensibilidad`). `PuntoSerie.k_h` = k real del lote (aclarado en §5). `test_vensim.py` sigue en `nominal=True` sin regenerar sus CSV. Los datos exportados no se regeneran hasta T-36. Revisión pendiente. | Claude Code |
+| 2026-11-24 | t03a: §6, regla de re-consulta de E3 (nueva decisión, como máximo una por hora, si `VE_continuar = 0` y `VE_desviar > 0`) y escalamiento al supervisor tras el segundo rechazo consecutivo de la misma recomendación (**SUPUESTO**, solicitud 10). `contracts.py` 1.4.0: `motivo_escalamiento` admite `"segundo_rechazo"`. | Claude Code |

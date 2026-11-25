@@ -1,7 +1,7 @@
 # TABLERO.md — Coordinación de trabajo en paralelo
 
 > Leyenda: `[ ]` pendiente · `[~] (Agente)` en curso · `[x]` hecho (+ archivos) · `[!]` bloqueado (+ motivo).
-> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.3.0** desde T-10). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
+> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.4.0** desde t03a). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
 
 | Agente | Rol | Escribe en | Fuente de verdad |
 |---|---|---|---|
@@ -71,6 +71,7 @@
 - [x] T-07 Endurecer la API — Claude Code · **revisión y E2E pendientes** (E2E F-02, F-03) · rama `t07-endurecer-api`: `sim_core/api.py` (`usar_llm` → 422 sin `DESVIOLAB_PERMITIR_LLM=1`, LRU de 500 corridas, `RecursoNoEncontrado` → 404 y `KeyError` interno → 500), `sim_core/simulate.py` (`validar_config_corrida`: `replica ≤ 9999`, `error_reporte ∈ [−0,5; 0,5]`, `inicio_disrupcion_h` y `tau_h_h` ≤ `tf_h`), `sim_core/params.py` (`REPLICA_MAX`), `tests/test_api.py`, `README.md`.
 - [x] T-10 Excepciones explícitas en estadística y telemetría — Claude Code · **revisión y E2E pendientes** (E2E F-04, F-08) · rama `t10-excepciones-explicitas`: `CLAUDE.md` §7, `sim_core/contracts.py` 1.3.0, `sim_core/stats.py`, `sim_core/telemetry.py`, `sim_core/datos/corredor.geojson` (movido desde `web/frontend/src/data/`), `sim_core/export.py` (`exportar_corredor`), `sim_core/agent_llm.py` (captura documentada), `pyproject.toml` (package-data), `web/backend/geografia.py`, `web/frontend/src/components/MapaCorredor.tsx`, `views/Experimentos.tsx`, `types/contracts.ts`, `types/assets.d.ts`, `web/public/data/corredor.geojson`, fixtures mock, `tests/test_stats.py`, `tests/test_telemetria.py`.
 - [x] t34b Muestrear `k_ref` y `Ea` — Claude Code · **revisión pendiente** (E2E: no aplica hasta T-36) · rama `t34b-muestrear-cinetica`: `sim_core/disruptions.py` (`z_k_ref`, `z_ea`), `sim_core/simulate.py` (`cinetica_del_lote`, `conocer_cinetica`), `sim_core/integrator.py` (`producto_decision`), `sim_core/experiments.py` (barrido `conocer_cinetica`), `tests/test_cinetica.py`. Sin cambios en `tests/fixtures/vensim/` ni en `web/public/data/`.
+- [~] T-03 E3: re-consulta tras un rechazo y escalamiento al segundo rechazo — Claude Code · t03a (rama `t03a-e3-reconsulta-spec`) en curso.
 - [x] T-04 Retirar `Propuesta Final.docx` del historial — Claude Code · `git filter-repo` sobre los 32 commits; respaldo en `..\DesvioLab-respaldo.git` y `..\DesvioLab-privado\`. `git log --all -- "Propuesta Final.docx"` vacío; el archivo sigue en el árbol, ignorado (`.gitignore:43`); pytest 112 + 1 omitida. **Hashes anteriores no válidos:** tabla en `auditoria/revisiones/T-04_mapa_hashes.md`. Ramas integradas borradas (`t01-versionar-web`, `t34a-incertidumbre-spec`). Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 
 ### Fase I — Integración y cierre (Claude Code)
@@ -122,7 +123,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| GET | `/api/salud` | — | `{"ok": true, "version": "1.3.0"}` |
+| GET | `/api/salud` | — | `{"ok": true, "version": "1.4.0"}` |
 | GET | `/api/parametros` | — | `ParametrosProducto[]` |
 | POST | `/api/simular` | `ConfigCorrida` | `ResultadoCorrida` |
 | GET | `/api/corridas?producto=&escenario=&estrategia=` | — | `ResumenCorrida[]` |
@@ -135,7 +136,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe (`RecursoNoEncontrado`; cualquier otro error interno, incluido un `KeyError`, es HTTP 500). Desde T-07: `usar_llm=true` en `POST /api/simular` → 422 salvo con `DESVIOLAB_PERMITIR_LLM=1`; `replica ≤ 9999` (más → 422 por POST, 404 por GET); `error_reporte ∈ [−0,5; 0,5]`; `inicio_disrupcion_h ≤ tf_h` y `tau_h_h ≤ tf_h`. El gestor guarda como máximo 500 corridas en memoria (LRU). Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
-### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 a 1.3.0; 1.3.0 solo añade campos opcionales; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
+### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 a 1.4.0; 1.3.0 y 1.4.0 solo añaden campos o valores opcionales; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
 
 **ConfigCorrida**
 ```json
@@ -224,7 +225,7 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 ### 3.4 Traducción a TypeScript (Claude Code, en la misma tarea que cambia `contracts.py`)
 
 ```ts
-export const CONTRACT_VERSION = "1.3.0";
+export const CONTRACT_VERSION = "1.4.0";
 export type ProductoId = "fresa" | "lechuga" | "res" | "pollo";
 export type EscenarioId = "D0" | "D1" | "D2" | "D3" | "D4";
 export type EstrategiaId = "E1" | "E2" | "E3";
@@ -263,7 +264,7 @@ web/public/data/
 | 7 | Claude Code → Codex CLI | **`npm run build` falla** con katex 0.16.11: `"renderToString" is not exported by "node_modules/katex/dist/katex.mjs"` (`src/views/Modelo.tsx:2`). Corrección verificada en una copia: `import katex from 'katex'; const { renderToString } = katex;` (con ella `tsc --noEmit` y `vite build` pasan). | **Hecho** — importación por defecto, KaTeX 0.19.1 con sus tipos y carga diferida de Modelo. Build y renderizado de ecuaciones verificados. |
 | 8 | Claude Code → Codex CLI | El mapa base `https://basemaps.cartocdn.com/{dark_all,light_all}/…` devuelve teselas con la marca de agua **"API KEY REQUIRED"**: el respaldo local no se activa porque la imagen sí carga. Cambiar a un proveedor sin clave (p. ej. teselas OSM estándar con atribución) o detectar el caso y usar el esquema local del corredor. | **Hecho** — base local del corredor con zoom, centrado y posición del lote. |
 | 9 | Claude Code → Codex CLI | La etiqueta de origen (`Panel.tsx:25`, `Experimentos.tsx:48`) muestra **"Datos de ejemplo"** cuando los datos vienen de la API real (`origen === 'api'`). Solo `mock` debería decir "ejemplo"; `api` → "Simulador en vivo" y `exportado` → "Datos exportados". | **Hecho** — etiquetas «Simulador en vivo» y «Datos exportados» verificadas en ambos modos. |
-| 10 | Claude Code → Claude Code (antes Antigravity CLI; reasignada en T-37) | **E3 no vuelve a consultar al operador tras un rechazo.** En `strategies.py`, `requiere_nueva_decision` solo se activa si cambia la acción recomendada o el `ReporteVia`. Si el operador rechaza un "desviar" correcto, el agente reinvoca cada hora con la misma recomendación, pero no se abre otra decisión y el lote llega a Bucaramanga con Q < Q_min,E. Explica el 3–20 % de desperdicio de E3 en la exploración (informe §4.5, L10). Caso reproducible: fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`. El operador rechaza "desviar" a t = 3,57 h y la siguiente decisión es a t = 75,57 h, cuando el lote ya está perdido (valor 0 %). Propuesta (a validar contra `CLAUDE.md` §6 antes de implementarla): abrir una nueva decisión cuando la acción vigente lleve a pérdida (`VE` de la acción tomada = 0 y `VE` de la alternativa > 0), como máximo una por hora, y **escalar al supervisor tras un segundo rechazo** de la misma recomendación. Con esa regla, el caso anterior debe terminar rescatado. Agregar la prueba. Si se adopta, Claude Code registra la regla en `CLAUDE.md` §6. | Pendiente — **cubierta por T-03** (`auditoria/BACKLOG_MEJORAS.md`, t03a/t03b), que implementa Claude Code. |
+| 10 | Claude Code → Claude Code (antes Antigravity CLI; reasignada en T-37) | **E3 no vuelve a consultar al operador tras un rechazo.** En `strategies.py`, `requiere_nueva_decision` solo se activa si cambia la acción recomendada o el `ReporteVia`. Si el operador rechaza un "desviar" correcto, el agente reinvoca cada hora con la misma recomendación, pero no se abre otra decisión y el lote llega a Bucaramanga con Q < Q_min,E. Explica el 3–20 % de desperdicio de E3 en la exploración (informe §4.5, L10). Caso reproducible: fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`. El operador rechaza "desviar" a t = 3,57 h y la siguiente decisión es a t = 75,57 h, cuando el lote ya está perdido (valor 0 %). Propuesta (a validar contra `CLAUDE.md` §6 antes de implementarla): abrir una nueva decisión cuando la acción vigente lleve a pérdida (`VE` de la acción tomada = 0 y `VE` de la alternativa > 0), como máximo una por hora, y **escalar al supervisor tras un segundo rechazo** de la misma recomendación. Con esa regla, el caso anterior debe terminar rescatado. Agregar la prueba. Si se adopta, Claude Code registra la regla en `CLAUDE.md` §6. | En curso — **cubierta por T-03**: regla en `CLAUDE.md` §6 (t03a); implementación en t03b. |
 
 ## 6. Bitácora
 
@@ -284,3 +285,4 @@ web/public/data/
 | 2026-11-24 | Claude Code | **T-07** integrada: la API rechaza `usar_llm=true` (422) salvo con `DESVIOLAB_PERMITIR_LLM=1`, limita la memoria a 500 corridas (LRU) y la réplica a 9999, valida `error_reporte`, `inicio_disrupcion_h` y `tau_h_h`, y distingue 404 (`RecursoNoEncontrado`) de 500. Contrato sin cambios (1.2.0). |
 | 2026-11-24 | Claude Code | **Contrato 1.3.0** (T-10): `ComparacionPar.p_ajustado_holm` admite `null`; `ComparacionPar` y `PruebaEscenario` ganan `motivo_sin_p` (opcional). Cambio compatible: los JSON exportados con 1.x siguen validando. `contracts.ts` se actualiza en la misma tarea. |
 | 2026-11-24 | Claude Code | **t34b** integrada: la dinámica del lote usa `k_ref` y `Ea` muestreados por réplica; E2/E3 deciden con la cinética nominal (`conocer_cinetica=False`). Contrato sin cambios (1.3.0). Los datos exportados cambiarán en T-36. |
+| 2026-11-24 | Claude Code | **Contrato 1.4.0** (t03a): `DecisionOperador.motivo_escalamiento` admite `"segundo_rechazo"`. Regla de re-consulta de E3 en `CLAUDE.md` §6 (solicitud 10). |
