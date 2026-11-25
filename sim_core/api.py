@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import re
 from threading import RLock
-from typing import Any, Optional
+from typing import Any
 
 from sim_core import contracts as c
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.experiments import ejecutar_experimento
 from sim_core.export import RUTA_DATA_WEB_DEFAULT
-from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS, SEMILLA_BASE_DEFAULT
+from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
+from sim_core.params import SEMILLA_BASE_DEFAULT
 from sim_core.simulate import resumir_corrida, simular
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
@@ -129,9 +130,9 @@ class GestorSimulacionAPI:
 
     def listar_corridas(
         self,
-        producto: Optional[c.ProductoId] = None,
-        escenario: Optional[c.EscenarioId] = None,
-        estrategia: Optional[c.EstrategiaId] = None,
+        producto: c.ProductoId | None = None,
+        escenario: c.EscenarioId | None = None,
+        estrategia: c.EstrategiaId | None = None,
     ) -> list[c.ResumenCorrida]:
         with self.candado:
             return [
@@ -193,7 +194,7 @@ class GestorSimulacionAPI:
         return generar_telemetria(corrida)
 
 
-def create_app(gestor: Optional[GestorSimulacionAPI] = None) -> Any:
+def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
     from fastapi import Body, FastAPI, Request
     from fastapi.exceptions import RequestValidationError
     from fastapi.middleware.cors import CORSMiddleware
@@ -245,15 +246,15 @@ def create_app(gestor: Optional[GestorSimulacionAPI] = None) -> Any:
         return list(datos.parametros.values())
 
     @app.post("/api/simular")
-    def post_simular(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:
+    def post_simular(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008 (patrón de FastAPI)
         cfg = _validar_entrada(c.ConfigCorrida, cuerpo)
         return datos.ejecutar_simulacion(cfg)
 
     @app.get("/api/corridas")
     def get_corridas(
-        producto: Optional[c.ProductoId] = None,
-        escenario: Optional[c.EscenarioId] = None,
-        estrategia: Optional[c.EstrategiaId] = None,
+        producto: c.ProductoId | None = None,
+        escenario: c.EscenarioId | None = None,
+        estrategia: c.EstrategiaId | None = None,
     ) -> list[c.ResumenCorrida]:
         return datos.listar_corridas(producto=producto, escenario=escenario, estrategia=estrategia)
 
@@ -270,12 +271,12 @@ def create_app(gestor: Optional[GestorSimulacionAPI] = None) -> Any:
         return datos.obtener_confianza(producto)
 
     @app.post("/api/agente/recomendar")
-    def post_recomendar(cuerpo: Any = Body(...)) -> c.RecomendacionAgente:
+    def post_recomendar(cuerpo: Any = Body(...)) -> c.RecomendacionAgente:  # noqa: B008 (patrón de FastAPI)
         estado = _validar_entrada(c.EstadoAgente, cuerpo)
         return datos.recomendar(estado)
 
     @app.post("/api/decision")
-    def post_decision(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:
+    def post_decision(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008 (patrón de FastAPI)
         dec = _validar_entrada(c.DecisionOperador, cuerpo)
         return datos.aplicar_decision(dec)
 

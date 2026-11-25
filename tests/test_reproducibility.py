@@ -25,7 +25,6 @@ from sim_core.experiments import (
     analisis_sensibilidad,
     calibrar_llm_vs_sustituto,
     construir_estados_calibracion_estratificados,
-    ejecutar_experimento,
 )
 from sim_core.export import exportar_datos_web
 from sim_core.simulate import simular

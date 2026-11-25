@@ -6,7 +6,6 @@ Usado por `api.py`, `experiments.py`, `trust.py`, `export.py` y la suite de prue
 from __future__ import annotations
 
 import math
-from typing import Optional
 
 from sim_core.agent_llm import ClienteLLM
 from sim_core.contracts import (
@@ -26,7 +25,6 @@ from sim_core.params import (
     I0_KG,
     MODO_RECHAZO_OPERADOR_DEFAULT,
     MODOS_RECHAZO_OPERADOR,
-    ModoRechazoOperador,
     PRODUCTOS,
     Q_D,
     Q_MIN_D,
@@ -36,6 +34,7 @@ from sim_core.params import (
     TAU_W_H,
     TOL_BISECCION_H,
     V0_KMH,
+    ModoRechazoOperador,
     obtener_producto,
 )
 from sim_core.strategies import ControladorEstrategia
@@ -93,9 +92,9 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
 def simular(
     config: ConfigCorrida,
     *,
-    decision_operador: Optional[DecisionOperador] = None,
-    cliente_llm: Optional[ClienteLLM] = None,
-    parametros_override: Optional[ParametrosProducto] = None,
+    decision_operador: DecisionOperador | None = None,
+    cliente_llm: ClienteLLM | None = None,
+    parametros_override: ParametrosProducto | None = None,
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
     nominal: bool = False,
     q_d: float = Q_D,
@@ -185,9 +184,9 @@ def simular(
     )
     hubo_desvio = bool(res.latches.delta == 1)
 
-    val_continuar_pct: Optional[float] = None
-    val_desviar_pct: Optional[float] = None
-    entregado_bga_sin_desvio: Optional[bool] = None
+    val_continuar_pct: float | None = None
+    val_desviar_pct: float | None = None
+    entregado_bga_sin_desvio: bool | None = None
 
     if hubo_desvio:
         val_desviar_pct = val_actual_pct

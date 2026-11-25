@@ -15,9 +15,10 @@ Nota: No modifica `web/public/data/mock/` (propiedad de Codex CLI).
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sim_core.contracts import (
     CONTRACT_VERSION,
@@ -34,10 +35,12 @@ from sim_core.experiments import ejecutar_experimento_producto
 from sim_core.params import (
     DT_H,
     N_REPLICAS_EXPERIMENTO,
-     N_VIAJES_CAMPANA,
-    PRODUCTOS as CATALOGO_PRODUCTOS,
+    N_VIAJES_CAMPANA,
     SEMILLA_BASE_DEFAULT,
     TF_H,
+)
+from sim_core.params import (
+    PRODUCTOS as CATALOGO_PRODUCTOS,
 )
 from sim_core.simulate import resumir_corrida, simular
 from sim_core.telemetry import generar_telemetria
@@ -57,9 +60,9 @@ def _serializar_lista_contratos(items: Sequence[Any]) -> str:
 
 
 def exportar_datos_web(
-    directorio_destino: Optional[Path] = None,
+    directorio_destino: Path | None = None,
     *,
-    productos: Optional[Sequence[ProductoId]] = None,
+    productos: Sequence[ProductoId] | None = None,
     replicas: int = N_REPLICAS_EXPERIMENTO,
     n_viajes_confianza: int = N_VIAJES_CAMPANA,
     semilla_base: int = SEMILLA_BASE_DEFAULT,
@@ -150,7 +153,7 @@ def exportar_datos_web(
     # 3. indice.json
     indice = {
         "version": CONTRACT_VERSION,
-        "generado": datetime.now(timezone.utc).isoformat(),
+        "generado": datetime.now(UTC).isoformat(),
         "productos": list(lista_productos),
         "escenarios": list(ESCENARIOS),
         "estrategias": list(ESTRATEGIAS),
