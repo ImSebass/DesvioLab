@@ -12,6 +12,7 @@ Características obligatorias (TABLERO.md A7):
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 import re
@@ -144,44 +145,69 @@ URL_INVALIDA = "<url inválida>"
 
 # Cualquier cosa con forma de URL absoluta (esquema://…) dentro de un texto libre, p. ej. un mensaje de error.
 _PATRON_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>]+")
+_ESQUEMAS_ADMITIDOS = ("http", "https")
+_ETIQUETA_HOST = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+_PATRON_NOMBRE_HOST = re.compile(rf"(?=.{{1,253}}$){_ETIQUETA_HOST}(?:\.{_ETIQUETA_HOST})*")
+_PATRON_HOST_PUERTO = re.compile(r"(?P<host>\[[^\]]*\]|[^:\[\]]*)(?::(?P<puerto>[0-9]{1,5}))?")
 
 
-def _url_sin_credenciales(url: str) -> str:
-    """FIX13 (Codex lotes 3 y 4): solo esquema, host y puerto; nunca usuario, contraseña, ruta ni consulta.
+def _host_valido(host: str) -> str | None:
+    """Host normalizado (minúsculas; IPv6 entre corchetes) o None si no es un nombre, IPv4 o IPv6 válido."""
+    if host.startswith("["):
+        try:
+            return f"[{ipaddress.IPv6Address(host[1:-1]).compressed}]"
+        except ValueError:
+            return None
+    if re.fullmatch(r"[0-9.]+", host):  # solo dígitos y puntos: tiene que ser una IPv4 válida
+        try:
+            return str(ipaddress.IPv4Address(host))
+        except ValueError:
+            return None
+    return host.lower() if _PATRON_NOMBRE_HOST.fullmatch(host) else None
 
-    Es lo único de la URL que llega al log (CLAUDE.md §9.2 regla 8: ninguna credencial en los logs). Si la
-    URL no se puede analizar (sin esquema o sin host, o con un puerto no numérico), devuelve
-    `URL_INVALIDA` y nunca lanza: la URL mal formada no aparece en el log.
+
+def sanear_url(url: str | None) -> str:
+    """FIX13 (definitivo, Codex lote 4b): la ÚNICA forma en que una URL llega a un log o a un mensaje de error.
+
+    Regla estricta: se acepta solo un esquema http o https, un host válido (nombre DNS, IPv4 o IPv6 entre
+    corchetes, sin espacios) y un puerto opcional en 1–65535; se devuelve solo `esquema://host[:puerto]`
+    (nunca usuario, contraseña, ruta, consulta ni fragmento). Cualquier otra cosa devuelve `URL_INVALIDA`.
+    Nunca lanza (CLAUDE.md §9.2 regla 8).
     """
+    if not isinstance(url, str) or not url or any(ch.isspace() or ord(ch) < 32 for ch in url):
+        return URL_INVALIDA
     try:
         partes = urllib.parse.urlsplit(url)
-        host = partes.hostname or ""
-        puerto = f":{partes.port}" if partes.port else ""
     except ValueError:
         return URL_INVALIDA
-    return f"{partes.scheme}://{host}{puerto}" if partes.scheme and host else URL_INVALIDA
+    esquema = partes.scheme.lower()
+    if esquema not in _ESQUEMAS_ADMITIDOS:
+        return URL_INVALIDA
+    host_puerto = partes.netloc.rpartition("@")[2]
+    m = _PATRON_HOST_PUERTO.fullmatch(host_puerto)
+    if m is None:
+        return URL_INVALIDA
+    host = _host_valido(m.group("host"))
+    puerto = m.group("puerto")
+    if host is None or (puerto is not None and not 1 <= int(puerto) <= 65535):
+        return URL_INVALIDA
+    return f"{esquema}://{host}" + (f":{int(puerto)}" if puerto is not None else "")
 
 
 def _sanear_texto_log(texto: str, url: str | None) -> str:
-    """FIX13 (Codex lote 4): quita de un texto libre (mensaje de error) la URL configurada y cualquier
-    otra URL, dejando solo su origen (`esquema://host[:puerto]`) o `URL_INVALIDA`.
+    """Texto libre (mensaje de error) apto para el log: toda URL pasa por `sanear_url`.
 
     La URL configurada se sustituye entera aunque no tenga esquema (p. ej. `relativa/x?key=…`), y también
-    su consulta y su usuario/contraseña por separado, por si el mensaje los cita sueltos.
+    su consulta, su fragmento y su usuario/contraseña por separado, por si el mensaje los cita sueltos;
+    cualquier otra URL del texto queda en su `sanear_url`.
     """
     if url:
-        origen = _url_sin_credenciales(url)
-        texto = texto.replace(url, origen)
-        fragmentos = [url.partition("?")[2], url.partition("#")[2]]
-        try:
-            partes = urllib.parse.urlsplit(url)
-            fragmentos += [partes.netloc.rpartition("@")[0] if "@" in partes.netloc else ""]
-        except ValueError:
-            pass
+        texto = texto.replace(url, sanear_url(url))
+        fragmentos = [url.partition("?")[2], url.partition("#")[2], url.partition("://")[2].partition("@")[0]]
         for fragmento in fragmentos:
-            if fragmento:
+            if fragmento and fragmento != url.partition("://")[2]:
                 texto = texto.replace(fragmento, "…")
-    return _PATRON_URL.sub(lambda m: _url_sin_credenciales(m.group(0)), texto)
+    return _PATRON_URL.sub(lambda m: sanear_url(m.group(0)), texto)
 
 
 def _url_api_llm() -> str:
@@ -201,8 +227,7 @@ def _llamar_api_openai_compatible(
 
     url = _url_api_llm()
     # FIX13 (lote 4): una URL que no se puede analizar no se usa (ni conexión ni la URL en el error).
-    esquema_valido = urllib.parse.urlsplit(url).scheme in ("http", "https")
-    if not esquema_valido or _url_sin_credenciales(url) == URL_INVALIDA:
+    if sanear_url(url) == URL_INVALIDA:
         raise ValueError(f"DESVIOLAB_LLM_API_URL no es una URL http(s) válida: {URL_INVALIDA}")
     cuerpo = json.dumps(
         {
@@ -277,7 +302,7 @@ def recomendar_llm(
         identidad, identidad_log = id_explicito, id_explicito
     else:
         url_http = _url_api_llm()
-        identidad, identidad_log = url_http, _url_sin_credenciales(url_http)
+        identidad, identidad_log = url_http, sanear_url(url_http)
     usar_cache = usar_cache and identidad is not None
     clave_cache = (cliente_registrado, identidad or "", modelo_efectivo, clave_hash)
     if usar_cache and clave_cache in _CACHE_MEMORIA:
