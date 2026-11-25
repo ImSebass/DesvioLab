@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:44:56-05:00
-- **Paso en curso:** Lote 3, paso 7b: T-13 (paridad de contratos Python ↔ TypeScript)
-- **Siguiente:** Paso 8: Fase 3, T-36 (regenerar todos los datos con comparativa antes/después)
+- **Actualizado:** 2026-11-25T05:46:58-05:00
+- **Paso en curso:** Fase 3, paso 8a: T-36 (regenerar todos los datos con usar_llm=false y comparativa antes/después)
+- **Siguiente:** Paso 8b: cierre documental (T-18, docs/04 con H1–H3, VALIDACION_DOCUMENTACION, backlog)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
