@@ -47,6 +47,30 @@ def test_run_id_no_colisiona(cliente: TestClient) -> None:
     assert cliente.get("/api/corridas/fresa-D3-E2-r000").json()["config"]["semilla"] == 42
 
 
+def test_colision_de_hash_no_sobrescribe(cliente: TestClient) -> None:
+    """FIX02 (Codex lote 2, T-02): dos Q0 válidos con el mismo -x{hash8}; la segunda no pisa la primera."""
+    from sim_core.contracts import ConfigCorrida
+    from sim_core.simulate import construir_run_id
+
+    base = {"producto": "fresa", "escenario": "D3", "estrategia": "E3", "semilla": 42, "replica": 0}
+    # Colisión real de los 32 bits del sufijo (CLAUDE.md §5): las sobrescrituras difieren, el id no
+    id_a = construir_run_id(ConfigCorrida(**base, q0=0.541207))  # type: ignore[arg-type]
+    id_b = construir_run_id(ConfigCorrida(**base, q0=0.6089))  # type: ignore[arg-type]
+    assert id_a == id_b == "fresa-D3-E3-r000-xfedc4d06"
+
+    primera = cliente.post("/api/simular", json={**base, "q0": 0.541207})
+    assert primera.status_code == 200
+    segunda = cliente.post("/api/simular", json={**base, "q0": 0.6089})
+    assert segunda.status_code == 409
+    assert "colisión" in segunda.json()["error"]
+    assert segunda.headers["X-Contract-Version"]
+    recuperada = cliente.get(f"/api/corridas/{id_a}").json()
+    assert recuperada["config"]["q0"] == 0.541207
+
+    # Repetir la MISMA configuración sigue siendo válido (no es una colisión)
+    assert cliente.post("/api/simular", json={**base, "q0": 0.541207}).status_code == 200
+
+
 def test_corrida_bajo_demanda_usa_semilla_canonica(cliente: TestClient) -> None:
     r007 = cliente.get("/api/corridas/fresa-D3-E3-r007")
     assert r007.status_code == 200

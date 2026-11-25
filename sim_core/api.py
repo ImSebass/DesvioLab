@@ -39,6 +39,14 @@ MAX_CORRIDAS_MEMORIA = 500
 VAR_PERMITIR_LLM = "DESVIOLAB_PERMITIR_LLM"
 
 
+class ColisionRunId(Exception):
+    """Otra configuración ya ocupa este run_id (colisión del sufijo -x{hash8}, CLAUDE.md §5) → 409."""
+
+    def __init__(self, run_id: str) -> None:
+        super().__init__(run_id)
+        self.run_id = run_id
+
+
 class RecursoNoEncontrado(Exception):
     """Recurso pedido por la API que no existe (→ 404). Un KeyError interno es un 500."""
 
@@ -109,9 +117,16 @@ class GestorSimulacionAPI:
         # Corrida de referencia fresa-D3-E3-r007 usada por las vistas de ejemplo (semilla 42 + 7)
         self._guardar(simular(config_corrida_referencia()))
 
+    def _verificar_sin_colision(self, corrida: c.ResultadoCorrida) -> None:
+        """Una corrida nunca reemplaza a otra con distinta configuración (FIX02, CLAUDE.md §5)."""
+        previa = self.corridas.get(corrida.run_id)
+        if previa is not None and previa.config != corrida.config:
+            raise ColisionRunId(corrida.run_id)
+
     def _guardar(self, corrida: c.ResultadoCorrida) -> None:
         """Guarda la corrida como la más reciente y expulsa las más antiguas por encima del límite."""
         with self.candado:
+            self._verificar_sin_colision(corrida)
             self.corridas[corrida.run_id] = corrida
             self.corridas.move_to_end(corrida.run_id)
             while len(self.corridas) > self.max_corridas:
@@ -125,6 +140,7 @@ class GestorSimulacionAPI:
             )
         corrida = simular(config)
         with self.candado:
+            self._verificar_sin_colision(corrida)
             self.decisiones_registradas.pop(corrida.run_id, None)
             self._guardar(corrida)
         return corrida
@@ -271,6 +287,16 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
             {"error": "Error interno del simulador"},
             status_code=500,
             headers={"X-Contract-Version": c.CONTRACT_VERSION},
+        )
+
+    @app.exception_handler(ColisionRunId)
+    async def manejar_colision(_request: Request, exc: ColisionRunId) -> JSONResponse:
+        return JSONResponse(
+            {
+                "error": f"Otra configuración ya ocupa el identificador {exc.run_id} (colisión del sufijo "
+                "-x{hash8}); la corrida guardada no se modificó. Cambia algún valor de la configuración."
+            },
+            status_code=409,
         )
 
     @app.exception_handler(RecursoNoEncontrado)
