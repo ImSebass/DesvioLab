@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:29:15-05:00
-- **Paso en curso:** Lote 3, paso 1: confirmar el reporte de Codex del lote 3
-- **Siguiente:** Paso 2: FIX12 con criterio de varianza relativo a la escala
+- **Actualizado:** 2026-11-25T05:29:17-05:00
+- **Paso en curso:** Lote 3, paso 2: FIX12 con criterio de varianza relativo a la escala (T-10)
+- **Siguiente:** Paso 3: explicar el cambio de las 4 filas D3 del LMM
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
