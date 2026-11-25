@@ -21,6 +21,7 @@ from sim_core.agent_llm import ClienteLLM, recomendar_llm
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.contracts import (
     Accion,
+    ContratoInvalido,
     DecisionOperador,
     EstadoAgente,
     EstrategiaId,
@@ -144,7 +145,8 @@ class ControladorEstrategia:
     alpha: float = ALPHA
     v0_kmh: float = V0_KMH
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT
-    decision_forzada: DecisionOperador | None = None
+    # t12b (CLAUDE.md §6, modo interactivo): decisiones humanas, una por ciclo de decisión y en orden
+    decisiones_forzadas: tuple[DecisionOperador, ...] = ()
     desvio_forzado_t_h: float | None = None  # Para evaluar rama contrafactual en cálculo de A_n
 
     # Estado interno durante la simulación
@@ -158,7 +160,9 @@ class ControladorEstrategia:
     reporte_pendiente: ReporteVia | None = None
     ultimo_reporte_decidido: ReporteVia | None = None
     ultima_accion_recomendada: Accion | None = None
-    decision_forzada_aplicada: bool = False
+    # Decisión humana asignada al ciclo pendiente (None si lo resuelve el operador simulado)
+    decision_forzada: DecisionOperador | None = None
+    indice_forzada: int = 0
     # t03b (CLAUDE.md §6): rechazos consecutivos del operador a la misma acción recomendada
     accion_rechazada: Accion | None = None
     rechazos_consecutivos: int = 0
@@ -226,7 +230,6 @@ class ControladorEstrategia:
             self.estrategia == "E3"
             and self.alerta_registrada
             and not self.decision_pendiente
-            and not self.decision_forzada_aplicada
             and self.t_ultima_invocacion_h is not None
         ):
             t_reeval = self.t_ultima_invocacion_h + INTERVALO_MIN_INVOCACION_AGENTE_H
@@ -281,7 +284,7 @@ class ControladorEstrategia:
         #    (b) Verificar si la decisión se resuelve en este instante (por tiempo o cercanía a Pamplona)
         if self.estrategia == "E3" and self.decision_pendiente:
             reporte_actual = perfil.obtener_reporte_via(t_h)
-            if self.decision_forzada is None and reporte_actual != self.reporte_pendiente:
+            if reporte_actual != self.reporte_pendiente:
                 rec_actualizada, rep_nuevo = self._consultar_agente(
                     t_h=t_h,
                     x_km=x_km,
@@ -295,12 +298,9 @@ class ControladorEstrategia:
                 self.recomendacion_pendiente = rec_actualizada
                 self.reporte_pendiente = rep_nuevo
                 self.t_alerta_pendiente_h = t_h
-                retardo_efectivo = min(self.tau_h_operador, ESCALAMIENTO_TIEMPO_MAX_H)
-                self.t_resolucion_programada_h = t_h + retardo_efectivo
-                if self.recomendaciones:
-                    self.recomendaciones[-1] = rec_actualizada
-                else:
-                    self.recomendaciones.append(rec_actualizada)
+                self._programar_resolucion(t_h)
+                # t12b: el historial conserva todas las recomendaciones (se agregan, no se reemplazan)
+                self.recomendaciones.append(rec_actualizada)
                 eventos.append(
                     Evento(
                         t_h=round(t_h, 6),
@@ -313,7 +313,7 @@ class ControladorEstrategia:
                 )
 
             self._intentar_resolver_decision_e3(t_h=t_h, x_km=x_km, latches=latches, eventos=eventos)
-            if latches.delta == 1 or self.decision_pendiente or self.decision_forzada_aplicada:
+            if latches.delta == 1 or self.decision_pendiente:
                 return
 
         if not alerta_ahora:
@@ -364,7 +364,7 @@ class ControladorEstrategia:
                 )
             return
 
-        if self.estrategia == "E3" and not self.decision_pendiente and not self.decision_forzada_aplicada:
+        if self.estrategia == "E3" and not self.decision_pendiente:
             if not self._puede_invocar_agente(t_h):
                 return
             self._evaluar_invocacion_e3(
@@ -431,14 +431,28 @@ class ControladorEstrategia:
             )
         )
 
-        if self.decision_forzada is not None:
-            self.t_resolucion_programada_h = max(t_h, float(self.decision_forzada.t_decision_h))
-        else:
-            retardo_efectivo = min(self.tau_h_operador, ESCALAMIENTO_TIEMPO_MAX_H)
-            self.t_resolucion_programada_h = t_h + retardo_efectivo
+        if self.indice_forzada < len(self.decisiones_forzadas):
+            self.decision_forzada = self.decisiones_forzadas[self.indice_forzada]
+        self._programar_resolucion(t_h)
 
         # Verificar si la decisión se resuelve en este mismo instante (retardo 0 o camión a < 10 km de Pamplona)
         self._intentar_resolver_decision_e3(t_h=t_h, x_km=x_km, latches=latches, eventos=eventos)
+
+    def _programar_resolucion(self, t_h: float) -> None:
+        """Instante de respuesta del ciclo pendiente: la decisión humana o t + mín(τ_H, 2 h)."""
+        if self.decision_forzada is not None:
+            self.t_resolucion_programada_h = max(t_h, float(self.decision_forzada.t_decision_h))
+        else:
+            self.t_resolucion_programada_h = t_h + min(self.tau_h_operador, ESCALAMIENTO_TIEMPO_MAX_H)
+
+    def _registrar_respuesta_operador(self, accion_recomendada: Accion | None, rechazo: bool) -> None:
+        """Actualiza el contador de rechazos consecutivos de la misma recomendación (CLAUDE.md §6)."""
+        if accion_recomendada is None or not rechazo:
+            self.accion_rechazada, self.rechazos_consecutivos = None, 0
+        elif self.accion_rechazada == accion_recomendada:
+            self.rechazos_consecutivos += 1
+        else:
+            self.accion_rechazada, self.rechazos_consecutivos = accion_recomendada, 1
 
     def _intentar_resolver_decision_e3(
         self,
@@ -457,6 +471,17 @@ class ControladorEstrategia:
         # Caso A: Decisión interactiva inyectada desde la web (POST /api/decision)
         if self.decision_forzada is not None:
             if t_h >= float(self.decision_forzada.t_decision_h) - 1e-9:
+                forzada = self.decision_forzada
+                numero = self.indice_forzada + 1
+                if abs(float(forzada.t_alerta_h) - t_alerta) > 1e-2:
+                    raise ContratoInvalido(
+                        f"La decisión interactiva {numero} tiene t_alerta_h={forzada.t_alerta_h}, pero su ciclo "
+                        f"de decisión se abrió en t={t_alerta:.4f} h"
+                    )
+                if forzada.accion_recomendada not in (None, rec.accion):
+                    raise ContratoInvalido(
+                        f"La decisión interactiva {numero} no coincide con la recomendación del agente ('{rec.accion}')"
+                    )
                 dec = DecisionOperador(
                     lote_id=self.lote_id,
                     t_alerta_h=round(t_alerta, 6),
@@ -473,7 +498,12 @@ class ControladorEstrategia:
                         else round(self.confianza_operador, 4)
                     ),
                 )
-                self.decision_forzada_aplicada = True
+                self.decision_forzada = None
+                self.indice_forzada += 1
+                if dec.actor == "operador":
+                    self._registrar_respuesta_operador(
+                        dec.accion_recomendada, rechazo=dec.accion_tomada != dec.accion_recomendada
+                    )
                 self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
 
@@ -528,9 +558,7 @@ class ControladorEstrategia:
 
         # Respuesta del operador humano con probabilidad de aceptación p_acep = C_n
         acepta = self.u_aceptacion_operador < self.confianza_operador
-        if acepta:
-            self.accion_rechazada, self.rechazos_consecutivos = None, 0
-        elif self.accion_rechazada == rec.accion and self.rechazos_consecutivos >= 1:
+        if not acepta and self.accion_rechazada == rec.accion and self.rechazos_consecutivos >= 1:
             # Segundo rechazo consecutivo de la misma recomendación: decide el supervisor (CLAUDE.md §6)
             self.accion_rechazada, self.rechazos_consecutivos = None, 0
             dec = DecisionOperador(
@@ -547,9 +575,6 @@ class ControladorEstrategia:
             )
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
-        else:
-            self.rechazos_consecutivos = self.rechazos_consecutivos + 1 if self.accion_rechazada == rec.accion else 1
-            self.accion_rechazada = rec.accion
 
         if acepta:
             accion_tomada: Accion = rec.accion
@@ -570,6 +595,7 @@ class ControladorEstrategia:
             motivo_escalamiento=None,
             confianza_operador=round(self.confianza_operador, 4),
         )
+        self._registrar_respuesta_operador(rec.accion, rechazo=not acepta)
         self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
 
     def _aplicar_decision_e3(

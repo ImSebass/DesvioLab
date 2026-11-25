@@ -89,3 +89,72 @@ def test_reapertura_solo_por_cambio_o_perdida(semilla: int) -> None:
     recs = corrida.recomendaciones
     for previa, actual in pairwise(recs):
         assert actual.accion != previa.accion or actual.valor_esperado_continuar <= 0.0 < actual.valor_esperado_desviar
+
+
+# --- T-12: modo interactivo con varias decisiones e historial completo -------------------------
+
+
+def _humana(base: DecisionOperador, accion: str, retardo: float = 0.5) -> DecisionOperador:
+    """Decisión humana sobre el ciclo que resolvió `base` (la decisión simulada de ese ciclo)."""
+    return DecisionOperador(
+        lote_id=base.lote_id,
+        t_alerta_h=base.t_alerta_h,
+        t_decision_h=base.t_alerta_h + retardo,
+        accion_recomendada=base.accion_recomendada,
+        accion_tomada=accion,  # type: ignore[arg-type]
+        actor="operador",
+        retardo_h=retardo,
+    )
+
+
+def test_historial_recomendaciones_completo() -> None:
+    """Un cierre corto termina mientras la decisión está pendiente: la recomendación actualizada se agrega."""
+    corrida = simular(
+        ConfigCorrida(
+            producto="fresa", escenario="D3", estrategia="E3", semilla=42, replica=0,
+            inicio_disrupcion_h=1.0, duracion_disrupcion_h=1.0, tau_h_h=1.5,
+        )
+    )
+    assert [r.t_h for r in corrida.recomendaciones] == [1.0, 2.0]
+    assert len([e for e in corrida.eventos if e.tipo == "recomendacion"]) == len(corrida.recomendaciones)
+
+
+def test_decisiones_humanas_secuenciales_en_simular() -> None:
+    cfg = _caso_solicitud_10()
+    base = simular(cfg, rechazo="statu_quo")
+    assert len(base.decisiones) >= 2
+    d1 = _humana(base.decisiones[0], "continuar")
+    paso1 = simular(cfg, decisiones_operador=[d1], rechazo="statu_quo")
+    # El ciclo 2 lo resolvió el operador simulado: es el siguiente pendiente para el humano
+    d2 = _humana(paso1.decisiones[1], "continuar")
+    assert d2.accion_recomendada == "desviar"
+    paso2 = simular(cfg, decisiones_operador=[d1, d2], rechazo="statu_quo")
+    assert [d.actor for d in paso2.decisiones[:2]] == ["operador", "operador"]
+    assert paso2.decisiones[1].accion_tomada == "continuar"
+    # Tras las decisiones humanas, E3 sigue: re-consulta horaria con el operador simulado
+    assert len(paso2.decisiones) >= 3 and paso2.decisiones[2].t_alerta_h > d2.t_decision_h
+    d3 = _humana(paso2.decisiones[2], "desviar")
+    final = simular(cfg, decisiones_operador=[d1, d2, d3], rechazo="statu_quo")
+    assert final.estado == "rescatado"
+    assert final.decisiones[2].accion_tomada == "desviar" and final.decisiones[2].actor == "operador"
+    # Dos rechazos humanos seguidos no se escalan (decide el humano)
+    assert all(d.motivo_escalamiento != "segundo_rechazo" for d in final.decisiones)
+
+
+def test_decision_humana_que_no_coincide_con_su_ciclo() -> None:
+    from sim_core.contracts import ContratoInvalido
+
+    cfg = _caso_solicitud_10()
+    base = simular(cfg, rechazo="statu_quo")
+    d1 = _humana(base.decisiones[0], "continuar")
+    desfasada = _humana(base.decisiones[1], "continuar")
+    desfasada = DecisionOperador(**{**desfasada.__dict__, "t_alerta_h": 5.0, "t_decision_h": 5.5})
+    with pytest.raises(ContratoInvalido, match="ciclo"):
+        simular(cfg, decisiones_operador=[d1, desfasada], rechazo="statu_quo")
+    otra_accion = DecisionOperador(**{**d1.__dict__, "accion_recomendada": "desviar"})
+    with pytest.raises(ContratoInvalido, match="recomendación"):
+        simular(cfg, decisiones_operador=[otra_accion], rechazo="statu_quo")
+    # Más decisiones que ciclos
+    sin_ciclos = ConfigCorrida(producto="fresa", escenario="D0", estrategia="E3", semilla=42, replica=0)
+    with pytest.raises(ContratoInvalido, match="no abrió"):
+        simular(sin_ciclos, decisiones_operador=[DecisionOperador(**{**d1.__dict__, "lote_id": "x"})])

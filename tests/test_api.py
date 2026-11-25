@@ -164,3 +164,46 @@ def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(gestor, "obtener_experimento", roto)
     cliente = TestClient(create_app(gestor), raise_server_exceptions=False)
     assert cliente.get("/api/experimentos/fresa").status_code == 500
+
+
+# --- T-12: decisiones secuenciales desde la Sala IA ---------------------------------------------
+
+
+def test_decisiones_secuenciales(cliente: TestClient) -> None:
+    cuerpo = _config(
+        estrategia="E3", semilla=44, replica=2, q0=0.75, duracion_disrupcion_h=72.0, tf_h=200.0, confianza_inicial=0.0
+    )
+    base = cliente.post("/api/simular", json=cuerpo).json()
+    run_id = base["run_id"]
+
+    def humana(ciclo: dict[str, object], accion: str) -> dict[str, object]:
+        t_alerta = float(ciclo["t_alerta_h"])  # type: ignore[arg-type]
+        return {
+            "lote_id": run_id, "t_alerta_h": t_alerta, "t_decision_h": t_alerta + 0.5,
+            "accion_recomendada": ciclo["accion_recomendada"], "accion_tomada": accion,
+            "actor": "operador", "retardo_h": 0.5,
+        }
+
+    d1 = humana(base["decisiones"][0], "continuar")
+    paso1 = cliente.post("/api/decision", json=d1)
+    assert paso1.status_code == 200
+    # La web muestra la segunda recomendación tras la primera decisión
+    ciclo2 = paso1.json()["decisiones"][1]
+    assert any(r["t_h"] == ciclo2["t_alerta_h"] for r in paso1.json()["recomendaciones"])
+
+    d2 = humana(ciclo2, "continuar")
+    paso2 = cliente.post("/api/decision", json=d2).json()
+    assert paso2["decisiones"][1]["accion_tomada"] == "continuar"
+    # Repetir una decisión ya registrada es idempotente
+    assert cliente.post("/api/decision", json=d2).json() == paso2
+
+    d3 = humana(paso2["decisiones"][2], "desviar")
+    final = cliente.post("/api/decision", json=d3).json()
+    assert final["estado"] == "rescatado"
+    assert cliente.get(f"/api/corridas/{run_id}").json() == final
+    # Una decisión que no corresponde al siguiente ciclo → 422 y no se registra
+    assert cliente.post("/api/decision", json={**d3, "t_alerta_h": 150.0, "t_decision_h": 150.5}).status_code == 422
+    assert cliente.get(f"/api/corridas/{run_id}").json() == final
+    # Re-simular la corrida reinicia la lista de decisiones
+    assert cliente.post("/api/simular", json=cuerpo).json() == base
+    assert cliente.post("/api/decision", json=d1).status_code == 200

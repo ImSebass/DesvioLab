@@ -85,7 +85,8 @@ class GestorSimulacionAPI:
         self.parametros = dict(CATALOGO_PRODUCTOS)
         self.max_corridas = int(max_corridas)
         self.corridas: OrderedDict[str, c.ResultadoCorrida] = OrderedDict()
-        self.decisiones_registradas: dict[str, c.DecisionOperador] = {}
+        # t12b: decisiones humanas de cada corrida, en orden (CLAUDE.md §6, modo interactivo)
+        self.decisiones_registradas: dict[str, list[c.DecisionOperador]] = {}
         self.experimentos_cache: dict[c.ProductoId, c.ResultadoExperimento] = {}
         self.confianza_cache: dict[c.ProductoId, c.CampanaConfianza] = {}
 
@@ -170,17 +171,21 @@ class GestorSimulacionAPI:
             ]
 
     def aplicar_decision(self, decision: c.DecisionOperador) -> c.ResultadoCorrida:
-        with self.candado:
-            original = self.obtener_corrida(decision.lote_id)
-            anterior = self.decisiones_registradas.get(decision.lote_id)
-            if anterior is not None:
-                if anterior == decision:
-                    return original
-                raise c.ContratoInvalido("La decisión interactiva de esta corrida ya fue registrada")
+        """Agrega la decisión humana al siguiente ciclo de decisión de la corrida y la re-simula.
 
-            corrida_actualizada = simular(original.config, decision_operador=decision)
+        Repetir una decisión ya registrada es idempotente. Si la decisión no corresponde al
+        siguiente ciclo, `simular` la rechaza (ContratoInvalido → 422) y no se registra.
+        """
+        with self.candado:
+            actual = self.obtener_corrida(decision.lote_id)
+            previas = self.decisiones_registradas.get(decision.lote_id, [])
+            if decision in previas:
+                return actual
+
+            lista = [*previas, decision]
+            corrida_actualizada = simular(actual.config, decisiones_operador=lista)
             self._guardar(corrida_actualizada)
-            self.decisiones_registradas[corrida_actualizada.run_id] = decision
+            self.decisiones_registradas[corrida_actualizada.run_id] = lista
             return corrida_actualizada
 
     def obtener_experimento(self, producto: c.ProductoId) -> c.ResultadoExperimento:

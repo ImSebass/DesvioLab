@@ -181,7 +181,7 @@
 - **Archivos:** `CLAUDE.md` §6 (comportamiento del modo interactivo), `sim_core/contracts.py` (solo si hace falta una lista de decisiones forzadas → `CONTRACT_VERSION`).
 - **Criterios de aceptación:** queda definido cuántas decisiones admite una corrida interactiva y cómo se valida cada una frente a su recomendación.
 
-#### t12b · Implementación — Claude Code
+#### t12b · Implementación — Claude Code · **Hecha** (revisión y E2E pendientes)
 - **Rama:** `t12b-sala-decisiones` (tras integrar t12a) · **Revisión:** Codex (punto de control) · **E2E:** Antigravity (F-05, F-06, F-07)
 - **Archivos:** `sim_core/strategies.py` (l. 226, 298, 313, 364), `sim_core/simulate.py` (l. 170-181), `sim_core/api.py` (l. 145-157), `web/frontend/src/views/Sala.tsx` (l. 35, 99, 111, 141-148), `web/frontend/src/types/contracts.ts` (si t12a cambió el contrato).
 - **Criterios:** en una corrida D3 E3 con reporte cambiante, la web muestra la segunda recomendación tras la primera decisión, y `recomendaciones` tiene todas las entradas.
