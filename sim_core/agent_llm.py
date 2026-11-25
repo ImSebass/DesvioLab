@@ -53,6 +53,23 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin bloques markdown ni texto a
 RUTA_LOGS_DEFAULT = Path(__file__).resolve().parents[1] / "logs" / "agente"
 MODELO_LLM_DEFAULT = "gpt-4o-mini"
 
+
+def cargar_env() -> bool:
+    """Carga `.env` del directorio de trabajo (o de un padre) sin pisar variables ya definidas (T-05).
+
+    Requiere python-dotenv (extra `llm`); sin él no hace nada y las variables se leen del entorno.
+    Devuelve True si se cargó un archivo.
+    """
+    try:
+        from dotenv import find_dotenv, load_dotenv  # type: ignore[import-not-found]
+    except ImportError:
+        return False
+    ruta = find_dotenv(usecwd=True)
+    return bool(ruta) and load_dotenv(ruta, override=False)
+
+
+cargar_env()
+
 # Tipo para inyectar un cliente LLM en pruebas o calibración:
 # (prompt_sistema, prompt_usuario, modelo, semilla) -> texto_respuesta
 ClienteLLM = Callable[[str, str, str, int], str]
@@ -126,7 +143,7 @@ def _llamar_api_openai_compatible(
     if not api_key:
         raise RuntimeError("No se encontró clave DESVIOLAB_LLM_API_KEY u OPENAI_API_KEY en el entorno")
 
-    url = os.environ.get("DESVIOLAB_LLM_API_URL", "https://api.openai.com/v1/chat/completions")
+    url = os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
     cuerpo = json.dumps(
         {
             "model": modelo,
@@ -179,7 +196,7 @@ def recomendar_llm(
     directorio_logs: Path | None = None,
 ) -> RecomendacionAgente:
     """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
-    modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL", MODELO_LLM_DEFAULT)
+    modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
     dir_logs = directorio_logs or RUTA_LOGS_DEFAULT
     clave_hash = hash_estado_agente(estado)
 
