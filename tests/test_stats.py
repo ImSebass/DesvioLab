@@ -99,3 +99,54 @@ def test_sin_except_exception_en_stats() -> None:
 
     texto = Path(stats.__file__).read_text(encoding="utf-8")
     assert "except Exception" not in texto
+
+
+# --- FIX03 (Codex lote 2, T-10): ningún error ni caso degenerado produce un p válido ---
+
+
+def test_wilcoxon_con_nan_no_da_p(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="sim_core.stats"):
+        _w, p, _r, _pct, motivo = stats._wilcoxon_par([float("nan")] * 12, [0.0] * 12)
+    assert p is None
+    assert motivo is not None and "no finito" in motivo
+    assert caplog.records
+
+
+def test_friedman_error_numerico_de_scipy_da_motivo(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def falla(*_a: object, **_k: object) -> float:
+        raise ValueError("fallo numérico simulado")
+
+    monkeypatch.setattr(stats._scipy_stats.chi2, "sf", falla)
+    with caplog.at_level(logging.WARNING, logger="sim_core.stats"):
+        chi2, p, w, motivo = stats.prueba_friedman_kendall({"E1": [1.0, 2.0], "E2": [2.0, 3.0], "E3": [3.0, 4.0]})
+    assert chi2 is None and p is None and w is None
+    assert motivo is not None and "ValueError" in motivo
+    assert caplog.records
+
+
+def test_lmm_sin_replicas_no_converge_ni_da_p() -> None:
+    lmm = stats.ajustar_lmm_escenario("D3", {"E1": [], "E2": [], "E3": []})
+    assert lmm.convergio is False
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None
+
+
+def test_lmm_bloques_desiguales_da_motivo_sin_excepcion() -> None:
+    lmm = stats.ajustar_lmm_escenario("D3", {"E1": [1.0, 2.0], "E2": [1.0], "E3": [1.0, 2.0]})
+    assert lmm.convergio is False
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "pareadas" in lmm.motivo
+
+
+def test_lmm_analitico_sin_varianza_residual_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Respaldo analítico con varianza residual nula: no hay p válido (antes devolvía 0 o 1)."""
+    def falla(*_a: object, **_k: object) -> None:
+        raise np.linalg.LinAlgError("singular")
+
+    monkeypatch.setattr(stats._smf, "mixedlm", falla)
+    # E2 = E1 + 1 exacto en cada réplica: residuo nulo
+    lmm = stats.ajustar_lmm_escenario("D3", {"E1": [1.0, 2.0, 3.0], "E2": [2.0, 3.0, 4.0], "E3": [1.0, 2.0, 3.0]})
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "residual" in lmm.motivo
