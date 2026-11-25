@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -60,8 +61,9 @@ def test_log_registra_cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     # Cliente inyectado (pruebas)
     dir_inyectado = tmp_path / "inyectado"
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=dir_inyectado)
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=dir_inyectado)
+    for _ in range(2):  # FIX13: un cliente inyectado solo usa la caché con cliente_id explícito
+        agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt,
+                                 directorio_logs=dir_inyectado, cliente_id="local")
     lineas = _lineas(dir_inyectado)
     assert [linea["cliente"] for linea in lineas] == ["inyectado", "inyectado"]
     assert lineas[1]["cache_hit"] is True
@@ -103,10 +105,59 @@ def test_cache_no_mezcla_clientes(tmp_path: Path) -> None:
     estado = construir_estados_calibracion_estratificados()[0]
     agent_llm.limpiar_cache_llm()
     agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
-                             nombre_cliente="determinista_local")
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path)
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path)
+                             nombre_cliente="determinista_local", cliente_id="local")
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
+                             cliente_id="local")
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
+                             cliente_id="local")
     lineas = [(linea["cliente"], linea["cache_hit"]) for linea in _lineas(tmp_path)]
     # El cliente inyectado no reutiliza la respuesta del determinista local: la pide él mismo y
     # solo después la reutiliza, registrando que la produjo él
     assert lineas == [("determinista_local", False), ("inyectado", False), ("inyectado", True)]
+
+
+def _clientes_distinguibles():  # type: ignore[no-untyped-def]
+    """Dos clientes inyectados que recomiendan acciones opuestas (contraejemplo de Codex, lote 2b)."""
+    from sim_core.experiments import _cliente_llm_determinista_prompt
+
+    def cliente(accion: str):  # type: ignore[no-untyped-def]
+        def llamar(sistema: str, usuario: str, modelo: str, semilla: int) -> str:
+            rec = json.loads(_cliente_llm_determinista_prompt(sistema, usuario, modelo, semilla))
+            rec["accion"] = accion
+            return json.dumps(rec)
+
+        return llamar
+
+    return cliente("continuar"), cliente("desviar")
+
+
+def test_cache_no_mezcla_dos_clientes_inyectados(tmp_path: Path) -> None:
+    """FIX13 (Codex lote 2b, FIX06): sin cliente_id, un cliente inyectado no usa la caché."""
+    from sim_core.experiments import construir_estados_calibracion_estratificados
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    a, b = _clientes_distinguibles()
+    agent_llm.limpiar_cache_llm()
+    rec_a = agent_llm.recomendar_llm(estado, cliente_llm=a, modelo="m", directorio_logs=tmp_path)
+    rec_b = agent_llm.recomendar_llm(estado, cliente_llm=b, modelo="m", directorio_logs=tmp_path)
+    rec_b2 = agent_llm.recomendar_llm(estado, cliente_llm=b, modelo="m2", directorio_logs=tmp_path)
+    assert (rec_a.accion, rec_b.accion, rec_b2.accion) == ("continuar", "desviar", "desviar")
+    assert [linea["cache_hit"] for linea in _lineas(tmp_path)] == [False, False, False]
+    assert all(linea["cliente_id"] is None for linea in _lineas(tmp_path))
+
+
+def test_cache_separa_clientes_inyectados_por_cliente_id(tmp_path: Path) -> None:
+    """FIX13: con cliente_id explícito la caché se usa y no se cruza entre identidades."""
+    from sim_core.experiments import construir_estados_calibracion_estratificados
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    a, b = _clientes_distinguibles()
+    agent_llm.limpiar_cache_llm()
+    acciones = [
+        agent_llm.recomendar_llm(estado, cliente_llm=f, cliente_id=i, modelo="m", directorio_logs=tmp_path).accion
+        for f, i in ((a, "A"), (b, "B"), (b, "B"), (a, "A"))
+    ]
+    assert acciones == ["continuar", "desviar", "desviar", "continuar"]
+    assert [(linea["cliente_id"], linea["cache_hit"]) for linea in _lineas(tmp_path)] == [
+        ("A", False), ("B", False), ("B", True), ("A", True)
+    ]

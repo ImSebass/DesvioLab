@@ -101,6 +101,7 @@ def test_agente_llm_cache_reintento_y_fallback_sustituto(tmp_path: Path) -> None
         estado,
         semilla=42,
         cliente_llm=cliente_con_reintento,
+        cliente_id="reintento",  # FIX13: la caché de un cliente inyectado exige su identidad
         directorio_logs=tmp_path,
     )
     assert llamadas["n"] == 2
@@ -113,6 +114,7 @@ def test_agente_llm_cache_reintento_y_fallback_sustituto(tmp_path: Path) -> None
         estado,
         semilla=42,
         cliente_llm=cliente_con_reintento,
+        cliente_id="reintento",  # FIX13: la caché de un cliente inyectado exige su identidad
         directorio_logs=tmp_path,
     )
     assert llamadas["n"] == 2
