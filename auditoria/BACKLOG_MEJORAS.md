@@ -169,6 +169,7 @@
 - **Pruebas:** `tests/test_stats.py::test_wilcoxon_error_registra_advertencia` (con `caplog`) y `tests/test_telemetria.py::test_geojson_del_nucleo`.
 
 ### T-11 · Fuente única de parámetros en fixtures y web (ARQ-03)
+- **Estado:** hecha (revisión y E2E pendientes). Sin cambio de contrato: la web lleva `L_P_KM` y `L_KM` en `dominio.ts`, verificadas contra `params.py` por `tests/test_fixtures_web.py`. Los fixtures regenerados solo cambian `nombre` y `fuente` de `ParametrosProducto` (ahora los del catálogo real); todos los valores numéricos y series son idénticos.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t11-fuente-unica-parametros`) · revisión: Codex (punto de control) · E2E: Antigravity (F-04, F-09)
 - **Archivos:** `web/backend/generar_fixtures.py`, `web/backend/mock.py`, `web/frontend/src/dominio.ts` y (si se decide) `sim_core/export.py` + contrato (constantes de ruta).
 - **Criterios:** `grep -n "36.7\|0.0040" web/` sin coincidencias en código; los fixtures regenerados son idénticos a los actuales (o el cambio queda justificado).

@@ -1,5 +1,8 @@
 import type { ConfigCorrida, EscenarioId, EstadoLote, EstrategiaId, Evento, ProductoId, PuntoSerie, ResultadoCorrida } from './types/contracts';
 
+// Constantes de la ruta: espejo de sim_core/params.py (L_P_KM, L_KM); tests/test_fixtures_web.py las verifica (T-11)
+export const L_P_KM = 80;
+export const L_KM = 200;
 export const nombresProducto: Record<ProductoId, string> = { fresa: 'Fresa', lechuga: 'Lechuga', res: 'Res', pollo: 'Pollo' };
 export const nombresEscenario: Record<EscenarioId, string> = {
   D0: 'Operación normal', D1: 'Retraso moderado', D2: 'Retraso severo',
@@ -48,11 +51,11 @@ export function puntoEn(serie: PuntoSerie[], t: number) {
     entregado_kg: interpolar(a.entregado_kg, b.entregado_kg), rescatado_kg: interpolar(a.rescatado_kg, b.rescatado_kg),
     perdido_kg: interpolar(a.perdido_kg, b.perdido_kg) };
 }
-export const kmActual = (p: PuntoSerie) => p.delta ? p.x_km + (p.x_km < 80 ? p.y_km : -p.y_km) : p.x_km;
+export const kmActual = (p: PuntoSerie) => p.delta ? p.x_km + (p.x_km < L_P_KM ? p.y_km : -p.y_km) : p.x_km;
 export function estadoEn(c: ResultadoCorrida, p: PuntoSerie): EstadoLote {
   const llegada = c.eventos.find(e => e.tipo === 'llegada_pamplona' || e.tipo === 'llegada_bucaramanga');
   if (llegada && p.t_h >= llegada.t_h) return c.estado;
-  return p.delta ? 'desviado' : p.c === 0 && p.x_km >= 80 ? 'detenido' : 'en_transito';
+  return p.delta ? 'desviado' : p.c === 0 && p.x_km >= L_P_KM ? 'detenido' : 'en_transito';
 }
 
 export const nombresEvento: Record<Evento['tipo'], string> = {

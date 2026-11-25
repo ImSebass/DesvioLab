@@ -3,7 +3,7 @@ import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, registrarDecisi
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
-import { baseConfig, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, puntoEn } from '../dominio';
+import { L_P_KM, baseConfig, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, puntoEn } from '../dominio';
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
@@ -43,7 +43,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
     : ultimaHumana ? recDe(ultimaHumana.t_alerta_h) : corrida.recomendaciones[0];
   const instante = ciclo?.t_alerta_h ?? rec?.t_h ?? null;
   const puedeDecidir = origen === 'api' && ciclo !== undefined && rec !== undefined;
-  const distancia = Math.abs(80 - puntoEn(corrida.serie, instante ?? 0).x_km);
+  const distancia = Math.abs(L_P_KM - puntoEn(corrida.serie, instante ?? 0).x_km);
   const minutos = sesion.iniciada === undefined ? 0 : Math.max(0, (reloj - sesion.iniciada)/1000);
   const restante = Math.max(0, Math.ceil(120 - minutos));
   const motivos = distancia < 10 ? 'a_menos_de_10km_pamplona' : restante === 0 ? 'sin_respuesta_2h' : null;

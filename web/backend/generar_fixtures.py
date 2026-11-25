@@ -6,16 +6,13 @@ from pathlib import Path
 from random import Random
 
 from sim_core import contracts as c
+from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
 
 from .mock import DATOS, crear_corrida, ejemplo, resumir, telemetria
 
 RAIZ = Path(__file__).resolve().parents[2]
-PARAMETROS = [
-    c.ParametrosProducto("fresa", "Fresa", 36.7, .0040, 7.2, "Yan et al. (2015)"),
-    c.ParametrosProducto("lechuga", "Lechuga Iceberg", 59.5, .00139, 20.8, "Torres-Sánchez et al. (2020)"),
-    c.ParametrosProducto("res", "Carne de res molida", 87.9, .00325, 8.9, "Limbo et al. (2010)"),
-    c.ParametrosProducto("pollo", "Pechuga de pollo", 81.7, .00499, 5.8, "Yimenu et al. (2019)"),
-]
+# Fuente única (T-11): el catálogo de sim_core/params.py (CLAUDE.md §4)
+PARAMETROS = [CATALOGO_PRODUCTOS[p] for p in c.PRODUCTOS]
 
 
 def guardar(ruta, datos, sangria=None):

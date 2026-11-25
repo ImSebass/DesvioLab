@@ -5,7 +5,7 @@ import { MapaCorredor } from '../components/MapaCorredor';
 import { Enlace, type Navegar } from '../components/Shell';
 import { TablaCorridas } from '../components/TablaCorridas';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Estado, Icono, Kpi, Tarjeta, Vacio, useDatos } from '../components/ui';
-import { destinoAccion, estadoEn, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto } from '../dominio';
+import { destinoAccion, estadoEn, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, L_P_KM } from '../dominio';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type MensajeTelemetria, type PuntoSerie, type ResultadoCorrida } from '../types/contracts';
 
 const pestañas = ['General', 'Telemetría', 'Agente IA', 'Decisiones'] as const;
@@ -48,7 +48,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activo, velocidad, horizonte, corrida.run_id]);
   const saltar = (t: number) => { setActivo(false); cambiarTiempo(t); };
-  const retroceso = punto.delta && punto.x_km > 80 ? punto.y_km : 0;
+  const retroceso = punto.delta && punto.x_km > L_P_KM ? punto.y_km : 0;
   const perdida = Math.max(0, (corrida.q0 - punto.q) * 100);
   function filtro<K extends keyof Filtros>(campo: K, valor: Filtros[K]) {
     setFiltros(prev => ({ ...prev, [campo]: valor })); setVista('lista');

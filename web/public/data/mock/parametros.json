@@ -1,11 +1,11 @@
 [
   {
     "producto": "fresa",
-    "nombre": "Fresa",
+    "nombre": "Fresa (Fragaria × ananassa)",
     "ea_kj_mol": 36.7,
     "k_ref_h": 0.004,
     "vida_util_4c_d": 7.2,
-    "fuente": "Yan et al. (2015)"
+    "fuente": "Yan et al. (2015); Benavides et al. (2018)"
   },
   {
     "producto": "lechuga",
@@ -17,7 +17,7 @@
   },
   {
     "producto": "res",
-    "nombre": "Carne de res molida",
+    "nombre": "Carne de res molida en atmósfera modificada",
     "ea_kj_mol": 87.9,
     "k_ref_h": 0.00325,
     "vida_util_4c_d": 8.9,
@@ -25,7 +25,7 @@
   },
   {
     "producto": "pollo",
-    "nombre": "Pechuga de pollo",
+    "nombre": "Pechuga de pollo empacada",
     "ea_kj_mol": 81.7,
     "k_ref_h": 0.00499,
     "vida_util_4c_d": 5.8,

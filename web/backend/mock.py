@@ -7,18 +7,36 @@ from pathlib import Path
 from random import Random
 
 from sim_core import contracts as c
+from sim_core.params import (
+    ALPHA,
+    CELSIUS_A_KELVIN,
+    L_KM,
+    L_P_KM,
+    Q_D,
+    R_G_J_MOL_K,
+    T_REF_C,
+    T_REF_K,
+    V0_KMH,
+    obtener_escenario,
+)
 
 from .geografia import coordenada
 
 DATOS = Path(__file__).resolve().parents[1] / "public/data/mock"
 VIAJE_BASE = "fresa-D3-E3-r007"
-ESCENARIOS = {
-    "D0": (1.0, 0.0, "Operación normal"),
-    "D1": (0.6, 12.0, "Retraso moderado"),
-    "D2": (0.3, 24.0, "Retraso severo"),
-    "D3": (0.0, 36.0, "Bloqueo vial total"),
-    "D4": (1.0, 8.0, "Falla de la cadena de frío"),
+# Capacidad y duración nominal de sim_core.params (fuente única, T-11); nombres cortos del tablero
+_NOMBRES_ESCENARIO = {
+    "D0": "Operación normal",
+    "D1": "Retraso moderado",
+    "D2": "Retraso severo",
+    "D3": "Bloqueo vial total",
+    "D4": "Falla de la cadena de frío",
 }
+ESCENARIOS = {
+    esc: (obtener_escenario(esc).c_disrupcion, obtener_escenario(esc).duracion_nominal_h, nombre)
+    for esc, nombre in _NOMBRES_ESCENARIO.items()
+}
+_T_FALLA_C = obtener_escenario("D4").temp_disrupcion_c
 
 
 def leer(ruta):
@@ -75,22 +93,22 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
     fin = inicio + duracion if inicio is not None else 0.0
     q0 = config.q0 if config.q0 is not None else (1.0 if base else round(aleatorio.uniform(.95, 1), 4))
     k_ref = parametros.k_ref_h
-    k_caliente = k_ref * math.exp(parametros.ea_kj_mol * 1000 / 8.314 * (1/277.15 - 1/288.15))
+    k_caliente = k_ref * math.exp(parametros.ea_kj_mol * 1000 / R_G_J_MOL_K * (1/T_REF_K - 1/(_T_FALLA_C + CELSIUS_A_KELVIN)))
     run_id = id_corrida(config)
-    inicio_lento = max(80 / 30, inicio or 0)
-    restante_lento = max(0, 200 - 30 * inicio_lento)
-    recorrido_lento = 30 * capacidad * max(0, fin - inicio_lento)
-    llegada_principal = 200 / 30
+    inicio_lento = max(L_P_KM / V0_KMH, inicio or 0)
+    restante_lento = max(0, L_KM - V0_KMH * inicio_lento)
+    recorrido_lento = V0_KMH * capacidad * max(0, fin - inicio_lento)
+    llegada_principal = L_KM / V0_KMH
     if capacidad < 1 and restante_lento and fin > inicio_lento:
         if capacidad and recorrido_lento >= restante_lento:
-            llegada_principal = inicio_lento + restante_lento / (30 * capacidad)
+            llegada_principal = inicio_lento + restante_lento / (V0_KMH * capacidad)
         else:
-            llegada_principal = fin + (restante_lento - recorrido_lento) / 30
+            llegada_principal = fin + (restante_lento - recorrido_lento) / V0_KMH
 
     def posicion(t):
-        normal = min(t, 80 / 30)
-        afectado = max(0, min(t, fin) - max(80 / 30, inicio or 0))
-        return min(200.0, 30 * (normal + max(0, t - normal) - (1 - capacidad) * afectado))
+        normal = min(t, L_P_KM / V0_KMH)
+        afectado = max(0, min(t, fin) - max(L_P_KM / V0_KMH, inicio or 0))
+        return min(L_KM, V0_KMH * (normal + max(0, t - normal) - (1 - capacidad) * afectado))
 
     def calidad(t):
         caliente = max(0, min(t, fin) - (inicio or 0)) if frio else 0.0
@@ -98,22 +116,22 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
 
     pasos = math.ceil(config.tf_h / (paso or config.dt_h))
     reloj = {round(min(config.tf_h, i * (paso or config.dt_h)), 8) for i in range(pasos + 1)}
-    reloj.update(t for t in (inicio, fin, 80 / 30, config.tf_h) if t is not None and 0 <= t <= config.tf_h)
+    reloj.update(t for t in (inicio, fin, L_P_KM / V0_KMH, config.tf_h) if t is not None and 0 <= t <= config.tf_h)
 
     def condiciones(t):
         activa = inicio is not None and inicio <= t < fin
         x = posicion(t)
         k = k_caliente if activa and frio else k_ref
         c_actual = capacidad if activa else 1.0
-        if x >= 200:
+        if x >= L_KM:
             restante = 0.0
         elif c_actual:
-            restante = (max(80 - x, 0) + max(200 - max(80, x), 0) / c_actual) / 30
+            restante = (max(L_P_KM - x, 0) + max(L_KM - max(L_P_KM, x), 0) / c_actual) / V0_KMH
         else:
             restante = math.inf
         return activa, x, k, c_actual, calidad(t) * math.exp(-k * restante)
 
-    candidatos = [t for t in sorted(reloj) if t < llegada_principal and condiciones(t)[-1] < .75]
+    candidatos = [t for t in sorted(reloj) if t < llegada_principal and condiciones(t)[-1] < Q_D]
     alerta = 2.5 if base else (candidatos[0] if candidatos else None)
     if alerta is not None:
         reloj.add(alerta)
@@ -128,11 +146,11 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
             rec = ejemplo(c.RecomendacionAgente)
         else:
             activa, x, k, cap, estimada = condiciones(alerta)
-            reporte = calidad(alerta) * math.exp(-k * (max(0, fin - alerta) + (200-x) / 30))
+            reporte = calidad(alerta) * math.exp(-k * (max(0, fin - alerta) + (L_KM-x) / V0_KMH))
             rec = recomendacion(c.EstadoAgente(
                 run_id, alerta, config.producto, calidad(alerta), estimada, reporte,
-                calidad(alerta + abs(80-x)/30), x, abs(80-x), 200-x, cap,
-                15.0 if activa and frio else 4.0, k,
+                calidad(alerta + abs(L_P_KM-x)/V0_KMH), x, abs(L_P_KM-x), L_KM-x, cap,
+                _T_FALLA_C if activa and frio else T_REF_C, k,
                 c.ReporteVia(cap == 0, inicio, duracion, cap)))
         recomendaciones.append(rec)
         t_decision = min(config.tf_h, alerta + (config.tau_h_h if config.tau_h_h is not None else 1.1))
@@ -148,7 +166,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
         reloj.add(tomada.t_decision_h)
 
     # El tiempo de llegada solo compone la trayectoria ilustrativa de los fixtures.
-    llegada = tomada.t_decision_h + abs(x_decision - 80) / 30 if desvio else llegada_principal
+    llegada = tomada.t_decision_h + abs(x_decision - L_P_KM) / V0_KMH if desvio else llegada_principal
     if llegada <= config.tf_h:
         reloj.add(llegada)
     eventos = [c.Evento(0.0, "despacho", "Despacho desde Cúcuta")]
@@ -175,7 +193,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
     for t in sorted(reloj):
         activa, x, k, cap, estimada = condiciones(t)
         desviando = desvio and t >= tomada.t_decision_h
-        y = min(abs(x_decision - 80), 30 * (t - tomada.t_decision_h)) if desviando else 0.0
+        y = min(abs(x_decision - L_P_KM), V0_KMH * (t - tomada.t_decision_h)) if desviando else 0.0
         if desviando:
             x = x_decision
         descargado = min(max(0, t - llegada), 1) * 1000
@@ -185,10 +203,10 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
         w = descargado if perdida else 0.0
         q = calidad(t)
         s_e, s_r = e * q_llegada, r * q_llegada
-        valor = ((.7 if desviando else 1) * inventario * q + s_e + .7 * s_r) / (1000 * q0) if q0 else 0.0
-        valores = [t, x, y, inventario, e, r, w, s_e, s_r, q, estimada, cap, 15 if activa and frio else 4, k]
+        valor = ((ALPHA if desviando else 1) * inventario * q + s_e + ALPHA * s_r) / (1000 * q0) if q0 else 0.0
+        valores = [t, x, y, inventario, e, r, w, s_e, s_r, q, estimada, cap, int(_T_FALLA_C) if activa and frio else int(T_REF_C), k]
         serie.append(c.PuntoSerie(*[round(v, 6) for v in valores], int(desviando),
-                                  int(perdida and t >= llegada), estimada < .75 and t < llegada and not desviando,
+                                  int(perdida and t >= llegada), estimada < Q_D and t < llegada and not desviando,
                                   round(valor, 6)))
     if base and decision is None:
         serie = [ejemplo(c.PuntoSerie) if p.t_h == 10 else p for p in serie]
@@ -197,9 +215,9 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
     q_media = (ultimo.s_e + ultimo.s_r) / aprovechado if aprovechado else None
     ir = sum((a.valor_rel+b.valor_rel) * (b.t_h-a.t_h)/2 for a, b in pairwise(serie)) / config.tf_h
     estado = ("perdido" if perdida else "rescatado" if desvio else "entregado") if llegada <= config.tf_h else (
-        "desviado" if desvio else "detenido" if ultimo.c == 0 and ultimo.x_km >= 80 else "en_transito")
+        "desviado" if desvio else "detenido" if ultimo.c == 0 and ultimo.x_km >= L_P_KM else "en_transito")
     destino = {"perdido": "perdido", "rescatado": "pamplona", "entregado": "bucaramanga"}.get(estado, "en_transito")
-    ind = c.Indicadores(round(100*(ultimo.s_e + .7*ultimo.s_r)/(1000*q0), 3) if q0 else 0.0,
+    ind = c.Indicadores(round(100*(ultimo.s_e + ALPHA*ultimo.s_r)/(1000*q0), 3) if q0 else 0.0,
                         ultimo.perdido_kg/10, aprovechado/10, round(100*(q0-(q_media or 0)), 3),
                         q_media, round(ir, 4), destino, desvio, tomada.t_decision_h if tomada else None,
                         (calidad(llegada_principal) >= .70) if desvio else None,
@@ -214,7 +232,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
 def telemetria(corrida):
     mensajes = []
     for p in corrida.serie:
-        km = p.x_km if not p.delta else p.x_km + (p.y_km if p.x_km < 80 else -p.y_km)
+        km = p.x_km if not p.delta else p.x_km + (p.y_km if p.x_km < L_P_KM else -p.y_km)
         lat, lon = coordenada(km)
         if corrida.run_id == VIAJE_BASE and p.t_h == 2.5 and not p.delta:
             mensajes.append(ejemplo(c.MensajeTelemetria))

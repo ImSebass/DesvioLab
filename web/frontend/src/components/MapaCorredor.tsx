@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import { formatear, kmActual, nombresEscenario, nombresProducto } from '../dominio';
+import { L_KM, L_P_KM, formatear, kmActual, nombresEscenario, nombresProducto } from '../dominio';
 import type { PuntoSerie, ResultadoCorrida } from '../types/contracts';
 import { Dialogo } from './Shell';
 import { BotonIcono, Carga, ErrorDatos, Icono } from './ui';
@@ -10,8 +10,8 @@ type Geo = { features: Tramo[] };
 type Punto = [number, number];
 const ciudades: { nombre: string; coord: Coord; km: number; clase: string }[] = [
   { nombre: 'Cúcuta', coord: [-72.5078, 7.8939], km: 0, clase: 'origen' },
-  { nombre: 'Pamplona', coord: [-72.6479, 7.3754], km: 80, clase: 'alterno' },
-  { nombre: 'Bucaramanga', coord: [-73.1227, 7.1193], km: 200, clase: 'destino' },
+  { nombre: 'Pamplona', coord: [-72.6479, 7.3754], km: L_P_KM, clase: 'alterno' },
+  { nombre: 'Bucaramanga', coord: [-73.1227, 7.1193], km: L_KM, clase: 'destino' },
 ];
 const localidades: [string, Coord][] = [
   ['Los Patios', [-72.505, 7.835]], ['Villa del Rosario', [-72.466, 7.818]], ['Chinácota', [-72.601, 7.608]],
@@ -47,7 +47,7 @@ function medir(tramo: Tramo) {
   return { coords, kms: distancias.map(d => a + (b - a) * d / distancias.at(-1)!) };
 }
 function enKm(tramos: ReturnType<typeof medir>[], km: number): Coord {
-  const tramo = tramos[km <= 80 ? 0 : 1];
+  const tramo = tramos[km <= L_P_KM ? 0 : 1];
   const i = tramo.kms.findIndex(v => v >= km);
   if (i === 0) return tramo.coords[0];
   if (i < 0) return tramo.coords.at(-1)!;
@@ -113,8 +113,8 @@ function LienzoMapa({ geo, corrida, punto, seguimiento, expandir }: {
   }).join(' ');
   const km = kmActual(punto);
   const camion = proyectar(enKm(tramos, km));
-  const normal = entre(tramos, 0, 80);
-  const posterior = entre(tramos, 80, 200);
+  const normal = entre(tramos, 0, L_P_KM);
+  const posterior = entre(tramos, L_P_KM, L_KM);
   const rojo = punto.c < 1;
   const frio = punto.temp_c > 4;
   const incidente = proyectar(enKm(tramos, 91));
@@ -161,9 +161,9 @@ function LienzoMapa({ geo, corrida, punto, seguimiento, expandir }: {
       <path d={camino(normal)} className="ruta-linea" stroke="var(--route-normal)" />
       <path d={camino(posterior)} className="ruta-linea" stroke={rojo ? 'var(--route-disrupted)' : 'var(--threshold)'}
         strokeDasharray={rojo ? undefined : '6 5'} />
-      {!rojo && punto.x_km > 80 && <path d={camino(entre(tramos, 80, punto.x_km))}
+      {!rojo && punto.x_km > L_P_KM && <path d={camino(entre(tramos, L_P_KM, punto.x_km))}
         className="ruta-linea" stroke="var(--route-normal)" />}
-      {punto.delta > 0 && <path d={camino(entre(tramos, Math.min(punto.x_km, 80), Math.max(punto.x_km, 80)))}
+      {punto.delta > 0 && <path d={camino(entre(tramos, Math.min(punto.x_km, L_P_KM), Math.max(punto.x_km, L_P_KM)))}
         className="ruta-linea" stroke="var(--route-divert)" />}
     </svg>
     {ciudades.map(c => {
