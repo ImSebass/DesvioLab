@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal, Optional
+from typing import Literal
 
 from sim_core.agent_llm import ClienteLLM, recomendar_llm
 from sim_core.agent_surrogate import recomendar_sustituto
@@ -44,11 +44,11 @@ from sim_core.params import (
     L_P_KM,
     MODO_RECHAZO_OPERADOR_DEFAULT,
     MODOS_RECHAZO_OPERADOR,
-    ModoRechazoOperador,
     Q_D,
     Q_MIN_D,
     Q_MIN_E,
     V0_KMH,
+    ModoRechazoOperador,
 )
 
 MotivoEscalamiento = Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"]
@@ -137,27 +137,27 @@ class ControladorEstrategia:
     confianza_operador: float
     u_aceptacion_operador: float
     usar_llm: bool = False
-    cliente_llm: Optional[ClienteLLM] = None
+    cliente_llm: ClienteLLM | None = None
     q_d: float = Q_D
     q_min_e: float = Q_MIN_E
     q_min_d: float = Q_MIN_D
     alpha: float = ALPHA
     v0_kmh: float = V0_KMH
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT
-    decision_forzada: Optional[DecisionOperador] = None
-    desvio_forzado_t_h: Optional[float] = None  # Para evaluar rama contrafactual en cálculo de A_n
+    decision_forzada: DecisionOperador | None = None
+    desvio_forzado_t_h: float | None = None  # Para evaluar rama contrafactual en cálculo de A_n
 
     # Estado interno durante la simulación
     alerta_registrada: bool = False
-    t_primera_alerta_h: Optional[float] = None
-    t_ultima_invocacion_h: Optional[float] = None
+    t_primera_alerta_h: float | None = None
+    t_ultima_invocacion_h: float | None = None
     decision_pendiente: bool = False
-    t_alerta_pendiente_h: Optional[float] = None
-    t_resolucion_programada_h: Optional[float] = None
-    recomendacion_pendiente: Optional[RecomendacionAgente] = None
-    reporte_pendiente: Optional[ReporteVia] = None
-    ultimo_reporte_decidido: Optional[ReporteVia] = None
-    ultima_accion_recomendada: Optional[Accion] = None
+    t_alerta_pendiente_h: float | None = None
+    t_resolucion_programada_h: float | None = None
+    recomendacion_pendiente: RecomendacionAgente | None = None
+    reporte_pendiente: ReporteVia | None = None
+    ultimo_reporte_decidido: ReporteVia | None = None
+    ultima_accion_recomendada: Accion | None = None
     decision_forzada_aplicada: bool = False
 
     recomendaciones: list[RecomendacionAgente] = field(default_factory=list)
