@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T04:29:47-05:00
-- **Paso en curso:** Paso 3: FIX13 (FIX06, identidad del cliente inyectado en la caché del agente LLM)
-- **Siguiente:** Paso 4: resoluciones del lote 2b y estados en TABLERO
+- **Actualizado:** 2026-11-25T04:33:53-05:00
+- **Paso en curso:** Paso 4: resoluciones del lote 2b y estados de las tareas en TABLERO
+- **Siguiente:** Paso 5: tarea de baja prioridad del envío automático por cercanía en la Sala (F-07)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
