@@ -157,7 +157,7 @@
 - **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 3). La decisión duplicada responde 200 (idempotente), según CLAUDE.md §6 desde T-12, no 422.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t09-pruebas-api`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `tests/test_api.py` (nuevo).
-- **Descripción:** `TestClient(create_app(GestorSimulacionAPI(precalentar=False)))` contra los 10 endpoints, la cabecera `X-Contract-Version`, los 422 y 404 y el flujo `simular → decision → corrida reanudada` (incluida la decisión duplicada → 422).
+- **Descripción:** `TestClient(create_app(GestorSimulacionAPI(precalentar=False)))` contra los 10 endpoints, la cabecera `X-Contract-Version`, los 422 y 404 y el flujo `simular → decision → corrida reanudada` (incluida la decisión duplicada → **200 idempotente, la corrida no cambia**, según CLAUDE.md §6 desde T-12; la spec original decía 422).
 - **Criterios:** cobertura de `sim_core/api.py` ≥ 85 % y suite completa en < 30 s.
 - **Pruebas:** la misma tarea.
 
