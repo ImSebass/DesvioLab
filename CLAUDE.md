@@ -53,9 +53,10 @@ DesvioLab/
 │   ├── simulate.py           # API pública: simular(ConfigCorrida) -> ResultadoCorrida, resumir_corrida
 │   ├── experiments.py        # factorial 3×5×30, números aleatorios comunes, calibración y sensibilidad
 │   ├── stats.py              # Friedman, Wilcoxon-Holm, tamaños del efecto, LMM
-│   ├── telemetry.py          # emulador de telemetría (mensajes MQTT simulados; usa corredor.geojson de la web)
+│   ├── telemetry.py          # emulador de telemetría (mensajes MQTT simulados; usa datos/corredor.geojson)
 │   ├── export.py             # escribe JSON para web/public/data/
-│   └── api.py                # FastAPI: expone los contratos por HTTP (sim_core.api:app)
+│   ├── api.py                # FastAPI: expone los contratos por HTTP (sim_core.api:app)
+│   └── datos/corredor.geojson  # trazado del corredor (fuente única; export.py publica la copia de la web)
 ├── scripts/
 │   ├── correr_experimentos.py   # factorial de los 4 productos, estadística, figuras y export
 │   └── explorar_frontera.py     # frontera Q0 × duración en D3, E3 en ambos modos de rechazo
@@ -305,6 +306,7 @@ Agentes:
 - Por escenario: **Friedman** (α = 0,05) sobre corridas pareadas por réplica → **Wilcoxon** por pares con **corrección de Holm** → tamaños del efecto (r de rango biserial / Kendall W). Complemento: modelo lineal mixto (`statsmodels`, réplica como efecto aleatorio).
 - **Campañas de confianza:** 40 viajes consecutivos (escenario muestreado por viaje) para estudiar la convergencia de `C` (H3).
 - **Sensibilidad:** OAT y/o barrido de `Q_d`, `α`, `τ_H`, `τ_C`, `C_0`, `τ_W`, error de reporte, `dt`.
+- **Pruebas que fallan — regla (T-10, 2026-11-24):** si Wilcoxon, Friedman o el LMM no pueden calcularse (datos insuficientes, error numérico de SciPy/statsmodels, p no finito), el p-valor se reporta como `null` con un `motivo_sin_p` y se registra un `logging.warning`; **nunca** se sustituye por p = 1. Solo se reporta p = 1 cuando el resultado es exacto: todas las diferencias pareadas son cero (Wilcoxon) o todas las estrategias empatan en cada réplica (Friedman). En Holm, una comparación sin p cuenta en la familia (m = 3) como si fuera p = 1 para no relajar la corrección, y su p ajustado es `null`. Si statsmodels falla, el LMM usa el estimador REML analítico de bloques balanceados y lo registra (`motor` y `motivo`).
 - **Sensibilidad — cinética conocida por las estrategias:** repetir el factorial (o al menos D3 y D4) con `conocer_cinetica=True` frente al valor por defecto `False` (§5), para medir cuánto valor se pierde porque E2 y E3 deciden con la cinética nominal y no con la del lote.
 
 Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en disrupción severa. **H2** E3 vs. E2 depende del escenario (E3 gana donde la regla desvía de más; pierde donde `τ_H` cierra la ventana). **H3** (exploratoria) `C` converge a un nivel que depende de la tasa de acierto del agente.
@@ -328,7 +330,7 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | Reproducibilidad | `test_reproducibility.py` | misma semilla ⇒ resultados idénticos byte a byte |
 | Contraste Vensim (E1, E2) | `test_vensim.py` (opcional) | diferencias < 1 % vs. CSV exportado de Vensim PLE |
 
-Estado al 2026-11-24: existen los 12 archivos (113 casos: 112 aprobados y 1 omitido hasta que exista `tests/fixtures/vensim/referencia_vensim_nominal.csv`). `test_reproducibility.py` cubre además el agente LLM con cliente inyectado, la calibración, la sensibilidad, el gestor de la API en proceso y las correcciones de E3 (solicitudes 2–3); T-20 lo dividirá. Aún no hay pruebas HTTP de la API (T-09) ni pruebas unitarias del frontend (T-17): la web se verifica con `npm run build`.
+Estado al 2026-11-24 (tras T-10): existen los 12 archivos y además `test_api.py` (T-02, T-07), `test_stats.py` y `test_telemetria.py` (T-10); 141 casos: 140 aprobados y 1 omitido hasta que exista `tests/fixtures/vensim/referencia_vensim_nominal.csv`. `test_reproducibility.py` cubre además el agente LLM con cliente inyectado, la calibración, la sensibilidad, el gestor de la API en proceso y las correcciones de E3 (solicitudes 2–3); T-20 lo dividirá. La cobertura HTTP completa de la API llega con T-09 ni pruebas unitarias del frontend (T-17): la web se verifica con `npm run build`.
 
 ---
 
@@ -407,3 +409,5 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-24 | t02a: §5, semilla canónica `42 + r` para toda réplica (r007 → semilla 49) y formato del `run_id` con sufijos `-s{semilla}` y `-x{hash8}` para corridas no canónicas. `contracts.py` 1.2.0 (cambio de semántica de `run_id`/`lote_id`, sin cambio de forma). | Claude Code |
 | 2026-11-24 | T-02 cerrada (t02b): `construir_run_id` añade `-s{semilla}` y `-x{hash8}` a las corridas no canónicas; la API, el export y la web usan la semilla canónica 42 + r (r007 → 49); `contracts.ts` 1.2.0; solo se regeneraron `fresa-D3-E3-r007` (JSON, telemetría, fila de `indice.json`) y los fixtures mock. `test_gestor_simulacion_api` se corrigió porque fijaba la semilla 42 en r007 (el error que corrige T-02). Revisión y E2E pendientes (punto de control 2). | Claude Code |
 | 2026-11-24 | T-07 integrada: API con `usar_llm` bloqueado salvo `DESVIOLAB_PERMITIR_LLM=1`, LRU de 500 corridas, `replica ≤ 9999` (`params.REPLICA_MAX`), validación de `error_reporte ∈ [−0,5; 0,5]` (el truncamiento de ε de §5) y de `inicio_disrupcion_h`, `tau_h_h` ≤ `tf_h`, y `RecursoNoEncontrado` (404) en lugar del manejador global de `KeyError`. Son límites de entrada; no cambian el modelo ni el contrato (1.2.0). Revisión y E2E pendientes. | Claude Code |
+| 2026-11-24 | T-10 (spec): §7, regla de las pruebas que fallan: p = `null` con `motivo_sin_p` y advertencia en el log, nunca p = 1 silencioso; Holm cuenta la comparación fallida en la familia. `contracts.py` 1.3.0: `ComparacionPar.p_ajustado_holm` admite `null` y `ComparacionPar`/`PruebaEscenario` ganan `motivo_sin_p` opcional (cambio de forma compatible). | Claude Code |
+| 2026-11-24 | T-10 integrada: `stats.py` sin respaldos de importación ni `except Exception`; Wilcoxon, Friedman y LMM reportan p = `null` con motivo y `logging.warning` (§7); Holm cuenta la prueba fallida en la familia. `corredor.geojson` pasa a `sim_core/datos/` (dato de paquete), sin respaldo embebido en `telemetry.py`; `export.py` publica la copia `web/public/data/corredor.geojson` (único archivo de datos regenerado, más los fixtures mock) y el mapa la lee de ahí. La única captura amplia del núcleo es la documentada de `agent_llm.py`. `contracts.ts` 1.3.0. Revisión y E2E pendientes. | Claude Code |

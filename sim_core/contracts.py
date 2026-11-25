@@ -18,6 +18,9 @@ Historial:
     corrida (muestreados según CLAUDE.md §5), no los del catálogo. Sin cambio de forma.
   - 1.2.0 (2026-11-24, t02a): run_id (y lote_id) llevan los sufijos -s{semilla} y -x{hash8} cuando la
     corrida no es canónica (CLAUDE.md §5). Sin cambio de forma.
+  - 1.3.0 (2026-11-24, T-10): ComparacionPar.p_ajustado_holm admite null y ComparacionPar y
+    PruebaEscenario ganan motivo_sin_p (opcional, null por defecto) cuando una prueba no pudo
+    calcularse (CLAUDE.md §7). Cambio de forma compatible: los JSON anteriores siguen validando.
 
 Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
 """
@@ -30,7 +33,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.2.0"
+CONTRACT_VERSION = "1.3.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -287,9 +290,10 @@ class ComparacionPar:
     a: EstrategiaId
     b: EstrategiaId
     estadistico_w: float
-    p_ajustado_holm: float
+    p_ajustado_holm: float | None  # null si Wilcoxon no pudo calcularse (desde 1.3.0)
     tamano_efecto_r: float
     pct_gana_a: float
+    motivo_sin_p: str | None = None  # por qué p_ajustado_holm es null (CLAUDE.md §7)
 
 
 @dataclass
@@ -301,6 +305,7 @@ class PruebaEscenario:
     friedman_p: float | None
     kendall_w: float | None
     pares: list[ComparacionPar]
+    motivo_sin_p: str | None = None  # por qué friedman_p es null (CLAUDE.md §7, desde 1.3.0)
 
 
 @dataclass

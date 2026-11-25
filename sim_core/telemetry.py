@@ -2,43 +2,23 @@
 
 Convierte la serie temporal de una `ResultadoCorrida` en mensajes `MensajeTelemetria`
 con coordenadas geográficas (lat, lon) interpoladas sobre el mismo archivo GeoJSON
-que utiliza el mapa del sitio web (`web/frontend/src/data/corredor.geojson`).
+de `sim_core/datos/corredor.geojson`, el mismo trazado que el mapa del sitio web lee de la copia
+exportada `web/public/data/corredor.geojson` (T-10).
 """
 
 from __future__ import annotations
 
 import json
 import math
+from collections.abc import Sequence
+from itertools import pairwise
 from pathlib import Path
-from typing import Sequence
 
 from sim_core.contracts import MensajeTelemetria, PuntoSerie, ResultadoCorrida
 from sim_core.params import L_KM, L_P_KM
 
-RUTA_GEOJSON = (
-    Path(__file__).resolve().parents[1] / "web" / "frontend" / "src" / "data" / "corredor.geojson"
-)
-
-# Respaldo embebido idéntico a corredor.geojson por si se ejecuta sin la carpeta web/
-_COORDENADAS_TRAMO_1: list[tuple[float, float]] = [
-    (-72.5078, 7.8939), (-72.513, 7.884), (-72.523, 7.874), (-72.529, 7.856), (-72.540, 7.847),
-    (-72.543, 7.834), (-72.554, 7.820), (-72.557, 7.806), (-72.551, 7.790), (-72.555, 7.778),
-    (-72.566, 7.767), (-72.574, 7.745), (-72.572, 7.730), (-72.590, 7.718), (-72.587, 7.705),
-    (-72.601, 7.692), (-72.605, 7.674), (-72.593, 7.654), (-72.601, 7.645), (-72.595, 7.628),
-    (-72.606, 7.606), (-72.608, 7.583), (-72.621, 7.565), (-72.627, 7.548), (-72.622, 7.530),
-    (-72.631, 7.511), (-72.629, 7.489), (-72.644, 7.466), (-72.647, 7.446), (-72.638, 7.434),
-    (-72.641, 7.414), (-72.653, 7.407), (-72.650, 7.392), (-72.6479, 7.3754),
-]
-
-_COORDENADAS_TRAMO_2: list[tuple[float, float]] = [
-    (-72.6479, 7.3754), (-72.659, 7.369), (-72.667, 7.354), (-72.690, 7.352), (-72.693, 7.338),
-    (-72.711, 7.324), (-72.716, 7.303), (-72.735, 7.291), (-72.744, 7.276), (-72.735, 7.255),
-    (-72.752, 7.234), (-72.760, 7.220), (-72.784, 7.223), (-72.801, 7.211), (-72.824, 7.216),
-    (-72.836, 7.200), (-72.855, 7.203), (-72.864, 7.178), (-72.884, 7.159), (-72.904, 7.147),
-    (-72.925, 7.153), (-72.941, 7.140), (-72.956, 7.148), (-72.966, 7.140), (-72.978, 7.148),
-    (-72.981, 7.158), (-73.004, 7.163), (-73.019, 7.156), (-73.038, 7.163), (-73.051, 7.150),
-    (-73.069, 7.146), (-73.078, 7.135), (-73.091, 7.142), (-73.105, 7.132), (-73.1227, 7.1193),
-]
+# Fuente única del trazado (T-10): el paquete lo incluye y export.py publica una copia para la web.
+RUTA_GEOJSON = Path(__file__).resolve().parent / "datos" / "corredor.geojson"
 
 
 def _distancia_angular(a: Sequence[float], b: Sequence[float]) -> float:
@@ -57,24 +37,29 @@ def _preparar_tramo(
 ) -> tuple[list[tuple[float, float]], list[float]]:
     pts = [(float(p[0]), float(p[1])) for p in puntos]
     distancias = [0.0]
-    for ant, act in zip(pts, pts[1:]):
+    for ant, act in pairwise(pts):
         distancias.append(distancias[-1] + _distancia_angular(ant, act))
     return pts, distancias
 
 
-def _cargar_rutas() -> list[tuple[list[tuple[float, float]], list[float]]]:
-    if RUTA_GEOJSON.exists():
-        try:
-            datos = json.loads(RUTA_GEOJSON.read_text(encoding="utf-8"))
-            features = datos.get("features", [])
-            if len(features) >= 2:
-                return [
-                    _preparar_tramo(features[0]["geometry"]["coordinates"]),
-                    _preparar_tramo(features[1]["geometry"]["coordinates"]),
-                ]
-        except Exception:
-            pass
-    return [_preparar_tramo(_COORDENADAS_TRAMO_1), _preparar_tramo(_COORDENADAS_TRAMO_2)]
+def _cargar_rutas(ruta: Path = RUTA_GEOJSON) -> list[tuple[list[tuple[float, float]], list[float]]]:
+    """Lee los dos tramos del corredor (Cúcuta–Pamplona y Pamplona–Bucaramanga) del GeoJSON del núcleo.
+
+    Falla con un mensaje claro si el archivo falta o no tiene la forma esperada (sin respaldo embebido).
+    """
+    if not ruta.exists():
+        raise FileNotFoundError(
+            f"Falta el trazado del corredor en {ruta}; reinstala el paquete (pip install -e .) "
+            "o restaura sim_core/datos/corredor.geojson"
+        )
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    features = datos.get("features", []) if isinstance(datos, dict) else []
+    if len(features) < 2:
+        raise ValueError(f"{ruta} debe tener dos tramos (features) y tiene {len(features)}")
+    return [
+        _preparar_tramo(features[0]["geometry"]["coordinates"]),
+        _preparar_tramo(features[1]["geometry"]["coordinates"]),
+    ]
 
 
 _RUTAS_CORREDOR = _cargar_rutas()

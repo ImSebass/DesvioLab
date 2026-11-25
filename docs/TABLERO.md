@@ -1,7 +1,7 @@
 # TABLERO.md — Coordinación de trabajo en paralelo
 
 > Leyenda: `[ ]` pendiente · `[~] (Agente)` en curso · `[x]` hecho (+ archivos) · `[!]` bloqueado (+ motivo).
-> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.2.0** desde t02a; `contracts.ts` pasa a 1.2.0 en t02b). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
+> Reglas completas en `CLAUDE.md` §9 (reparto de T-37, 2026-11-24). Claude Code hace todo el trabajo y es dueño de todo el repositorio salvo `web/frontend/e2e/**` (Antigravity) y los reportes de Codex en `auditoria/revisiones/`. Lo que cruza la frontera es `sim_core/contracts.py` (versión actual **1.3.0** desde T-10). Este tablero es un **archivo compartido**: Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Tareas y criterios: `auditoria/BACKLOG_MEJORAS.md`. Flujo: spec → implementación → integración (`[x] revisión y E2E pendientes`) → punto de control (revisión de Codex y E2E de Antigravity por lotes) → cierre (`[x]`).
 
 | Agente | Rol | Escribe en | Fuente de verdad |
 |---|---|---|---|
@@ -69,6 +69,7 @@
 - [x] T-37 Reparto con Claude Code como único desarrollador — Claude Code · rama `t37-roles-claude-unico` · `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, `auditoria/BACKLOG_MEJORAS.md`, este tablero. Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 - [x] T-02 Identidad de corrida inequívoca y r007 con semilla 49 — Claude Code · **revisión y E2E pendientes** (E2E F-11, F-04) · t02a (`CLAUDE.md` §5, `contracts.py` 1.2.0) y t02b (`sim_core/simulate.py` `construir_run_id`, `sim_core/api.py`, `sim_core/export.py` `config_corrida_referencia`/`exportar_corrida_referencia`, `web/frontend/src/api/datos.ts`, `dominio.ts`, `types/contracts.ts` 1.2.0, `tests/test_api.py`, `tests/test_reproducibility.py`; r007 regenerada con semilla 49 y fixtures mock).
 - [x] T-07 Endurecer la API — Claude Code · **revisión y E2E pendientes** (E2E F-02, F-03) · rama `t07-endurecer-api`: `sim_core/api.py` (`usar_llm` → 422 sin `DESVIOLAB_PERMITIR_LLM=1`, LRU de 500 corridas, `RecursoNoEncontrado` → 404 y `KeyError` interno → 500), `sim_core/simulate.py` (`validar_config_corrida`: `replica ≤ 9999`, `error_reporte ∈ [−0,5; 0,5]`, `inicio_disrupcion_h` y `tau_h_h` ≤ `tf_h`), `sim_core/params.py` (`REPLICA_MAX`), `tests/test_api.py`, `README.md`.
+- [x] T-10 Excepciones explícitas en estadística y telemetría — Claude Code · **revisión y E2E pendientes** (E2E F-04, F-08) · rama `t10-excepciones-explicitas`: `CLAUDE.md` §7, `sim_core/contracts.py` 1.3.0, `sim_core/stats.py`, `sim_core/telemetry.py`, `sim_core/datos/corredor.geojson` (movido desde `web/frontend/src/data/`), `sim_core/export.py` (`exportar_corredor`), `sim_core/agent_llm.py` (captura documentada), `pyproject.toml` (package-data), `web/backend/geografia.py`, `web/frontend/src/components/MapaCorredor.tsx`, `views/Experimentos.tsx`, `types/contracts.ts`, `types/assets.d.ts`, `web/public/data/corredor.geojson`, fixtures mock, `tests/test_stats.py`, `tests/test_telemetria.py`.
 - [x] T-04 Retirar `Propuesta Final.docx` del historial — Claude Code · `git filter-repo` sobre los 32 commits; respaldo en `..\DesvioLab-respaldo.git` y `..\DesvioLab-privado\`. `git log --all -- "Propuesta Final.docx"` vacío; el archivo sigue en el árbol, ignorado (`.gitignore:43`); pytest 112 + 1 omitida. **Hashes anteriores no válidos:** tabla en `auditoria/revisiones/T-04_mapa_hashes.md`. Ramas integradas borradas (`t01-versionar-web`, `t34a-incertidumbre-spec`). Revisión pendiente (Codex, punto de control 1); E2E no aplica.
 
 ### Fase I — Integración y cierre (Claude Code)
@@ -120,7 +121,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 | Método | Ruta | Cuerpo | Respuesta |
 |---|---|---|---|
-| GET | `/api/salud` | — | `{"ok": true, "version": "1.2.0"}` |
+| GET | `/api/salud` | — | `{"ok": true, "version": "1.3.0"}` |
 | GET | `/api/parametros` | — | `ParametrosProducto[]` |
 | POST | `/api/simular` | `ConfigCorrida` | `ResultadoCorrida` |
 | GET | `/api/corridas?producto=&escenario=&estrategia=` | — | `ResumenCorrida[]` |
@@ -133,7 +134,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe (`RecursoNoEncontrado`; cualquier otro error interno, incluido un `KeyError`, es HTTP 500). Desde T-07: `usar_llm=true` en `POST /api/simular` → 422 salvo con `DESVIOLAB_PERMITIR_LLM=1`; `replica ≤ 9999` (más → 422 por POST, 404 por GET); `error_reporte ∈ [−0,5; 0,5]`; `inicio_disrupcion_h ≤ tf_h` y `tau_h_h ≤ tf_h`. El gestor guarda como máximo 500 corridas en memoria (LRU). Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
-### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 a 1.2.0, misma forma; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
+### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 a 1.3.0; 1.3.0 solo añade campos opcionales; copiados como fixtures en `web/public/data/mock/` por `web/backend/generar_fixtures.py`)
 
 **ConfigCorrida**
 ```json
@@ -222,7 +223,7 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 ### 3.4 Traducción a TypeScript (Claude Code, en la misma tarea que cambia `contracts.py`)
 
 ```ts
-export const CONTRACT_VERSION = "1.2.0";
+export const CONTRACT_VERSION = "1.3.0";
 export type ProductoId = "fresa" | "lechuga" | "res" | "pollo";
 export type EscenarioId = "D0" | "D1" | "D2" | "D3" | "D4";
 export type EstrategiaId = "E1" | "E2" | "E3";
@@ -280,3 +281,4 @@ web/public/data/
 | 2026-11-24 | Claude Code | **Contrato 1.1.0** (t34a): `ResultadoCorrida.parametros` lleva los `k_ref_h` y `ea_kj_mol` usados en la corrida (regla en `CLAUDE.md` §5). Sin cambio de forma; la web solo compara la versión mayor. Codex: actualizar `contracts.ts` a 1.1.0 en t34b. |
 | 2026-11-24 | Claude Code | **Contrato 1.2.0** (t02a): `run_id`/`lote_id` con sufijos `-s{semilla}` y `-x{hash8}` para corridas no canónicas (`CLAUDE.md` §5). Sin cambio de forma. El ejemplo `ConfigCorrida` de §3.3 pasa a semilla 49 (réplica 7). `contracts.ts` se actualiza a 1.2.0 en t02b. |
 | 2026-11-24 | Claude Code | **T-07** integrada: la API rechaza `usar_llm=true` (422) salvo con `DESVIOLAB_PERMITIR_LLM=1`, limita la memoria a 500 corridas (LRU) y la réplica a 9999, valida `error_reporte`, `inicio_disrupcion_h` y `tau_h_h`, y distingue 404 (`RecursoNoEncontrado`) de 500. Contrato sin cambios (1.2.0). |
+| 2026-11-24 | Claude Code | **Contrato 1.3.0** (T-10): `ComparacionPar.p_ajustado_holm` admite `null`; `ComparacionPar` y `PruebaEscenario` ganan `motivo_sin_p` (opcional). Cambio compatible: los JSON exportados con 1.x siguen validando. `contracts.ts` se actualiza en la misma tarea. |

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
-import rutaGeo from '../data/corredor.geojson?url';
 import { formatear, kmActual, nombresEscenario, nombresProducto } from '../dominio';
 import type { PuntoSerie, ResultadoCorrida } from '../types/contracts';
 import { Dialogo } from './Shell';
@@ -201,7 +200,8 @@ export function MapaCorredor({ corrida, punto, seguimiento = false }: {
   const [expandido, setExpandido] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch(rutaGeo, { signal: ctrl.signal }).then(r => {
+    // Copia que publica sim_core/export.py desde sim_core/datos/corredor.geojson (T-10)
+    fetch('/data/corredor.geojson', { signal: ctrl.signal }).then(r => {
       if (!r.ok) throw new Error('El archivo del corredor no está disponible.');
       return r.json() as Promise<Geo>;
     }).then(setGeo).catch(e => { if (!ctrl.signal.aborted) setError(e.message); });

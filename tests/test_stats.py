@@ -1,0 +1,101 @@
+"""Pruebas de sim_core/stats.py: fallos explícitos en lugar de p = 1 (CLAUDE.md §7, T-10)."""
+
+from __future__ import annotations
+
+import logging
+import warnings
+
+import numpy as np
+import pytest
+
+from sim_core import stats
+from sim_core.contracts import PruebaEscenario, a_json, desde_json
+
+SERIES = {
+    "E1": [80.0, 82.0, 81.0, 83.0, 79.0, 84.0],
+    "E2": [70.0, 71.0, 69.0, 72.0, 68.0, 73.0],
+    "E3": [81.0, 82.5, 80.0, 84.0, 79.5, 85.0],
+}
+
+
+def test_wilcoxon_error_registra_advertencia(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    def falla(*_a: object, **_k: object) -> None:
+        raise ValueError("fallo numérico simulado")
+
+    monkeypatch.setattr(stats._scipy_stats, "wilcoxon", falla)
+    with caplog.at_level(logging.WARNING, logger="sim_core.stats"):
+        prueba = stats.evaluar_escenario("fresa", "D3", SERIES)
+
+    assert any("Wilcoxon falló" in r.getMessage() for r in caplog.records)
+    for par in prueba.pares:
+        assert par.p_ajustado_holm is None
+        assert par.motivo_sin_p is not None and "ValueError" in par.motivo_sin_p
+    # El contrato admite null y hace ida y vuelta JSON
+    assert desde_json(PruebaEscenario, a_json(prueba)) == prueba
+
+
+def test_wilcoxon_p_no_finito_es_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Res:
+        pvalue = float("nan")
+
+    monkeypatch.setattr(stats._scipy_stats, "wilcoxon", lambda *_a, **_k: Res())
+    _w, p, _r, _pct, motivo = stats._wilcoxon_par([1.0, 2.0, 3.0], [0.0, 0.5, 4.0])
+    assert p is None and motivo is not None and "no finito" in motivo
+
+
+def test_wilcoxon_sin_diferencias_es_p1_exacto() -> None:
+    """Todas las diferencias son cero: p = 1 es el resultado exacto, no un fallo."""
+    _w, p, _r, _pct, motivo = stats._wilcoxon_par([1.0, 2.0, 3.0], [1.0, 2.0, 3.0])
+    assert p == 1.0 and motivo is None
+
+
+def test_holm_cuenta_la_prueba_fallida_en_la_familia() -> None:
+    assert stats.ajustar_p_holm([0.01, None, 0.04]) == pytest.approx([0.03, None, 0.08])
+    assert stats.ajustar_p_holm([0.01, 0.5, 0.04])[0] == pytest.approx(0.03)
+    assert stats.ajustar_p_holm([None]) == [None]
+
+
+def test_friedman_datos_insuficientes_sin_p(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="sim_core.stats"):
+        prueba = stats.evaluar_escenario("fresa", "D0", {"E1": [1.0], "E2": [2.0], "E3": [3.0]})
+    assert prueba.friedman_p is None and prueba.friedman_chi2 is None and prueba.kendall_w is None
+    assert prueba.motivo_sin_p is not None
+    assert caplog.records
+
+
+def test_friedman_empate_total_es_exacto() -> None:
+    iguales = {e: [50.0, 60.0, 70.0] for e in ("E1", "E2", "E3")}
+    prueba = stats.evaluar_escenario("fresa", "D0", iguales)
+    assert prueba.friedman_p == 1.0 and prueba.motivo_sin_p is None
+
+
+def test_lmm_error_usa_estimador_analitico_y_avisa(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def falla(*_a: object, **_k: object) -> None:
+        raise np.linalg.LinAlgError("matriz singular simulada")
+
+    monkeypatch.setattr(stats._smf, "mixedlm", falla)
+    with caplog.at_level(logging.WARNING, logger="sim_core.stats"):
+        lmm = stats.ajustar_lmm_escenario("D3", SERIES)
+    assert lmm.motor == "reml_bloques_balanceados"
+    assert lmm.motivo is not None and "LinAlgError" in lmm.motivo
+    assert lmm.p_e2_vs_e1 is not None and lmm.p_e2_vs_e1 < 0.05
+    assert any("LMM D3" in r.getMessage() for r in caplog.records)
+
+
+def test_lmm_p_no_disponible_es_none() -> None:
+    """Sin varianza, statsmodels no da p finitos: se reporta None con motivo, no p = 1."""
+    planas = {e: [1.0, 1.0, 1.0, 1.0] for e in ("E1", "E2", "E3")}
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        lmm = stats.ajustar_lmm_escenario("D0", planas)
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "no disponible" in lmm.motivo
+
+
+def test_sin_except_exception_en_stats() -> None:
+    from pathlib import Path
+
+    texto = Path(stats.__file__).read_text(encoding="utf-8")
+    assert "except Exception" not in texto

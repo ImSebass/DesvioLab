@@ -1,6 +1,7 @@
+// 1.3.0: p_ajustado_holm admite null y ComparacionPar/PruebaEscenario llevan motivo_sin_p (CLAUDE.md §7);
 // 1.2.0: run_id/lote_id con sufijos -s{semilla} y -x{hash8} en corridas no canónicas (CLAUDE.md §5);
 // 1.1.0: ResultadoCorrida.parametros lleva la cinética usada en la corrida. Sin cambios de forma.
-export const CONTRACT_VERSION = '1.2.0';
+export const CONTRACT_VERSION = '1.3.0';
 export type ProductoId = 'fresa' | 'lechuga' | 'res' | 'pollo';
 export type EscenarioId = 'D0' | 'D1' | 'D2' | 'D3' | 'D4';
 export type EstrategiaId = 'E1' | 'E2' | 'E3';
@@ -73,12 +74,12 @@ export interface CeldaExperimento {
   pct_desvios: number; pct_desvios_innecesarios: number;
 }
 export interface ComparacionPar {
-  a: EstrategiaId; b: EstrategiaId; estadistico_w: number; p_ajustado_holm: number;
-  tamano_efecto_r: number; pct_gana_a: number;
+  a: EstrategiaId; b: EstrategiaId; estadistico_w: number; p_ajustado_holm: number | null;
+  tamano_efecto_r: number; pct_gana_a: number; motivo_sin_p?: string | null;
 }
 export interface PruebaEscenario {
   producto: ProductoId; escenario: EscenarioId; indicador: string; friedman_chi2: number | null;
-  friedman_p: number | null; kendall_w: number | null; pares: ComparacionPar[];
+  friedman_p: number | null; kendall_w: number | null; pares: ComparacionPar[]; motivo_sin_p?: string | null;
 }
 export interface ResultadoExperimento {
   producto: ProductoId; replicas: number; semilla_base: number; celdas: CeldaExperimento[];
