@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from sim_core.contracts import a_dict
-from sim_core.params import L_KM, L_P_KM, PRODUCTOS
+from sim_core.params import ALPHA, L_KM, L_P_KM, PRODUCTOS, Q_D, Q_MIN_D, Q_MIN_E
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -33,6 +33,20 @@ def test_constantes_de_ruta_de_la_web_igual_params() -> None:
     dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
     assert float(re.search(r"export const L_P_KM = ([\d.]+);", dominio).group(1)) == L_P_KM  # type: ignore[union-attr]
     assert float(re.search(r"export const L_KM = ([\d.]+);", dominio).group(1)) == L_KM  # type: ignore[union-attr]
+    # FIX07: umbrales y precio relativo
+    for nombre, valor in (("Q_D", Q_D), ("Q_MIN_E", Q_MIN_E), ("Q_MIN_D", Q_MIN_D), ("ALPHA", ALPHA)):
+        encontrado = re.search(rf"export const {nombre} = ([\d.]+);", dominio)
+        assert encontrado and float(encontrado.group(1)) == valor, nombre
+
+
+def test_sin_umbrales_literales_en_mock_ni_en_la_sala() -> None:
+    """FIX07 (Codex lote 2, T-11): los fixtures y los textos de la Sala no repiten umbrales ni α."""
+    mock = (RAIZ / "web/backend/mock.py").read_text(encoding="utf-8")
+    # 1000 solo como conversión kJ → J, nunca como inventario I0
+    for literal in (".70", ".50", ".75", "(1000", "1000 -", ") * 1000"):
+        assert literal not in mock, literal
+    sala = (RAIZ / "web/frontend/src/views/Sala.tsx").read_text(encoding="utf-8")
+    assert not re.search(r"\b(75|70|50)\s?%", sala)
 
 
 def test_sin_parametros_cineticos_literales_en_la_web() -> None:
