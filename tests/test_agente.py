@@ -91,3 +91,22 @@ def test_log_registra_cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     # Ninguna línea lleva la clave del proveedor
     texto = (dir_calibracion / "interacciones.jsonl").read_text(encoding="utf-8")
     assert "API_KEY" not in texto
+
+
+def test_cache_no_mezcla_clientes(tmp_path: Path) -> None:
+    """FIX06 (Codex lote 2, T-06): una respuesta en caché nunca se atribuye a otro cliente."""
+    from sim_core.experiments import (
+        _cliente_llm_determinista_prompt,
+        construir_estados_calibracion_estratificados,
+    )
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    agent_llm.limpiar_cache_llm()
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
+                             nombre_cliente="determinista_local")
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path)
+    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path)
+    lineas = [(linea["cliente"], linea["cache_hit"]) for linea in _lineas(tmp_path)]
+    # El cliente inyectado no reutiliza la respuesta del determinista local: la pide él mismo y
+    # solo después la reutiliza, registrando que la produjo él
+    assert lineas == [("determinista_local", False), ("inyectado", False), ("inyectado", True)]
