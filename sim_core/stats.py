@@ -65,10 +65,7 @@ def calcular_estadistico(valores: Sequence[float]) -> Estadistico:
 
     media = sum(datos) / n
     ordenados = sorted(datos)
-    if n % 2 == 1:
-        mediana = ordenados[n // 2]
-    else:
-        mediana = 0.5 * (ordenados[n // 2 - 1] + ordenados[n // 2])
+    mediana = ordenados[n // 2] if n % 2 == 1 else 0.5 * (ordenados[n // 2 - 1] + ordenados[n // 2])
 
     if n <= 1:
         return Estadistico(

@@ -22,7 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from sim_core.contracts import ESTRATEGIAS, PRODUCTOS, ConfigCorrida  # noqa: E402
+from sim_core.contracts import PRODUCTOS, ConfigCorrida  # noqa: E402
 from sim_core.simulate import simular  # noqa: E402
 
 sys.path.insert(0, str(RAIZ / "scripts"))
@@ -94,8 +94,8 @@ def _figura(filas: list[dict]) -> None:
                 ax.set_xlabel("Calidad inicial Q0")
             ax.set_ylim(0, 100)
             ax.set_xticks(Q0S)
-    h, l = ejes[0, 0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper left", ncol=4, fontsize=8, bbox_to_anchor=(0.005, 0.965))
+    manejadores, etiquetas = ejes[0, 0].get_legend_handles_labels()
+    fig.legend(manejadores, etiquetas, loc="upper left", ncol=4, fontsize=8, bbox_to_anchor=(0.005, 0.965))
     fig.suptitle("Exploración adicional: valor recuperado según calidad inicial y duración del bloqueo (D3, 30 réplicas)",
                  x=0.01, ha="left", color=TINTA, fontsize=11)
     fig.tight_layout(rect=(0, 0, 1, 0.93))

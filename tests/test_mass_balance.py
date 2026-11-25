@@ -9,9 +9,9 @@ from __future__ import annotations
 import pytest
 
 from sim_core.contracts import ESCENARIOS, ESTRATEGIAS, ConfigCorrida, EscenarioId, EstrategiaId
+from sim_core.disruptions import muestrear_corrida
 from sim_core.integrator import integrar_corrida
 from sim_core.params import I0_KG, PRODUCTOS
-from sim_core.disruptions import muestrear_corrida
 from sim_core.strategies import ControladorEstrategia
 
 

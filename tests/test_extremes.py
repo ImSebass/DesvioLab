@@ -13,7 +13,7 @@ import math
 from sim_core.contracts import ConfigCorrida, a_json
 from sim_core.disruptions import PerfilDisrupcion
 from sim_core.integrator import integrar_corrida
-from sim_core.params import ESCENARIOS, PRODUCTOS, ParametrosEscenario
+from sim_core.params import PRODUCTOS, ParametrosEscenario
 from sim_core.simulate import simular
 from sim_core.strategies import ControladorEstrategia
 

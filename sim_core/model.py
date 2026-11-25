@@ -15,8 +15,8 @@ Contiene:
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Optional, Sequence
 
 from sim_core.contracts import ParametrosProducto, ReporteVia
 from sim_core.params import (
@@ -245,13 +245,13 @@ def tau_restante_con_reporte(
     t_h: float,
     x_km: float,
     c_actual: float,
-    reporte_via: Optional[ReporteVia],
+    reporte_via: ReporteVia | None,
     a_e: int = 0,
     l_km: float = L_KM,
     l_p_km: float = L_P_KM,
     v0_kmh: float = V0_KMH,
     c_eps: float = C_EPS,
-) -> Optional[float]:
+) -> float | None:
     """Calcula tau_rem_rep integrando el avance con c(t) hasta t_hat_fin y c = 1 después (CLAUDE.md §3.5).
 
     Devuelve None si no hay reporte de vía activo.
@@ -301,13 +301,13 @@ def q_est_reporte(
     x_km: float,
     k_h: float,
     c_actual: float,
-    reporte_via: Optional[ReporteVia],
+    reporte_via: ReporteVia | None,
     a_e: int = 0,
     l_km: float = L_KM,
     l_p_km: float = L_P_KM,
     v0_kmh: float = V0_KMH,
     c_eps: float = C_EPS,
-) -> Optional[float]:
+) -> float | None:
     """Calidad estimada al arribo a Bucaramanga usando el reporte de duración de vía (E3, CLAUDE.md §3.5)."""
     tau_rep = tau_restante_con_reporte(
         t_h=t_h,
@@ -441,9 +441,7 @@ def evaluar_condicion_rechazo(
     """
     if q < q_min_d:
         return True
-    if a_e == 1 and q < q_min_e:
-        return True
-    return False
+    return bool(a_e == 1 and q < q_min_e)
 
 
 def valor_rel(

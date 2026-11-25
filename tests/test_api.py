@@ -13,7 +13,9 @@ pytest.importorskip("httpx")
 
 from fastapi.testclient import TestClient
 
+from sim_core import api as api_mod
 from sim_core.api import GestorSimulacionAPI, create_app
+from sim_core.contracts import CONTRACT_VERSION
 
 
 @pytest.fixture()
@@ -249,9 +251,6 @@ def test_error_interno_lleva_cabecera_de_version(monkeypatch: pytest.MonkeyPatch
 
 
 # --- T-09: cobertura de los endpoints ---
-
-from sim_core import api as api_mod
-from sim_core.contracts import CONTRACT_VERSION
 
 _ESTADO_AGENTE: dict[str, object] = {
     "lote_id": "fresa-D3-E3-r000", "t_h": 2.5, "producto": "fresa", "q": 0.99, "q_est": 0.0,

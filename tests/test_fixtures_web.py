@@ -16,7 +16,7 @@ def test_parametros_fixtures_igual_params() -> None:
     from web.backend.generar_fixtures import PARAMETROS
     from web.backend.mock import ESCENARIOS
 
-    assert PARAMETROS == list(PRODUCTOS.values())
+    assert list(PRODUCTOS.values()) == PARAMETROS
     fixture = json.loads((RAIZ / "web/public/data/mock/parametros.json").read_text(encoding="utf-8"))
     assert fixture == [a_dict(p) for p in PRODUCTOS.values()]
     exportado = json.loads((RAIZ / "web/public/data/parametros.json").read_text(encoding="utf-8"))

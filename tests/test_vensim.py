@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+
 import pytest
 
 from sim_core.contracts import ConfigCorrida

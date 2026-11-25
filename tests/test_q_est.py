@@ -7,6 +7,7 @@ Criterio obligatorio:
 from __future__ import annotations
 
 import math
+
 import pytest
 
 from sim_core.contracts import ReporteVia

@@ -24,8 +24,9 @@ import subprocess
 import sys
 import time
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
@@ -36,7 +37,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from sim_core.contracts import ESCENARIOS, ESTRATEGIAS, PRODUCTOS, CONTRACT_VERSION, ConfigCorrida, a_dict  # noqa: E402
+from sim_core.contracts import CONTRACT_VERSION, ESCENARIOS, ESTRATEGIAS, PRODUCTOS, ConfigCorrida, a_dict  # noqa: E402
 from sim_core.experiments import (  # noqa: E402
     analisis_sensibilidad,
     calibrar_llm_vs_sustituto,
@@ -104,7 +105,7 @@ def _json(ruta: Path, obj) -> None:
 def _git_commit() -> str:
     try:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=RAIZ, text=True).strip()
-    except Exception:
+    except (OSError, subprocess.CalledProcessError):  # sin git o fuera de un repositorio
         return "desconocido"
 
 
@@ -248,7 +249,7 @@ def main() -> None:
     _fig_e3c(filas_e3c, filas_celdas)
 
     _json(DATOS / "metadatos.json", {
-        "generado": datetime.now(timezone.utc).isoformat(), "git_commit": _git_commit(),
+        "generado": datetime.now(UTC).isoformat(), "git_commit": _git_commit(),
         "contract_version": CONTRACT_VERSION, "python": platform.python_version(), "numpy": np.__version__,
         "semilla_base": SEMILLA, "replicas": REPLICAS, "productos": list(PRODUCTOS),
         "export": {**resumen_export, "directorio": "web/public/data"}, "segundos": round(time.time() - t0, 1),
@@ -275,8 +276,8 @@ def _fig_valor(filas: list[dict]) -> None:
         ax.grid(axis="x", visible=False)
     for ax in ejes[:, 0]:
         ax.set_ylabel("Valor recuperado (%)")
-    h, l = ejes[0, 0].get_legend_handles_labels()
-    fig.legend(h, l, loc="upper left", ncol=3, fontsize=8, bbox_to_anchor=(0.005, 0.965))
+    manejadores, etiquetas = ejes[0, 0].get_legend_handles_labels()
+    fig.legend(manejadores, etiquetas, loc="upper left", ncol=3, fontsize=8, bbox_to_anchor=(0.005, 0.965))
     fig.suptitle("Valor recuperado medio por escenario y estrategia (30 réplicas, IC 95 %)", x=0.01, ha="left",
                  color=TINTA, fontsize=11)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
@@ -360,9 +361,10 @@ def _fig_e3c(filas_e3c: list[dict], filas_celdas: list[dict]) -> None:
 def solo_figuras() -> None:
     """Regenera las figuras a partir de los CSV guardados (y re-simula lo mínimo, de forma determinista)."""
     _estilo()
-    leer = lambda n: [{k: (float(v) if k not in ("producto", "escenario", "estrategia", "rechazo") else v)
-                       for k, v in f.items()}
-                      for f in csv.DictReader((DATOS / n).open(encoding="utf-8"))]
+    def leer(n: str) -> list[dict[str, Any]]:
+        return [{k: (float(v) if k not in ("producto", "escenario", "estrategia", "rechazo") else v)
+                 for k, v in f.items()}
+                for f in csv.DictReader((DATOS / n).open(encoding="utf-8"))]
     celdas, e3c = leer("factorial_celdas.csv"), leer("e3_confianza_fija.csv")
     _fig_valor(celdas)
     corr = [simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia=e, semilla=SEMILLA, replica=0))

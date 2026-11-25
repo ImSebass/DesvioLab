@@ -106,7 +106,7 @@ def _extraer_objeto_json(texto: str) -> dict[str, Any]:
         limpio = "\n".join(lineas).strip()
     datos = json.loads(limpio)
     if not isinstance(datos, dict):
-        raise ValueError("La respuesta JSON no es un objeto")  # noqa: TRY004 (error de contenido, no de tipo)
+        raise ValueError("La respuesta JSON no es un objeto")
     return datos
 
 
