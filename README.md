@@ -88,7 +88,13 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 
 ## Trabajo multiagente
 
-El proyecto lo construyen tres agentes con carpetas propias: Claude Code (arquitectura, contratos y documentos), Antigravity CLI (`sim_core/` y `tests/`) y Codex CLI (`web/`). Las reglas están en `CLAUDE.md` §9 y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
+El proyecto lo construyen tres agentes, cada uno con archivos propios (roles definitivos desde el 2026-11-24; detalle en `CLAUDE.md` §9.1):
+
+- **Claude Code** — líder técnico, auditor y documentación: escribe las especificaciones y los criterios de aceptación, revisa los diffs e integra las ramas en `main`. Escribe en `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/`, `auditoria/` y `sim_core/contracts.py`.
+- **Codex CLI** — desarrollador principal: implementa cada tarea en su rama (`tNN-descripcion`, o `tNNb-…` si la tarea se divide) con pruebas unitarias. Escribe en `sim_core/` (salvo `contracts.py`), `tests/`, `web/` (salvo `web/frontend/e2e/`), `scripts/` y la configuración de la raíz.
+- **Antigravity CLI** — QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción. Escribe en `web/frontend/e2e/`.
+
+Flujo por tarea: spec → implementación → revisión → E2E → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
 
 ## Aviso
 
