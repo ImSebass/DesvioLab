@@ -6,10 +6,10 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T04:49:21-05:00
-- **DETENIDO EN PUNTO DE CONTROL: esperando la revisión de Codex del lote 3.**
-- **Rango para Codex:** `a72cf84..f1f1f8b` (punta revisada: `f1f1f8b`, Merge t14-lint-ci). Incluye FIX12 (LMM), FIX13 (caché del agente), T-09 y T-14; las resoluciones del lote 2b están en `auditoria/revisiones/2026-11-25_resoluciones_lote2b.md`.
-- **Siguiente al reanudar:** atender el reporte del lote 3; después, «si hay tiempo» de la Fase 2: T-08, T-13, T-15 y T-16, y luego la Fase 3 (T-36).
+- **Actualizado:** 2026-11-25T05:29:15-05:00
+- **Paso en curso:** Lote 3, paso 1: confirmar el reporte de Codex del lote 3
+- **Siguiente:** Paso 2: FIX12 con criterio de varianza relativo a la escala
+- **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
 
