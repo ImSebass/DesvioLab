@@ -13,8 +13,9 @@ Implementa:
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Optional, Sequence
+from typing import Any
 
 from sim_core.agent_llm import ClienteLLM, recomendar_llm
 from sim_core.agent_surrogate import recomendar_sustituto
@@ -105,11 +106,11 @@ def ejecutar_experimento_producto(
     semilla_base: int = SEMILLA_BASE_DEFAULT,
     *,
     paralelo: bool = False,
-    max_workers: Optional[int] = None,
+    max_workers: int | None = None,
     dt_h: float = DT_H,
     tf_h: float = TF_H,
-    escenarios: Optional[Sequence[EscenarioId]] = None,
-    estrategias: Optional[Sequence[EstrategiaId]] = None,
+    escenarios: Sequence[EscenarioId] | None = None,
+    estrategias: Sequence[EstrategiaId] | None = None,
 ) -> tuple[ResultadoExperimento, list[ResultadoCorrida]]:
     """Ejecuta el factorial 3x5xN para un producto con números aleatorios comunes entre estrategias.
 
@@ -396,8 +397,8 @@ def calibrar_llm_vs_sustituto(
     n_corridas: int = 15,
     producto: ProductoId = "fresa",
     semilla_base: int = SEMILLA_BASE_DEFAULT,
-    cliente_llm: Optional[ClienteLLM] = None,
-    estados: Optional[Sequence[EstadoAgente]] = None,
+    cliente_llm: ClienteLLM | None = None,
+    estados: Sequence[EstadoAgente] | None = None,
 ) -> dict[str, Any]:
     """Compara las decisiones del agente LLM y el agente sustituto (A16 y Solicitud 4).
 

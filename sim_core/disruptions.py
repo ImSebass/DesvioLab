@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Optional
 
 from sim_core.contracts import ConfigCorrida, EscenarioId, ReporteVia
 from sim_core.params import (
@@ -70,8 +69,8 @@ class MuestraAleatoriaCorrida:
     """Valores muestreados con números aleatorios comunes para una réplica."""
 
     q0: float
-    inicio_disrupcion_h: Optional[float]
-    duracion_disrupcion_h: Optional[float]
+    inicio_disrupcion_h: float | None
+    duracion_disrupcion_h: float | None
     error_reporte: float
     tau_h_h: float
     confianza_operador: float
@@ -83,8 +82,8 @@ class PerfilDisrupcion:
     """Perfil temporal de capacidad vial c(t), temperatura T(t) y reporte de vía para una corrida."""
 
     escenario: ParametrosEscenario
-    inicio_h: Optional[float]
-    duracion_h: Optional[float]
+    inicio_h: float | None
+    duracion_h: float | None
     error_reporte: float
 
     @property
@@ -97,20 +96,20 @@ class PerfilDisrupcion:
         )
 
     @property
-    def fin_h(self) -> Optional[float]:
+    def fin_h(self) -> float | None:
         if not self.tiene_disrupcion or self.inicio_h is None or self.duracion_h is None:
             return None
         return self.inicio_h + self.duracion_h
 
     @property
-    def duracion_estimada_reporte_h(self) -> Optional[float]:
+    def duracion_estimada_reporte_h(self) -> float | None:
         """Duración estimada D_hat = D_real * (1 + eps) reportada para la vía."""
         if not self.tiene_disrupcion or self.escenario.es_falla_frio or self.duracion_h is None:
             return None
         return max(0.0, self.duracion_h * (1.0 + self.error_reporte))
 
     @property
-    def fin_estimado_reporte_h(self) -> Optional[float]:
+    def fin_estimado_reporte_h(self) -> float | None:
         """Instante estimado de fin t_hat_fin = t_ini + D_hat según el reporte de vía."""
         d_hat = self.duracion_estimada_reporte_h
         if d_hat is None or self.inicio_h is None:
@@ -219,12 +218,12 @@ def muestrear_corrida(
         raise ValueError(f"q0 debe estar en [0, 1], recibido: {q0}")
 
     if esc.tiene_disrupcion:
-        inicio_h: Optional[float] = (
+        inicio_h: float | None = (
             float(config.inicio_disrupcion_h)
             if config.inicio_disrupcion_h is not None
             else inicio_muestreado
         )
-        duracion_h: Optional[float] = (
+        duracion_h: float | None = (
             float(config.duracion_disrupcion_h)
             if config.duracion_disrupcion_h is not None
             else esc.duracion_nominal_h * factor_duracion
@@ -270,8 +269,8 @@ def muestrear_corrida(
 
 def construir_perfil_escenario(
     escenario_id: EscenarioId,
-    inicio_h: Optional[float] = None,
-    duracion_h: Optional[float] = None,
+    inicio_h: float | None = None,
+    duracion_h: float | None = None,
     error_reporte: float = 0.0,
 ) -> PerfilDisrupcion:
     """Construye directamente un PerfilDisrupcion determinista para pruebas unitarias."""
