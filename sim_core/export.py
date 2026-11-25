@@ -220,3 +220,21 @@ def exportar_datos_web(
 if __name__ == "__main__":
     resumen = exportar_datos_web()
     print(f"Exportación completada: {resumen}")
+
+
+# Librerías cuya versión puede cambiar los resultados numéricos (T-15)
+LIBRERIAS_REGISTRADAS = ("numpy", "scipy", "pandas", "statsmodels", "matplotlib")
+
+
+def versiones_entorno() -> dict[str, str]:
+    """Versiones de Python y de las librerías numéricas, para `metadatos.json` (T-15)."""
+    import platform
+    from importlib.metadata import PackageNotFoundError, version
+
+    salida = {"python": platform.python_version(), "plataforma": platform.platform()}
+    for nombre in LIBRERIAS_REGISTRADAS:
+        try:
+            salida[nombre] = version(nombre)
+        except PackageNotFoundError:
+            salida[nombre] = "no instalada"
+    return salida

@@ -19,8 +19,9 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - name: Instalar sim_core con extras api y dev
-        run: pip install -e ".[api,dev]"
+          cache-dependency-path: requirements.lock
+      - name: Instalar sim_core con las versiones fijadas (T-15)
+        run: pip install -r requirements.lock
       - name: ruff check
         run: ruff check .
       - name: ruff format --check

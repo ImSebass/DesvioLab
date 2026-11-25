@@ -28,7 +28,7 @@ Requiere Python 3.11 o posterior y Node.js 22.12 o posterior.
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[api,dev]"
+pip install -r requirements.lock   # versiones fijadas (T-15); o bien pip install -e ".[api,dev]"
 python -m pytest -q
 ```
 
@@ -37,9 +37,11 @@ En Linux, macOS o WSL (con un Python 3.11 o posterior propio; el `.venv` creado 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[api,dev]"
+pip install -r requirements.lock   # versiones fijadas (T-15); o bien pip install -e ".[api,dev]"
 python -m pytest -q
 ```
+
+`requirements.lock` fija las versiones del entorno de referencia (Windows, Python 3.11.9) e instala `sim_core` en modo editable con los extras `api`, `llm` y `dev`; con él los resultados se reproducen con las mismas librerías que registra `docs/04_resultados_articulo/datos/metadatos.json`. En Linux instala además `uvloop` (no verificado todavía en Linux).
 
 La web necesita instalar sus dependencias una vez: `npm --prefix web/frontend ci`.
 

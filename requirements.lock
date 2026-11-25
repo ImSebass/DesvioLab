@@ -1,0 +1,59 @@
+# T-15: dependencias fijadas del entorno de referencia (Windows, Python 3.11.9), generadas con
+# 'pip freeze' sobre 'pip install -e ".[api,llm,dev]"'. Instalar con:
+#   pip install -r requirements.lock
+# La última línea instala el paquete sim_core (editable) con las versiones fijadas arriba.
+# Para actualizar: cambiar pyproject.toml, reinstalar en un venv limpio y regenerar este archivo.
+
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.10.23
+click==8.5.1
+colorama==0.4.6 ; sys_platform == "win32"
+contourpy==1.3.3
+coverage==7.17.3
+cycler==0.12.1
+fastapi==0.165.0
+fonttools==4.68.0
+formulaic==1.2.2
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.9.0
+httpx==0.28.1
+idna==3.20
+iniconfig==2.3.1
+interface_meta==2.0.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+narwhals==2.29.0
+numpy==2.4.6
+opentelemetry-api==1.45.2
+packaging==26.3
+pandas==3.1.1
+patsy==1.0.3
+pillow==13.0.0
+pluggy==1.7.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pyparsing==3.3.3
+pytest==9.2.0
+pytest-cov==7.1.0
+python-dateutil==4.0.0
+python-dotenv==1.2.4
+PyYAML==6.0.3
+ruff==0.17.6
+scipy==1.17.1
+starlette==1.10.0
+statsmodels==0.15.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+uvicorn==0.54.0
+watchfiles==1.3.0
+websockets==17.4
+wrapt==2.5.2
+# Solo fuera de Windows (uvicorn[standard]); no verificado en Linux, ver T-15 en el backlog
+uvloop==0.23.0 ; sys_platform != "win32" and platform_python_implementation == "CPython"
+
+-e .[api,llm,dev]

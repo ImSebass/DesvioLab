@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import csv
 import json
-import platform
 import subprocess
 import sys
 import time
@@ -43,7 +42,7 @@ from sim_core.experiments import (  # noqa: E402
     calibrar_llm_vs_sustituto,
     ejecutar_experimento_producto,
 )
-from sim_core.export import exportar_datos_web  # noqa: E402
+from sim_core.export import exportar_datos_web, versiones_entorno  # noqa: E402
 from sim_core.params import N_REPLICAS_EXPERIMENTO, N_VIAJES_CAMPANA, SEMILLA_BASE_DEFAULT  # noqa: E402
 from sim_core.simulate import simular  # noqa: E402
 from sim_core.stats import ajustar_lmm_escenario, calcular_estadistico, evaluar_escenario  # noqa: E402
@@ -107,6 +106,15 @@ def _git_commit() -> str:
         return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=RAIZ, text=True).strip()
     except (OSError, subprocess.CalledProcessError):  # sin git o fuera de un repositorio
         return "desconocido"
+
+
+def _git_arbol_limpio() -> bool | None:
+    """True si los datos se generan sin cambios locales sin confirmar (T-15)."""
+    try:
+        salida = subprocess.check_output(["git", "status", "--porcelain"], cwd=RAIZ, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return salida.strip() == ""
 
 
 def main() -> None:
@@ -350,8 +358,8 @@ def main() -> None:
             "generado": datetime.now(UTC).isoformat(),
             "git_commit": _git_commit(),
             "contract_version": CONTRACT_VERSION,
-            "python": platform.python_version(),
-            "numpy": np.__version__,
+            "git_arbol_limpio": _git_arbol_limpio(),
+            **versiones_entorno(),
             "semilla_base": SEMILLA,
             "replicas": REPLICAS,
             "productos": list(PRODUCTOS),
