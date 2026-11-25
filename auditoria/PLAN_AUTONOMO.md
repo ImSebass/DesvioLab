@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T06:58:02-05:00
-- **Paso en curso:** Lote 4, paso 2: análisis científico de pollo/D3 r017 (recomendación de desviar) y recuento de recomendaciones incorrectas ex post, sin cambiar modelo ni datos
-- **Siguiente:** Si es un error del modelo o del agente, DETENERSE; si no, corregir informe, artículo y CLAUDE.md §10
+- **Actualizado:** 2026-11-25T07:18:22-05:00
+- **Paso en curso:** DETENIDO: plan autónomo terminado (Fases 0–3 y lotes 1–4). Pendiente solo la verificación de Codex de FIX13 parte 3, FIX14 y FIX15 (rango `b3c0eb4..` con `git log --first-parent`; código hasta `6c30431`)
+- **Siguiente:** decisiones del equipo y la tutora (T-43 definición de A_n, T-44 campañas para H3, T-42 licencia, supuestos de CLAUDE.md §10); después, las tareas abiertas T-08, T-16, T-20, T-24, T-39–T-41 y T-45
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
@@ -38,7 +38,8 @@
 | Lote 3 · correcciones | FIX12 parte 3 (varianza relativa, T-10), explicación del cambio de D3 (solo t34b), FIX13 parte 2 (T-06), T-09 (200 exacto); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote3.md`; T-14 revisada | Integradas, verificación de Codex pendiente (lote 4) | `3871a13`, `ed450a8`, `0ed7324`, `cad69d2`, `cbc67f0` |
 | Fase 2 · 12 | T-15 (lock y versiones en `metadatos.json`, con la corrección t15b) y T-13 (paridad de contratos); T-08 y T-16 aplazadas por decisión del equipo | Integradas, revisión pendiente (lote 4) | T-15 `10ab7e7`, `d46aa41`; T-13 `aa5954d` |
 | Fase 3 · 13–14 | T-36 (regeneración con `usar_llm=false`, comparativa) y cierre documental | Integradas, revisión y E2E pendientes (lote 4) | `3877bf6` |
-| **Punto de control 3 (lote 4)** | Revisión de Codex del rango `f527ec5..` (first-parent); E2E completo de `PLAN_QA_E2E.md` (F-01 a F-14) sobre los datos regenerados | **Esperando a Codex y Antigravity** | `3877bf6` |
+| **Punto de control 3 (lote 4)** | Revisión de Codex del rango `f527ec5..` (first-parent); E2E completo de `PLAN_QA_E2E.md` (F-01 a F-14) sobre los datos regenerados | Hecho: `2026-11-25_revision_codex_lote4.md` (FIX12, T-09, T-13 y T-15 aprobadas; FIX13, T-36 y cierre con cambios) y E2E completo 14/14 PASA | reportes `b3c0eb4` |
+| Lote 4 · correcciones | FIX13 parte 3 (URL mal formada fuera del log), FIX14 (datos con LF, sin cambio de bytes), FIX15 (errores del agente ex post: 1/120 en el diseño, 0/384 en las campañas; H1–H3 acotadas; cifras menores); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote4.md` | Integradas, verificación de Codex pendiente | `6340db7`, `9099e4f`, `8fab92e`, `6c30431` |
 
 Flujos E2E del punto de control 3 (lote 4; `PLAN_QA_E2E.md` completo, sobre los datos de T-36):
 
