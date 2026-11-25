@@ -190,3 +190,31 @@ def test_contador_de_rechazos_se_reinicia_si_cambia_la_recomendacion(monkeypatch
             assert all(a == dec.accion_recomendada for a in intermedias), (previa, dec, intermedias)
     assert not any(d.motivo_escalamiento == "segundo_rechazo" and d.t_decision_h == pytest.approx(1.75)
                    for d in r.decisiones), [(d.t_decision_h, d.actor, d.motivo_escalamiento) for d in r.decisiones]
+
+
+def test_cambio_de_reporte_no_invalida_una_decision_humana_pendiente() -> None:
+    """FIX05 (Codex lote 2, T-12): la respuesta humana al aviso de 1 h, tomada a las 2,2 h, es válida
+    aunque el reporte de vía cambie a las 2 h (fin del bloqueo); se aplica en su instante (CLAUDE.md §6)."""
+    config = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=42, replica=0,
+                           inicio_disrupcion_h=1.0, duracion_disrupcion_h=1.0, tau_h_h=1.5)
+    simulada = simular(config)
+    primera = simulada.decisiones[0]
+    aviso = simulada.recomendaciones[0]  # lo que ve el humano en la Sala a la 1 h
+    assert aviso.t_h == pytest.approx(1.0) and aviso.accion == "continuar"
+    humana = DecisionOperador(lote_id=simulada.run_id, t_alerta_h=1.0, t_decision_h=2.2, accion_recomendada="continuar",
+                              accion_tomada="continuar", actor="operador", retardo_h=1.2, escalado=False,
+                              motivo_escalamiento=None, confianza_operador=primera.confianza_operador)
+    r = simular(config, decision_operador=humana)
+    aplicada = r.decisiones[0]
+    assert (aplicada.actor, aplicada.t_alerta_h, aplicada.t_decision_h) == ("operador", 1.0, 2.2)
+    assert aplicada.accion_tomada == "continuar"
+
+
+def test_decision_humana_sobre_la_recomendacion_actualizada_sigue_valida() -> None:
+    """FIX05: quien responde al aviso actualizado por cambio de reporte (el que muestra la Sala) también vale."""
+    config = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=42, replica=0,
+                           inicio_disrupcion_h=1.0, duracion_disrupcion_h=1.0, tau_h_h=1.5)
+    ciclo = simular(config).decisiones[0]
+    assert ciclo.t_alerta_h == pytest.approx(2.0)  # el cambio de reporte de las 2 h actualizó el ciclo
+    r = simular(config, decision_operador=_humana(ciclo, ciclo.accion_recomendada, retardo=0.5))
+    assert (r.decisiones[0].actor, r.decisiones[0].t_alerta_h) == ("operador", ciclo.t_alerta_h)
