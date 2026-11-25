@@ -13,7 +13,9 @@ from sim_core import agent_llm
 
 
 def test_carga_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    (tmp_path / ".env").write_text("DESVIOLAB_LLM_API_KEY=clave-de-prueba\nDESVIOLAB_LLM_MODEL=\n", encoding="utf-8")
+    (tmp_path / ".env").write_text(
+        "DESVIOLAB_LLM_API_KEY=clave-de-prueba\nDESVIOLAB_LLM_MODEL=\n", encoding="utf-8"
+    )
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("DESVIOLAB_LLM_API_KEY", raising=False)
     monkeypatch.delenv("DESVIOLAB_LLM_MODEL", raising=False)
@@ -33,11 +35,17 @@ def test_carga_env_no_pisa_el_entorno(tmp_path: Path, monkeypatch: pytest.Monkey
 
 def test_env_ignorado_y_plantilla_versionada() -> None:
     raiz = Path(agent_llm.__file__).resolve().parents[1]
-    salida = subprocess.run(["git", "check-ignore", ".env"], cwd=raiz, capture_output=True, text=True, check=False)
+    salida = subprocess.run(
+        ["git", "check-ignore", ".env"], cwd=raiz, capture_output=True, text=True, check=False
+    )
     assert salida.stdout.strip() == ".env"
     plantilla = (raiz / ".env.example").read_text(encoding="utf-8")
-    for variable in ("DESVIOLAB_LLM_API_KEY=", "DESVIOLAB_LLM_API_URL=", "DESVIOLAB_LLM_MODEL=gpt-4o-mini",
-                     "DESVIOLAB_PERMITIR_LLM=0"):
+    for variable in (
+        "DESVIOLAB_LLM_API_KEY=",
+        "DESVIOLAB_LLM_API_URL=",
+        "DESVIOLAB_LLM_MODEL=gpt-4o-mini",
+        "DESVIOLAB_PERMITIR_LLM=0",
+    ):
         assert variable in plantilla
 
 
@@ -62,8 +70,12 @@ def test_log_registra_cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     # Cliente inyectado (pruebas)
     dir_inyectado = tmp_path / "inyectado"
     for _ in range(2):  # FIX13: un cliente inyectado solo usa la caché con cliente_id explícito
-        agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt,
-                                 directorio_logs=dir_inyectado, cliente_id="local")
+        agent_llm.recomendar_llm(
+            estado,
+            cliente_llm=_cliente_llm_determinista_prompt,
+            directorio_logs=dir_inyectado,
+            cliente_id="local",
+        )
     lineas = _lineas(dir_inyectado)
     assert [linea["cliente"] for linea in lineas] == ["inyectado", "inyectado"]
     assert lineas[1]["cache_hit"] is True
@@ -83,7 +95,10 @@ def test_log_registra_cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     dir_fallo = tmp_path / "fallo"
     rec = agent_llm.recomendar_llm(estado, cliente_llm=falla, directorio_logs=dir_fallo)
     assert rec.fuente == "sustituto"
-    assert _lineas(dir_fallo)[-1]["cliente"] == "inyectado" and _lineas(dir_fallo)[-1]["fallback_sustituto"] is True
+    assert (
+        _lineas(dir_fallo)[-1]["cliente"] == "inyectado"
+        and _lineas(dir_fallo)[-1]["fallback_sustituto"] is True
+    )
 
     # Calibración local
     dir_calibracion = tmp_path / "calibracion"
@@ -104,12 +119,19 @@ def test_cache_no_mezcla_clientes(tmp_path: Path) -> None:
 
     estado = construir_estados_calibracion_estratificados()[0]
     agent_llm.limpiar_cache_llm()
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
-                             nombre_cliente="determinista_local", cliente_id="local")
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
-                             cliente_id="local")
-    agent_llm.recomendar_llm(estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path,
-                             cliente_id="local")
+    agent_llm.recomendar_llm(
+        estado,
+        cliente_llm=_cliente_llm_determinista_prompt,
+        directorio_logs=tmp_path,
+        nombre_cliente="determinista_local",
+        cliente_id="local",
+    )
+    agent_llm.recomendar_llm(
+        estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path, cliente_id="local"
+    )
+    agent_llm.recomendar_llm(
+        estado, cliente_llm=_cliente_llm_determinista_prompt, directorio_logs=tmp_path, cliente_id="local"
+    )
     lineas = [(linea["cliente"], linea["cache_hit"]) for linea in _lineas(tmp_path)]
     # El cliente inyectado no reutiliza la respuesta del determinista local: la pide él mismo y
     # solo después la reutiliza, registrando que la produjo él
@@ -154,10 +176,15 @@ def test_cache_separa_clientes_inyectados_por_cliente_id(tmp_path: Path) -> None
     a, b = _clientes_distinguibles()
     agent_llm.limpiar_cache_llm()
     acciones = [
-        agent_llm.recomendar_llm(estado, cliente_llm=f, cliente_id=i, modelo="m", directorio_logs=tmp_path).accion
+        agent_llm.recomendar_llm(
+            estado, cliente_llm=f, cliente_id=i, modelo="m", directorio_logs=tmp_path
+        ).accion
         for f, i in ((a, "A"), (b, "B"), (b, "B"), (a, "A"))
     ]
     assert acciones == ["continuar", "desviar", "desviar", "continuar"]
     assert [(linea["cliente_id"], linea["cache_hit"]) for linea in _lineas(tmp_path)] == [
-        ("A", False), ("B", False), ("B", True), ("A", True)
+        ("A", False),
+        ("B", False),
+        ("B", True),
+        ("A", True),
     ]

@@ -43,5 +43,7 @@ def test_geojson_incompleto_falla(tmp_path: Path) -> None:
 def test_except_exception_solo_en_agent_llm() -> None:
     """Criterio de T-10: la única captura amplia del núcleo es la documentada del agente LLM."""
     raiz = Path(telemetry.__file__).resolve().parent
-    con_captura = sorted(p.name for p in raiz.glob("*.py") if "except Exception" in p.read_text(encoding="utf-8"))
+    con_captura = sorted(
+        p.name for p in raiz.glob("*.py") if "except Exception" in p.read_text(encoding="utf-8")
+    )
     assert con_captura == ["agent_llm.py"]

@@ -25,10 +25,7 @@ def _distancia_angular(a: Sequence[float], b: Sequence[float]) -> float:
     lat_a, lat_b = math.radians(a[1]), math.radians(b[1])
     d_lat = lat_b - lat_a
     d_lon = math.radians(b[0] - a[0])
-    h = (
-        math.sin(d_lat / 2.0) ** 2
-        + math.cos(lat_a) * math.cos(lat_b) * math.sin(d_lon / 2.0) ** 2
-    )
+    h = math.sin(d_lat / 2.0) ** 2 + math.cos(lat_a) * math.cos(lat_b) * math.sin(d_lon / 2.0) ** 2
     return 2.0 * math.asin(math.sqrt(max(0.0, min(1.0, h))))
 
 

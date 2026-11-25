@@ -134,10 +134,7 @@ def paso_rk4(
         tau_w_h=tau_w_h,
     )
 
-    nuevo = [
-        estado[i] + (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
-        for i in range(DIM_ESTADO)
-    ]
+    nuevo = [estado[i] + (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]) for i in range(DIM_ESTADO)]
 
     # Garantizar no-negatividad física y conservación exacta de masa I + E + R + W = I0
     for idx in (IDX_X, IDX_Y, IDX_I, IDX_Q, IDX_E, IDX_R, IDX_W, IDX_S_E, IDX_S_R):
@@ -481,10 +478,7 @@ def integrar_corrida(
         while t_actual < t_grid - 1e-12:
             # Buscar la próxima discontinuidad temporal programada dentro de (t_actual, t_grid]
             t_destino = t_grid
-            tiempos_prog = (
-                perfil.instantes_discontinuidad(tf_h)
-                + estrategia_ctrl.instantes_programados(tf_h)
-            )
+            tiempos_prog = perfil.instantes_discontinuidad(tf_h) + estrategia_ctrl.instantes_programados(tf_h)
             for t_p in tiempos_prog:
                 if t_actual + 1e-11 < t_p < t_destino - 1e-11:
                     t_destino = t_p
@@ -507,7 +501,12 @@ def integrar_corrida(
             candidatos_biseccion: list[tuple[str, FuncionEvento]] = []
 
             # (a) Cruce de X = L_P (cambio de tramo no afectado a tramo afectado)
-            if latches.delta == 0 and latches.a_e == 0 and estado[IDX_X] < L_P_KM - 1e-9 and estado_prop[IDX_X] >= L_P_KM - 1e-9:
+            if (
+                latches.delta == 0
+                and latches.a_e == 0
+                and estado[IDX_X] < L_P_KM - 1e-9
+                and estado_prop[IDX_X] >= L_P_KM - 1e-9
+            ):
                 candidatos_biseccion.append(("cruce_lp", lambda _t, y: y[IDX_X] - L_P_KM))
 
             # (b) Escalamiento por cercanía a Pamplona en E3 (X cruza L_P - 10 km = 70 km)
@@ -522,22 +521,29 @@ def integrar_corrida(
                     candidatos_biseccion.append(("escalamiento_10km", lambda _t, y, xe=x_esc: y[IDX_X] - xe))
 
             # (c) Llegada a Bucaramanga (X cruza L = 200 km)
-            if latches.delta == 0 and latches.a_e == 0 and estado[IDX_X] < L_KM - 1e-9 and estado_prop[IDX_X] >= L_KM - 1e-9:
+            if (
+                latches.delta == 0
+                and latches.a_e == 0
+                and estado[IDX_X] < L_KM - 1e-9
+                and estado_prop[IDX_X] >= L_KM - 1e-9
+            ):
                 candidatos_biseccion.append(("llegada_bga", lambda _t, y: y[IDX_X] - L_KM))
 
             # (d) Llegada a Pamplona tras desvío (Y cruza |X(t_delta) - L_P|)
             if latches.delta == 1 and latches.a_d == 0:
                 dist_obj = latches.distancia_objetivo_desvio_km(L_P_KM)
                 if estado[IDX_Y] < dist_obj - 1e-9 and estado_prop[IDX_Y] >= dist_obj - 1e-9:
-                    candidatos_biseccion.append(
-                        ("llegada_pam", lambda _t, y, d=dist_obj: y[IDX_Y] - d)
-                    )
+                    candidatos_biseccion.append(("llegada_pam", lambda _t, y, d=dist_obj: y[IDX_Y] - d))
 
             # (e) Caída de calidad Q bajo Q_min,D en tránsito (phi: 0 -> 1)
-            if latches.a_e == 0 and latches.a_d == 0 and latches.phi == 0 and estado[IDX_Q] > q_min_d + 1e-12 and estado_prop[IDX_Q] <= q_min_d:
-                candidatos_biseccion.append(
-                    ("rechazo_q", lambda _t, y: q_min_d - y[IDX_Q])
-                )
+            if (
+                latches.a_e == 0
+                and latches.a_d == 0
+                and latches.phi == 0
+                and estado[IDX_Q] > q_min_d + 1e-12
+                and estado_prop[IDX_Q] <= q_min_d
+            ):
+                candidatos_biseccion.append(("rechazo_q", lambda _t, y: q_min_d - y[IDX_Q]))
 
             # (f) Activación continua de alerta (Q_est cruza Q_d hacia abajo)
             if (
@@ -592,9 +598,7 @@ def integrar_corrida(
                 if nombre_primero == "cruce_lp":
                     estado_primero[IDX_X] = max(estado_primero[IDX_X], L_P_KM)
                 elif nombre_primero == "escalamiento_10km":
-                    estado_primero[IDX_X] = max(
-                        estado_primero[IDX_X], L_P_KM - ESCALAMIENTO_DIST_PAMPLONA_KM
-                    )
+                    estado_primero[IDX_X] = max(estado_primero[IDX_X], L_P_KM - ESCALAMIENTO_DIST_PAMPLONA_KM)
                 elif nombre_primero == "llegada_bga":
                     estado_primero[IDX_X] = L_KM
                 elif nombre_primero == "llegada_pam":

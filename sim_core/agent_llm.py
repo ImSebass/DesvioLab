@@ -210,7 +210,9 @@ def recomendar_llm(
     """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
     modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
     # "openai" = cliente HTTP real; "inyectado" = función de prueba; la calibración local se declara a sí misma
-    cliente_registrado: NombreCliente = nombre_cliente or ("inyectado" if cliente_llm is not None else "openai")
+    cliente_registrado: NombreCliente = nombre_cliente or (
+        "inyectado" if cliente_llm is not None else "openai"
+    )
     dir_logs = directorio_logs or RUTA_LOGS_DEFAULT
     clave_hash = hash_estado_agente(estado)
 

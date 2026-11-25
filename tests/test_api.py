@@ -24,7 +24,13 @@ def cliente() -> TestClient:
 
 
 def _config(**extra: object) -> dict[str, object]:
-    base: dict[str, object] = {"producto": "fresa", "escenario": "D3", "estrategia": "E2", "semilla": 42, "replica": 0}
+    base: dict[str, object] = {
+        "producto": "fresa",
+        "escenario": "D3",
+        "estrategia": "E2",
+        "semilla": 42,
+        "replica": 0,
+    }
     base.update(extra)
     return base
 
@@ -113,7 +119,9 @@ def test_limite_corridas(monkeypatch: pytest.MonkeyPatch) -> None:
     from sim_core.contracts import ConfigCorrida
     from sim_core.simulate import construir_run_id, simular
 
-    plantilla = simular(ConfigCorrida(producto="fresa", escenario="D0", estrategia="E1", semilla=42, replica=0))
+    plantilla = simular(
+        ConfigCorrida(producto="fresa", escenario="D0", estrategia="E1", semilla=42, replica=0)
+    )
     monkeypatch.setattr(
         api,
         "simular",
@@ -162,7 +170,12 @@ def test_error_reporte_fuera_de_rango_422(cliente: TestClient, extra: dict[str, 
 
 
 def test_valores_limite_validos(cliente: TestClient) -> None:
-    for extra in ({"error_reporte": 0.5}, {"error_reporte": -0.5}, {"inicio_disrupcion_h": 72.0}, {"tau_h_h": 72.0}):
+    for extra in (
+        {"error_reporte": 0.5},
+        {"error_reporte": -0.5},
+        {"inicio_disrupcion_h": 72.0},
+        {"tau_h_h": 72.0},
+    ):
         assert cliente.post("/api/simular", json=_config(**extra)).status_code == 200
 
 
@@ -198,7 +211,13 @@ def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_decisiones_secuenciales(cliente: TestClient) -> None:
     cuerpo = _config(
-        estrategia="E3", semilla=44, replica=2, q0=0.75, duracion_disrupcion_h=72.0, tf_h=200.0, confianza_inicial=0.0
+        estrategia="E3",
+        semilla=44,
+        replica=2,
+        q0=0.75,
+        duracion_disrupcion_h=72.0,
+        tf_h=200.0,
+        confianza_inicial=0.0,
     )
     base = cliente.post("/api/simular", json=cuerpo).json()
     run_id = base["run_id"]
@@ -206,9 +225,13 @@ def test_decisiones_secuenciales(cliente: TestClient) -> None:
     def humana(ciclo: dict[str, object], accion: str) -> dict[str, object]:
         t_alerta = float(ciclo["t_alerta_h"])  # type: ignore[arg-type]
         return {
-            "lote_id": run_id, "t_alerta_h": t_alerta, "t_decision_h": t_alerta + 0.5,
-            "accion_recomendada": ciclo["accion_recomendada"], "accion_tomada": accion,
-            "actor": "operador", "retardo_h": 0.5,
+            "lote_id": run_id,
+            "t_alerta_h": t_alerta,
+            "t_decision_h": t_alerta + 0.5,
+            "accion_recomendada": ciclo["accion_recomendada"],
+            "accion_tomada": accion,
+            "actor": "operador",
+            "retardo_h": 0.5,
         }
 
     d1 = humana(base["decisiones"][0], "continuar")
@@ -229,7 +252,10 @@ def test_decisiones_secuenciales(cliente: TestClient) -> None:
     assert final["estado"] == "rescatado"
     assert cliente.get(f"/api/corridas/{run_id}").json() == final
     # Una decisión que no corresponde al siguiente ciclo → 422 y no se registra
-    assert cliente.post("/api/decision", json={**d3, "t_alerta_h": 150.0, "t_decision_h": 150.5}).status_code == 422
+    assert (
+        cliente.post("/api/decision", json={**d3, "t_alerta_h": 150.0, "t_decision_h": 150.5}).status_code
+        == 422
+    )
     assert cliente.get(f"/api/corridas/{run_id}").json() == final
     # Re-simular la corrida reinicia la lista de decisiones
     assert cliente.post("/api/simular", json=cuerpo).json() == base
@@ -253,10 +279,25 @@ def test_error_interno_lleva_cabecera_de_version(monkeypatch: pytest.MonkeyPatch
 # --- T-09: cobertura de los endpoints ---
 
 _ESTADO_AGENTE: dict[str, object] = {
-    "lote_id": "fresa-D3-E3-r000", "t_h": 2.5, "producto": "fresa", "q": 0.99, "q_est": 0.0,
-    "q_est_reporte": 0.842, "q_en_pamplona": 0.987, "x_km": 75.0, "distancia_a_pamplona_km": 5.0,
-    "distancia_a_bucaramanga_km": 125.0, "c_actual": 0.0, "temp_c": 4.0, "k_h": 0.004,
-    "reporte_via": {"cierre_reportado": True, "t_inicio_h": 2.0, "duracion_estimada_h": 36.5, "capacidad_reportada": 0.0},
+    "lote_id": "fresa-D3-E3-r000",
+    "t_h": 2.5,
+    "producto": "fresa",
+    "q": 0.99,
+    "q_est": 0.0,
+    "q_est_reporte": 0.842,
+    "q_en_pamplona": 0.987,
+    "x_km": 75.0,
+    "distancia_a_pamplona_km": 5.0,
+    "distancia_a_bucaramanga_km": 125.0,
+    "c_actual": 0.0,
+    "temp_c": 4.0,
+    "k_h": 0.004,
+    "reporte_via": {
+        "cierre_reportado": True,
+        "t_inicio_h": 2.0,
+        "duracion_estimada_h": 36.5,
+        "capacidad_reportada": 0.0,
+    },
 }
 
 
@@ -300,8 +341,12 @@ def test_experimentos_y_confianza_sin_exportados_se_calculan(
     conf_real = gestor.obtener_confianza("fresa")
     gestor = GestorSimulacionAPI(precalentar=False)
     monkeypatch.setattr(api_mod, "RUTA_DATA_WEB_DEFAULT", tmp_path)
-    monkeypatch.setattr(api_mod, "ejecutar_experimento", lambda producto: llamadas.append(producto) or exp_real)
-    monkeypatch.setattr(api_mod, "simular_campana_confianza", lambda producto: llamadas.append(producto) or conf_real)
+    monkeypatch.setattr(
+        api_mod, "ejecutar_experimento", lambda producto: llamadas.append(producto) or exp_real
+    )
+    monkeypatch.setattr(
+        api_mod, "simular_campana_confianza", lambda producto: llamadas.append(producto) or conf_real
+    )
     cliente = TestClient(create_app(gestor))
     for _ in range(2):
         assert cliente.get("/api/experimentos/fresa").status_code == 200
@@ -336,8 +381,10 @@ def test_recomendar_agente_invalido_422(cliente: TestClient, extra: dict[str, ob
 def test_numero_fuera_de_rango_422(cliente: TestClient) -> None:
     """Un entero JSON enorme no se puede convertir a float: 422, no 500."""
     resp = cliente.post(
-        "/api/simular", content='{"producto":"fresa","escenario":"D3","estrategia":"E2","semilla":42,'
-        '"replica":0,"q0":1' + "0" * 400 + "}", headers={"Content-Type": "application/json"}
+        "/api/simular",
+        content='{"producto":"fresa","escenario":"D3","estrategia":"E2","semilla":42,'
+        '"replica":0,"q0":1' + "0" * 400 + "}",
+        headers={"Content-Type": "application/json"},
     )
     assert resp.status_code == 422
 
@@ -362,9 +409,15 @@ def test_simular_decidir_y_reanudar(cliente: TestClient) -> None:
     corrida = cliente.post("/api/simular", json=_config(estrategia="E3")).json()
     simulada = corrida["decisiones"][0]
     rec = corrida["recomendaciones"][0]
-    decision = {**simulada, "actor": "operador", "escalado": False, "motivo_escalamiento": None,
-                "accion_tomada": rec["accion"],
-                "t_decision_h": simulada["t_alerta_h"] + 0.5, "retardo_h": 0.5}
+    decision = {
+        **simulada,
+        "actor": "operador",
+        "escalado": False,
+        "motivo_escalamiento": None,
+        "accion_tomada": rec["accion"],
+        "t_decision_h": simulada["t_alerta_h"] + 0.5,
+        "retardo_h": 0.5,
+    }
     primera = cliente.post("/api/decision", json=decision)
     assert primera.status_code == 200
     reanudada = primera.json()
@@ -374,7 +427,11 @@ def test_simular_decidir_y_reanudar(cliente: TestClient) -> None:
     # Repetida: misma corrida, sin re-simular
     assert cliente.post("/api/decision", json=decision).json() == reanudada
     # Decisión que no corresponde a ningún ciclo: 422
-    otra = {**decision, "t_alerta_h": decision["t_alerta_h"] + 5.0, "t_decision_h": decision["t_alerta_h"] + 5.5}
+    otra = {
+        **decision,
+        "t_alerta_h": decision["t_alerta_h"] + 5.0,
+        "t_decision_h": decision["t_alerta_h"] + 5.5,
+    }
     assert cliente.post("/api/decision", json=otra).status_code == 422
     # Decisión para una corrida inexistente: 404
     assert cliente.post("/api/decision", json={**decision, "lote_id": "no-existe"}).status_code == 404

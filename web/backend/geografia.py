@@ -1,4 +1,5 @@
 """Interpolación de distancia del modelo sobre el corredor aproximado."""
+
 import json
 import math
 from itertools import pairwise
@@ -12,8 +13,9 @@ def _longitud(a, b):
     lat_a, lat_b = map(math.radians, (a[1], b[1]))
     d_lat = lat_b - lat_a
     d_lon = math.radians(b[0] - a[0])
-    return 2 * math.asin(math.sqrt(math.sin(d_lat / 2)**2 + math.cos(lat_a)
-                                   * math.cos(lat_b) * math.sin(d_lon / 2)**2))
+    return 2 * math.asin(
+        math.sqrt(math.sin(d_lat / 2) ** 2 + math.cos(lat_a) * math.cos(lat_b) * math.sin(d_lon / 2) ** 2)
+    )
 
 
 def _preparar(tramo):

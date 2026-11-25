@@ -76,12 +76,8 @@ def _construir_celda(
 
     desvios = [c for c in corridas if c.indicadores.hubo_desvio]
     pct_desvios = (100.0 * len(desvios) / n) if n > 0 else 0.0
-    n_desv_innecesarios = sum(
-        1 for c in desvios if c.indicadores.desvio_innecesario is True
-    )
-    pct_desv_innec = (
-        (100.0 * n_desv_innecesarios / len(desvios)) if len(desvios) > 0 else 0.0
-    )
+    n_desv_innecesarios = sum(1 for c in desvios if c.indicadores.desvio_innecesario is True)
+    pct_desv_innec = (100.0 * n_desv_innecesarios / len(desvios)) if len(desvios) > 0 else 0.0
 
     return CeldaExperimento(
         producto=producto,
@@ -416,9 +412,7 @@ def calibrar_llm_vs_sustituto(
         if n_corridas <= len(base_estratificada):
             lista_estados = base_estratificada[:n_corridas]
         else:
-            lista_estados = [
-                base_estratificada[i % len(base_estratificada)] for i in range(n_corridas)
-            ]
+            lista_estados = [base_estratificada[i % len(base_estratificada)] for i in range(n_corridas)]
 
     total = len(lista_estados)
     llamador = cliente_llm or _cliente_llm_determinista_prompt
@@ -514,14 +508,18 @@ def analisis_sensibilidad(
     for q_d_val in (0.70, 0.75, 0.80, 0.85):
         vals_e2_d3 = [
             simular(
-                ConfigCorrida(producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r),
+                ConfigCorrida(
+                    producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r
+                ),
                 q_d=q_d_val,
             ).indicadores.valor_recuperado_pct
             for r in range(replicas)
         ]
         vals_e3_d3 = [
             simular(
-                ConfigCorrida(producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r),
+                ConfigCorrida(
+                    producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r
+                ),
                 q_d=q_d_val,
             ).indicadores.valor_recuperado_pct
             for r in range(replicas)
@@ -637,14 +635,18 @@ def analisis_sensibilidad(
     for alpha_val in (0.60, ALPHA, 0.80):
         vals_e2 = [
             simular(
-                ConfigCorrida(producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r),
+                ConfigCorrida(
+                    producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r
+                ),
                 alpha=alpha_val,
             ).indicadores.valor_recuperado_pct
             for r in range(replicas)
         ]
         vals_e3 = [
             simular(
-                ConfigCorrida(producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r),
+                ConfigCorrida(
+                    producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r
+                ),
                 alpha=alpha_val,
             ).indicadores.valor_recuperado_pct
             for r in range(replicas)

@@ -21,8 +21,15 @@ def _redondeado(valor: float, decimales: int) -> bool:
 def test_metrics_publica_indicadores_redondeados() -> None:
     for escenario in ("D0", "D3", "D4"):
         for estrategia in ("E1", "E2", "E3"):
-            ind = simular(ConfigCorrida(producto="pollo", escenario=escenario, estrategia=estrategia,  # type: ignore[arg-type]
-                                        semilla=45, replica=3)).indicadores
+            ind = simular(
+                ConfigCorrida(
+                    producto="pollo",
+                    escenario=escenario,
+                    estrategia=estrategia,  # type: ignore[arg-type]
+                    semilla=45,
+                    replica=3,
+                )
+            ).indicadores
             for nombre, dec in DECIMALES.items():
                 assert _redondeado(getattr(ind, nombre), dec), (escenario, estrategia, nombre)
 

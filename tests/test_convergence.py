@@ -50,9 +50,7 @@ def test_convergencia_dt_vs_dt_medio(
     assert _diferencia_relativa_o_absoluta(ind_a.valor_recuperado_pct, ind_b.valor_recuperado_pct) < 0.01
     assert _diferencia_relativa_o_absoluta(ind_a.desperdicio_pct, ind_b.desperdicio_pct) < 0.01
     assert (
-        _diferencia_relativa_o_absoluta(
-            ind_a.inventario_aprovechado_pct, ind_b.inventario_aprovechado_pct
-        )
+        _diferencia_relativa_o_absoluta(ind_a.inventario_aprovechado_pct, ind_b.inventario_aprovechado_pct)
         < 0.01
     )
     assert _diferencia_relativa_o_absoluta(ind_a.perdida_calidad_pp, ind_b.perdida_calidad_pp) < 0.01

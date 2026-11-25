@@ -99,9 +99,7 @@ def simular_campana_confianza(
             resultado.recomendaciones[-1].accion if resultado.recomendaciones else None
         )
         if resultado.decisiones and accion_rec is not None:
-            aceptada: bool | None = bool(
-                resultado.decisiones[-1].accion_tomada == accion_rec
-            )
+            aceptada: bool | None = bool(resultado.decisiones[-1].accion_tomada == accion_rec)
         else:
             aceptada = None
 
@@ -124,9 +122,7 @@ def simular_campana_confianza(
 
         c_n = actualizar_confianza(c_n, acierto, tau_c_viajes=tau_c_viajes)
 
-    tasa_acierto = (
-        (total_aciertos / total_con_recomendacion) if total_con_recomendacion > 0 else 0.0
-    )
+    tasa_acierto = (total_aciertos / total_con_recomendacion) if total_con_recomendacion > 0 else 0.0
 
     return CampanaConfianza(
         producto=producto,

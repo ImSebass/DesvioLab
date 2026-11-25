@@ -78,7 +78,9 @@ TOL_BISECCION_H: float = 1e-6  # Tolerancia temporal para localización de event
 TAU_H_MIN_H: float = 0.5  # Límite inferior del retardo de respuesta del operador U(0,5; 3,0) h
 TAU_H_MAX_H: float = 3.0  # Límite superior del retardo de respuesta del operador U(0,5; 3,0) h
 ESCALAMIENTO_TIEMPO_MAX_H: float = 2.0  # Escalamiento al supervisor tras 2 h sin respuesta
-ESCALAMIENTO_DIST_PAMPLONA_KM: float = 10.0  # Escalamiento si el camión está a < 10 km de Pamplona sin decisión
+ESCALAMIENTO_DIST_PAMPLONA_KM: float = (
+    10.0  # Escalamiento si el camión está a < 10 km de Pamplona sin decisión
+)
 INTERVALO_MIN_INVOCACION_AGENTE_H: float = 1.0  # Máximo una invocación al agente IA por hora simulada
 # SUPUESTO: Al escalar, el supervisor aplica la recomendación del agente IA
 SUPERVISOR_APLICA_RECOMENDACION: bool = True

@@ -47,8 +47,10 @@ Ejecución, una vez configurada la clave:
 ```python
 from sim_core.experiments import calibrar_llm_vs_sustituto
 from sim_core.agent_llm import _llamar_api_openai_compatible
-res = calibrar_llm_vs_sustituto(n_corridas=15, producto="fresa", semilla_base=42,
-                                cliente_llm=_llamar_api_openai_compatible)
+
+res = calibrar_llm_vs_sustituto(
+    n_corridas=15, producto="fresa", semilla_base=42, cliente_llm=_llamar_api_openai_compatible
+)
 ```
 
 Los casos estratificados se usan por defecto; con `estados=[...]` se puede pasar otra lista explícita.

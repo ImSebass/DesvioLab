@@ -48,7 +48,9 @@ def recomendar_sustituto(estado: EstadoAgente) -> RecomendacionAgente:
                 f"se estima en {rep.duracion_estimada_h:.1f} h."
             )
     else:
-        contexto_via = f"Condición operativa con T={estado.temp_c:.1f} °C y capacidad c={estado.c_actual:.2f}."
+        contexto_via = (
+            f"Condición operativa con T={estado.temp_c:.1f} °C y capacidad c={estado.c_actual:.2f}."
+        )
 
     if accion == "continuar":
         justificacion = (

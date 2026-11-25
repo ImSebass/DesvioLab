@@ -204,7 +204,9 @@ def simular(
         if humana.retardo_h < 0.0 or not math.isclose(
             humana.retardo_h, humana.t_decision_h - humana.t_alerta_h, abs_tol=1e-4
         ):
-            raise ContratoInvalido(f"Decisión {i}: retardo_h debe coincidir con t_decision_h - t_alerta_h (>= 0)")
+            raise ContratoInvalido(
+                f"Decisión {i}: retardo_h debe coincidir con t_decision_h - t_alerta_h (>= 0)"
+            )
         if not (0.0 <= humana.t_alerta_h <= humana.t_decision_h <= config.tf_h):
             raise ContratoInvalido(f"Decisión {i}: los tiempos deben estar dentro de [0, tf_h]")
         if i > 1 and humana.t_alerta_h < humanas[i - 2].t_decision_h - 1e-9:
@@ -262,9 +264,7 @@ def simular(
             f"decisión interactiva (se recibieron {len(humanas)})"
         )
 
-    val_actual_pct = valor_recuperado_de_estado(
-        res.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
-    )
+    val_actual_pct = valor_recuperado_de_estado(res.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha)
     hubo_desvio = bool(res.latches.delta == 1)
 
     val_continuar_pct: float | None = None
@@ -314,9 +314,7 @@ def simular(
     elif config.estrategia == "E3" and ctrl.recomendaciones:
         val_continuar_pct = val_actual_pct
         t_ref_desvio = (
-            ctrl.decisiones[-1].t_decision_h
-            if ctrl.decisiones
-            else (ctrl.recomendaciones[-1].t_h or 0.0)
+            ctrl.decisiones[-1].t_decision_h if ctrl.decisiones else (ctrl.recomendaciones[-1].t_h or 0.0)
         )
         ctrl_desv = ControladorEstrategia(
             lote_id=run_id,
@@ -379,14 +377,10 @@ def simular(
         parametros=producto,
         q0=round(muestra.q0, 6),
         inicio_disrupcion_h=(
-            round(muestra.inicio_disrupcion_h, 6)
-            if muestra.inicio_disrupcion_h is not None
-            else None
+            round(muestra.inicio_disrupcion_h, 6) if muestra.inicio_disrupcion_h is not None else None
         ),
         duracion_disrupcion_h=(
-            round(muestra.duracion_disrupcion_h, 6)
-            if muestra.duracion_disrupcion_h is not None
-            else None
+            round(muestra.duracion_disrupcion_h, 6) if muestra.duracion_disrupcion_h is not None else None
         ),
         serie=res.serie,
         eventos=res.eventos,

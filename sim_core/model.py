@@ -256,11 +256,7 @@ def tau_restante_con_reporte(
 
     Devuelve None si no hay reporte de vía activo.
     """
-    if (
-        reporte_via is None
-        or reporte_via.t_inicio_h is None
-        or reporte_via.duracion_estimada_h is None
-    ):
+    if reporte_via is None or reporte_via.t_inicio_h is None or reporte_via.duracion_estimada_h is None:
         return None
 
     if a_e == 1 or x_km >= l_km:
@@ -463,5 +459,7 @@ def valor_rel(
     if p0 <= 0.0:
         return 0.0
     p_dest = float(alpha) if delta == 1 else 1.0
-    p_t = p_dest * max(0.0, float(inventario_kg)) * max(0.0, float(q)) + float(s_e) + float(alpha) * float(s_r)
+    p_t = (
+        p_dest * max(0.0, float(inventario_kg)) * max(0.0, float(q)) + float(s_e) + float(alpha) * float(s_r)
+    )
     return max(0.0, p_t / p0)
