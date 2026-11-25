@@ -19,7 +19,7 @@ spec (en `auditoria/BACKLOG_MEJORAS.md`) → implementación → integración �
 1. Claude Code marca la tarea `[~]` en `docs/TABLERO.md` y crea la rama desde `main`: `tNN-descripcion` (dos dígitos, minúsculas, sin tildes, guiones). Si la tarea separa spec y código: `tNNa-…` antes que `tNNb-…`.
 2. Implementa solo lo especificado, con sus pruebas unitarias.
 3. Con la definición de terminado en verde: `merge --no-ff` en `main`, borra la rama, marca `[x] revisión y E2E pendientes` y añade la entrada en `CLAUDE.md` §11.
-4. **Punto de control (por lotes):** Codex revisa los diffs integrados desde el punto anterior, ejecuta las pruebas y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E de las tareas del lote. Con todo en verde, la tarea pasa a `[x]`.
+4. **Punto de control (por lotes):** Codex revisa los diffs integrados desde el punto anterior, ejecuta las pruebas y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E de las tareas del lote. Claude Code no edita esos reportes: registra la resolución de cada hallazgo en `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md` (reporte, hallazgo, commit, nota). Con todo en verde, la tarea pasa a `[x]`.
 
 ## Commits
 
