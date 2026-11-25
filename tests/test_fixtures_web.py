@@ -59,3 +59,34 @@ def test_sin_parametros_cineticos_literales_en_la_web() -> None:
         texto = archivo.read_text(encoding="utf-8")
         for patron in patrones:
             assert not re.search(rf"(?<![\d.]){patron}(?!\d)", texto), f"{archivo.name}: {patron}"
+
+
+def _pct(fraccion: float) -> str:
+    return f"{round(100 * fraccion)} %"
+
+
+def _num(valor: float) -> str:
+    return f"{valor:g}".replace(".", ",")
+
+
+def test_textos_de_escenarios_y_modelo_igual_params() -> None:
+    """FIX09 (Codex lote 2, T-35): las copias en texto de la web coinciden con sim_core.params."""
+    from sim_core.params import T_REF_C, obtener_escenario
+
+    dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
+    textos = dict(re.findall(r"(D[0-4]): '([^']*)'", dominio.split("detalleEscenario")[1].split("};")[0]))
+    assert f"{_num(T_REF_C)} °C" in textos["D0"]
+    for esc in ("D1", "D2"):
+        e = obtener_escenario(esc)  # type: ignore[arg-type]
+        assert _pct(e.c_disrupcion) in textos[esc] and f"{_num(e.duracion_nominal_h)} h" in textos[esc], esc
+    d3 = obtener_escenario("D3")
+    assert d3.c_disrupcion == 0 and "cero" in textos["D3"]
+    assert f"{_num(d3.duracion_nominal_h)} h" in textos["D3"]
+    d4 = obtener_escenario("D4")
+    assert f"de {_num(T_REF_C)} a {_num(d4.temp_disrupcion_c)} °C" in textos["D4"]
+    assert f"{_num(d4.duracion_nominal_h)} h" in textos["D4"]
+
+    modelo = (RAIZ / "web/frontend/src/views/Modelo.tsx").read_text(encoding="utf-8")
+    assert f"km {_num(L_P_KM)}" in modelo and f"km {_num(L_KM)}" in modelo
+    assert f"α = {ALPHA:.2f}".replace(".", ",") in modelo
+
