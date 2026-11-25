@@ -96,7 +96,7 @@ Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sist
   - `"statu_quo"`: rechazar mantiene el destino original.
 
   En el diseño principal (D3), "statu quo" deja a E3 igual a E1. Donde desviar es necesario, le resta 4–9 pp (informe final §4.6). Debe definirse con evidencia de las sesiones.
-- **Nueva consulta tras un rechazo (pendiente, L10).** Hoy el operador solo vuelve a ser consultado si cambia la acción recomendada o el reporte de vía. El protocolo real debería volver a consultar cuando mantener la decisión lleve a una pérdida segura (Q_est,rep < Q_min,E).
+- **Nueva consulta tras un rechazo (resuelta en T-03, L10; `CLAUDE.md` §6).** Además de cuando cambian la acción recomendada o el reporte de vía, E3 abre una nueva decisión, como máximo una vez por hora, cuando continuar ya no tiene valor y desviar sí (`VE_continuar = 0`, `VE_desviar > 0`). Si el operador rechaza por segunda vez consecutiva la misma recomendación, decide el supervisor y aplica la del agente (`motivo_escalamiento = "segundo_rechazo"`, **SUPUESTO**). La regla no se aplica a las decisiones humanas del modo interactivo.
 
 ## 8. Protocolo de sesiones interactivas (calibración de τ_H, C_0 y semántica del rechazo)
 
@@ -106,6 +106,7 @@ Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sist
 | Consentimiento informado | Formato escrito: propósito, voluntariedad, retiro sin consecuencias, datos anonimizados (código de participante), uso exclusivamente académico y conservación hasta el cierre del proyecto. Firmado antes de la sesión. |
 | Material | Tablero web, vista Sala IA, con corridas E3 reales del simulador. 12 casos por participante (4 claros para continuar, 4 claros para desviar y 4 límite), en orden aleatorio. |
 | Registro | Tiempo desde la alerta hasta la decisión (→ τ_H), aceptación o rechazo, **qué acción toma al rechazar** (→ semántica del rechazo), motivo en texto libre y confianza autorreportada (escala 1–7) antes y después. |
+| Decisiones por caso | Todas las que abra la corrida (T-12, `CLAUDE.md` §6): el participante decide el ciclo 1. La Sala IA re-simula la corrida y, si E3 abre otro ciclo (re-consulta), se lo presenta en orden. Cada decisión queda en `ResultadoCorrida.decisiones` con su retardo (→ τ_H). Después de la última decisión humana, el resto del viaje lo resuelve el operador simulado. |
 | Duración | 30–40 min por participante, más una entrevista breve. |
 | Análisis | Distribución empírica de τ_H (contraste con U(0,5; 3) h), C_0 como tasa de aceptación inicial, y proporción "contraria" frente a "statu quo" en los rechazos. |
 | Ética | Sesión de bajo riesgo sin datos sensibles. Si la institución lo exige, se presenta al comité. |

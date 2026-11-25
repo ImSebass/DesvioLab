@@ -6,7 +6,7 @@
 
 **Proyecto:** *Modelo de Simulación para la Resiliencia Operativa: Estrategias de Desvío Inteligente de Productos Perecederos bajo el Enfoque de la Industria 5.0.*
 Semillero SIDDFAI · Grupo A&C · Sede Villa del Rosario · Duración 12 semanas.
-Fuente: `Propuesta Final.docx` (raíz del repo). Figuras de referencia del modelo: Fig. 1 (bucles causales) y Fig. 2 (Forrester) de la propuesta.
+Fuente: `Propuesta Final.docx`, **externa al repositorio** (contiene datos personales de los autores; retirada del historial en T-04). Hay una copia local, ignorada por `.gitignore`, en la raíz del árbol de trabajo, y otra fuera del repositorio en `..\DesvioLab-privado\`. Figuras de referencia del modelo: Fig. 1 (bucles causales) y Fig. 2 (Forrester) de la propuesta.
 
 ---
 
@@ -27,7 +27,7 @@ DesvioLab/
 ├── AGENTS.md                 # instrucciones operativas para los agentes (dueño: Claude Code)
 ├── README.md                 # instalación y uso (dueño: Claude Code)
 ├── pyproject.toml            # paquete sim_core; extras api, llm, dev; configuración de pytest y ruff
-├── Propuesta Final.docx      # fuente académica (solo lectura; ignorada por .gitignore desde T-01, pero sigue en el historial hasta T-04)
+├── Propuesta Final.docx      # fuente académica: copia local NO versionada (ignorada por .gitignore; fuera del historial desde T-04)
 ├── Referencias/              # Referencia1..4.png — referencias visuales (solo lectura)
 ├── auditoria/                # AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, revisiones/
 ├── docs/
@@ -264,6 +264,7 @@ Fuera de la ventana de disrupción: `c = 1`, `T = 4 °C`. Para D4, el inicio tam
   - `-x{hash8}` si la corrida tiene **sobrescrituras**: cualquiera de `q0`, `inicio_disrupcion_h`, `duracion_disrupcion_h`, `tau_h_h`, `confianza_inicial` o `error_reporte` distinto de `null`, `dt_h ≠ 0,25`, `tf_h ≠ 72` o `usar_llm = true`. `hash8` son los 8 primeros caracteres hexadecimales del SHA-256 del JSON de esas claves (solo las presentes, números como `float`, claves ordenadas, separadores `,` y `:` sin espacios, UTF-8).
 - Una corrida canónica (semilla canónica y sin sobrescrituras) conserva el identificador de siempre (`fresa-D3-E3-r000`). Dos corridas con configuraciones distintas nunca comparten `run_id`, así que una corrida a medida (`POST /api/simular`) no pisa una canónica.
 - La forma del contrato no cambia; sí la semántica de `run_id` y `lote_id` → `CONTRACT_VERSION` 1.2.0.
+- **Límites de las sobrescrituras (T-07; `validar_config_corrida`, HTTP 422 por la API):** `0 ≤ replica ≤ 9999` (`params.REPLICA_MAX`); `0 < dt_h ≤ tf_h ≤ 720` h y como máximo 20 000 pasos; `error_reporte ∈ [−0,5 ; 0,5]` (el truncamiento de ε de esta sección); `q0` y `confianza_inicial` en `[0, 1]`; `duracion_disrupcion_h ≥ 0`; `inicio_disrupcion_h` y `tau_h_h` en `[0, tf_h]`; `usar_llm = true` solo si el servidor tiene `DESVIOLAB_PERMITIR_LLM=1`. Son límites de entrada, no cambian el modelo.
 
 **Incertidumbre cinética (`k_ref`, `Ea`) — regla exacta. SUPUESTO (t34a, 2026-11-24; implementado en t34b).** Los datos de `web/public/data/` y `docs/04_resultados_articulo/datos/` siguen siendo los nominales hasta la regeneración de T-36.
 
@@ -443,3 +444,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-24 | T-11 cerrada: los fixtures (`web/backend/generar_fixtures.py`, `mock.py`) toman productos, ruta, cinética, umbrales y escenarios de `sim_core.params`; la web centraliza `L_P_KM` y `L_KM` en `dominio.ts` (verificadas contra `params.py`). Fixtures regenerados con los nombres y fuentes del catálogo real; valores idénticos. Revisión y E2E pendientes. | Claude Code |
 | 2026-11-24 | T-17 cerrada: Vitest en `web/frontend` (`npm --prefix web test`) con pruebas de `api/datos.ts` y `dominio.ts`; `LimiteError` (error boundary) en `App.tsx`. Cambio de CAL-03: un 5xx del simulador (lleva `X-Contract-Version`; la API añade un manejador de 500 en JSON con la cabecera) se muestra como error y **no** carga los datos exportados; un 5xx sin cabecera (proxy sin backend) sigue cayendo a los exportados. §8 y §9.2 regla 9 incluyen `npm test`. Revisión y E2E pendientes. | Claude Code |
 | 2026-11-24 | T-35 cerrada: `web/README.md` documenta las decisiones de la Sala IA (una por ciclo, sin límite fijo) y la re-consulta de E3, cuándo la web recurre a los exportados, que los parámetros salen de `sim_core.params` y el aviso de seguridad (API sin autenticación ni límite de tasa; `usar_llm` bloqueado salvo `DESVIOLAB_PERMITIR_LLM=1`). Revisión pendiente. | Claude Code |
+| 2026-11-24 | T-18, pendientes de la Fase 1: encabezado y §1 con `Propuesta Final.docx` externa (T-04); §5 con los límites de las sobrescrituras (T-07); README (aviso de T-04 y de `usar_llm`); `calibracion_agente.md` (campo `cliente`, T-06); `protocolo_hitl.md` §7 (L10 resuelta, T-03) y §8 (varias decisiones por caso, T-12); `arquitectura_tecnologica.md` §5 (variables del LLM, T-05); `TABLERO.md` §3.2 (`POST /api/decision`, T-12). Quedan los pendientes de T-03 (resultados), T-09, T-15, T-20 y T-24. | Claude Code |

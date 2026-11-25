@@ -137,7 +137,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 | GET | `/api/experimentos/{producto}` | — | `ResultadoExperimento` |
 | GET | `/api/confianza/{producto}` | — | `CampanaConfianza` |
 | POST | `/api/agente/recomendar` | `EstadoAgente` | `RecomendacionAgente` |
-| POST | `/api/decision` | `DecisionOperador` | `ResultadoCorrida` (corrida reanudada con esa decisión) |
+| POST | `/api/decision` | `DecisionOperador` | `ResultadoCorrida` re-simulada con todas las decisiones humanas registradas para esa corrida, una por ciclo y en orden (T-12). Repetir una decisión ya registrada es idempotente; una que no encaja con el siguiente ciclo → 422 sin registrarse |
 | GET | `/api/telemetria/{run_id}` | — | `MensajeTelemetria[]` |
 
 Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe (`RecursoNoEncontrado`; cualquier otro error interno, incluido un `KeyError`, es HTTP 500 con `{"error": "Error interno del simulador"}` y la cabecera `X-Contract-Version`; desde T-17 la web muestra ese 500 como error en lugar de cargar los datos exportados). Desde T-07: `usar_llm=true` en `POST /api/simular` → 422 salvo con `DESVIOLAB_PERMITIR_LLM=1`; `replica ≤ 9999` (más → 422 por POST, 404 por GET); `error_reporte ∈ [−0,5; 0,5]`; `inicio_disrupcion_h ≤ tf_h` y `tau_h_h ≤ tf_h`. El gestor guarda como máximo 500 corridas en memoria (LRU). Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).

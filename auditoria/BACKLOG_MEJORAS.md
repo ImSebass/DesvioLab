@@ -241,6 +241,7 @@
   - **Pendiente tras T-15:** `README.md` §2, "reproducible byte a byte" con versiones fijadas.
   - **Pendiente tras T-24:** `CLAUDE.md` §9.3, fuentes locales en lugar de Google Fonts.
   - `web/README.md` — pasa a **T-35**.
+- **Actualización (2026-11-24, rama `t18a-pendientes-fase1`):** resueltos los pendientes tras T-02, T-04, T-05, T-06, T-07, T-10, T-12 y T-17 (y de T-03 todo salvo los resultados de `docs/04_resultados_articulo/`, que van con la regeneración T-36). Siguen pendientes: T-03 (resultados), T-09 y T-20 (§8), T-15 y T-24.
 
 ---
 

@@ -23,7 +23,7 @@ Para cada estado se pidió una recomendación al sustituto y otra a `recomendar_
 
 ## 3. Por qué este resultado **no** es todavía la calibración
 
-1. **El "LLM" usado no es un modelo de lenguaje** (`es_llm_real: false` en el JSON). No hay clave de API configurada, así que se usó el cliente por defecto `_cliente_llm_determinista_prompt`. Ese cliente decodifica el `EstadoAgente`, **llama al propio sustituto** y devuelve su respuesta en el formato JSON del LLM. Por construcción, el acuerdo es del 100 % y el error de los VE es 0. Lo que sí se verificó es el **canal**:
+1. **El "LLM" usado no es un modelo de lenguaje** (`es_llm_real: false` en el JSON). No hay clave de API configurada, así que se usó el cliente por defecto `_cliente_llm_determinista_prompt`. Ese cliente decodifica el `EstadoAgente`, **llama al propio sustituto** y devuelve su respuesta en el formato JSON del LLM. Por construcción, el acuerdo es del 100 % y el error de los VE es 0. El log `logs/agente/interacciones.jsonl` sigue anotando `"modelo": "gpt-4o-mini"` (el nombre configurado), pero desde T-06 cada línea lleva también `"cliente": "determinista_local"`, que deja claro que no respondió un LLM (un cliente HTTP real queda como `"openai"` y uno de prueba como `"inyectado"`). Lo que sí se verificó es el **canal**:
    - serialización del `EstadoAgente` al prompt;
    - análisis sintáctico y validación de la respuesta con `desde_dict(RecomendacionAgente, …)`;
    - etiquetado `fuente="llm"`;
