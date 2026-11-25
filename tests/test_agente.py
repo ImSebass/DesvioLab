@@ -285,6 +285,99 @@ def test_errores_del_cliente_sin_urls_con_credenciales(tmp_path: Path) -> None:
     assert "https://api.example.invalid" in texto
 
 
-@pytest.mark.parametrize("url", ["relative/test", "https://example.invalid:abc/x", "://", "", "http://[::1"])
-def test_url_sin_credenciales_nunca_lanza(url: str) -> None:
-    assert agent_llm._url_sin_credenciales(url) == agent_llm.URL_INVALIDA
+@pytest.mark.parametrize(
+    ("url", "esperado"),
+    [
+        ("https://api.openai.com/v1/chat/completions", "https://api.openai.com"),
+        ("http://127.0.0.1:8000/v1", "http://127.0.0.1:8000"),
+        ("https://[::1]:8443/v1", "https://[::1]:8443"),
+        ("https://[2001:DB8::1]/x", "https://[2001:db8::1]"),
+        ("HTTPS://Usuario:Clave@Host.Example:443/x?key=1#f", "https://host.example:443"),
+        ("http://localhost", "http://localhost"),
+    ],
+)
+def test_sanear_url_validas(url: str, esperado: str) -> None:
+    assert agent_llm.sanear_url(url) == esperado
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://[::1",  # Codex lote 4b: IPv6 mal formada
+        "ftp://example.invalid/path",  # Codex lote 4b: esquema no admitido
+        "https://bad host.invalid/path",  # Codex lote 4b: host con espacio
+        "relative/test?key=X",
+        "https://example.invalid:abc/path",
+        "https://example.invalid:70000",
+        "https://example.invalid:0",
+        "https://999.1.1.1/",
+        "https://[zz::1]/",
+        "https://exa_mple.com",
+        "https://host..com",
+        "https://",
+        "://",
+        "",
+        "javascript:alert(1)",
+        "https://example.com\n/x",
+    ],
+)
+def test_sanear_url_invalidas(url: str) -> None:
+    assert agent_llm.sanear_url(url) == agent_llm.URL_INVALIDA
+
+
+URLS_RECORRIDO = [
+    "http://[::1?key=MARCADOR",
+    "ftp://MARCADOR.invalid/path",
+    "https://bad host.invalid/MARCADOR",
+    "relative/test?key=MARCADOR",
+    "https://example.invalid:abc/path?key=MARCADOR",
+    "https://usuario:MARCADOR@api.example.invalid:8443/v1/chat?key=MARCADOR",
+]
+
+
+@pytest.mark.parametrize("url", URLS_RECORRIDO)
+def test_todos_los_puntos_de_log_usan_sanear_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    """FIX13 definitivo: con la misma URL, los tres puntos de log (respuesta, acierto de caché y fallo con
+    sustituto) registran `sanear_url(url)` como `cliente_id` y ningún error cita la URL ni sus partes."""
+    from sim_core.experiments import (
+        _cliente_llm_determinista_prompt,
+        construir_estados_calibracion_estratificados,
+    )
+
+    esperado = agent_llm.sanear_url(url)
+    estado = construir_estados_calibracion_estratificados()[0]
+    monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia")
+    monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
+
+    # 1) Fallo del cliente HTTP real → sustituto. El transporte falla citando la URL completa.
+    llamadas: list[str] = []
+
+    def transporte(req: object, **_: object) -> None:
+        llamadas.append(str(getattr(req, "full_url", "")))
+        raise agent_llm.urllib.error.URLError(f"no se pudo conectar con {url}")
+
+    monkeypatch.setattr(agent_llm.urllib.request, "urlopen", transporte)
+    agent_llm.limpiar_cache_llm()
+    rec = agent_llm.recomendar_llm(estado, directorio_logs=tmp_path / "fallo", usar_cache=False)
+    assert rec.fuente == "sustituto"
+    if esperado == agent_llm.URL_INVALIDA:
+        assert llamadas == []  # una URL inválida no se usa para conectar
+    (linea,) = _lineas(tmp_path / "fallo")
+    assert linea["cliente_id"] == esperado
+    assert len(linea["errores"]) == 2
+
+    # 2) Respuesta válida y 3) acierto de caché, con el mismo endpoint configurado.
+    monkeypatch.setattr(agent_llm, "_llamar_api_openai_compatible", _cliente_llm_determinista_prompt)
+    agent_llm.limpiar_cache_llm()
+    for _ in range(2):
+        agent_llm.recomendar_llm(estado, directorio_logs=tmp_path / "ok")
+    lineas = _lineas(tmp_path / "ok")
+    assert [(x["cliente_id"], x["cache_hit"]) for x in lineas] == [(esperado, False), (esperado, True)]
+
+    texto = "".join(f.read_text(encoding="utf-8") for f in tmp_path.rglob("*.jsonl"))
+    assert "MARCADOR" not in texto
+    assert url not in texto
+    for parte in ("bad host", "usuario", "/v1/chat", "key="):
+        assert parte not in texto
