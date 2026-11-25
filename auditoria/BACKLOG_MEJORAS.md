@@ -261,6 +261,7 @@
 | T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Codex · no aplica |
 | T-35 | Actualizar `web/README.md`, **después de T-12** | `web/README.md` | Documenta: (1) cuántas decisiones admite la Sala IA por corrida y si se re-consulta, según t12a; (2) aviso de seguridad para producción: `/api/*` sin autenticación ni límites, y `usar_llm` (estado tras T-07); (3) los parámetros duplicados en `web/backend` y `dominio.ts`, o su eliminación si T-11 ya se integró | revisión | Claude Code `t35-web-readme` · Codex · no aplica |
 | T-37 | **Hecha (rama `t37-roles-claude-unico`).** Reparto con Claude Code como único desarrollador; Codex revisor y tester; puntos de control por lotes | `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, este backlog, `docs/TABLERO.md` | Todos los documentos describen el mismo reparto y la misma definición de terminado | revisión | Claude Code `t37-roles-claude-unico` · Codex · no aplica |
+| T-38 | **Hecha (rama `t38-plan-autonomo`).** Guardar el plan autónomo con su estado y los hashes posteriores a T-04 | `auditoria/PLAN_AUTONOMO.md` | El plan se puede retomar si la sesión se corta | revisión | Claude Code `t38-plan-autonomo` · Codex · no aplica |
 
 ---
 

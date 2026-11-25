@@ -1,0 +1,66 @@
+# Plan autónomo de Claude Code — DesvioLab
+
+- **Origen:** instrucciones del equipo del 2026-11-24 (transcritas sin cambios de fondo). Sirve para retomar el trabajo si la sesión se corta.
+- **Hashes:** todos son del historial **posterior a T-04** (el anterior se reescribió; tabla de traducción en `auditoria/revisiones/T-04_mapa_hashes.md`).
+- **Reparto (T-37):** Claude Code hace todo el trabajo (spec, implementación, documentación e integración). Codex solo revisa y prueba (escribe únicamente sus reportes en `auditoria/revisiones/`). Antigravity hace QA E2E sin modificar código.
+
+## Estado
+
+| Paso | Tarea | Estado | Integración en `main` |
+|---|---|---|---|
+| Fase 0 · 1 | T-37 roles (Claude Code único desarrollador) | Hecha; revisada por Codex (lote 1) con 7 hallazgos corregidos en FIX01 | `b1521d5` (T-37), `7169ec3` (FIX01) |
+| Fase 0 · 2 | T-04 retirar `Propuesta Final.docx` del historial | Hecha; **aprobada** por Codex (lote 1) | `d605e6d` |
+| Punto de control 1 | Reanudar OneDrive | Hecho (OneDrive reanudado) | Reporte de Codex: `e45f2f1` |
+| Fase 1 · 3 | T-02 (t02a, t02b) | Pendiente | — |
+| Fase 1 · 4–10 | T-07, T-10, t34b, T-03, T-12, T-05/T-06/T-11/T-17/T-35, pendientes de T-18 | Pendiente | — |
+
+Antes de este plan (historial nuevo): T-01 `6c18d97`, T-32 `aa17cba`, t18a `258bb34`, t34a `05bc8bd`, t34a2 `9433170`.
+
+## 0. Reglas generales
+
+- Una rama por tarea desde `main` (`tNN-descripcion`), commits que empiezan con el ID (`T-02: …`), integración con `merge --no-ff` y borrado de la rama al integrar.
+- Definición de terminado (`CLAUDE.md` §9.2 regla 9): `python -m pytest -q` en verde, `ruff check` sin errores en los archivos tocados, `npm run build` si se toca `web/`, sin NaN/inf en los JSON y contrato validado. Con esto en verde se integra; la revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control (cada tarea queda "[x] revisión y E2E pendientes").
+- Antes de cada tarea, `[~]` en `docs/TABLERO.md`; al terminar, `[x]` y la entrada en `CLAUDE.md` §11.
+- Los criterios de aceptación y las pruebas de cada tarea son los de `auditoria/BACKLOG_MEJORAS.md`. Se cumplen todos; si alguno resulta imposible o equivocado, se corrige en el backlog explicando por qué.
+- Sin LLM real (`usar_llm=false` en todo), sin remotos ni push, sin regenerar `web/public/data/` completo hasta la Fase 3 (excepto lo que pida t02b para r007).
+- Lo que aparezca fuera del plan va al backlog con prioridad baja, salvo que afecte a los resultados científicos: en ese caso, detenerse y preguntar.
+
+## Condiciones de parada (detenerse y preguntar)
+
+- Una decisión metodológica que no esté resuelta en `CLAUDE.md` (cambia resultados, supuestos o hipótesis).
+- Una prueba existente que falla sin saber si el error está en la prueba o en el código.
+- Cualquier operación destructiva fuera de T-04.
+
+## Fase 0: roles y T-04 — hecha
+
+1. Rama `t37-roles-claude-unico`: `CLAUDE.md` §9.1 y §9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md` y responsables del backlog al nuevo reparto; `tNNa`/`tNNb` como orden interno; puntos de control en lugar de E2E por tarea.
+2. T-04: verificar los respaldos (`..\DesvioLab-respaldo.git`, `..\DesvioLab-privado\Propuesta Final.docx`), borrar las ramas integradas, `git filter-repo --path "Propuesta Final.docx" --invert-paths --force`, verificar historial vacío, archivo en el árbol e ignorado y pytest; registrar en §11 que los hashes anteriores ya no son válidos.
+
+→ **Punto de control 1** (hecho): reanudar OneDrive.
+
+## Fase 1: resultados y página (en este orden)
+
+3. T-02: t02a (`CLAUDE.md` §5, `contracts.py` a 1.2.0; la 1.1.0 la usó t34a) y t02b (`run_id` con `-s{semilla}` y `-x{hash8}`, r007 con semilla 49, `contracts.ts` a 1.2.0, pruebas del backlog).
+4. T-07: endurecer la API (`usar_llm` → 422 sin `DESVIOLAB_PERMITIR_LLM=1`, LRU, validaciones, `RecursoNoEncontrado`).
+5. T-10: excepciones explícitas. Un Wilcoxon o LMM fallido nunca devuelve p = 1 en silencio: la prueba se marca como fallida (p = None y motivo) y se registra; ajustar contrato y web si hace falta.
+6. t34b: muestreo de `k_ref` y `Ea` según `CLAUDE.md` §5 (dinámica con los muestreados; E2/E3 deciden con el nominal salvo `conocer_cinetica=True`; contrafactual y `A_n` con los muestreados; `test_vensim` con `nominal=True` sin regenerar su CSV; pruebas en `tests/test_cinetica.py`).
+7. T-03: t03a (regla en §6, literal `"segundo_rechazo"`, contrato minor) y t03b (implementación y `tests/test_e3.py` con el caso de la solicitud 10).
+8. T-12: t12a (reglas de la Sala IA en §6) y t12b (historial completo, decisiones secuenciales, `Sala.tsx`).
+9. T-05 (a y b), T-06, T-11, T-17 y T-35 (`web/README.md`).
+10. Completar los pendientes de T-18 que dependían de estas tareas.
+
+→ **Punto de control 2:** detenerse y entregar (a) la lista de ramas integradas con sus hashes y (b) los flujos E2E que Antigravity debe ejecutar.
+
+## Fase 2: calidad
+
+11. T-09 (pruebas HTTP de la API, cobertura de `api.py` ≥ 85 %) y T-14 (ruff/format en commit aislado, ESLint, typecheck, CI). Añadir sus filas a `CLAUDE.md` §8.
+12. Si hay tiempo: T-08, T-13, T-15 y T-16, en ese orden.
+
+## Fase 3: datos y documentación final
+
+13. Rama `t36-regenerar-datos`: regenerar todo con `usar_llm=false` (`scripts/correr_experimentos.py` para los cuatro productos y `scripts/explorar_frontera.py`). Verificar que no haya NaN/inf, que r007 tenga semilla 49 y que `metadatos.json` incluya las versiones de las librerías. Guardar en `auditoria/revisiones/T-36_comparativa.md` una tabla antes/después de valor recuperado, desperdicio y p-valores por escenario y estrategia (fresa).
+14. Cierre documental: todos los pendientes de T-18; `docs/04_resultados_articulo/` con los resultados nuevos y las conclusiones de H1, H2 y H3, explicando qué cambió y por qué (T-02, T-03, T-34); revisar la nota de E2 en D3 de §10; resolver o justificar cada fila de `VALIDACION_DOCUMENTACION.md`; dejar el backlog con el estado real.
+
+→ **Punto de control 3:** detenerse y entregar un resumen final: tareas cerradas, abiertas, cambios en los resultados y lo que deben validar Codex y Antigravity.
+
+> Nota: las reglas generales mencionan "la fase 4" para la regeneración completa; el plan recibido la sitúa en la Fase 3 (paso 13), que es la que se sigue.
