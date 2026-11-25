@@ -23,7 +23,19 @@
 | Fase 1 · 9 | T-17 | Integrada, revisión y E2E pendientes | `c0994c1` |
 | Fase 1 · 9 | T-35 | Integrada, revisión pendiente | `780ec03` |
 | Fase 1 · 10 | Pendientes de T-18 de la Fase 1 | Integrados (quedan T-03 resultados, T-09, T-15, T-20, T-24) | `6795edd` |
-| Punto de control 2 | Revisión de Codex (lote 2) y E2E de Antigravity | **En espera** | — |
+| Punto de control 2 | Revisión de Codex (lote 2) y E2E de Antigravity | Hechos: `auditoria/revisiones/2026-11-24_revision_codex_lote2.md` y `web/frontend/e2e/reportes/2026-11-24_lote2_E2E.md` (12 PASA, 1 FALLA) | `ef77673` |
+| Punto de control 2b | Correcciones FIX02–FIX11; resoluciones en `auditoria/revisiones/2026-11-24_resoluciones_lote2.md` | **Verificación de Codex pendiente (lote 2b)** | véase el archivo de resoluciones |
+
+Flujos E2E entregados en el punto de control 2 (los ejecutó Antigravity en el lote 2):
+
+| Prioridad | Flujos | Tareas |
+|---|---|---|
+| P0 | F-01, F-10 | T-01 (pendientes desde el lote 1) |
+| P0 | F-02, F-04 | T-07; T-02 y T-11 |
+| P0 | F-05, F-06, F-07 | T-12 y T-03 (interacción; las cifras de E3 se contrastan tras la regeneración de T-36) |
+| P1 | F-08, F-09 | T-10; T-11 |
+| P1 | F-11, F-12 | T-02; T-17 |
+| P2 | F-03, F-14 | T-07; T-17 |
 
 Antes de este plan (historial nuevo): T-01 `6c18d97`, T-32 `aa17cba`, t18a `258bb34`, t34a `05bc8bd`, t34a2 `9433170`.
 
