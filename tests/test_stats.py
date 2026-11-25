@@ -252,3 +252,16 @@ def test_lmm_ajuste_valido_si_publica_p(monkeypatch: pytest.MonkeyPatch) -> None
     _sustituir_ajuste(monkeypatch, _ajuste_falso())
     lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
     assert (lmm.p_e2_vs_e1, lmm.p_e3_vs_e1, lmm.motivo) == (0.02, 0.03, None)
+
+
+def test_lmm_analitico_varianza_de_replica_nula_no_da_p(monkeypatch: pytest.MonkeyPatch) -> None:
+    """FIX12 (parte 2): la regla de varianza de réplica 0 vale también para el estimador analítico."""
+    def falla(*_a: object, **_k: object) -> None:
+        raise np.linalg.LinAlgError("singular")
+
+    monkeypatch.setattr(stats._smf, "mixedlm", falla)
+    # Medias por réplica idénticas → MS_rep = 0 < MS_err → varianza de réplica 0
+    lmm = stats.ajustar_lmm_escenario("D3", {"E1": [1.0, 3.0, 2.0], "E2": [3.0, 1.0, 2.0], "E3": [2.0, 2.0, 2.0]})
+    assert lmm.var_replica == 0.0
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "réplica" in lmm.motivo
