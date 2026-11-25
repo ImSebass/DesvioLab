@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:36:39-05:00
-- **Paso en curso:** Lote 3, paso 4: FIX13 (cliente_id vacío ausente y URL sin credenciales en el log)
-- **Siguiente:** Paso 5: T-09, decisión repetida con 200 exacto
+- **Actualizado:** 2026-11-25T05:38:09-05:00
+- **Paso en curso:** Lote 3, paso 5: T-09, la decisión repetida exige 200 exacto y la corrida sin cambios
+- **Siguiente:** Paso 6: resoluciones del lote 3 y T-14 revisada
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
