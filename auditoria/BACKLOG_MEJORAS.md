@@ -153,7 +153,7 @@
 - **Criterios:** con un experimento ausente, `GET /api/experimentos/fresa` responde en < 1 s con 404 y `GET /api/salud` no se bloquea.
 - **Pruebas:** `tests/test_api.py::test_experimento_ausente_404` (ruta de datos vacía en `tmp_path`; requiere hacer configurable `RUTA_DATA_WEB_DEFAULT`, ver T-16).
 
-### T-09 · Pruebas HTTP de la API (PRU-01)
+### T-09 · Pruebas HTTP de la API (PRU-01) · **Revisada (Codex lote 4: APROBADA)**
 - **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 3). La decisión duplicada responde 200 (idempotente), según CLAUDE.md §6 desde T-12, no 422.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t09-pruebas-api`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `tests/test_api.py` (nuevo).
@@ -161,7 +161,7 @@
 - **Criterios:** cobertura de `sim_core/api.py` ≥ 85 % y suite completa en < 30 s.
 - **Pruebas:** la misma tarea.
 
-### T-10 · Excepciones explícitas en estadística y telemetría (CAL-02, ARQ-02)
+### T-10 · Excepciones explícitas en estadística y telemetría (CAL-02, ARQ-02) · **Revisada (FIX12 aprobada por Codex en el lote 4)**
 - **Estado:** hecha (revisión y E2E pendientes). Además de lo descrito, y por el plan autónomo, un fallo nunca da p = 1: p = `null` con `motivo_sin_p` (contrato 1.3.0, `CLAUDE.md` §7). El criterio del `grep` se automatiza en `tests/test_telemetria.py::test_except_exception_solo_en_agent_llm`.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t10-excepciones-explicitas`) · revisión: Codex (punto de control) · E2E: Antigravity (F-04, F-08)
 - **Archivos:** `sim_core/stats.py` (l. 27-37, 205-216, 354), `sim_core/telemetry.py` (l. 18-20, 65-77), `sim_core/agent_llm.py` (l. 243).
@@ -190,7 +190,7 @@
 - **Criterios:** en una corrida D3 E3 con reporte cambiante, la web muestra la segunda recomendación tras la primera decisión, y `recomendaciones` tiene todas las entradas.
 - **Pruebas:** `tests/test_e3.py::test_historial_recomendaciones_completo` y `tests/test_api.py::test_decisiones_secuenciales`.
 
-### T-13 · Prueba automática de paridad de contratos Python ↔ TypeScript (PRU-03)
+### T-13 · Prueba automática de paridad de contratos Python ↔ TypeScript (PRU-03) · **Revisada (Codex lote 4: APROBADA)**
 - **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 4): `tests/test_contracts_ts.py` con expresiones regulares, sin generador.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t13-paridad-contratos`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `tests/test_contracts_ts.py` (nuevo; analiza `web/frontend/src/types/contracts.ts` con expresiones regulares) o un generador `scripts/generar_contracts_ts.py`.
@@ -204,7 +204,7 @@
 - **Criterios:** `ruff check .` en 0; `npm run lint` en 0; el CI ejecuta `ruff`, `pytest -m "not slow"`, `tsc` y `vite build` en cada PR.
 - **Pruebas:** el propio CI.
 
-### T-15 · Lock de dependencias y engines (OPS-02)
+### T-15 · Lock de dependencias y engines (OPS-02) · **Revisada (Codex lote 4: APROBADA; verificada también en WSL)**
 - **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 4). Verificado en un venv nuevo de **Windows**; la verificación en **WSL/Linux** queda pendiente: el WSL de referencia solo tiene Python 3.14 sin `ensurepip`. `uvloop==0.23.0` (solo fuera de Windows) se fijó sin probarlo.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t15-lock-dependencias`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `requirements.lock` o `uv.lock`, `pyproject.toml`, `web/frontend/package.json` (`engines`), `scripts/correr_experimentos.py` (guardar las versiones en `metadatos.json`).
@@ -278,6 +278,9 @@
 | T-40 | `zip()` con `strict=` explícito (ruff B905, excluida en T-14) | `sim_core/stats.py`, `sim_core/metrics.py`, `scripts/*.py` | Cada `zip` lleva `strict=True` donde las secuencias deben tener igual longitud (y una prueba que lo justifique) o `strict=False` donde no; se quita B905 de `ignore` | `pytest -q`; resultados idénticos byte a byte | Claude Code `t40-zip-strict` · Codex · no aplica |
 | T-41 | Persistencia de las sesiones interactivas (ARQ-04) | `sim_core/api.py`, `docs/03_arquitectura_hitl/protocolo_hitl.md` §8 | Las decisiones humanas y las corridas de la Sala IA sobreviven a un reinicio de la API (p. ej., un JSONL por sesión con código de participante, fuera de `web/public/data/`), sin datos personales | `test_api.py` (reinicio con el mismo almacén) | Claude Code `t41-persistencia-sesiones` · Codex · Antigravity F-05 |
 | T-42 | Licencia del repositorio | `LICENSE`, `README.md` | **Decisión del equipo y la tutora** (código y datos pueden tener licencias distintas); Claude Code solo la redacta cuando se decida, antes de crear un remoto | revisión | Claude Code `t42-licencia` · Codex · no aplica |
+| T-43 | **Decisión metodológica:** definición de A_n (§3.6). Hoy se juzga la última recomendación con la duración real; en la exploración Q0 × duración, 66 de 121 «errores» son recomendaciones correctas con la información del momento (emitidas antes de que empezara el bloqueo) | `CLAUDE.md` §3.6, `sim_core/metrics.py`, `tests/` | **Decisión del equipo y la tutora**: mantener la regla actual (resultado) o evaluar con la información disponible al decidir. Si cambia: spec en `CLAUDE.md`, implementación y regeneración de las campañas | `test_e3.py` / `test_metricas` según la regla | Claude Code `t43a`/`t43b` · Codex · no aplica |
+| T-44 | Campañas de confianza en condiciones de margen estrecho para contrastar H3 (p. ej. Q0 ≤ 0,8 o bloqueos ≥ 72 h, donde el agente falla en el 8,4 % de los casos) | `sim_core/trust.py`, `scripts/correr_experimentos.py`, `informe_final.md` §4.2 | Las campañas muestrean condiciones en que la tasa de acierto del agente varía; el informe estima la relación entre tasa de acierto y C final. Depende de T-43 | `test_confianza` nueva | Claude Code `t44-campanas-h3` · Codex · Antigravity F-08 |
+| T-45 | Avisos de `npm audit` en `web/frontend` (1 moderado y 2 críticos, reporte de Codex del lote 4) | `web/frontend/package.json`, `package-lock.json` | Se revisa si afectan al código servido o solo a herramientas de desarrollo; se actualiza o se documenta la excepción | `npm audit`, `npm run build`, `npm test` | Claude Code `t45-npm-audit` · Codex · F-01 |
 
 ---
 

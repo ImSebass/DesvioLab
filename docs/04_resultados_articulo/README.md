@@ -2,7 +2,7 @@
 
 | Archivo | Contenido |
 |---|---|
-| `informe_final.md` | Informe final de investigación con los resultados reales y sus limitaciones; §4.7 resume qué cambió en la regeneración de T-36 (2026-11-25) y por qué |
+| `informe_final.md` | Informe final de investigación con los resultados reales y sus limitaciones; §4.7 resume qué cambió en la regeneración de T-36 (2026-11-25) y por qué, y §4.8 los errores del agente evaluados ex post |
 | `articulo_borrador.md` | Borrador del artículo científico (IMRyD) |
 | `datos/factorial_celdas.csv` | 60 celdas (4 productos × 5 escenarios × 3 estrategias): media, IC, desperdicio, IR, destinos y desvíos |
 | `datos/pruebas_friedman_wilcoxon.csv` | Friedman + Wilcoxon-Holm por producto, escenario e indicador (valor recuperado, desperdicio, IR) |

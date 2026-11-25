@@ -78,7 +78,7 @@ Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`),
 | §6 Catálogo de componentes | 🕒 | `web/src/components/` (línea 236). Los componentes reales son `Shell.tsx`, `Graficas.tsx`, `MapaCorredor.tsx`, `TablaCorridas.tsx` y `ui.tsx` | Actualizar la ruta y la lista | ✅ Ruta `web/frontend/src/` y componentes reales. |
 | §7 Gráficas (Recharts) | ❌ | Recharts no está en las dependencias; las gráficas son SVG propias (`Graficas.tsx`) | "SVG propio"; conservar las reglas visuales | ✅ «SVG propio, sin librería de gráficas». |
 | §8 Mapa (Leaflet + CARTO) | ❌ | Reemplazado por un esquema local (solicitud 8) | Describir el mapa esquemático, el zoom y la interpolación con `corredor.geojson` en su nueva ubicación | ✅ Esquema local en SVG (solicitud 8). |
-| §9 Accesibilidad | ✅ / NO VERIFICADO en navegador | — | Validar con `PLAN_QA_E2E.md` §6 | 🕒 Pendiente del E2E completo del punto de control 3 (Antigravity). |
+| §9 Accesibilidad | ✅ / NO VERIFICADO en navegador | — | Validar con `PLAN_QA_E2E.md` §6 | ✅ Verificada en el E2E completo (F-13 PASA: teclado, foco visible, nombres accesibles, contraste AA en ambos temas y 320–1440 px sin desbordes; `web/frontend/e2e/reportes/2026-11-25_completo_E2E.md`). |
 
 ## 6. `docs/calibracion_agente.md`
 

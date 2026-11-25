@@ -5,7 +5,7 @@
 **Autores:** Jorge Amilkar Bolívar Mora · Julio Sebastián Carrillo Reyes · Yarly Melitza Guerrero Berbesí · Sandra Aranguren (tutora)
 Semillero SIDDFAI, Grupo A&C, Facultad de Ingenierías y Arquitecturas, sede Villa del Rosario.
 
-> **Borrador v0.3 (2026-11-25).** Resultados regenerados en T-36 con la re-consulta de E3 tras un rechazo (L10 resuelta, T-03), la incertidumbre cinética muestreada por réplica (t34b) y la semilla canónica 42 + r (T-02). Qué cambió y por qué: informe final §4.7. Antes de someterlo:
+> **Borrador v0.4 (2026-11-25).** v0.4: errores del agente evaluados ex post (informe §4.8) y lectura de H1–H3 corregida tras la revisión de Codex (lote 4). Resultados regenerados en T-36 con la re-consulta de E3 tras un rechazo (L10 resuelta, T-03), la incertidumbre cinética muestreada por réplica (t34b) y la semilla canónica 42 + r (T-02). Qué cambió y por qué: informe final §4.7. Antes de someterlo:
 > - completar el estado del arte con la revisión PRISMA;
 > - calibrar el agente con un LLM real;
 > - ajustar el formato a la plantilla de la revista.
@@ -26,8 +26,8 @@ Se compararon tres estrategias: rígida (E1), desvío automático por umbral (E2
 **Resultados.**
 - En las 1 800 corridas no hubo desperdicio: la cadena de frío a 4 °C absorbe disrupciones de hasta 45 h.
 - En el bloqueo total, E2 desvió el 100 % de los lotes sin necesidad y perdió entre 12 y 25 puntos de valor recuperado frente a E1 (p < 10⁻⁷).
-- E3 superó a E2 en el 80–83 % de las réplicas, pero no a E1. Si rechazar la recomendación significa mantener el destino, E3 iguala a E1.
-- En una exploración adicional con menor calidad inicial o bloqueos de 72 h o más, E1 perdió el lote completo, E2 recuperó cerca del 69 % y E3 entre el 64 y el 70 %, sin desperdicio.
+- E3 superó a E2 en el 80–83 % de las réplicas, pero no a E1. Si rechazar la recomendación significa mantener el destino, E3 iguala a E1 en tres productos; en pollo queda 0,3 pp por debajo por un único error del agente, causado por un reporte de vía que sobrestimó el cierre.
+- En una exploración adicional con menor calidad inicial o bloqueos más largos, E1 perdió el lote completo en 28 de 48 combinaciones; en ellas E2 recuperó cerca del 69 % y E3 entre el 64 y el 70 %, sin desperdicio.
 
 **Conclusión.** El desvío solo crea valor cuando el lote no sería aceptado en destino. La regla automática falla por extrapolar la capacidad instantánea de la vía. La colaboración humano–IA evita los desvíos innecesarios y, si el protocolo vuelve a consultar tras un rechazo, solo cede frente a la regla el tiempo que tarda la decisión: su aporte depende de calibrar la confianza y de ese diseño del protocolo.
 
@@ -81,7 +81,7 @@ T_ref = 4 °C. Los parámetros (Tabla 1) se ajustaron a vidas útiles de la lite
 - Pérdida de calidad: Q0 − Q_m.
 - Índice de resiliencia (Bruneau et al., 2003; Cimellaro et al., 2010): IR = (1/t_f)∫ P(t)/P0 dt, donde P es el valor del inventario conservado.
 
-**Implementación y verificación.** El modelo se implementó en Python con RK4 (dt = 0,25 h) y eventos localizados por bisección. Supera 266 de 267 pruebas automáticas (la restante, el contraste con Vensim, queda en espera del modelo de referencia): balance de masa (< 10⁻⁹ I0), condiciones extremas, reproducción de la vida útil (±1 %), convergencia al reducir el paso (< 1 %) y reproducibilidad exacta (Barlas, 1996; Sterman, 2000). En las réplicas, el agente de E3 es un sustituto por reglas con el mismo contrato JSON que el agente LLM.
+**Implementación y verificación.** El modelo se implementó en Python con RK4 (dt = 0,25 h) y eventos localizados por bisección. Supera 279 de 280 pruebas automáticas (la restante, el contraste con Vensim, queda en espera del modelo de referencia): balance de masa (< 10⁻⁹ I0), condiciones extremas, reproducción de la vida útil (±1 %), convergencia al reducir el paso (< 1 %) y reproducibilidad exacta (Barlas, 1996; Sterman, 2000). En las réplicas, el agente de E3 es un sustituto por reglas con el mismo contrato JSON que el agente LLM.
 
 ## 3. Diseño experimental
 
@@ -114,21 +114,21 @@ En las 1 800 corridas el desperdicio fue 0 %. En D1, D2 y D4 nunca se activó la
 *Friedman en D3: χ² = 47,4 (W = 0,79) para fresa, lechuga y res; χ² = 44,3 (W = 0,74) para pollo; p ≤ 2·10⁻¹⁰.*
 
 - **E2:** desvió el 100 % de los lotes, y en todos los casos el desvío fue innecesario. Con c = 0, la estimación da Q_est = 0.
-- **E3:** el agente recomendó continuar en todos los casos, lo cual era correcto. Los desvíos de E3 (17–20 %) corresponden a rechazos del operador con C = 0,5.
-- **E3 con confianza fija:** con C → 1, E3 iguala a E1 (fresa 84,3 %).
-- **E3 con rechazo "statu quo":** iguala a E1 réplica a réplica en fresa, lechuga y res (84,3; 94,2; 87,1 %) y queda a 0,4 pp en pollo. Supera a E2 en el 97–100 % de las réplicas (p_Holm < 10⁻⁷).
+- **E3:** el agente recomendó continuar en 119 de los 120 casos con alerta, lo cual era correcto. En el restante (pollo, réplica 17) un reporte de vía que sobrestimó la duración del cierre en un 38 % lo llevó a recomendar desviar, y el supervisor aplicó esa recomendación. De los 21 desvíos de E3 (17–20 % por producto), 20 corresponden a rechazos del operador con C = 0,5 y 1 a ese error del agente.
+- **E3 con confianza fija:** con C → 1, E3 iguala a E1 en fresa, lechuga y res (fresa 84,3 %); en pollo queda 0,3 pp por debajo por el error del agente en la réplica 17.
+- **E3 con rechazo "statu quo":** iguala a E1 réplica a réplica en fresa, lechuga y res (84,3; 94,2; 87,1 %) y queda a 0,3 pp en pollo (la réplica 17). Supera a E2 en el 97–100 % de las réplicas (p_Holm < 10⁻⁷).
 - **Índice de resiliencia (fresa):** E1 0,889, E3 0,858 y E2 0,697.
 
 ### 4.2 Confianza
 
-El agente acertó en el 100 % de los viajes con alerta. La confianza pasó de 0,50 a 0,90 ± 0,09 en 40 viajes (10 semillas) y creció de forma escalonada, porque solo los viajes con alerta la actualizan.
+En las campañas, el agente acertó en los 384 viajes con alerta (todos en D3); en el diseño principal, en 119 de 120. La confianza pasó de 0,50 a 0,90 ± 0,09 en 40 viajes (10 semillas) y creció de forma escalonada, porque solo los viajes con alerta la actualizan.
 
 ### 4.3 Sensibilidad
 
 - **Precio relativo α:** gobierna el valor de E2 (59–79 % para α de 0,6 a 0,8) y apenas afecta a E3.
 - **Paso de integración:** dt no alteró los indicadores.
 - **Retardo humano τ_H:** un τ_H mayor mejoró a E3 porque activa el escalamiento al supervisor, que aplica la recomendación (correcta). Es un efecto del diseño del protocolo, no un beneficio del retardo.
-- **Umbral Q_d (D3):** no afecta a E2, que con c = 0 desvía con cualquier umbral. Con Q0 = 0,78, E3 recupera 68,7–68,8 % con cualquier Q_d, a ≤ 0,2 pp de E2: la re-consulta tras un rechazo elimina la dependencia del umbral.
+- **Umbral Q_d (D3):** no afecta a E2, que con c = 0 desvía con cualquier umbral. Con Q0 = 0,78, E3 recupera 68,7–68,8 % con cualquier Q_d, a ≤ 0,3 pp de E2: la re-consulta tras un rechazo elimina la dependencia del umbral.
 - **Cinética conocida:** que E2 y E3 decidan con la cinética del lote en lugar de la nominal no cambia el valor medio en D3 ni en D4, en ningún producto.
 
 ### 4.4 Exploración: frontera del desvío
@@ -147,18 +147,18 @@ E3 queda algo por debajo de E2 por el tiempo de la decisión: la respuesta del o
 
 **Cuándo es óptimo continuar.** Con α = Q_min,E = 0,70, desviar vale como máximo 0,70, mientras que continuar vale al menos 0,70 si el lote se acepta. Luego continuar es óptimo siempre que el lote vaya a ser aceptado, y **la decisión se reduce a predecir la aceptación en destino**. La regla de Industria 4.0 falla porque la estimación con la capacidad instantánea es pesimista ante un cierre total: genera falsas alarmas sistemáticas, el mecanismo que conduce al desuso de la automatización (Parasuraman y Riley, 1997).
 
-**Lo que aporta la colaboración.** El agente, que usa la duración reportada, eligió bien siempre. Las brechas de E3 provienen del modelo de operador. En el diseño principal, rechazar "continuar" causa desvíos innecesarios; con "statu quo" la brecha frente a E1 desaparece. Donde desviar es necesario, un protocolo que vuelve a consultar cuando la decisión previa conduce a una pérdida, y escala el segundo rechazo, evita que el lote llegue a su rechazo en destino: sin esa regla, E3 perdía entre 2 y 16 pp frente a E2 y desperdiciaba hasta el 20 % del lote; con ella, solo el tiempo de la decisión (0,4–0,7 pp de media). El beneficio de la Industria 5.0 depende entonces de calibrar la confianza (Lee y See, 2004) y de ese diseño del protocolo, y no de la mera presencia del humano.
+**Lo que aporta la colaboración.** El agente, que usa la duración reportada, eligió bien en 119 de 120 casos del diseño; el error restante muestra que la calidad del reporte de vía limita al agente. Las brechas de E3 provienen sobre todo del modelo de operador. En el diseño principal, rechazar "continuar" causa desvíos innecesarios; con "statu quo" la brecha frente a E1 desaparece. Donde desviar es necesario, un protocolo que vuelve a consultar cuando la decisión previa conduce a una pérdida, y escala el segundo rechazo, evita que el lote llegue a su rechazo en destino: sin esa regla, E3 perdía entre 2 y 16 pp frente a E2 y desperdiciaba hasta el 20 % del lote; con ella, solo el tiempo de la decisión (0,4–0,7 pp de media). El beneficio de la Industria 5.0 depende entonces de calibrar la confianza (Lee y See, 2004) y de ese diseño del protocolo, y no de la mera presencia del humano.
 
 **Hipótesis.**
-- **H1** se rechaza en los escenarios planteados y se sostiene fuera de ellos.
-- **H2** se sostiene en sus dos partes: E3 supera a E2 donde la regla desvía de más, y queda por debajo donde desviar es necesario, por el retardo de la decisión, como plantea la hipótesis. La brecha es pequeña (0,4–0,7 pp de media) porque el protocolo vuelve a consultar tras un rechazo.
-- **H3** no se puede contrastar, porque la tasa de acierto no varió.
+- **H1** se rechaza en los escenarios planteados. Fuera de ellos recibe apoyo solo donde esperar pierde el lote (28 de 48 combinaciones); donde el lote llega aceptado, la estrategia rígida sigue siendo la mejor.
+- **H2** se sostiene en sus dos partes: E3 supera a E2 donde la regla desvía de más, y queda por debajo donde desviar es necesario. La brecha es pequeña (0,4–0,7 pp de media) porque el protocolo vuelve a consultar tras un rechazo, y es compatible con la degradación durante la espera de la decisión. Sin embargo, el retardo no llega a **cerrar** la ventana de desvío, como formula la hipótesis: E3 siempre llega al mercado secundario y no desperdicia.
+- **H3** no se puede contrastar: en las campañas el agente no falló nunca (0 de 384 viajes con alerta) y en el diseño falló una vez (1 de 120), así que la tasa de acierto apenas varía. El agente sí se equivoca cuando el margen de calidad es estrecho (8,4 % de las recomendaciones en la exploración, por el error del reporte, la cinética nominal o por recomendar antes de que empiece el bloqueo); contrastar H3 exige campañas en esas condiciones.
 
 **Limitaciones.**
 - Agente sustituto en lugar de LLM, con calibración pendiente.
 - Regla de re-consulta y escalamiento tras el segundo rechazo como supuesto, por validar con operadores.
 - Semántica del rechazo no calibrada (se reportan ambas).
-- Agente que nunca se equivocó: la incertidumbre cinética de ±10 % y el error del reporte no cambiaron ninguna decisión.
+- Agente con muy pocos errores en las condiciones del diseño (1 de 120), lo que impide contrastar H3; el acierto A_n se juzga con la duración real, de modo que penaliza recomendaciones correctas con la información del momento.
 - Sin costo de desvío.
 - Aceptación con umbral duro.
 - Contraste con Vensim y sesiones con operadores pendientes.
