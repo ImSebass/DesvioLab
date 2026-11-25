@@ -299,7 +299,7 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 #### Flujo de trabajo por tarea: spec → implementación → revisión → E2E → cierre
 
 1. **Spec (Claude Code).** Define la tarea en `auditoria/BACKLOG_MEJORAS.md`: descripción, archivos afectados, criterios de aceptación, pruebas requeridas y flujos E2E aplicables. Si la tarea cambia ecuaciones, supuestos o contratos, primero actualiza `CLAUDE.md` o `sim_core/contracts.py`.
-2. **Implementación (Codex).** Crea la rama `tNN-descripcion` desde `main` e implementa solo lo especificado, con sus pruebas unitarias. Entrega con `pytest -q` en verde (y `npm run build` si toca `web/`) y lo avisa en `docs/TABLERO.md`.
+2. **Implementación (Codex).** Crea la rama `tNN-descripcion` desde `main` (o `tNNb-descripcion` si la tarea se divide, una vez integrada `tNNa`) e implementa solo lo especificado, con sus pruebas unitarias. Entrega con `pytest -q` en verde (y `npm run build` si toca `web/`) y lo avisa en `docs/TABLERO.md`.
 3. **Revisión (Claude Code).** Revisa el diff contra la spec y este archivo. Si pide cambios, la tarea vuelve al paso 2.
 4. **E2E (Antigravity).** Ejecuta sobre la rama los flujos de `auditoria/PLAN_QA_E2E.md` indicados en la tarea y reporta los resultados con evidencia. Si hay fallos, la tarea vuelve al paso 2. Las tareas sin impacto funcional se marcan "E2E: no aplica" y saltan este paso.
 5. **Cierre (Claude Code).** Integra la rama en `main`, marca la tarea `[x]` en `docs/TABLERO.md` y actualiza `CLAUDE.md` y `auditoria/` si corresponde.

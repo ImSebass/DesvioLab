@@ -210,7 +210,7 @@
 | T-28 | Dividir T-19 y T-26 en `a`/`b` según el principio de propiedad | `auditoria/BACKLOG_MEJORAS.md` | T-19 (regla en `CLAUDE.md` §6 + código de Codex) y T-26 (`README.md` + `web/backend/`) quedan como `t19a/t19b` y `t26a/t26b` | revisión | Claude Code · Claude Code · no aplica |
 | T-29 | **Hecha (rama `t18a-documentacion`).** Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Claude Code · no aplica |
 | T-30 | **Hecha (rama `t18a-documentacion`).** Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
-| T-31 | Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
+| T-31 | **Hecha (rama `t18a-documentacion`).** Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
 | T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
 
 ---
@@ -225,13 +225,13 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 ### Ola 1
 | Carril | Tareas | Archivos principales |
 |---|---|---|
-| A · Agente LLM | T-05, T-06 | `sim_core/agent_llm.py`, `sim_core/experiments.py` (solo `_cliente_llm_determinista_prompt`/calibración), `.env.example` |
+| A · Agente LLM | t05b, T-06 | `sim_core/agent_llm.py`, `sim_core/experiments.py` (solo `_cliente_llm_determinista_prompt`/calibración), `.env.example` |
 | B · API | T-07 → T-08 → T-09 | `sim_core/api.py`, `sim_core/simulate.py` (solo `validar_config_corrida`), `tests/test_api.py` |
 | C · Estadística y telemetría | T-10 | `sim_core/stats.py`, `sim_core/telemetry.py`, `sim_core/datos/` |
 | D · Web y fixtures | T-11, T-17 | `web/backend/*`, `web/frontend/src/dominio.ts`, `web/frontend/src/api/datos.ts`, pruebas web |
-| E · Documentación | T-18 (sin las partes de T-03 ni T-12) | `CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md` |
+| E · Documentación | t05a (antes que t05b), T-18 (sin las partes que dependen de T-02, T-03, T-05 y T-12) | `CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md` |
 
-> Conflicto a vigilar: B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B**, antes de T-07. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
+> Conflicto a vigilar: B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B** (t02a → t02b), antes de T-07; t02a solo toca `CLAUDE.md` y `contracts.py`. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
 
 ### Ola 2
 | Carril | Tareas | Archivos |
