@@ -191,6 +191,7 @@
 - **Pruebas:** `tests/test_e3.py::test_historial_recomendaciones_completo` y `tests/test_api.py::test_decisiones_secuenciales`.
 
 ### T-13 · Prueba automática de paridad de contratos Python ↔ TypeScript (PRU-03)
+- **Estado:** **hecha** (2026-11-25, revisión pendiente en el lote 4): `tests/test_contracts_ts.py` con expresiones regulares, sin generador.
 - **Responsable:** spec, implementación e integración: Claude Code (rama `t13-paridad-contratos`) · revisión: Codex (punto de control) · E2E: no aplica
 - **Archivos:** `tests/test_contracts_ts.py` (nuevo; analiza `web/frontend/src/types/contracts.ts` con expresiones regulares) o un generador `scripts/generar_contracts_ts.py`.
 - **Criterios:** falla si cambia un campo, la opcionalidad, un literal o `CONTRACT_VERSION` en un lado y no en el otro.
