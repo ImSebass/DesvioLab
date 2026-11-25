@@ -14,7 +14,16 @@
 | Fase 1 · 3 | T-02 (t02a, t02b) | Integrada, revisión y E2E pendientes | t02a `6c09a92`, t02b `30a4a59` |
 | Fase 1 · 4 | T-07 | Integrada, revisión y E2E pendientes | `df01b65` |
 | Fase 1 · 5 | T-10 | Integrada, revisión y E2E pendientes | `0887a67` |
-| Fase 1 · 6–10 | t34b, T-03, T-12, T-05/T-06/T-11/T-17/T-35, pendientes de T-18 | Pendiente | — |
+| Fase 1 · 6 | t34b | Integrada, revisión pendiente | `7d248d0` |
+| Fase 1 · 7 | T-03 (t03a, t03b) | Integrada, revisión y E2E pendientes | t03a `401d840`, t03b `4e18e9e` |
+| Fase 1 · 8 | T-12 (t12a, t12b) | Integrada, revisión y E2E pendientes | t12a `2a1c329`, t12b `4cec9fd` |
+| Fase 1 · 9 | T-05 (t05a, t05b) | Integrada, revisión pendiente | t05a `f193a3a`, t05b `c456425` |
+| Fase 1 · 9 | T-06 | Integrada, revisión pendiente | `94a702f` |
+| Fase 1 · 9 | T-11 | Integrada, revisión y E2E pendientes | `85f66e8` |
+| Fase 1 · 9 | T-17 | Integrada, revisión y E2E pendientes | `c0994c1` |
+| Fase 1 · 9 | T-35 | Integrada, revisión pendiente | `780ec03` |
+| Fase 1 · 10 | Pendientes de T-18 de la Fase 1 | Integrados (quedan T-03 resultados, T-09, T-15, T-20, T-24) | `6795edd` |
+| Punto de control 2 | Revisión de Codex (lote 2) y E2E de Antigravity | **En espera** | — |
 
 Antes de este plan (historial nuevo): T-01 `6c18d97`, T-32 `aa17cba`, t18a `258bb34`, t34a `05bc8bd`, t34a2 `9433170`.
 
