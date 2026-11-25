@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -139,15 +140,48 @@ def _validar_respuesta_llm(
     return rec
 
 
-def _url_sin_credenciales(url: str) -> str:
-    """FIX13 (Codex lote 3): solo esquema, host y puerto; nunca usuario, contraseña, ruta ni consulta.
+URL_INVALIDA = "<url inválida>"
 
-    Es lo único de la URL que llega al log (CLAUDE.md §9.2 regla 8: ninguna credencial en los logs).
+# Cualquier cosa con forma de URL absoluta (esquema://…) dentro de un texto libre, p. ej. un mensaje de error.
+_PATRON_URL = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://[^\s'\"<>]+")
+
+
+def _url_sin_credenciales(url: str) -> str:
+    """FIX13 (Codex lotes 3 y 4): solo esquema, host y puerto; nunca usuario, contraseña, ruta ni consulta.
+
+    Es lo único de la URL que llega al log (CLAUDE.md §9.2 regla 8: ninguna credencial en los logs). Si la
+    URL no se puede analizar (sin esquema o sin host, o con un puerto no numérico), devuelve
+    `URL_INVALIDA` y nunca lanza: la URL mal formada no aparece en el log.
     """
-    partes = urllib.parse.urlsplit(url)
-    host = partes.hostname or ""
-    puerto = f":{partes.port}" if partes.port else ""
-    return f"{partes.scheme}://{host}{puerto}" if partes.scheme and host else "url_no_valida"
+    try:
+        partes = urllib.parse.urlsplit(url)
+        host = partes.hostname or ""
+        puerto = f":{partes.port}" if partes.port else ""
+    except ValueError:
+        return URL_INVALIDA
+    return f"{partes.scheme}://{host}{puerto}" if partes.scheme and host else URL_INVALIDA
+
+
+def _sanear_texto_log(texto: str, url: str | None) -> str:
+    """FIX13 (Codex lote 4): quita de un texto libre (mensaje de error) la URL configurada y cualquier
+    otra URL, dejando solo su origen (`esquema://host[:puerto]`) o `URL_INVALIDA`.
+
+    La URL configurada se sustituye entera aunque no tenga esquema (p. ej. `relativa/x?key=…`), y también
+    su consulta y su usuario/contraseña por separado, por si el mensaje los cita sueltos.
+    """
+    if url:
+        origen = _url_sin_credenciales(url)
+        texto = texto.replace(url, origen)
+        fragmentos = [url.partition("?")[2], url.partition("#")[2]]
+        try:
+            partes = urllib.parse.urlsplit(url)
+            fragmentos += [partes.netloc.rpartition("@")[0] if "@" in partes.netloc else ""]
+        except ValueError:
+            pass
+        for fragmento in fragmentos:
+            if fragmento:
+                texto = texto.replace(fragmento, "…")
+    return _PATRON_URL.sub(lambda m: _url_sin_credenciales(m.group(0)), texto)
 
 
 def _url_api_llm() -> str:
@@ -166,6 +200,9 @@ def _llamar_api_openai_compatible(
         raise RuntimeError("No se encontró clave DESVIOLAB_LLM_API_KEY u OPENAI_API_KEY en el entorno")
 
     url = _url_api_llm()
+    # FIX13 (lote 4): una URL que no se puede analizar no se usa (ni conexión ni la URL en el error).
+    if _url_sin_credenciales(url) == URL_INVALIDA or urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+        raise ValueError(f"DESVIOLAB_LLM_API_URL no es una URL http(s) válida: {URL_INVALIDA}")
     cuerpo = json.dumps(
         {
             "model": modelo,
@@ -234,11 +271,12 @@ def recomendar_llm(
     # FIX13 (lote 3): un cliente_id vacío o solo con espacios cuenta como ausente. La clave de caché
     # (en memoria) usa la URL completa; el log solo recibe `cliente_id_log`, sin credenciales.
     id_explicito = cliente_id.strip() if cliente_id and cliente_id.strip() else None
+    url_http: str | None = None
     if cliente_llm is not None or id_explicito is not None:
         identidad, identidad_log = id_explicito, id_explicito
     else:
-        url = _url_api_llm()
-        identidad, identidad_log = url, _url_sin_credenciales(url)
+        url_http = _url_api_llm()
+        identidad, identidad_log = url_http, _url_sin_credenciales(url_http)
     usar_cache = usar_cache and identidad is not None
     clave_cache = (cliente_registrado, identidad or "", modelo_efectivo, clave_hash)
     if usar_cache and clave_cache in _CACHE_MEMORIA:
@@ -307,7 +345,8 @@ def recomendar_llm(
             # Captura amplia deliberada (T-10): el cliente LLM es externo (red, HTTP, JSON del
             # proveedor, contrato de la respuesta) y cualquier fallo debe acabar en el sustituto
             # por reglas, con el error en el registro JSONL, sin interrumpir la corrida.
-            errores.append(f"{type(exc).__name__}: {exc}")
+            # FIX13 (lote 4): el mensaje puede citar la URL (p. ej. «unknown url type: '…'»); se sanea.
+            errores.append(_sanear_texto_log(f"{type(exc).__name__}: {exc}", url_http))
 
     # Si ambos intentos fallan, cae al agente sustituto y registra el evento
     rec_fallback = recomendar_sustituto(estado)

@@ -235,3 +235,56 @@ def test_log_sin_credenciales_de_la_url(tmp_path: Path, monkeypatch: pytest.Monk
         ("openai", "https://api.example.invalid:8443", False),
         ("openai", "https://api.example.invalid:8443", True),
     ]
+
+
+@pytest.mark.parametrize(
+    ("url", "secretos"),
+    [
+        # Codex lote 4, hallazgo alto: urllib cita la URL entera en el error «unknown url type».
+        ("relative/test?key=MARCADOR_DE_PRUEBA", ("MARCADOR_DE_PRUEBA", "relative/test", "key=")),
+        # Codex lote 4, hallazgo medio: el puerto no numérico hacía fallar el log antes del sustituto.
+        ("https://example.invalid:abc/path?key=MARCADOR_DE_PRUEBA", ("MARCADOR_DE_PRUEBA", ":abc", "/path")),
+        ("https://usuario:CONTRASENA_FALSA@example.invalid:abc/x", ("usuario", "CONTRASENA_FALSA", ":abc")),
+    ],
+)
+def test_url_mal_formada_nunca_llega_completa_al_log(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, url: str, secretos: tuple[str, ...]
+) -> None:
+    """FIX13 (Codex lote 4): sin red; el fallo ocurre al construir la petición y cae al sustituto."""
+    from sim_core.experiments import construir_estados_calibracion_estratificados
+
+    monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia")
+    monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
+    monkeypatch.setattr(
+        agent_llm.urllib.request, "urlopen", lambda *a, **k: pytest.fail("no debe haber tráfico de red")
+    )
+    estado = construir_estados_calibracion_estratificados()[0]
+    agent_llm.limpiar_cache_llm()
+    rec = agent_llm.recomendar_llm(estado, directorio_logs=tmp_path, usar_cache=False)
+    assert rec.fuente == "sustituto"
+    texto = "".join(f.read_text(encoding="utf-8") for f in tmp_path.glob("*.jsonl"))
+    for secreto in secretos:
+        assert secreto not in texto, secreto
+    (linea,) = _lineas(tmp_path)
+    assert linea["cliente_id"] == agent_llm.URL_INVALIDA
+    assert linea["fallback_sustituto"] is True and linea["errores"]
+
+
+def test_errores_del_cliente_sin_urls_con_credenciales(tmp_path: Path) -> None:
+    """Un error que cita una URL con credenciales (de cualquier cliente) solo deja su origen en el log."""
+    from sim_core.experiments import construir_estados_calibracion_estratificados
+
+    def cliente(*_args: object) -> str:
+        raise RuntimeError("fallo en https://usuario:CONTRASENA_FALSA@api.example.invalid/v1?key=MARCADOR")
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    agent_llm.recomendar_llm(estado, cliente_llm=cliente, directorio_logs=tmp_path)
+    texto = "".join(f.read_text(encoding="utf-8") for f in tmp_path.glob("*.jsonl"))
+    for secreto in ("usuario", "CONTRASENA_FALSA", "MARCADOR", "/v1"):
+        assert secreto not in texto
+    assert "https://api.example.invalid" in texto
+
+
+@pytest.mark.parametrize("url", ["relative/test", "https://example.invalid:abc/x", "://", "", "http://[::1"])
+def test_url_sin_credenciales_nunca_lanza(url: str) -> None:
+    assert agent_llm._url_sin_credenciales(url) == agent_llm.URL_INVALIDA
