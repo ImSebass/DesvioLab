@@ -6,10 +6,10 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T04:39:54-05:00
-- **Paso en curso:** Paso 6b: T-14 (ruff/format en commit aislado, ESLint, typecheck, CI)
-- **Siguiente:** Punto de control del lote 3 (detenerse y entregar el hash final a Codex)
-- **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
+- **Actualizado:** 2026-11-25T04:49:21-05:00
+- **DETENIDO EN PUNTO DE CONTROL: esperando la revisión de Codex del lote 3.**
+- **Rango para Codex:** `a72cf84..f1f1f8b` (punta revisada: `f1f1f8b`, Merge t14-lint-ci). Incluye FIX12 (LMM), FIX13 (caché del agente), T-09 y T-14; las resoluciones del lote 2b están en `auditoria/revisiones/2026-11-25_resoluciones_lote2b.md`.
+- **Siguiente al reanudar:** atender el reporte del lote 3; después, «si hay tiempo» de la Fase 2: T-08, T-13, T-15 y T-16, y luego la Fase 3 (T-36).
 
 ## Estado
 
@@ -31,7 +31,10 @@
 | Fase 1 · 9 | T-35 | Integrada, revisión pendiente | `780ec03` |
 | Fase 1 · 10 | Pendientes de T-18 de la Fase 1 | Integrados (quedan T-03 resultados, T-09, T-15, T-20, T-24) | `6795edd` |
 | Punto de control 2 | Revisión de Codex (lote 2) y E2E de Antigravity | Hechos: `auditoria/revisiones/2026-11-24_revision_codex_lote2.md` y `web/frontend/e2e/reportes/2026-11-24_lote2_E2E.md` (12 PASA, 1 FALLA) | `ef77673` |
-| Punto de control 2b | Correcciones FIX02–FIX11; resoluciones en `auditoria/revisiones/2026-11-24_resoluciones_lote2.md` | **Verificación de Codex pendiente (lote 2b)** | véase el archivo de resoluciones |
+| Punto de control 2b | Correcciones FIX02–FIX11; resoluciones en `auditoria/revisiones/2026-11-24_resoluciones_lote2.md` | Hecho: Codex `2026-11-25_verificacion_codex_lote2b.md` (2 hallazgos), Antigravity 3/3 PASA | reportes `990ec41` |
+| Lote 3 · correcciones | FIX12 (LMM, T-10) y FIX13 (caché del agente, T-06); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote2b.md` | Integradas, verificación de Codex pendiente (lote 3) | FIX12 `17701e2`, `7b30909`; FIX13 `3354330` |
+| Fase 2 · 11 | T-09 (pruebas HTTP, cobertura de `api.py` 99 %) y T-14 (ruff fijado y formato, ESLint, typecheck, CI) | Integradas, revisión pendiente (lote 3) | T-09 `aa2fb3b`, T-14 `f1f1f8b` |
+| **Punto de control 3 (lote 3)** | Revisión de Codex del rango `a72cf84..f1f1f8b` (`git log --first-parent`); E2E: no aplica (sin cambios funcionales en la web; F-07 queda en T-39) | **Esperando a Codex** | `f1f1f8b` |
 
 Flujos E2E entregados en el punto de control 2 (los ejecutó Antigravity en el lote 2):
 
