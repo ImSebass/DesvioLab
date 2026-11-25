@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T05:29:17-05:00
-- **Paso en curso:** Lote 3, paso 2: FIX12 con criterio de varianza relativo a la escala (T-10)
-- **Siguiente:** Paso 3: explicar el cambio de las 4 filas D3 del LMM
+- **Actualizado:** 2026-11-25T05:33:08-05:00
+- **Paso en curso:** Lote 3, paso 3: explicar el cambio de las 4 filas D3 del LMM (modelo vs. FIX12)
+- **Siguiente:** Paso 4: FIX13 (cliente_id vacío y URL sin credenciales)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
