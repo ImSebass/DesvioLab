@@ -122,9 +122,9 @@ res,D3,valor_recuperado_pct,47.3696,1e-10,0.7895,E3-E2,3.0,1.5e-07,0.9841,83.33
 res,D3,desperdicio_pct,0.0,1.0,0.0,E2-E1,0.0,1.0,0.0,0.0
 res,D3,desperdicio_pct,0.0,1.0,0.0,E3-E1,0.0,1.0,0.0,0.0
 res,D3,desperdicio_pct,0.0,1.0,0.0,E3-E2,0.0,1.0,0.0,0.0
-res,D3,indice_resiliencia,56.5833,0.0,0.9431,E2-E1,0,1e-08,1.0,0.0
-res,D3,indice_resiliencia,56.5833,0.0,0.9431,E3-E1,1.0,0.0625,0.9048,3.33
-res,D3,indice_resiliencia,56.5833,0.0,0.9431,E3-E2,0,1e-08,1.0,100.0
+res,D3,indice_resiliencia,57.3684,0.0,0.9561,E2-E1,0,1e-08,1.0,0.0
+res,D3,indice_resiliencia,57.3684,0.0,0.9561,E3-E1,0,0.0625,1.0,0.0
+res,D3,indice_resiliencia,57.3684,0.0,0.9561,E3-E2,0,1e-08,1.0,100.0
 res,D4,valor_recuperado_pct,0.0,1.0,0.0,E2-E1,0.0,1.0,0.0,0.0
 res,D4,valor_recuperado_pct,0.0,1.0,0.0,E3-E1,0.0,1.0,0.0,0.0
 res,D4,valor_recuperado_pct,0.0,1.0,0.0,E3-E2,0.0,1.0,0.0,0.0

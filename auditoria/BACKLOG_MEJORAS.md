@@ -49,7 +49,7 @@
 - **Archivos:** `CLAUDE.md` §5 (regla exacta, marcada `SUPUESTO`) y §11; `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0: `ResultadoCorrida.parametros` lleva los valores usados en la corrida); `docs/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla define distribución, truncamiento, independencia, frecuencia de muestreo, números aleatorios comunes, orden de extracción, modo nominal, qué `k` usan las estrategias y dónde se reporta; `pytest -q` sigue en verde con la versión nueva.
 
-#### t34b · Implementación — Claude Code · **Hecha** (revisión pendiente; E2E tras T-36)
+#### t34b · Implementación — Claude Code · **Hecha y revisada** (Codex lote 2); datos regenerados en T-36; E2E con el lote 4
 - **Notas de la implementación:** el muestreo `(z_k, z_E)` vive en `MuestraAleatoriaCorrida`; `PuntoSerie.k_h` reporta el k real del lote (aclaración añadida a `CLAUDE.md` §5); los estados sintéticos de calibración del agente (`experiments.py`) usan la cinética nominal, que es la de decisión. Huella de 90 corridas idéntica antes y después del commit de estilo previo.
 - **Rama:** `t34b-muestrear-cinetica` (tras integrar t34a) · **Revisión:** Codex (punto de control) · **E2E:** no aplica (los datos se regeneran al final; F-04 y F-11 se ejecutan sobre los datos regenerados)
 - **Archivos:** `sim_core/disruptions.py` (`MuestraAleatoriaCorrida` con `k_ref_h` y `ea_kj_mol`, extraídos al final de `muestrear_corrida`), `sim_core/simulate.py` (dinámica del lote, rama contrafactual, `A_n` y `ResultadoCorrida.parametros` con los valores muestreados; parámetro `conocer_cinetica=False`), `sim_core/strategies.py` (E2 y E3 deciden con la cinética nominal salvo `conocer_cinetica=True`), `sim_core/experiments.py` (barrido de sensibilidad `conocer_cinetica`), `web/frontend/src/types/contracts.ts` (ya en 1.2.0 desde t02b; sin cambio de versión), `tests/test_cinetica.py` (nuevo). **No se toca** `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv`.
@@ -77,12 +77,12 @@
 - **Archivos:** `CLAUDE.md` §6 y §11 (regla de re-consulta y escalamiento al segundo rechazo), `sim_core/contracts.py` (literal `"segundo_rechazo"` y `CONTRACT_VERSION` minor), `docs/TABLERO.md` (solicitud 10 → en curso).
 - **Criterios de aceptación:** la regla queda en `CLAUDE.md` §6 sin ambigüedad (condición, frecuencia y escalamiento); `test_contracts.py` en verde.
 
-#### t03b · Implementación — Claude Code · **Hecha** (revisión y E2E pendientes; el cierre documental va con T-36)
+#### t03b · Implementación — Claude Code · **Hecha y revisada** (Codex lote 2b; Antigravity lote 2b); resultados regenerados y documentados en T-36
 - **Rama:** `t03b-e3-reconsulta` (tras integrar t03a) · **Revisión:** Codex (punto de control) · **E2E:** Antigravity (F-05, F-06, F-07)
 - **Archivos:** `sim_core/strategies.py` (`_evaluar_invocacion_e3`, l. 405-411), `web/frontend/src/types/contracts.ts`, `tests/test_e3.py` (nuevo). Sin regenerar datos en la rama: la regeneración única se hace al final, tras t34b y T-03.
 - **Criterios de aceptación:** el caso de la solicitud 10 (fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`) termina `rescatado` con valor > 0. Las pruebas existentes de S2 y S3 siguen en verde.
 - **Pruebas:** la prueba nueva del caso, una de "como máximo una consulta por hora" y una de "escalamiento tras el segundo rechazo".
-- **Cierre (Claude Code):** actualizar `docs/04_resultados_articulo/` con los datos regenerados.
+- **Cierre (Claude Code):** actualizar `docs/04_resultados_articulo/` con los datos regenerados. **Hecho en T-36** (informe §4.5 y §4.7, artículo v0.3).
 
 ### T-04 · Retirar `Propuesta Final.docx` del historial (SEG-01)
 - **Estado:** **hecha** el 2026-11-24 (revisión pendiente, punto de control 1). Mapa de hashes en `auditoria/revisiones/T-04_mapa_hashes.md`.
@@ -246,6 +246,7 @@
   - **Pendiente tras T-24:** `CLAUDE.md` §9.3, fuentes locales en lugar de Google Fonts.
   - `web/README.md` — pasa a **T-35**.
 - **Actualización (2026-11-24, rama `t18a-pendientes-fase1`):** resueltos los pendientes tras T-02, T-04, T-05, T-06, T-07, T-10, T-12 y T-17 (y de T-03 todo salvo los resultados de `docs/04_resultados_articulo/`, que van con la regeneración T-36). Siguen pendientes: T-03 (resultados), T-09 y T-20 (§8), T-15 y T-24.
+- **Actualización (2026-11-25, cierre documental de la Fase 3):** resueltos T-03 (resultados, con T-36), T-09 (§8), T-15 (README y §9.3) y T-13 (§8 y §9.2). Quedan abiertos solo los que dependen de tareas no hechas: **T-20** (§8, división de `test_reproducibility.py`) y **T-24** (§9.3, fuentes locales). Cada fila de `VALIDACION_DOCUMENTACION.md` queda resuelta o justificada en su columna de cierre; la de accesibilidad (`DISENO_UI.md` §9) espera el E2E del punto de control 3. **Estado: hecha salvo T-20 y T-24.**
 
 ---
 
@@ -275,6 +276,8 @@
 | T-38 | **Hecha (rama `t38-plan-autonomo`).** Guardar el plan autónomo con su estado y los hashes posteriores a T-04 | `auditoria/PLAN_AUTONOMO.md` | El plan se puede retomar si la sesión se corta | revisión | Claude Code `t38-plan-autonomo` · Codex · no aplica |
 | T-39 | Envío automático del supervisor por cercanía en la Sala IA (observación de Antigravity, E2E lote 2, F-07 paso 3) | `web/frontend/src/views/Sala.tsx`, `web/frontend/src/views/Sala.test.tsx` (nuevo) | Cuando el camión de la corrida mostrada está a < 10 km de Pamplona sin decisión (CLAUDE.md §2, escalamiento), la Sala envía **una sola vez** `POST /api/decision` con `actor = "supervisor"`, `escalado = true`, `motivo_escalamiento = "a_menos_de_10km_pamplona"` (valor del contrato 1.4.0) y la acción recomendada, igual que hoy al vencer el reloj de 2 h; hoy solo muestra «Escalado al supervisor» y espera a que se pulse Aceptar/Rechazar o venza el reloj. No cambia el simulador (que ya escala por cercanía) ni el contrato | Vitest: un solo envío por cercanía; E2E F-07 | Claude Code `t39-sala-envio-cercania` · Codex · Antigravity F-07 |
 | T-40 | `zip()` con `strict=` explícito (ruff B905, excluida en T-14) | `sim_core/stats.py`, `sim_core/metrics.py`, `scripts/*.py` | Cada `zip` lleva `strict=True` donde las secuencias deben tener igual longitud (y una prueba que lo justifique) o `strict=False` donde no; se quita B905 de `ignore` | `pytest -q`; resultados idénticos byte a byte | Claude Code `t40-zip-strict` · Codex · no aplica |
+| T-41 | Persistencia de las sesiones interactivas (ARQ-04) | `sim_core/api.py`, `docs/03_arquitectura_hitl/protocolo_hitl.md` §8 | Las decisiones humanas y las corridas de la Sala IA sobreviven a un reinicio de la API (p. ej., un JSONL por sesión con código de participante, fuera de `web/public/data/`), sin datos personales | `test_api.py` (reinicio con el mismo almacén) | Claude Code `t41-persistencia-sesiones` · Codex · Antigravity F-05 |
+| T-42 | Licencia del repositorio | `LICENSE`, `README.md` | **Decisión del equipo y la tutora** (código y datos pueden tener licencias distintas); Claude Code solo la redacta cuando se decida, antes de crear un remoto | revisión | Claude Code `t42-licencia` · Codex · no aplica |
 
 ---
 
@@ -308,4 +311,4 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 ### Ola 3 (limpieza)
 T-20, T-21, T-22 (mismo módulo `experiments.py` → secuenciales entre sí), T-23 a T-27 (independientes).
 
-Después de las olas 1 y 2: **regenerar datos una sola vez** (tras t34b, T-02 y T-03; t34b y t03b no regeneran `web/public/data/` en su rama, y lo que regenere t02b para su criterio de r007 se vuelve a generar aquí) (`scripts/correr_experimentos.py`, `scripts/explorar_frontera.py`) y que **Antigravity ejecute `PLAN_QA_E2E.md`** completo.
+**Hecho en T-36 (2026-11-25), E2E completo pendiente (lote 4).** Después de las olas 1 y 2: **regenerar datos una sola vez** (tras t34b, T-02 y T-03; t34b y t03b no regeneran `web/public/data/` en su rama, y lo que regenere t02b para su criterio de r007 se vuelve a generar aquí) (`scripts/correr_experimentos.py`, `scripts/explorar_frontera.py`) y que **Antigravity ejecute `PLAN_QA_E2E.md`** completo.

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "generado": "2026-11-20T05:28:53.062336+00:00",
+  "version": "1.4.0",
+  "generado": "2026-11-25T10:50:01.905971+00:00",
   "productos": [
     "fresa",
     "lechuga",
@@ -27,9 +27,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.9807,
+      "valor_recuperado_pct": 96.7417,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.971433
+      "indice_resiliencia": 0.969171
     },
     {
       "run_id": "fresa-D0-E2-r000",
@@ -38,9 +38,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.9807,
+      "valor_recuperado_pct": 96.7417,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.971433
+      "indice_resiliencia": 0.969171
     },
     {
       "run_id": "fresa-D0-E3-r000",
@@ -49,9 +49,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.9807,
+      "valor_recuperado_pct": 96.7417,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.971433
+      "indice_resiliencia": 0.969171
     },
     {
       "run_id": "fresa-D1-E1-r000",
@@ -60,9 +60,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 95.9471,
+      "valor_recuperado_pct": 95.6281,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.962389
+      "indice_resiliencia": 0.959427
     },
     {
       "run_id": "fresa-D1-E2-r000",
@@ -71,9 +71,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 95.9471,
+      "valor_recuperado_pct": 95.6281,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.962389
+      "indice_resiliencia": 0.959427
     },
     {
       "run_id": "fresa-D1-E3-r000",
@@ -82,9 +82,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 95.9471,
+      "valor_recuperado_pct": 95.6281,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.962389
+      "indice_resiliencia": 0.959427
     },
     {
       "run_id": "fresa-D2-E1-r000",
@@ -93,9 +93,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 93.4186,
+      "valor_recuperado_pct": 92.908,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.941903
+      "indice_resiliencia": 0.937388
     },
     {
       "run_id": "fresa-D2-E2-r000",
@@ -104,9 +104,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 93.4186,
+      "valor_recuperado_pct": 92.908,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.941903
+      "indice_resiliencia": 0.937388
     },
     {
       "run_id": "fresa-D2-E3-r000",
@@ -115,9 +115,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 93.4186,
+      "valor_recuperado_pct": 92.908,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.941903
+      "indice_resiliencia": 0.937388
     },
     {
       "run_id": "fresa-D3-E1-r000",
@@ -126,9 +126,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 86.2264,
+      "valor_recuperado_pct": 85.2038,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.89685
+      "indice_resiliencia": 0.889116
     },
     {
       "run_id": "fresa-D3-E2-r000",
@@ -137,9 +137,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "rescatado",
-      "valor_recuperado_pct": 68.9814,
+      "valor_recuperado_pct": 68.9001,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.6903
+      "indice_resiliencia": 0.689509
     },
     {
       "run_id": "fresa-D3-E3-r000",
@@ -148,9 +148,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 86.2264,
+      "valor_recuperado_pct": 85.2038,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.89685
+      "indice_resiliencia": 0.889116
     },
     {
       "run_id": "fresa-D4-E1-r000",
@@ -159,9 +159,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.7413,
+      "valor_recuperado_pct": 94.1863,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.950138
+      "indice_resiliencia": 0.944869
     },
     {
       "run_id": "fresa-D4-E2-r000",
@@ -170,9 +170,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.7413,
+      "valor_recuperado_pct": 94.1863,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.950138
+      "indice_resiliencia": 0.944869
     },
     {
       "run_id": "fresa-D4-E3-r000",
@@ -181,9 +181,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.7413,
+      "valor_recuperado_pct": 94.1863,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.950138
+      "indice_resiliencia": 0.944869
     },
     {
       "run_id": "lechuga-D0-E1-r000",
@@ -192,9 +192,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 98.9401,
+      "valor_recuperado_pct": 98.8553,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.989974
+      "indice_resiliencia": 0.989172
     },
     {
       "run_id": "lechuga-D0-E2-r000",
@@ -203,9 +203,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 98.9401,
+      "valor_recuperado_pct": 98.8553,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.989974
+      "indice_resiliencia": 0.989172
     },
     {
       "run_id": "lechuga-D0-E3-r000",
@@ -214,9 +214,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 98.9401,
+      "valor_recuperado_pct": 98.8553,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.989974
+      "indice_resiliencia": 0.989172
     },
     {
       "run_id": "lechuga-D1-E1-r000",
@@ -225,9 +225,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 98.5724,
+      "valor_recuperado_pct": 98.4584,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.986757
+      "indice_resiliencia": 0.985699
     },
     {
       "run_id": "lechuga-D1-E2-r000",
@@ -236,9 +236,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 98.5724,
+      "valor_recuperado_pct": 98.4584,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.986757
+      "indice_resiliencia": 0.985699
     },
     {
       "run_id": "lechuga-D1-E3-r000",
@@ -247,9 +247,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 98.5724,
+      "valor_recuperado_pct": 98.4584,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.986757
+      "indice_resiliencia": 0.985699
     },
     {
       "run_id": "lechuga-D2-E1-r000",
@@ -258,9 +258,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.6618,
+      "valor_recuperado_pct": 97.476,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.97938
+      "indice_resiliencia": 0.977741
     },
     {
       "run_id": "lechuga-D2-E2-r000",
@@ -269,9 +269,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.6618,
+      "valor_recuperado_pct": 97.476,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.97938
+      "indice_resiliencia": 0.977741
     },
     {
       "run_id": "lechuga-D2-E3-r000",
@@ -280,9 +280,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.6618,
+      "valor_recuperado_pct": 97.476,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.97938
+      "indice_resiliencia": 0.977741
     },
     {
       "run_id": "lechuga-D3-E1-r000",
@@ -291,9 +291,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.9804,
+      "valor_recuperado_pct": 94.5875,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.962617
+      "indice_resiliencia": 0.959682
     },
     {
       "run_id": "lechuga-D3-E2-r000",
@@ -302,9 +302,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "rescatado",
-      "valor_recuperado_pct": 69.6442,
+      "valor_recuperado_pct": 69.6157,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.696748
+      "indice_resiliencia": 0.69647
     },
     {
       "run_id": "lechuga-D3-E3-r000",
@@ -313,9 +313,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.9804,
+      "valor_recuperado_pct": 94.5875,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.962617
+      "indice_resiliencia": 0.959682
     },
     {
       "run_id": "lechuga-D4-E1-r000",
@@ -324,9 +324,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.3407,
+      "valor_recuperado_pct": 97.0068,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.974772
+      "indice_resiliencia": 0.971602
     },
     {
       "run_id": "lechuga-D4-E2-r000",
@@ -335,9 +335,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.3407,
+      "valor_recuperado_pct": 97.0068,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.974772
+      "indice_resiliencia": 0.971602
     },
     {
       "run_id": "lechuga-D4-E3-r000",
@@ -346,9 +346,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.3407,
+      "valor_recuperado_pct": 97.0068,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.974772
+      "indice_resiliencia": 0.971602
     },
     {
       "run_id": "res-D0-E1-r000",
@@ -357,9 +357,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.5396,
+      "valor_recuperado_pct": 97.3443,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.976722
+      "indice_resiliencia": 0.974874
     },
     {
       "run_id": "res-D0-E2-r000",
@@ -368,9 +368,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.5396,
+      "valor_recuperado_pct": 97.3443,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.976722
+      "indice_resiliencia": 0.974874
     },
     {
       "run_id": "res-D0-E3-r000",
@@ -379,9 +379,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 97.5396,
+      "valor_recuperado_pct": 97.3443,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.976722
+      "indice_resiliencia": 0.974874
     },
     {
       "run_id": "res-D1-E1-r000",
@@ -390,9 +390,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.6942,
+      "valor_recuperado_pct": 96.4329,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.969325
+      "indice_resiliencia": 0.966899
     },
     {
       "run_id": "res-D1-E2-r000",
@@ -401,9 +401,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.6942,
+      "valor_recuperado_pct": 96.4329,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.969325
+      "indice_resiliencia": 0.966899
     },
     {
       "run_id": "res-D1-E3-r000",
@@ -412,9 +412,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.6942,
+      "valor_recuperado_pct": 96.4329,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.969325
+      "indice_resiliencia": 0.966899
     },
     {
       "run_id": "res-D2-E1-r000",
@@ -423,9 +423,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.6186,
+      "valor_recuperado_pct": 94.1982,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.952509
+      "indice_resiliencia": 0.948794
     },
     {
       "run_id": "res-D2-E2-r000",
@@ -434,9 +434,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.6186,
+      "valor_recuperado_pct": 94.1982,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.952509
+      "indice_resiliencia": 0.948794
     },
     {
       "run_id": "res-D2-E3-r000",
@@ -445,9 +445,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.6186,
+      "valor_recuperado_pct": 94.1982,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.952509
+      "indice_resiliencia": 0.948794
     },
     {
       "run_id": "res-D3-E1-r000",
@@ -456,9 +456,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 88.6558,
+      "valor_recuperado_pct": 87.8006,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.915179
+      "indice_resiliencia": 0.908734
     },
     {
       "run_id": "res-D3-E2-r000",
@@ -467,9 +467,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "rescatado",
-      "valor_recuperado_pct": 69.1711,
+      "valor_recuperado_pct": 69.1049,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.692146
+      "indice_resiliencia": 0.691502
     },
     {
       "run_id": "res-D3-E3-r000",
@@ -478,9 +478,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 88.6558,
+      "valor_recuperado_pct": 87.8006,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.915179
+      "indice_resiliencia": 0.908734
     },
     {
       "run_id": "res-D4-E1-r000",
@@ -489,9 +489,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 90.5256,
+      "valor_recuperado_pct": 89.1699,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.910004
+      "indice_resiliencia": 0.897106
     },
     {
       "run_id": "res-D4-E2-r000",
@@ -500,9 +500,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 90.5256,
+      "valor_recuperado_pct": 89.1699,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.910004
+      "indice_resiliencia": 0.897106
     },
     {
       "run_id": "res-D4-E3-r000",
@@ -511,9 +511,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 90.5256,
+      "valor_recuperado_pct": 89.1699,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.910004
+      "indice_resiliencia": 0.897106
     },
     {
       "run_id": "pollo-D0-E1-r000",
@@ -522,9 +522,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.2478,
+      "valor_recuperado_pct": 95.952,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.964496
+      "indice_resiliencia": 0.961696
     },
     {
       "run_id": "pollo-D0-E2-r000",
@@ -533,9 +533,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.2478,
+      "valor_recuperado_pct": 95.952,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.964496
+      "indice_resiliencia": 0.961696
     },
     {
       "run_id": "pollo-D0-E3-r000",
@@ -544,9 +544,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 96.2478,
+      "valor_recuperado_pct": 95.952,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.964496
+      "indice_resiliencia": 0.961696
     },
     {
       "run_id": "pollo-D1-E1-r000",
@@ -555,9 +555,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.9699,
+      "valor_recuperado_pct": 94.5762,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.953314
+      "indice_resiliencia": 0.949657
     },
     {
       "run_id": "pollo-D1-E2-r000",
@@ -566,9 +566,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.9699,
+      "valor_recuperado_pct": 94.5762,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.953314
+      "indice_resiliencia": 0.949657
     },
     {
       "run_id": "pollo-D1-E3-r000",
@@ -577,9 +577,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 94.9699,
+      "valor_recuperado_pct": 94.5762,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.953314
+      "indice_resiliencia": 0.949657
     },
     {
       "run_id": "pollo-D2-E1-r000",
@@ -588,9 +588,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 91.8579,
+      "valor_recuperado_pct": 91.2321,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.928098
+      "indice_resiliencia": 0.92256
     },
     {
       "run_id": "pollo-D2-E2-r000",
@@ -599,9 +599,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 91.8579,
+      "valor_recuperado_pct": 91.2321,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.928098
+      "indice_resiliencia": 0.92256
     },
     {
       "run_id": "pollo-D2-E3-r000",
@@ -610,9 +610,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 91.8579,
+      "valor_recuperado_pct": 91.2321,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.928098
+      "indice_resiliencia": 0.92256
     },
     {
       "run_id": "pollo-D3-E1-r000",
@@ -621,9 +621,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 83.1212,
+      "valor_recuperado_pct": 81.8934,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.873329
+      "indice_resiliencia": 0.863999
     },
     {
       "run_id": "pollo-D3-E2-r000",
@@ -632,9 +632,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "rescatado",
-      "valor_recuperado_pct": 68.7317,
+      "valor_recuperado_pct": 68.6307,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.687871
+      "indice_resiliencia": 0.686888
     },
     {
       "run_id": "pollo-D3-E3-r000",
@@ -643,9 +643,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 83.1212,
+      "valor_recuperado_pct": 81.8934,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.873329
+      "indice_resiliencia": 0.863999
     },
     {
       "run_id": "pollo-D4-E1-r000",
@@ -654,9 +654,9 @@
       "estrategia": "E1",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 87.0893,
+      "valor_recuperado_pct": 85.3462,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.877335
+      "indice_resiliencia": 0.860739
     },
     {
       "run_id": "pollo-D4-E2-r000",
@@ -665,9 +665,9 @@
       "estrategia": "E2",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 87.0893,
+      "valor_recuperado_pct": 85.3462,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.877335
+      "indice_resiliencia": 0.860739
     },
     {
       "run_id": "pollo-D4-E3-r000",
@@ -676,9 +676,9 @@
       "estrategia": "E3",
       "replica": 0,
       "estado": "entregado",
-      "valor_recuperado_pct": 87.0893,
+      "valor_recuperado_pct": 85.3462,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.877335
+      "indice_resiliencia": 0.860739
     },
     {
       "run_id": "fresa-D3-E3-r007",
@@ -687,9 +687,9 @@
       "estrategia": "E3",
       "replica": 7,
       "estado": "entregado",
-      "valor_recuperado_pct": 86.7135,
+      "valor_recuperado_pct": 87.4562,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.899262
+      "indice_resiliencia": 0.904938
     }
   ]
 }
