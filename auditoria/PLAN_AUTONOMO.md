@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-25T07:34:09-05:00
-- **Paso en curso:** Lote 4b, paso 2: conclusiones exactas de H1 (31/48), H2 (parcial) y H3 (no contrastada)
-- **Siguiente:** Pasos 3 y 4: resoluciones del lote 4b y PARA_LA_TUTORA.md
+- **Actualizado:** 2026-11-25T07:37:29-05:00
+- **Paso en curso:** DETENIDO para la verificación final de Codex: FIX13 definitivo y FIX16 (rango `23102b4..` con `git log --first-parent`). **No se ha creado la etiqueta v1.0** (instrucción del equipo).
+- **Siguiente:** con la verificación en verde y la aprobación del equipo, etiquetar v1.0; después, decisiones de la tutora (`auditoria/PARA_LA_TUTORA.md`: T-42, T-43, T-44) y tareas abiertas (T-08, T-16, T-20, T-24, T-39–T-41, T-45)
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
@@ -40,6 +40,7 @@
 | Fase 3 · 13–14 | T-36 (regeneración con `usar_llm=false`, comparativa) y cierre documental | Integradas, revisión y E2E pendientes (lote 4) | `3877bf6` |
 | **Punto de control 3 (lote 4)** | Revisión de Codex del rango `f527ec5..` (first-parent); E2E completo de `PLAN_QA_E2E.md` (F-01 a F-14) sobre los datos regenerados | Hecho: `2026-11-25_revision_codex_lote4.md` (FIX12, T-09, T-13 y T-15 aprobadas; FIX13, T-36 y cierre con cambios) y E2E completo 14/14 PASA | reportes `b3c0eb4` |
 | Lote 4 · correcciones | FIX13 parte 3 (URL mal formada fuera del log), FIX14 (datos con LF, sin cambio de bytes), FIX15 (errores del agente ex post: 1/120 en el diseño, 0/384 en las campañas; H1–H3 acotadas; cifras menores); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote4.md` | Integradas, verificación de Codex pendiente | `6340db7`, `9099e4f`, `8fab92e`, `6c30431` |
+| Lote 4b | Verificación de Codex confirmada (`2026-11-25_verificacion_codex_lote4b.md`); FIX13 definitivo (`sanear_url`) y FIX16 (H1–H3 exactas, `auditoria/PARA_LA_TUTORA.md`); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote4b.md` | Integradas, verificación final de Codex pendiente; sin etiqueta v1.0 | `83537f9` (FIX13), merge de FIX16 |
 
 Flujos E2E del punto de control 3 (lote 4; `PLAN_QA_E2E.md` completo, sobre los datos de T-36):
 
