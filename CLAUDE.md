@@ -335,7 +335,7 @@ Estado al 2026-11-24: existen los 12 archivos (113 casos: 112 aprobados y 1 omit
 
 **Divisiones `tNNa`/`tNNb`:** se mantienen solo como orden interno de una tarea: primero la spec (`CLAUDE.md`, `sim_core/contracts.py`, backlog) en `tNNa`, después el código en `tNNb`. Ambas las hace Claude Code; `tNNa` se integra antes que `tNNb`.
 
-**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5 y Codex puede enlazar allí sus reportes.
+**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus hallazgos y peticiones van en su reporte de `auditoria/revisiones/` y Claude Code los traslada al tablero o al backlog.
 
 #### Flujo de trabajo por tarea: spec → implementación → integración → (punto de control: revisión y E2E) → cierre
 
@@ -347,7 +347,7 @@ Estado al 2026-11-24: existen los 12 archivos (113 casos: 112 aprobados y 1 omit
 
 ### 9.2 Reglas
 
-1. **Cada agente escribe solo en lo suyo** (§9.1). Si Codex o Antigravity necesitan un cambio, lo piden en `docs/TABLERO.md` → sección *Solicitudes* o en su reporte.
+1. **Cada agente escribe solo en lo suyo** (§9.1). Codex pide cambios en su reporte de `auditoria/revisiones/`; Antigravity, con su línea por fallo en `docs/TABLERO.md` §5 o en su reporte de `web/frontend/e2e/reportes/`. Claude Code los traslada a *Solicitudes* o al backlog.
 2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver), replicarlo en `web/frontend/src/types/contracts.ts` en la misma tarea y dejar nota en el tablero. El código no infiere campos que no estén en el contrato.
 3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido "ajustar" constantes para que una gráfica se vea mejor. Todo supuesto nuevo se marca `# SUPUESTO:` en código y se agrega a §2/§5 aquí.
 4. **Antes de empezar una tarea** se marca `[~]` en `docs/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` + archivo(s) tocados; tras el punto de control, `[x]`. Una tarea a la vez.

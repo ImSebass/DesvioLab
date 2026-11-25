@@ -10,7 +10,7 @@ Instrucciones operativas para los agentes (Claude Code, Codex CLI y Antigravity 
 | Codex CLI | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas; **no escribe código** | Solo sus reportes en `auditoria/revisiones/` |
 | Antigravity CLI | QA funcional y E2E (`auditoria/PLAN_QA_E2E.md`); no modifica código de producción | `web/frontend/e2e/**` (reportes en `web/frontend/e2e/reportes/`) |
 
-`docs/TABLERO.md` es compartido: Claude Code marca las tareas; Antigravity añade una línea por fallo en §5; Codex enlaza allí sus reportes. Las peticiones de cambio van a `docs/TABLERO.md` §5 (*Solicitudes*).
+`docs/TABLERO.md` es compartido: Claude Code marca las tareas y Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus peticiones van en su reporte de `auditoria/revisiones/` y Claude Code las traslada a §5 (*Solicitudes*) o al backlog.
 
 ## Flujo por tarea
 
