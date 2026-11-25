@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import replace
@@ -138,6 +139,17 @@ def _validar_respuesta_llm(
     return rec
 
 
+def _url_sin_credenciales(url: str) -> str:
+    """FIX13 (Codex lote 3): solo esquema, host y puerto; nunca usuario, contraseña, ruta ni consulta.
+
+    Es lo único de la URL que llega al log (CLAUDE.md §9.2 regla 8: ninguna credencial en los logs).
+    """
+    partes = urllib.parse.urlsplit(url)
+    host = partes.hostname or ""
+    puerto = f":{partes.port}" if partes.port else ""
+    return f"{partes.scheme}://{host}{puerto}" if partes.scheme and host else "url_no_valida"
+
+
 def _url_api_llm() -> str:
     return os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
 
@@ -219,7 +231,14 @@ def recomendar_llm(
     # FIX13: identidad del cliente. El HTTP real se identifica por su endpoint; un cliente inyectado,
     # por el `cliente_id` explícito de quien lo inyecta. Sin `cliente_id`, un cliente inyectado no usa
     # la caché (ni lee ni escribe): id() de una función puede reutilizarse y no es una identidad fiable.
-    identidad = cliente_id if cliente_llm is not None else (cliente_id or _url_api_llm())
+    # FIX13 (lote 3): un cliente_id vacío o solo con espacios cuenta como ausente. La clave de caché
+    # (en memoria) usa la URL completa; el log solo recibe `cliente_id_log`, sin credenciales.
+    id_explicito = cliente_id.strip() if cliente_id and cliente_id.strip() else None
+    if cliente_llm is not None or id_explicito is not None:
+        identidad, identidad_log = id_explicito, id_explicito
+    else:
+        url = _url_api_llm()
+        identidad, identidad_log = url, _url_sin_credenciales(url)
     usar_cache = usar_cache and identidad is not None
     clave_cache = (cliente_registrado, identidad or "", modelo_efectivo, clave_hash)
     if usar_cache and clave_cache in _CACHE_MEMORIA:
@@ -238,7 +257,7 @@ def recomendar_llm(
                 "intentos": 0,
                 "fallback_sustituto": False,
                 "cliente": cliente_registrado,
-                "cliente_id": identidad,
+                "cliente_id": identidad_log,
                 "estado": a_dict(estado),
                 "recomendacion": a_dict(rec_hit),
             },
@@ -278,7 +297,7 @@ def recomendar_llm(
                     "intentos": intento,
                     "fallback_sustituto": False,
                     "cliente": cliente_registrado,
-                    "cliente_id": identidad,
+                    "cliente_id": identidad_log,
                     "estado": a_dict(estado),
                     "recomendacion": a_dict(rec),
                 },
@@ -305,7 +324,7 @@ def recomendar_llm(
             "intentos": len(errores),
             "fallback_sustituto": True,
             "cliente": cliente_registrado,
-            "cliente_id": identidad,
+            "cliente_id": identidad_log,
             "errores": errores,
             "estado": a_dict(estado),
             "recomendacion": a_dict(rec_fallback),
