@@ -15,8 +15,9 @@ export const etiquetaFuente: Record<Fuente<unknown>['origen'], string> = {
 
 class VersionIncompatible extends Error {}
 class SinApi extends Error {}
-class ErrorHttp extends Error {
-  constructor(readonly codigo: number, mensaje: string) { super(mensaje); }
+export class ErrorHttp extends Error {
+  // desdeApi: la respuesta la emitió el simulador (lleva X-Contract-Version), no un proxy sin backend
+  constructor(readonly codigo: number, mensaje: string, readonly desdeApi = false) { super(mensaje); }
 }
 
 function verificar(datos: unknown, versionCabecera?: string | null) {
@@ -33,7 +34,8 @@ async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
   const esJson = respuesta.headers.get('content-type')?.includes('application/json');
   if (!respuesta.ok) {
     const cuerpo = esJson ? await respuesta.json() : null;
-    throw new ErrorHttp(respuesta.status, cuerpo?.error || `Solicitud fallida (HTTP ${respuesta.status}).`);
+    throw new ErrorHttp(respuesta.status, cuerpo?.error || `Solicitud fallida (HTTP ${respuesta.status}).`,
+      respuesta.headers.has('X-Contract-Version'));
   }
   if (!esJson) throw new SinApi('Respuesta sin datos JSON.');
   const datos = await respuesta.json();
@@ -45,8 +47,13 @@ function lectura<T>(ruta: string) { return json<T>(ruta); }
 function envio<T>(ruta: string, cuerpo: object) {
   return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
 }
-function ausente(error: unknown) {
-  return !(error instanceof VersionIncompatible) && (!(error instanceof ErrorHttp) || [404, 405, 500, 502, 503, 504].includes(error.codigo));
+// La API se considera ausente (y se usan los datos exportados) si no responde, si responde sin JSON,
+// con 404/405, o con un 5xx que no viene del simulador (proxy de Vite sin backend). Un 5xx del propio
+// simulador es un error real y se muestra: no se cargan datos exportados en silencio (T-17, CAL-03).
+export function ausente(error: unknown) {
+  if (error instanceof VersionIncompatible) return false;
+  if (!(error instanceof ErrorHttp)) return true;
+  return [404, 405].includes(error.codigo) || (error.codigo >= 500 && !error.desdeApi);
 }
 async function disponibles<T>(api: () => Promise<T>, exportado: () => Promise<T>): Promise<Fuente<T>> {
   try {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from 'react';
 import { ID_INICIAL, obtenerCorrida, obtenerCorridas, simular, type Fuente } from './api/datos';
 import { ConfigDialogo, Dialogo, Enlace, Sidebar, TopNav, type Tema } from './components/Shell';
 import { buscarCorrida } from './components/TablaCorridas';
@@ -11,6 +11,18 @@ import { Sala } from './views/Sala';
 import { Seguimiento } from './views/Seguimiento';
 
 const Modelo = lazy(() => import('./views/Modelo'));
+
+// T-17: un error de render en una vista no deja la aplicación en blanco; se reinicia al cambiar de vista.
+export class LimiteError extends Component<{ children: ReactNode }, { error?: Error }> {
+  state: { error?: Error } = {};
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error('Error en la vista', error, info.componentStack); }
+  render() {
+    return this.state.error
+      ? <ErrorDatos error={`La vista falló: ${this.state.error.message}`} reintentar={() => this.setState({ error: undefined })} />
+      : this.props.children;
+  }
+}
 const rutaActual = () => window.location.pathname + window.location.search;
 const mediaTema = window.matchMedia('(prefers-color-scheme: dark)');
 function leerTema(): Tema | null {
@@ -132,6 +144,7 @@ export default function App() {
         abrir={abrirConfig} navegar={navegar} />
       <main id="contenido" className="contenido" tabIndex={-1}>
         {aviso && dialogo !== 'config' && <Aviso texto={aviso.texto} error={aviso.error} cerrar={() => setAviso(undefined)} />}
+        <LimiteError key={vista}>
         {vista === 'experimentos' ? <Experimentos productoInicial={config.producto} navegar={navegar} />
           : vista === 'modelo' ? <Suspense fallback={<Carga />}><Modelo /></Suspense>
             : !requiereCorrida ? <Vacio titulo="Vista desconocida" accion={<Enlace ruta="/" navegar={navegar} className="boton">Volver al Panel</Enlace>} />
@@ -148,6 +161,7 @@ export default function App() {
                           cambiarCorrida={(r, decision) => guardar({ datos: r, origen: 'api',
                             decisionesInteractivas: [...(visible.decisionesInteractivas ?? []), decision] })}
                           revision={revision} />}
+        </LimiteError>
       </main>
     </div>
     {dialogo === 'config' && <ConfigDialogo config={config} actualizar={setConfig} cerrar={() => setDialogo(undefined)}
