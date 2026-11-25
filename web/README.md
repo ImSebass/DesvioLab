@@ -50,7 +50,15 @@ Si la API responde con un error del propio simulador, la web lo muestra y no rec
 
 ## Parámetros
 
-La web no duplica los parámetros del modelo. Los productos, la cinética, los umbrales y los escenarios llegan por `/api/parametros` o `parametros.json`. En el código solo quedan las posiciones de la ruta, `L_P_KM` y `L_KM`, en `src/dominio.ts`; `tests/test_fixtures_web.py` comprueba que coincidan con `sim_core/params.py`. Los fixtures de `web/backend/` (`generar_fixtures.py`, `mock.py`) toman todos sus valores de `sim_core.params` (T-11).
+La fuente de los parámetros es `sim_core/params.py`. La web los obtiene así:
+
+- **Fichas de producto:** `/api/parametros` (o `parametros.json`) entrega solo `ParametrosProducto` (Eₐ, k_ref, vida útil y fuente). La vista Modelo construye su tabla con ellas.
+- **Ruta, umbrales y precio relativo:** no viajan por la API. Hay una copia en `src/dominio.ts` (`L_P_KM`, `L_KM`, `Q_D`, `Q_MIN_E`, `Q_MIN_D`, `ALPHA`), y los textos de la Sala IA se forman con esas constantes.
+- **Escenarios:** su descripción está escrita en `detalleEscenario` (`src/dominio.ts`), y hay notas con valores en la vista Modelo (km 80 y 200, α).
+
+`tests/test_fixtures_web.py` compara todas esas copias con `sim_core/params.py` y falla si alguna se desalinea.
+
+Los fixtures de `web/backend/` (`generar_fixtures.py`, `mock.py`) importan de `sim_core.params` los productos, la ruta, la cinética, los umbrales, α, I0, τ_u, C_0, τ_C, la capacidad y duración de los escenarios y los rangos de muestreo (T-11, FIX07). Solo quedan literales la conversión de kJ a J y los instantes fijos del viaje ilustrativo `fresa-D3-E3-r007` (inicio a las 2 h, alerta a las 2,5 h, 36 h de bloqueo).
 
 Los ejemplos históricos del contrato siguen en `web/public/data/mock/`. El generador de fixtures se puede ejecutar desde la raíz con `python -B -m web.backend.generar_fixtures`.
 
