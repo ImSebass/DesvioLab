@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import warnings
 
 import numpy as np
@@ -290,3 +291,80 @@ def test_lmm_analitico_varianza_de_replica_nula_no_da_p(monkeypatch: pytest.Monk
     assert lmm.var_replica == 0.0
     assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
     assert lmm.motivo is not None and "réplica" in lmm.motivo
+
+
+# --- FIX12 (Codex lote 3): criterio de varianza nula relativo a la escala, igual en los dos motores ---
+
+_DISENOS = {
+    "valido": SERIES_LMM,
+    "aditivo": {"E1": [0.0, 1.0, 2.0], "E2": [1.0, 2.0, 3.0], "E3": [2.0, 3.0, 4.0]},
+    "iguales": {"E1": [0.0, 1.0, 2.0], "E2": [0.0, 1.0, 2.0], "E3": [0.0, 1.0, 2.0]},
+    "sin_replica": {"E1": [1.0, 3.0, 2.0], "E2": [3.0, 1.0, 2.0], "E3": [2.0, 2.0, 2.0]},
+}
+
+
+def _escalar(series: dict[str, list[float]], f: float) -> dict[str, list[float]]:
+    return {e: [x * f for x in v] for e, v in series.items()}
+
+
+def _lmm(series: dict[str, list[float]], motor: str, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    with monkeypatch.context() as m:
+        if motor == "analitico":
+
+            def falla(*_a: object, **_k: object) -> None:
+                raise np.linalg.LinAlgError("forzado")
+
+            m.setattr(stats._smf, "mixedlm", falla)
+        with np.errstate(all="ignore"), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return stats.ajustar_lmm_escenario("D3", series)
+
+
+@pytest.mark.parametrize("motor", ["statsmodels", "analitico"])
+@pytest.mark.parametrize("diseno", list(_DISENOS))
+@pytest.mark.parametrize("factor", [100.0, 0.01, 0.001])
+def test_lmm_invariante_a_la_escala(
+    motor: str, diseno: str, factor: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reescalar la respuesta no cambia si se publica p ni su valor."""
+    base = _lmm(_DISENOS[diseno], motor, monkeypatch)
+    escalado = _lmm(_escalar(_DISENOS[diseno], factor), motor, monkeypatch)
+    for p0, p1 in ((base.p_e2_vs_e1, escalado.p_e2_vs_e1), (base.p_e3_vs_e1, escalado.p_e3_vs_e1)):
+        assert (p0 is None) == (p1 is None)
+        if p0 is not None:
+            assert p1 == pytest.approx(p0, abs=1e-6)
+    assert (base.p_e2_vs_e1 is None) == (diseno != "valido")
+
+
+@pytest.mark.parametrize("diseno", list(_DISENOS))
+def test_lmm_los_dos_motores_coinciden(diseno: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    sm = _lmm(_DISENOS[diseno], "statsmodels", monkeypatch)
+    an = _lmm(_DISENOS[diseno], "analitico", monkeypatch)
+    assert sm.motor == "statsmodels" and an.motor == "reml_bloques_balanceados"
+    for a, b in ((sm.p_e2_vs_e1, an.p_e2_vs_e1), (sm.p_e3_vs_e1, an.p_e3_vs_e1)):
+        assert (a is None) == (b is None)
+        if a is not None:
+            assert a == pytest.approx(b, abs=1e-6)
+
+
+def test_lmm_contraejemplo_reescalado_de_codex(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Codex lote 3: el diseño válido ×0,001 conservaba p en un motor y lo perdía en el otro."""
+    for motor in ("statsmodels", "analitico"):
+        r = _lmm(_escalar(SERIES_LMM, 0.001), motor, monkeypatch)
+        assert r.p_e2_vs_e1 == pytest.approx(0.1213353, abs=1e-6)
+        assert r.p_e3_vs_e1 == pytest.approx(0.1213353, abs=1e-6)
+
+
+@pytest.mark.parametrize("campos", [{"scale": float("inf")}, {"scale": float("nan")}, {"cov_re": "inf"}])
+def test_lmm_varianza_no_finita_no_da_p(campos: dict[str, object], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Codex lote 3: una varianza infinita con p finitos no se publica; tampoco el componente."""
+    import pandas as pd
+
+    if campos.get("cov_re") == "inf":
+        campos = {"cov_re": pd.DataFrame([[float("inf")]])}
+    _sustituir_ajuste(monkeypatch, _ajuste_falso(**campos))
+    lmm = stats.ajustar_lmm_escenario("D3", SERIES_LMM)
+    assert lmm.p_e2_vs_e1 is None and lmm.p_e3_vs_e1 is None
+    assert lmm.motivo is not None and "no finito" in lmm.motivo
+    for v in (lmm.var_residual, lmm.var_replica):
+        assert v is None or math.isfinite(v)

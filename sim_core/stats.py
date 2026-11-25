@@ -307,6 +307,38 @@ def evaluar_escenario(
     )
 
 
+# FIX12 (Codex lote 3): un componente de varianza es nulo si vale ≤ TOL × varianza de la respuesta.
+# Criterio relativo, invariante a la escala de los datos e igual para los dos motores (CLAUDE.md §7).
+TOL_VARIANZA_RELATIVA = 1e-6
+
+
+def _publicar_varianza(v: float) -> float | None:
+    return round(max(0.0, v), 6) if math.isfinite(v) else None
+
+
+def _componentes_no_validos(var_residual: float, var_replica: float, var_respuesta: float) -> list[str]:
+    """Motivos por los que el ajuste LMM no es válido para publicar p (lista vacía si es válido)."""
+    if not all(math.isfinite(v) for v in (var_residual, var_replica, var_respuesta)):
+        return ["componente de varianza no finito"]
+    if var_respuesta <= 0.0:
+        return ["la respuesta no tiene variabilidad"]
+    umbral = TOL_VARIANZA_RELATIVA * var_respuesta
+    motivos = []
+    if var_residual <= umbral:
+        motivos.append(f"varianza residual 0 (≤ {TOL_VARIANZA_RELATIVA:g} × varianza de la respuesta)")
+    if var_replica <= umbral:
+        motivos.append(f"varianza de réplica 0 (≤ {TOL_VARIANZA_RELATIVA:g} × varianza de la respuesta)")
+    return motivos
+
+
+def _varianza_muestral(valores: Sequence[float]) -> float:
+    n = len(valores)
+    if n < 2:
+        return 0.0
+    media = sum(valores) / n
+    return sum((v - media) ** 2 for v in valores) / (n - 1)
+
+
 @dataclass
 class ResultadoLMM:
     """Resultado del Modelo Lineal Mixto con réplica como intercepto aleatorio (CLAUDE.md §7)."""
@@ -318,8 +350,8 @@ class ResultadoLMM:
     efecto_e3_vs_e1: float
     p_e2_vs_e1: float | None
     p_e3_vs_e1: float | None
-    var_replica: float
-    var_residual: float
+    var_replica: float | None  # None si el componente no es finito (FIX12)
+    var_residual: float | None
     convergio: bool
     motor: str
     motivo: str | None = None  # por qué falta un p o por qué se usó el estimador analítico (CLAUDE.md §7)
@@ -370,6 +402,7 @@ def ajustar_lmm_escenario(
     m2 = sum(e2) / n if n else 0.0
     m3 = sum(e3) / n if n else 0.0
 
+    var_respuesta = _varianza_muestral([*e1, *e2, *e3])
     motivo_respaldo: str | None = None
     if n < 3:
         motivo_respaldo = f"statsmodels no se ajusta con n = {n} < 3 réplicas"
@@ -392,7 +425,7 @@ def ajustar_lmm_escenario(
             pvals = ajuste.pvalues
             k_e2 = "C(estrategia, Treatment(reference='E1'))[T.E2]"
             k_e3 = "C(estrategia, Treatment(reference='E1'))[T.E3]"
-            cov_re = float(ajuste.cov_re.iloc[0, 0]) if hasattr(ajuste.cov_re, "iloc") else 0.0
+            cov_re = float(ajuste.cov_re.iloc[0, 0]) if hasattr(ajuste.cov_re, "iloc") else math.nan
             p_e2, p_e3, motivos = None, None, []
             for clave, nombre in ((k_e2, "E2"), (k_e3, "E3")):
                 valor = float(pvals[clave]) if clave in pvals.index else math.nan
@@ -408,11 +441,8 @@ def ajustar_lmm_escenario(
             invalidez: list[str] = []
             if not convergio:
                 invalidez.append("el ajuste de statsmodels no convergió")
-            # Igual a 0 con la resolución publicada (6 decimales), la de var_residual y var_replica
-            if round(max(0.0, float(ajuste.scale)), 6) == 0.0:
-                invalidez.append("varianza residual 0")
-            if round(max(0.0, cov_re), 6) == 0.0:
-                invalidez.append("varianza de réplica 0")
+            escala = float(ajuste.scale)
+            invalidez.extend(_componentes_no_validos(escala, cov_re, var_respuesta))
             textos = " ".join(str(a.message) for a in avisos).lower()
             if any(s in textos for s in ("singular", "positive definite", "hessian")):
                 invalidez.append("ajuste singular (Hessiana no definida positiva)")
@@ -429,8 +459,8 @@ def ajustar_lmm_escenario(
                 efecto_e3_vs_e1=round(float(params.get(k_e3, m3 - m1)), 4),
                 p_e2_vs_e1=p_e2,
                 p_e3_vs_e1=p_e3,
-                var_replica=round(max(0.0, cov_re), 6),
-                var_residual=round(max(0.0, float(ajuste.scale)), 6),
+                var_replica=_publicar_varianza(cov_re),
+                var_residual=_publicar_varianza(escala),
                 convergio=convergio,
                 motor="statsmodels",
                 motivo=motivo_lmm,
@@ -458,21 +488,18 @@ def ajustar_lmm_escenario(
 
     var_residual = max(0.0, ms_err)
     var_replica = max(0.0, (ms_rep - ms_err) / k)
-    se_diff = math.sqrt(2.0 * var_residual / max(1, n))
 
     p_e2: float | None = None
     p_e3: float | None = None
-    motivo_p: str | None = None
-    if se_diff <= 1e-12:
-        # FIX03: con varianza residual nula el contraste no está definido; no se inventa p = 0 o 1
-        motivo_p = "varianza residual nula: el estimador analítico no da p"
-    elif round(var_replica, 6) == 0.0:
-        # FIX12: varianza de réplica 0 (estimación en el borde): ajuste no válido, sin p
-        motivo_p = "varianza de réplica 0: el estimador analítico no da p"
+    # FIX03/FIX12: mismo criterio relativo que la ruta de statsmodels; sin p si un componente es nulo
+    # o no finito (no se inventa p = 0 o 1)
+    no_validos = _componentes_no_validos(var_residual, var_replica, var_respuesta)
+    motivo_p = f"{'; '.join(no_validos)}: el estimador analítico no da p" if no_validos else None
     if motivo_p is not None:
         motivo_respaldo = f"{motivo_respaldo}; {motivo_p}" if motivo_respaldo else motivo_p
         logger.warning("LMM %s: %s", escenario, motivo_p)
     else:
+        se_diff = math.sqrt(2.0 * var_residual / n)
         p_e2 = round(math.erfc(abs(m2 - m1) / se_diff / math.sqrt(2.0)), 8)
         p_e3 = round(math.erfc(abs(m3 - m1) / se_diff / math.sqrt(2.0)), 8)
 
@@ -484,8 +511,8 @@ def ajustar_lmm_escenario(
         efecto_e3_vs_e1=round(m3 - m1, 4),
         p_e2_vs_e1=p_e2,
         p_e3_vs_e1=p_e3,
-        var_replica=round(var_replica, 6),
-        var_residual=round(var_residual, 6),
+        var_replica=_publicar_varianza(var_replica),
+        var_residual=_publicar_varianza(var_residual),
         convergio=True,
         motor="reml_bloques_balanceados",
         motivo=motivo_respaldo,
