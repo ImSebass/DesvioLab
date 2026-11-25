@@ -77,7 +77,7 @@
 - **Archivos:** `CLAUDE.md` §6 y §11 (regla de re-consulta y escalamiento al segundo rechazo), `sim_core/contracts.py` (literal `"segundo_rechazo"` y `CONTRACT_VERSION` minor), `docs/TABLERO.md` (solicitud 10 → en curso).
 - **Criterios de aceptación:** la regla queda en `CLAUDE.md` §6 sin ambigüedad (condición, frecuencia y escalamiento); `test_contracts.py` en verde.
 
-#### t03b · Implementación — Claude Code
+#### t03b · Implementación — Claude Code · **Hecha** (revisión y E2E pendientes; el cierre documental va con T-36)
 - **Rama:** `t03b-e3-reconsulta` (tras integrar t03a) · **Revisión:** Codex (punto de control) · **E2E:** Antigravity (F-05, F-06, F-07)
 - **Archivos:** `sim_core/strategies.py` (`_evaluar_invocacion_e3`, l. 405-411), `web/frontend/src/types/contracts.ts`, `tests/test_e3.py` (nuevo). Sin regenerar datos en la rama: la regeneración única se hace al final, tras t34b y T-03.
 - **Criterios de aceptación:** el caso de la solicitud 10 (fresa D3 E3, semilla 44, r = 2, `q0=0.75`, `duracion_disrupcion_h=72`, `tf_h=200`, `confianza_inicial=0.0`, `rechazo="statu_quo"`) termina `rescatado` con valor > 0. Las pruebas existentes de S2 y S3 siguen en verde.

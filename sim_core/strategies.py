@@ -159,6 +159,9 @@ class ControladorEstrategia:
     ultimo_reporte_decidido: ReporteVia | None = None
     ultima_accion_recomendada: Accion | None = None
     decision_forzada_aplicada: bool = False
+    # t03b (CLAUDE.md §6): rechazos consecutivos del operador a la misma acción recomendada
+    accion_rechazada: Accion | None = None
+    rechazos_consecutivos: int = 0
 
     recomendaciones: list[RecomendacionAgente] = field(default_factory=list)
     decisiones: list[DecisionOperador] = field(default_factory=list)
@@ -388,8 +391,10 @@ class ControladorEstrategia:
     ) -> None:
         """Invoca al agente IA (máximo 1 vez por hora con alerta activa y delta = 0).
 
-        Si es la primera recomendación, o si cambió la acción recomendada o el reporte de vía
-        respecto a la última decisión, abre un ciclo de decisión del operador / supervisor.
+        Abre un ciclo de decisión del operador / supervisor si es la primera recomendación, si
+        cambió la acción recomendada o el reporte de vía respecto a la última decisión, o si la
+        acción vigente (continuar, δ = 0) lleva a pérdida: VE_continuar = 0 y VE_desviar > 0
+        (re-consulta, CLAUDE.md §6, t03b).
         """
         rec, reporte_actual = self._consultar_agente(
             t_h=t_h,
@@ -402,10 +407,12 @@ class ControladorEstrategia:
         )
         self.t_ultima_invocacion_h = t_h
 
+        continuar_lleva_a_perdida = rec.valor_esperado_continuar <= 0.0 < rec.valor_esperado_desviar
         requiere_nueva_decision = (
             not self.decisiones
             or (rec.accion != self.ultima_accion_recomendada)
             or (reporte_actual != self.ultimo_reporte_decidido)
+            or continuar_lleva_a_perdida
         )
         if not requiere_nueva_decision:
             return
@@ -522,6 +529,29 @@ class ControladorEstrategia:
         # Respuesta del operador humano con probabilidad de aceptación p_acep = C_n
         acepta = self.u_aceptacion_operador < self.confianza_operador
         if acepta:
+            self.accion_rechazada, self.rechazos_consecutivos = None, 0
+        elif self.accion_rechazada == rec.accion and self.rechazos_consecutivos >= 1:
+            # Segundo rechazo consecutivo de la misma recomendación: decide el supervisor (CLAUDE.md §6)
+            self.accion_rechazada, self.rechazos_consecutivos = None, 0
+            dec = DecisionOperador(
+                lote_id=self.lote_id,
+                t_alerta_h=round(t_alerta, 6),
+                t_decision_h=round(t_h, 6),
+                accion_recomendada=rec.accion,
+                accion_tomada=rec.accion,
+                actor="supervisor",
+                retardo_h=round(retardo_real, 6),
+                escalado=True,
+                motivo_escalamiento="segundo_rechazo",
+                confianza_operador=round(self.confianza_operador, 4),
+            )
+            self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+            return
+        else:
+            self.rechazos_consecutivos = self.rechazos_consecutivos + 1 if self.accion_rechazada == rec.accion else 1
+            self.accion_rechazada = rec.accion
+
+        if acepta:
             accion_tomada: Accion = rec.accion
         elif self.rechazo == "statu_quo":
             accion_tomada = "continuar"
@@ -558,11 +588,11 @@ class ControladorEstrategia:
         self.decisiones.append(dec)
 
         if dec.escalado:
-            motivo_txt = (
-                "2 h sin respuesta del operador"
-                if dec.motivo_escalamiento == "sin_respuesta_2h"
-                else "camión a menos de 10 km de Pamplona sin decisión"
-            )
+            motivo_txt = {
+                "sin_respuesta_2h": "2 h sin respuesta del operador",
+                "a_menos_de_10km_pamplona": "camión a menos de 10 km de Pamplona sin decisión",
+                "segundo_rechazo": "segundo rechazo del operador a la misma recomendación",
+            }.get(dec.motivo_escalamiento or "", "escalamiento")
             eventos.append(
                 Evento(
                     t_h=dec.t_decision_h,
