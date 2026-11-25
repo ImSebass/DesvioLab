@@ -99,38 +99,38 @@ Reglas detectadas:
   - `7de3600 Núcleo actualizado y Fase I cerrada: solicitudes 2–6, resultados regenerados`
 - Los commits agrupan fases completas; el trabajo web (W1–W13) nunca se confirmó.
 
-**[Propuesta]** (para `AGENTS.md`):
-- Una rama por tarea del backlog con el formato `tNN-descripcion` (número de tarea con dos dígitos y descripción corta en minúsculas, sin tildes y separada por guiones), p. ej. `t01-versionar-web`, `t02-run-id-semilla`, `t03-e3-reconsulta`, `t09-pruebas-api`, `t18-alinear-claude-md`. El nombre de cada rama figura en `auditoria/BACKLOG_MEJORAS.md`.
-- Mensajes en español, en imperativo y con el ID: `T-02: incluir la semilla en run_id de corridas no canónicas`. El cuerpo explica el porqué y cita los hallazgos (FUN-01).
-- Una tarea = una rama = un PR. Codex la crea desde `main`, Claude Code revisa el diff y, tras el E2E de Antigravity (si aplica), la integra en `main`. No se hacen push directos a `main`.
-- Cambios de contrato en un PR propio, con `CONTRACT_VERSION` actualizado en Python y TS y una nota en `TABLERO.md`.
-- Commits aislados para el formateo masivo (`ruff format`), separados de los cambios de lógica.
+**Vigente (T-37, `CLAUDE.md` §9.2 regla 10):**
+- Una rama por tarea del backlog con el formato `tNN-descripcion` (número de tarea con dos dígitos y descripción corta en minúsculas, sin tildes y separada por guiones), p. ej. `t02a-run-id-spec`, `t07-endurecer-api`. Si la tarea separa spec y código: `tNNa-…` y `tNNb-…`. El nombre de cada rama figura en `auditoria/BACKLOG_MEJORAS.md`.
+- Mensajes en español, en imperativo y empezando por el ID: `T-02: incluir la semilla en run_id de corridas no canónicas`. El cuerpo explica el porqué y cita los hallazgos (FUN-01).
+- Claude Code crea la rama desde `main`, la integra con `merge --no-ff` cuando la definición de terminado está en verde y borra la rama. Sin remotos ni `push` salvo decisión explícita del equipo.
+- Cambios de contrato con `CONTRACT_VERSION` actualizado en Python y TS en la misma tarea y una nota en `TABLERO.md`.
+- Commits aislados para el formateo masivo (`ruff format`) y para los cambios de finales de línea, separados de los cambios de lógica.
 
 ## 7. Coordinación multiagente
 
-**Vigente en `CLAUDE.md` §9.1 (roles definitivos, 2026-11-24):**
+**Vigente en `CLAUDE.md` §9.1 (reparto de T-37, 2026-11-24):**
 
 | Agente | Rol | Escribe en |
 |---|---|---|
-| Claude Code | Líder técnico, auditor y responsable de la documentación: especificaciones, criterios de aceptación, revisión de diffs e integración de ramas | `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/**` (de `docs/TABLERO.md`, su estructura), `auditoria/**`, `sim_core/contracts.py`; integración en `main` |
-| Codex CLI | Desarrollador principal: implementa cada tarea en su rama `tNN-descripcion` con pruebas unitarias | `sim_core/**` (excepto `contracts.py`), `tests/**`, `web/**` (excepto `web/frontend/e2e/**`), `scripts/**`, `logs/`, `data/`, configuración de la raíz |
+| Claude Code | Todo el trabajo: especificación, implementación (código y pruebas unitarias), documentación e integración en `main` | Todo el repositorio, salvo `web/frontend/e2e/**` y los reportes de Codex en `auditoria/revisiones/` |
+| Codex CLI | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas en los puntos de control; no escribe código | Solo sus reportes en `auditoria/revisiones/` |
 | Antigravity CLI | QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción | `web/frontend/e2e/**` (pruebas E2E) y **reportes en `web/frontend/e2e/reportes/`** |
 
-**Principio de propiedad:** cada agente edita solo sus archivos. Si una tarea toca archivos de varios dueños, se divide en `tNNa` (Claude Code: spec, `CLAUDE.md`, `contracts.py`, documentación; rama `tNNa-descripcion`) y `tNNb` (Codex: implementación; rama `tNNb-descripcion`). `tNNa` se integra antes que `tNNb`.
+**Orden interno `tNNa`/`tNNb`:** cuando una tarea cambia la spec y el código, primero se integra `tNNa` (spec: `CLAUDE.md`, `contracts.py`, documentación) y después `tNNb` (código). Las dos las hace Claude Code.
 
-**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura; cualquier agente marca `[~]`/`[x]` en sus propias tareas; Antigravity añade una línea por fallo en §5.
+**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5; Codex enlaza sus reportes.
 
-Flujo por tarea: **spec** (Claude Code) → **implementación** (Codex, rama `tNN-descripcion`) → **revisión** (Claude Code) → **E2E** (Antigravity, flujos indicados en la tarea; reporte en `web/frontend/e2e/reportes/`) → **cierre** (Claude Code integra en `main`).
+Flujo por tarea: **spec** → **implementación** → **integración** (Claude Code; la tarea queda `[x] revisión y E2E pendientes`) → **punto de control** por lotes (revisión de Codex en `auditoria/revisiones/` y E2E de Antigravity con reporte en `web/frontend/e2e/reportes/`) → **cierre** (`[x]`).
 
 Reglas que se mantienen:
-1. Cada agente escribe solo en sus carpetas; las solicitudes cruzadas van a `docs/TABLERO.md` §5.
-2. Antes de empezar, cada agente marca su propia tarea `[~] (Agente)` en `docs/TABLERO.md`; al terminar, `[x]` con los archivos tocados. Una tarea a la vez por agente.
+1. Cada agente escribe solo en lo suyo (§7); las solicitudes de Codex y Antigravity van a `docs/TABLERO.md` §5 o a su reporte.
+2. Antes de empezar, la tarea se marca `[~]` en `docs/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` con los archivos tocados; tras el punto de control, `[x]`. Una tarea a la vez.
 3. Las ecuaciones y los parámetros salen solo de `CLAUDE.md`; prohibido ajustar constantes "para que se vea mejor".
 4. Secretos solo en `.env` (ignorado), nunca en código, logs ni JSON.
 5. `web/public/data/` (salvo `mock/`) lo escribe solo `sim_core/export.py`.
 
 **Definición de terminado (vigente en `CLAUDE.md` §9.2 regla 9; si difieren, gana `CLAUDE.md`):**
-`pytest -q` en verde · `npm run build` en verde si se toca `web/` (incluye `tsc --noEmit` y `vite build`) · `ruff check` sin errores · revisión de Claude Code aprobada · E2E en verde o marcado "E2E: no aplica" · documentación actualizada (incluido el tablero) · sin `NaN`/`inf` en las salidas JSON · contrato validado. La paridad automática Python/TS se añadirá cuando exista T-13.
+`pytest -q` en verde · `ruff check` sin errores en los archivos tocados · `npm run build` en verde si se toca `web/` (incluye `tsc --noEmit` y `vite build`) · sin `NaN`/`inf` en las salidas JSON · contrato validado · tablero y `CLAUDE.md` §11 actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control. La paridad automática Python/TS se añadirá cuando exista T-13.
 
 ## 8. Entorno y secretos
 
