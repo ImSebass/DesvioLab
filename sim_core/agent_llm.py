@@ -20,7 +20,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.contracts import (
@@ -73,6 +73,8 @@ cargar_env()
 # Tipo para inyectar un cliente LLM en pruebas o calibración:
 # (prompt_sistema, prompt_usuario, modelo, semilla) -> texto_respuesta
 ClienteLLM = Callable[[str, str, str, int], str]
+# T-06: cliente que respondió, registrado en cada línea del JSONL
+NombreCliente = Literal["openai", "inyectado", "determinista_local"]
 
 _CACHE_MEMORIA: dict[str, dict[str, Any]] = {}
 
@@ -194,9 +196,12 @@ def recomendar_llm(
     usar_cache: bool = True,
     cliente_llm: ClienteLLM | None = None,
     directorio_logs: Path | None = None,
+    nombre_cliente: NombreCliente | None = None,
 ) -> RecomendacionAgente:
     """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
     modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
+    # "openai" = cliente HTTP real; "inyectado" = función de prueba; la calibración local se declara a sí misma
+    cliente_registrado: NombreCliente = nombre_cliente or ("inyectado" if cliente_llm is not None else "openai")
     dir_logs = directorio_logs or RUTA_LOGS_DEFAULT
     clave_hash = hash_estado_agente(estado)
 
@@ -215,6 +220,7 @@ def recomendar_llm(
                 "cache_hit": True,
                 "intentos": 0,
                 "fallback_sustituto": False,
+                "cliente": cliente_registrado,
                 "estado": a_dict(estado),
                 "recomendacion": a_dict(rec_hit),
             },
@@ -253,6 +259,7 @@ def recomendar_llm(
                     "cache_hit": False,
                     "intentos": intento,
                     "fallback_sustituto": False,
+                "cliente": cliente_registrado,
                     "estado": a_dict(estado),
                     "recomendacion": a_dict(rec),
                 },
@@ -278,6 +285,7 @@ def recomendar_llm(
             "cache_hit": False,
             "intentos": len(errores),
             "fallback_sustituto": True,
+            "cliente": cliente_registrado,
             "errores": errores,
             "estado": a_dict(estado),
             "recomendacion": a_dict(rec_fallback),

@@ -438,6 +438,7 @@ def calibrar_llm_vs_sustituto(
             semilla=semilla,
             usar_cache=False,
             cliente_llm=llamador,
+            nombre_cliente=None if cliente_llm is not None else "determinista_local",
         )
         coincide = rec_sust.accion == rec_llm.accion
         if coincide:
