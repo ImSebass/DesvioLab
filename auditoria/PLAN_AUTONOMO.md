@@ -6,9 +6,9 @@
 
 ## Estado actual
 
-- **Actualizado:** 2026-11-24T23:58:19-05:00
-- **Paso en curso:** Paso 2: FIX12 (T-10, LMM sin convergencia, varianza nula o ajuste singular)
-- **Siguiente:** Paso 3: FIX13 (FIX06, identidad del cliente inyectado en la caché)
+- **Actualizado:** 2026-11-25T00:02:23-05:00
+- **Paso en curso:** Paso 2 casi terminado: FIX12 integrado; falta aplicar la regla de varianza de réplica 0 al estimador analítico del LMM
+- **Siguiente:** Completar FIX12 (estimador analítico), luego Paso 3: FIX13 (identidad del cliente inyectado en la caché), Paso 4 resoluciones del lote 2b, Paso 5 tarea de baja prioridad del envío por cercanía (F-07), Paso 6 Fase 2 (T-09, T-14) hasta el punto de control
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
