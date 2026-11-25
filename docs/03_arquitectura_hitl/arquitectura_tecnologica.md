@@ -98,5 +98,5 @@ Los contratos están definidos en `sim_core/contracts.py` (v1.0.0) y documentado
 | Operación sin cobertura | La alerta y el cálculo de Q_est ocurren en el borde. La nube solo añade el reporte de vía y el agente. |
 | Trazabilidad (ISO 22000:2018; Res. 2674/2013) | Registro inmutable de telemetría, recomendaciones y decisiones, con marca de tiempo. |
 | Costo del LLM | Invocación solo ante alerta, caché por hash del estado y sustituto por reglas como respaldo. |
-| Seguridad | TLS en MQTT y HTTPS, credenciales por dispositivo y claves de API en `.env` o un gestor de secretos. Sin datos personales en la telemetría. |
+| Seguridad | TLS en MQTT y HTTPS, credenciales por dispositivo y claves de API en `.env` (plantilla `.env.example`: `DESVIOLAB_LLM_API_KEY`, `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL`, `DESVIOLAB_PERMITIR_LLM`; T-05) o un gestor de secretos. En el prototipo, la API HTTP no llama al LLM salvo con `DESVIOLAB_PERMITIR_LLM=1`. Sin datos personales en la telemetría. |
 | Reproducibilidad | Temperatura 0 y semilla fija en el LLM; registro JSONL de cada interacción. |

@@ -80,7 +80,7 @@ npm --prefix frontend install
 npm run dev                                       # http://127.0.0.1:5173 (Vite envía /api al puerto 8000)
 ```
 
-Endpoints principales: `GET /api/salud`, `GET /api/parametros`, `POST /api/simular`, `GET /api/corridas`, `GET /api/corridas/{id}`, `GET /api/experimentos/{producto}`, `GET /api/confianza/{producto}`, `GET /api/telemetria/{id}`, `POST /api/agente/recomendar` y `POST /api/decision`. La documentación interactiva queda en `http://127.0.0.1:8000/docs`. Los contratos JSON están en `sim_core/contracts.py` y su traducción en `web/frontend/src/types/contracts.ts`.
+Endpoints principales: `GET /api/salud`, `GET /api/parametros`, `POST /api/simular`, `GET /api/corridas`, `GET /api/corridas/{id}`, `GET /api/experimentos/{producto}`, `GET /api/confianza/{producto}`, `GET /api/telemetria/{id}`, `POST /api/agente/recomendar` y `POST /api/decision`. La documentación interactiva queda en `http://127.0.0.1:8000/docs`. La API no tiene autenticación y rechaza `usar_llm=true` (HTTP 422) salvo con `DESVIOLAB_PERMITIR_LLM=1`; antes de exponerla fuera de la máquina, lee el aviso de seguridad de [`web/README.md`](web/README.md). Los contratos JSON están en `sim_core/contracts.py` y su traducción en `web/frontend/src/types/contracts.ts`.
 
 Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `web/public/data/mock/`.
 
@@ -132,4 +132,4 @@ Ramas, mensajes de commit y propiedad de archivos: [`AGENTS.md`](AGENTS.md) y [`
 
 ## Aviso
 
-`Propuesta Final.docx` contiene datos personales de los autores (documentos de identidad y correos). Desde T-01 está en `.gitignore`, pero **sigue en el historial de git**: antes de crear cualquier remoto hay que retirarlo del historial (no basta con borrarlo; tarea T-04 de `auditoria/BACKLOG_MEJORAS.md`) o sustituirlo por una versión anonimizada.
+`Propuesta Final.docx`, la fuente académica, contiene datos personales de los autores (documentos de identidad y correos), así que **no se versiona**. Desde T-01 está en `.gitignore`, y en T-04 se retiró de todo el historial con `git filter-repo`; los hashes anteriores a esa reescritura se traducen con `auditoria/revisiones/T-04_mapa_hashes.md`. Quien necesite el documento lo pide al equipo. Si alguna vez se versiona, debe ser una versión anonimizada.
