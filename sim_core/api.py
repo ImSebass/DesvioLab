@@ -1,7 +1,7 @@
 """API HTTP con FastAPI que expone los contratos de `sim_core` para el sitio web (TABLERO.md A15 y §3.2).
 
 Endpoints (base `/api`):
-- GET  `/api/salud`                  -> `{"ok": True, "version": "1.0.0"}`
+- GET  `/api/salud`                  -> `{"ok": True, "version": CONTRACT_VERSION}`
 - GET  `/api/parametros`             -> `ParametrosProducto[]`
 - POST `/api/simular`                -> `ResultadoCorrida`
 - GET  `/api/corridas`               -> `ResumenCorrida[]`
@@ -15,7 +15,9 @@ Endpoints (base `/api`):
 
 from __future__ import annotations
 
+import os
 import re
+from collections import OrderedDict
 from threading import RLock
 from typing import Any
 
@@ -24,12 +26,29 @@ from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.experiments import ejecutar_experimento
 from sim_core.export import RUTA_DATA_WEB_DEFAULT, config_corrida_referencia
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
-from sim_core.params import SEMILLA_BASE_DEFAULT
+from sim_core.params import REPLICA_MAX, SEMILLA_BASE_DEFAULT
 from sim_core.simulate import resumir_corrida, simular
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
 
 _PATRON_RUN_ID = re.compile(r"^(fresa|lechuga|res|pollo)-(D[0-4])-(E[1-3])-r(\d+)$")
+
+# T-07: máximo de corridas que guarda el gestor en memoria (LRU; las más antiguas salen primero)
+MAX_CORRIDAS_MEMORIA = 500
+# T-07: variable de entorno que habilita `usar_llm=true` en la API (por defecto, bloqueado)
+VAR_PERMITIR_LLM = "DESVIOLAB_PERMITIR_LLM"
+
+
+class RecursoNoEncontrado(Exception):
+    """Recurso pedido por la API que no existe (→ 404). Un KeyError interno es un 500."""
+
+    def __init__(self, recurso: str) -> None:
+        super().__init__(recurso)
+        self.recurso = recurso
+
+
+def llm_permitido() -> bool:
+    return os.environ.get(VAR_PERMITIR_LLM, "").strip() == "1"
 
 
 def _validar_entrada(tipo: type[Any], cuerpo: Any) -> Any:
@@ -61,10 +80,11 @@ def _validar_estado_agente(estado: c.EstadoAgente) -> None:
 class GestorSimulacionAPI:
     """Almacén en memoria con generación bajo demanda y soporte de decisiones interactivas."""
 
-    def __init__(self, precalentar: bool = True) -> None:
+    def __init__(self, precalentar: bool = True, max_corridas: int = MAX_CORRIDAS_MEMORIA) -> None:
         self.candado = RLock()
         self.parametros = dict(CATALOGO_PRODUCTOS)
-        self.corridas: dict[str, c.ResultadoCorrida] = {}
+        self.max_corridas = int(max_corridas)
+        self.corridas: OrderedDict[str, c.ResultadoCorrida] = OrderedDict()
         self.decisiones_registradas: dict[str, c.DecisionOperador] = {}
         self.experimentos_cache: dict[c.ProductoId, c.ResultadoExperimento] = {}
         self.confianza_cache: dict[c.ProductoId, c.CampanaConfianza] = {}
@@ -83,23 +103,35 @@ class GestorSimulacionAPI:
                         semilla=SEMILLA_BASE_DEFAULT,
                         replica=0,
                     )
-                    corrida = simular(cfg)
-                    self.corridas[corrida.run_id] = corrida
+                    self._guardar(simular(cfg))
 
         # Corrida de referencia fresa-D3-E3-r007 usada por las vistas de ejemplo (semilla 42 + 7)
-        corrida_ref = simular(config_corrida_referencia())
-        self.corridas[corrida_ref.run_id] = corrida_ref
+        self._guardar(simular(config_corrida_referencia()))
 
-    def ejecutar_simulacion(self, config: c.ConfigCorrida) -> c.ResultadoCorrida:
-        corrida = simular(config)
+    def _guardar(self, corrida: c.ResultadoCorrida) -> None:
+        """Guarda la corrida como la más reciente y expulsa las más antiguas por encima del límite."""
         with self.candado:
             self.corridas[corrida.run_id] = corrida
+            self.corridas.move_to_end(corrida.run_id)
+            while len(self.corridas) > self.max_corridas:
+                expulsada, _ = self.corridas.popitem(last=False)
+                self.decisiones_registradas.pop(expulsada, None)
+
+    def ejecutar_simulacion(self, config: c.ConfigCorrida) -> c.ResultadoCorrida:
+        if config.usar_llm and not llm_permitido():
+            raise c.ContratoInvalido(
+                f"usar_llm=true está deshabilitado en la API; se habilita con {VAR_PERMITIR_LLM}=1"
+            )
+        corrida = simular(config)
+        with self.candado:
             self.decisiones_registradas.pop(corrida.run_id, None)
+            self._guardar(corrida)
         return corrida
 
     def obtener_corrida(self, run_id: str) -> c.ResultadoCorrida:
         with self.candado:
             if run_id in self.corridas:
+                self.corridas.move_to_end(run_id)
                 return self.corridas[run_id]
 
         # Si el run_id sigue el formato canónico producto-Dx-Ey-rNNN, simularlo bajo demanda
@@ -107,6 +139,8 @@ class GestorSimulacionAPI:
         if m:
             prod, esc, est, rep_str = m.groups()
             rep = int(rep_str)
+            if rep > REPLICA_MAX:
+                raise RecursoNoEncontrado(run_id)
             cfg = c.ConfigCorrida(
                 producto=prod,  # type: ignore[arg-type]
                 escenario=esc,  # type: ignore[arg-type]
@@ -115,11 +149,10 @@ class GestorSimulacionAPI:
                 replica=rep,
             )
             corrida = simular(cfg)
-            with self.candado:
-                self.corridas[corrida.run_id] = corrida
+            self._guardar(corrida)
             return corrida
 
-        raise KeyError(run_id)
+        raise RecursoNoEncontrado(run_id)
 
     def listar_corridas(
         self,
@@ -146,13 +179,13 @@ class GestorSimulacionAPI:
                 raise c.ContratoInvalido("La decisión interactiva de esta corrida ya fue registrada")
 
             corrida_actualizada = simular(original.config, decision_operador=decision)
-            self.corridas[corrida_actualizada.run_id] = corrida_actualizada
+            self._guardar(corrida_actualizada)
             self.decisiones_registradas[corrida_actualizada.run_id] = decision
             return corrida_actualizada
 
     def obtener_experimento(self, producto: c.ProductoId) -> c.ResultadoExperimento:
         if producto not in CATALOGO_PRODUCTOS:
-            raise KeyError(producto)
+            raise RecursoNoEncontrado(str(producto))
         with self.candado:
             if producto not in self.experimentos_cache:
                 archivo = RUTA_DATA_WEB_DEFAULT / "experimentos" / f"{producto}.json"
@@ -166,7 +199,7 @@ class GestorSimulacionAPI:
 
     def obtener_confianza(self, producto: c.ProductoId) -> c.CampanaConfianza:
         if producto not in CATALOGO_PRODUCTOS:
-            raise KeyError(producto)
+            raise RecursoNoEncontrado(str(producto))
         with self.candado:
             if producto not in self.confianza_cache:
                 archivo = RUTA_DATA_WEB_DEFAULT / "confianza" / f"{producto}.json"
@@ -225,10 +258,9 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
         mensajes = [f"{'.'.join(str(loc) for loc in e['loc'])}: {e['msg']}" for e in exc.errors()]
         return JSONResponse({"error": " · ".join(mensajes)}, status_code=422)
 
-    @app.exception_handler(KeyError)
-    async def manejar_no_encontrado(_request: Request, exc: KeyError) -> JSONResponse:
-        clave = exc.args[0] if exc.args else "desconocido"
-        return JSONResponse({"error": f"No existe el recurso {clave}"}, status_code=404)
+    @app.exception_handler(RecursoNoEncontrado)
+    async def manejar_no_encontrado(_request: Request, exc: RecursoNoEncontrado) -> JSONResponse:
+        return JSONResponse({"error": f"No existe el recurso {exc.recurso}"}, status_code=404)
 
     @app.get("/api/salud")
     def salud() -> dict[str, Any]:

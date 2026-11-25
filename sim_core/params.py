@@ -100,6 +100,7 @@ N_VIAJES_CAMPANA: int = 40  # Campañas de 40 viajes consecutivos (H3)
 
 # Diseño experimental (CLAUDE.md §7)
 N_REPLICAS_EXPERIMENTO: int = 30
+REPLICA_MAX: int = 9999  # T-07: el run_id usa r{replica:03d}; límite de entrada de la API y de ConfigCorrida
 SEMILLA_BASE_DEFAULT: int = 42
 
 # --------------------------------------------------------------------------------------

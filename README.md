@@ -96,7 +96,7 @@ Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `w
 
 ### 5. Agente LLM (opcional)
 
-Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se define `DESVIOLAB_LLM_MODEL` y la clave correspondiente en un archivo `.env`, que no se versiona. Las pruebas nunca llaman a la API. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md).
+Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se define `DESVIOLAB_LLM_MODEL` y la clave correspondiente en un archivo `.env`, que no se versiona. La API HTTP rechaza `usar_llm=true` (HTTP 422) salvo que el servidor se arranque con `DESVIOLAB_PERMITIR_LLM=1`. Las pruebas nunca llaman a la API. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md).
 
 ## Trabajo multiagente
 
