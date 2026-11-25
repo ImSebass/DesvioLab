@@ -42,7 +42,7 @@ from sim_core.experiments import (  # noqa: E402
     calibrar_llm_vs_sustituto,
     ejecutar_experimento_producto,
 )
-from sim_core.export import exportar_datos_web, versiones_entorno  # noqa: E402
+from sim_core.export import escribir_csv, escribir_texto, exportar_datos_web, versiones_entorno  # noqa: E402
 from sim_core.params import N_REPLICAS_EXPERIMENTO, N_VIAJES_CAMPANA, SEMILLA_BASE_DEFAULT  # noqa: E402
 from sim_core.simulate import simular  # noqa: E402
 from sim_core.stats import ajustar_lmm_escenario, calcular_estadistico, evaluar_escenario  # noqa: E402
@@ -89,16 +89,11 @@ def _estilo() -> None:
 
 
 def _csv(ruta: Path, filas: list[dict]) -> None:
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    with ruta.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(filas[0].keys()))
-        w.writeheader()
-        w.writerows(filas)
+    escribir_csv(ruta, filas)
 
 
 def _json(ruta: Path, obj) -> None:
-    ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+    escribir_texto(ruta, json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False))
 
 
 def _git_commit() -> str:

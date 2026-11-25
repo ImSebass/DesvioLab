@@ -239,7 +239,7 @@ def _registrar_log_jsonl(
     try:
         directorio_logs.mkdir(parents=True, exist_ok=True)
         archivo = directorio_logs / "interacciones.jsonl"
-        with archivo.open("a", encoding="utf-8") as f:
+        with archivo.open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(registro, ensure_ascii=False) + "\n")
     except OSError:
         # En entornos de solo lectura no interrumpir la simulación por fallo de escritura de log

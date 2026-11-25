@@ -15,6 +15,7 @@ Nota: No modifica `web/public/data/mock/` (lo genera `web/backend/generar_fixtur
 
 from __future__ import annotations
 
+import csv
 import json
 from collections.abc import Sequence
 from datetime import UTC, datetime
@@ -103,9 +104,32 @@ def exportar_corredor(destino: Path | str = RUTA_DATA_WEB_DEFAULT) -> Path:
     return ruta
 
 
-def _escribir_json_seguro(ruta: Path, payload_json: str) -> None:
+def escribir_texto(ruta: Path | str, texto: str) -> Path:
+    """Escribe un archivo de datos en UTF-8 con finales de línea LF en cualquier sistema (FIX14).
+
+    `Path.write_text` y `open(..., "w")` traducen "\n" a "\r\n" en Windows; con `newline="\n"` no se
+    traduce, así que el archivo es idéntico byte a byte en Windows y en Linux (CLAUDE.md §9.2 regla 7).
+    """
+    ruta = Path(ruta)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    ruta.write_text(payload_json, encoding="utf-8")
+    with ruta.open("w", encoding="utf-8", newline="\n") as f:
+        f.write(texto)
+    return ruta
+
+
+def escribir_csv(ruta: Path | str, filas: Sequence[dict[str, Any]]) -> Path:
+    """CSV en UTF-8 con LF (FIX14). `csv` usa "\r\n" por defecto en todos los sistemas; se fija "\n"."""
+    ruta = Path(ruta)
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    with ruta.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(filas[0].keys()), lineterminator="\n")
+        w.writeheader()
+        w.writerows(filas)
+    return ruta
+
+
+def _escribir_json_seguro(ruta: Path, payload_json: str) -> None:
+    escribir_texto(ruta, payload_json)
 
 
 def _serializar_lista_contratos(items: Sequence[Any]) -> str:

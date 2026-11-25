@@ -7,6 +7,7 @@ from pathlib import Path
 from random import Random
 
 from sim_core import contracts as c
+from sim_core.export import escribir_texto
 from sim_core.params import C_0_INICIAL, TAU_C_VIAJES
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
 
@@ -18,9 +19,8 @@ PARAMETROS = [CATALOGO_PRODUCTOS[p] for p in c.PRODUCTOS]
 
 
 def guardar(ruta, datos, sangria=None):
-    archivo = DATOS / f"{ruta}.json"
-    archivo.parent.mkdir(parents=True, exist_ok=True)
-    archivo.write_text(
+    escribir_texto(
+        DATOS / f"{ruta}.json",
         json.dumps(
             datos,
             ensure_ascii=False,
@@ -29,7 +29,6 @@ def guardar(ruta, datos, sangria=None):
             separators=(",", ":") if sangria is None else None,
         )
         + "\n",
-        encoding="utf-8",
     )
 
 

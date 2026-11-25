@@ -23,6 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from sim_core.contracts import PRODUCTOS, ConfigCorrida  # noqa: E402
+from sim_core.export import escribir_csv  # noqa: E402
 from sim_core.simulate import simular  # noqa: E402
 
 sys.path.insert(0, str(RAIZ / "scripts"))
@@ -99,10 +100,7 @@ def main() -> None:
                         }
                     )
         print("listo", prod, flush=True)
-    with ruta.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(filas[0]))
-        w.writeheader()
-        w.writerows(filas)
+    escribir_csv(ruta, filas)
     _figura(filas)
 
 
