@@ -8,12 +8,12 @@
 
 | Cambio | Causa | Magnitud |
 |---|---|---|
-| Todas las corridas cambian ligeramente (cada réplica tiene su `k_ref` y su `Ea`) | **t34b** (incertidumbre cinética, CLAUDE.md §5) | Diseño principal: ≤ 0,05 pp en el valor recuperado medio de cualquier celda; mismas conclusiones y mismos p de Friedman y Wilcoxon. LMM de D3: efectos ≤ 0,05 pp; p de E3 − E1 de 0,0035–0,0066 a 0,0036–0,0082. |
+| Todas las corridas cambian ligeramente (cada réplica tiene su `k_ref` y su `Ea`) | **t34b** (incertidumbre cinética, CLAUDE.md §5) | Diseño principal: ≤ 0,06 pp en el valor recuperado medio de cualquier celda (máximos por producto 0,032 / 0,015 / 0,043 / 0,052 pp; el «≤ 0,05 pp» de la primera versión era el máximo redondeado a centésimas, corrección del lote 4); mismas conclusiones y mismos p de Friedman y Wilcoxon. LMM de D3: efectos ≤ 0,05 pp; p de E3 − E1 de 0,0035–0,0066 a 0,0036–0,0082. |
 | LMM de D0, D1, D2 y D4 sin p (antes p = 0 o 1) | **FIX12** (estadística) | 16 de 20 filas: las tres estrategias empatan réplica a réplica; el p que se publicaba no tenía sentido. |
 | E3 en la exploración Q0 × duración y en la sensibilidad con Q0 reducida | **T-03** (re-consulta y segundo rechazo; FIX04) | En las 28 celdas en que E1 pierde el lote: E3 sube de 57–67 % (contraria) y 53–58 % (statu quo) a **64–70 %** en ambos modos, con **0 % de desperdicio** (antes 3–20 %). Celda más afectada: +13,9 pp. |
 | E1 en tres celdas de la exploración (res 0,9/72 h, res 0,8/36 h, pollo 1,0/72 h) y en la sensibilidad Q0 = 0,8 (0 → 11,7 %) | **t34b** | Con la cinética muestreada, algunas réplicas llegan por encima de Q_min,E: E1 pasa de perder el lote en 29 celdas a perderlo en 28. |
 | `fresa-D3-E3-r007` | **T-02** | Semilla 49 (ya exportada en T-02; ahora con el resto de los datos). |
-| Sin cambios: campañas de confianza (C final 0,899; acierto del agente 1,0 en todos los productos y semillas), E3 con confianza fija y semántica del rechazo en el diseño principal (≤ 0,05 pp) | — | El agente sigue acertando siempre, también al decidir con la cinética nominal (t34a2). |
+| Sin cambios: campañas de confianza (C final 0,899; acierto del agente 1,0 en los 384 viajes con alerta de todos los productos y semillas), E3 con confianza fija y semántica del rechazo en el diseño principal (≤ 0,06 pp) | — | En las campañas el agente acierta en todos los viajes con alerta, también al decidir con la cinética nominal (t34a2). **Corrección (lote 4):** no acierta siempre; en el diseño principal falla una vez (pollo/D3/r17, por el error del reporte de vía; `informe_final.md` §4.8). |
 | Nuevo: barrido `conocer_cinetica` | **t34b** | En D3 y D4, E2 y E3 obtienen **exactamente** el mismo valor recuperado medio (30 réplicas) con la cinética nominal y con la del lote, en los cuatro productos: con ±10 % de incertidumbre, decidir con la cinética nominal no cuesta valor en el diseño de la propuesta. |
 
 ## Tablas (fresa y LMM de los cuatro productos)
