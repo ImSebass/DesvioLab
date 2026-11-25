@@ -3,7 +3,7 @@
 - **Fecha:** 2026-11-24 · **Fuente:** `AUDITORIA_INICIAL.md` (los IDs entre paréntesis remiten a los hallazgos)
 - **Orden:** prioridad descendente (no hay CRÍTICAS; primero las ALTAS).
 - **Responsables (según `CLAUDE.md` §9.1):** Claude Code escribe la spec, revisa e integra; Codex implementa en la rama `tNN-descripcion` con pruebas unitarias; Antigravity ejecuta los flujos E2E indicados y reporta fallos sin tocar el código de producción. Flujo: spec → implementación → revisión → E2E → cierre.
-- **Definición de terminado común:** `python -m pytest -q` en verde, `ruff check` sin hallazgos nuevos en los archivos tocados, `npm run build` en verde si se toca `web/`, sin `NaN`/`inf` en el JSON, tablero actualizado y commit en una rama propia (ver `CONVENCIONES.md`).
+- **Definición de terminado común:** la de `CLAUDE.md` §9.2 regla 9 (pruebas en verde con `python -m pytest -q` y `npm run build` si se toca `web/`; `ruff check` sin errores; revisión de Claude Code aprobada; E2E en verde o "E2E: no aplica"; documentación y tablero actualizados; sin `NaN`/`inf` en el JSON y contrato validado), con el trabajo en una rama propia (ver `CONVENCIONES.md`).
 
 > **Reglas de coordinación (`CLAUDE.md` §9.1):** cada agente edita solo sus archivos. Si una tarea toca archivos de varios dueños, se divide en `tNNa` (Claude Code: spec, `CLAUDE.md`, `contracts.py`, documentación) y `tNNb` (Codex: implementación); `tNNa` se integra antes que `tNNb`. Un cambio de `sim_core/contracts.py` sube `CONTRACT_VERSION` en `tNNa`; Codex replica el cambio en `contracts.ts` en `tNNb`.
 
@@ -186,10 +186,24 @@
 
 ### T-18 · Documentación alineada (DOC-01…DOC-06)
 - **Responsable:** Claude Code (spec, implementación e integración) · E2E: no aplica
-- **División:** todos los archivos son de Claude Code (`CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md`), así que solo existe **t18a** (rama `t18a-alinear-documentacion`); no hay t18b.
+- **División:** todos los archivos son de Claude Code (`CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md`), así que solo existe **t18a** (rama `t18a-documentacion`); no hay t18b.
 - **Archivos:** `CLAUDE.md` §1 (incluida la fuente académica externa o anonimizada, procedente de T-04), §3.6, §5, §6, §8, §9.3, §11; `docs/DISENO_UI.md` §1, §6, §7, §8; `docs/TABLERO.md` §1, §3.2, §4; `docs/02_modelo_matematico/guia_vensim.md` §6; `docs/03_arquitectura_hitl/*`; `README.md` (incluido el aviso de datos personales, procedente de T-04); `AGENTS.md` (nuevo).
 - **Criterios:** cada fila ❌/🕒 de `VALIDACION_DOCUMENTACION.md` queda resuelta o justificada.
 - **Pruebas:** `test_contracts.py` (los ejemplos de `TABLERO.md` §3.3 siguen validando).
+- **Estado (2026-11-24): hecha en parte en `t18a-documentacion`.** Resuelto: árbol de `CLAUDE.md` §1 y stack real en §9.3; σ y truncamiento de la incertidumbre en §5; tirada única de aceptación declarada como `SUPUESTO` en §3.6 (DOC-06, parte FUN-03) y en `modelo_matematico.md` §6; estado de las pruebas en §8; `DISENO_UI.md` §1, §6, §7 y §8 (rutas, componentes reales, gráficas SVG, mapa esquemático local); `TABLERO.md` W1/W2 (rutas), §3.2 (404 y `X-Contract-Version`) y §4 (61 corridas); `guia_vensim.md` §6; `README.md` (estructura, instalación en bash/WSL, sección "Desarrollo", aviso del historial); `AGENTS.md` (nuevo).
+- **Partes excluidas** (las cambiará otra tarea; se documentan cuando esa tarea esté integrada):
+  - **Pendiente tras T-02** (t02a): `CLAUDE.md` §5, regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`; `TABLERO.md` §1 I4, nota sobre `fresa-D3-E3-r007` exportada con la semilla 42.
+  - **Pendiente tras T-03** (t03a/t03b): `CLAUDE.md` §6, regla de nueva consulta tras un rechazo y escalamiento al segundo rechazo; `TABLERO.md` §5, cierre de la solicitud 10; `protocolo_hitl.md` §7 (L10); `docs/04_resultados_articulo/` (resultados de E3 regenerados).
+  - **Pendiente tras T-05** (t05a): variables del LLM y carga de `.env` en `CLAUDE.md` §6 (agentes), `README.md` §5, `docs/calibracion_agente.md` §4 y `arquitectura_tecnologica.md` §5.
+  - **Pendiente tras T-12** (t12a): `CLAUDE.md` §6, modo interactivo de la Sala IA (cuántas decisiones admite una corrida); `protocolo_hitl.md` §8; `TABLERO.md` §3.2, 422 por decisión duplicada.
+  - **Pendiente tras T-04:** redacción final de la fuente académica en `CLAUDE.md` (encabezado y §1) y del aviso de `README.md` (externa o anonimizada), una vez reescrito el historial.
+  - **Pendiente tras T-06:** `docs/calibracion_agente.md`, el log registra `"modelo": "gpt-4o-mini"` aunque el cliente sea determinista (FUN-06).
+  - **Pendiente tras T-07:** `CLAUDE.md` §5, validación de las sobrescrituras de `ConfigCorrida` (p. ej. `error_reporte` ∈ [−0,5; 0,5]); `README.md` §3, aviso sobre `usar_llm`.
+  - **Pendiente tras T-09, T-17 y T-20:** `CLAUDE.md` §8, filas de `test_api.py`, de las pruebas del frontend y de la división de `test_reproducibility.py`.
+  - **Pendiente tras T-10:** ruta de `corredor.geojson` en `CLAUDE.md` §1 y `DISENO_UI.md` §8 si se mueve a `sim_core/datos/`.
+  - **Pendiente tras T-15:** `README.md` §2, "reproducible byte a byte" con versiones fijadas.
+  - **Pendiente tras T-24:** `CLAUDE.md` §9.3, fuentes locales en lugar de Google Fonts.
+  - Fuera de T-18 por propiedad: `web/README.md` (Codex) — limitación de la Sala IA (T-12), advertencia de seguridad en producción (T-07) y parámetros duplicados (T-11).
 
 ---
 
@@ -197,7 +211,8 @@
 
 | ID | Título | Archivos | Criterio de aceptación | Pruebas | Responsable (spec/revisión · implementación · E2E) |
 |---|---|---|---|---|---|
-| T-19 | Una tirada de aceptación por decisión (FUN-03), **tras una decisión de Claude Code en `CLAUDE.md`** | `sim_core/disruptions.py`, `sim_core/strategies.py` | Tiradas derivadas de `(semilla, índice de decisión)`; se mantienen los números aleatorios comunes | `test_e3.py::test_tiradas_independientes_reproducibles` | Claude Code (decisión en `CLAUDE.md` §6) · Codex `t19-tiradas-aceptacion` · Antigravity F-05 |
+| t19a | Una tirada de aceptación por decisión (FUN-03): **decisión y regla** | `CLAUDE.md` §3.6, §6 y §11 | La regla queda escrita (una tirada por decisión derivada de `(semilla, índice de decisión)`, o se mantiene la tirada única por viaje, que T-18 declara como `SUPUESTO`) | revisión | Claude Code · Claude Code (rama `t19a-tiradas-aceptacion-spec`) · no aplica |
+| t19b | Una tirada de aceptación por decisión (FUN-03): **implementación**, tras t19a (solo si t19a decide cambiarla) | `sim_core/disruptions.py`, `sim_core/strategies.py`, `tests/test_e3.py` | Tiradas derivadas de `(semilla, índice de decisión)`; se mantienen los números aleatorios comunes | `test_e3.py::test_tiradas_independientes_reproducibles` | Claude Code · Codex `t19b-tiradas-aceptacion` · Antigravity F-05 |
 | T-20 | Separar `test_reproducibility.py` y marcar las pruebas lentas (PRU-05) | `tests/*`, `pyproject.toml` (`markers`) | Ningún archivo de pruebas mezcla más de un módulo; `pytest -m "not slow"` < 15 s | la suite | Claude Code · Codex `t20-separar-pruebas` · no aplica |
 | T-21 | Refactorizar ramas repetidas en `simulate.py` y dividir `experiments.py` (ARQ-06) | `sim_core/simulate.py`, `sim_core/experiments.py`, `sim_core/calibracion.py`, `sim_core/sensibilidad.py` | Mismos resultados byte a byte | `test_reproducibility.py` | Claude Code · Codex `t21-refactor-simulate` · no aplica |
 | T-22 | `ProcessPoolExecutor` en experimentos (RND-03) | `sim_core/experiments.py` | Mismo resultado que en serie y tiempo menor en ≥ 4 núcleos | `test_experimentos.py::test_paralelo_igual_a_serie` | Claude Code · Codex `t22-procesos-experimentos` · no aplica |
@@ -205,13 +220,15 @@
 | T-24 | Fuentes locales y CSP (SEG-04) | `web/frontend/index.html`, `web/frontend/src/styles/` | Sin solicitudes a `fonts.googleapis.com` | E2E F-09 | Claude Code · Codex `t24-fuentes-csp` · Antigravity F-09, F-13 |
 | T-25 | Rescatar los scripts de verificación útiles (OPS-05) | Copiar desde `web/frontend/.cache/` (`verificar.cjs`, `vista-local.cjs`, `servidor-local.py`) y `.cache/integracion-web/verificar.cjs` hacia `web/frontend/e2e/` | Los scripts útiles quedan versionados y documentados en `web/frontend/e2e/`; no se borra nada fuera de esa carpeta | ejecutar los scripts copiados contra el build | Antigravity (rama `t25-rescatar-scripts-e2e`) · revisión Claude Code · E2E: no aplica |
 | T-25b | Borrar artefactos del árbol (OPS-05) y el CSV de Vensim huérfano (FUN-08), tras T-25 | `web/backend/.venv`, `web/frontend/.cache`, `.cache/`, `tests/fixtures/vensim/referencia_fresa_d2_e1_e2.csv` | `du -sh web` < 100 MB; ningún script útil se pierde (T-25 integrada) | `pytest -q` | Claude Code · Codex `t25b-limpiar-artefactos` · no aplica |
-| T-26 | Decidir el destino de `web/backend/` (ARQ-05) | `web/backend/*`, `README.md` | Eliminado, o con prueba propia y documentado | `test_fixtures_web.py` | Claude Code (decide el destino) · Codex `t26-web-backend` · no aplica |
+| t26a | Decidir el destino de `web/backend/` (ARQ-05): **decisión y documentación** | `README.md` (estructura), `CLAUDE.md` §1 | Decisión registrada (eliminar o conservar con prueba propia) y documentación coherente con ella | revisión | Claude Code · Claude Code (rama `t26a-web-backend-decision`) · no aplica |
+| t26b | Decidir el destino de `web/backend/` (ARQ-05): **implementación**, tras t26a | `web/backend/*`, `web/README.md`, `tests/test_fixtures_web.py` | Eliminado, o con prueba propia, según t26a | `test_fixtures_web.py` | Claude Code · Codex `t26b-web-backend` · no aplica |
 | T-27 | Objetivo de despliegue documentado (OPS-06) | `web/README.md`, opcional `Dockerfile` | Pasos reproducibles; requiere antes T-07 | manual | Claude Code · Codex `t27-despliegue` · Antigravity F-10 |
-| T-28 | Dividir T-19 y T-26 en `a`/`b` según el principio de propiedad | `auditoria/BACKLOG_MEJORAS.md` | T-19 (regla en `CLAUDE.md` §6 + código de Codex) y T-26 (`README.md` + `web/backend/`) quedan como `t19a/t19b` y `t26a/t26b` | revisión | Claude Code · Claude Code · no aplica |
-| T-29 | Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Claude Code · no aplica |
-| T-30 | Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
-| T-31 | Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
-| T-33 | Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
+| T-28 | **Hecha (rama `t18a-documentacion`).** Dividir T-19 y T-26 en `a`/`b` según el principio de propiedad | `auditoria/BACKLOG_MEJORAS.md` | T-19 (regla en `CLAUDE.md` §6 + código de Codex) y T-26 (`README.md` + `web/backend/`) quedan como `t19a/t19b` y `t26a/t26b` | revisión | Claude Code · Claude Code · no aplica |
+| T-29 | **Hecha (rama `t18a-documentacion`).** Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Claude Code · no aplica |
+| T-30 | **Hecha (rama `t18a-documentacion`).** Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Claude Code · no aplica |
+| T-31 | **Hecha (rama `t18a-documentacion`).** Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Claude Code · no aplica |
+| T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Claude Code · no aplica |
+| T-34 | La incertidumbre de `k_ref` y `Ea` de `CLAUDE.md` §5 no está implementada (detectado en T-18) | `sim_core/disruptions.py`, `sim_core/simulate.py` o `model.py`, `tests/` | `INCERTIDUMBRE_K_REF_*` e `INCERTIDUMBRE_EA_*` de `params.py` no se usan en ningún módulo: todas las corridas usan los valores nominales de §4. Decidir (t34a, Claude Code) si se implementa el muestreo (cambia todos los resultados y exige regenerar datos) o se retira de §5; t34b implementa y añade una prueba de que `k_ref` varía entre réplicas y no con `nominal=True` | `pytest -q`; regenerar datos si se implementa | Claude Code (t34a) · Codex `t34b-incertidumbre-cinetica` · no aplica |
 
 ---
 
@@ -225,18 +242,18 @@ Cada **ola** depende de la anterior. Dentro de una ola, los grupos (carriles) pu
 ### Ola 1
 | Carril | Tareas | Archivos principales |
 |---|---|---|
-| A · Agente LLM | T-05, T-06 | `sim_core/agent_llm.py`, `sim_core/experiments.py` (solo `_cliente_llm_determinista_prompt`/calibración), `.env.example` |
+| A · Agente LLM | t05b, T-06 | `sim_core/agent_llm.py`, `sim_core/experiments.py` (solo `_cliente_llm_determinista_prompt`/calibración), `.env.example` |
 | B · API | T-07 → T-08 → T-09 | `sim_core/api.py`, `sim_core/simulate.py` (solo `validar_config_corrida`), `tests/test_api.py` |
 | C · Estadística y telemetría | T-10 | `sim_core/stats.py`, `sim_core/telemetry.py`, `sim_core/datos/` |
 | D · Web y fixtures | T-11, T-17 | `web/backend/*`, `web/frontend/src/dominio.ts`, `web/frontend/src/api/datos.ts`, pruebas web |
-| E · Documentación | T-18 (sin las partes de T-03 ni T-12) | `CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md` |
+| E · Documentación | t05a (antes que t05b), T-18 (hecha en parte; quedan las partes "pendiente tras TNN") | `CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md` |
 
-> Conflicto a vigilar: B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B**, antes de T-07. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
+> Conflicto a vigilar: B y T-02 tocan `simulate.py`/`api.py`, así que **T-02 va en el carril B** (t02a → t02b), antes de T-07; t02a solo toca `CLAUDE.md` y `contracts.py`. T-10 mueve el geojson que usa el frontend: coordinar con D (D importa la nueva ruta tras C).
 
 ### Ola 2
 | Carril | Tareas | Archivos |
 |---|---|---|
-| F · Lógica E3 | T-03 → T-12 → T-19 | `sim_core/strategies.py`, `sim_core/contracts.py`, `contracts.ts`, `web/frontend/src/views/Sala.tsx` |
+| F · Lógica E3 | T-03 → T-12 → T-19 (t19a → t19b) | `sim_core/strategies.py`, `sim_core/contracts.py`, `contracts.ts`, `web/frontend/src/views/Sala.tsx` |
 | G · Contratos | T-13 (después de que F cierre los cambios de contrato) | `tests/test_contracts_ts.py` |
 | H · Calidad y CI | T-14, T-15 | `pyproject.toml`, `package.json`, `.github/`, lock |
 | I · Config | T-16 | `sim_core/config.py`, `export.py`; toca `api.py` y `agent_llm.py` → **después** de B y A |

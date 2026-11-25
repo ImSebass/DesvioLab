@@ -17,7 +17,8 @@ La especificación completa (ecuaciones, parámetros y supuestos) está en [`CLA
 | `sim_core/` | Simulador en Python: dinámica de sistemas con RK4 y eventos, estrategias E1–E3, agentes, Monte Carlo, estadística, API FastAPI |
 | `tests/` | Pruebas de verificación y validación (`python -m pytest -q`) |
 | `scripts/` | `correr_experimentos.py` (diseño factorial, estadística, figuras) y `explorar_frontera.py` (exploración adicional en D3) |
-| `web/` | Sitio de simulación: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (API de ejemplo), `web/public/data/` (datos exportados por `sim_core`) |
+| `web/` | Sitio de simulación: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures históricos), `web/public/data/` (datos exportados por `sim_core`) |
+| `auditoria/` | Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones y revisiones de tareas |
 | `docs/` | Diseño de la interfaz, tablero de coordinación y entregables (PRISMA, modelo matemático, arquitectura HITL, resultados y artículo) |
 
 ## Instalación
@@ -30,6 +31,17 @@ python -m venv .venv
 pip install -e ".[api,dev]"
 python -m pytest -q
 ```
+
+En Linux, macOS o WSL (con un Python 3.11 o posterior propio; el `.venv` creado desde Windows no sirve en WSL):
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[api,dev]"
+python -m pytest -q
+```
+
+La web necesita instalar sus dependencias una vez: `npm --prefix web/frontend ci`.
 
 ## Uso
 
@@ -88,8 +100,26 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 
 ## Trabajo multiagente
 
-El proyecto lo construyen tres agentes con carpetas propias: Claude Code (arquitectura, contratos y documentos), Antigravity CLI (`sim_core/` y `tests/`) y Codex CLI (`web/`). Las reglas están en `CLAUDE.md` §9 y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
+El proyecto lo construyen tres agentes, cada uno con archivos propios (roles definitivos desde el 2026-11-24; detalle en `CLAUDE.md` §9.1):
+
+- **Claude Code** — líder técnico, auditor y documentación: escribe las especificaciones y los criterios de aceptación, revisa los diffs e integra las ramas en `main`. Escribe en `CLAUDE.md`, `AGENTS.md`, `README.md`, `docs/`, `auditoria/` y `sim_core/contracts.py`.
+- **Codex CLI** — desarrollador principal: implementa cada tarea en su rama (`tNN-descripcion`, o `tNNb-…` si la tarea se divide) con pruebas unitarias. Escribe en `sim_core/` (salvo `contracts.py`), `tests/`, `web/` (salvo `web/frontend/e2e/`), `scripts/` y la configuración de la raíz.
+- **Antigravity CLI** — QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción. Escribe en `web/frontend/e2e/`.
+
+Flujo por tarea: spec → implementación → revisión → E2E → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
+
+## Desarrollo
+
+Antes de entregar una tarea (definición de terminado, `CLAUDE.md` §9.2 regla 9):
+
+```bash
+python -m pytest -q
+ruff check .
+npm --prefix web run build      # si se tocó web/
+```
+
+Ramas, mensajes de commit y propiedad de archivos: [`AGENTS.md`](AGENTS.md) y [`auditoria/CONVENCIONES.md`](auditoria/CONVENCIONES.md).
 
 ## Aviso
 
-`Propuesta Final.docx` contiene datos personales de los autores (documentos de identidad y correos). Antes de publicar el repositorio en un remoto público, retírelo o anonimícelo.
+`Propuesta Final.docx` contiene datos personales de los autores (documentos de identidad y correos). Desde T-01 está en `.gitignore`, pero **sigue en el historial de git**: antes de crear cualquier remoto hay que retirarlo del historial (no basta con borrarlo; tarea T-04 de `auditoria/BACKLOG_MEJORAS.md`) o sustituirlo por una versión anonimizada.

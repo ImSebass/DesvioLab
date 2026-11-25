@@ -47,8 +47,8 @@
 - [x] T11 (opcional) `test_vensim.py` contra CSV de Vensim PLE en `tests/fixtures/vensim/` — Antigravity CLI · `tests/test_vensim.py`, `tests/fixtures/vensim/referencia_fresa_d2_e1_e2.csv`
 
 ### Fase W — Sitio web (Codex CLI) — ver `docs/DISENO_UI.md`
-- [x] W1 Scaffold Vite + React + TS en `web/`; fuentes Urbanist, Inter, JetBrains Mono; `tokens.css` claro/oscuro — Codex CLI · web/frontend/package.json, vite.config.ts, src/styles/tokens.css
-- [x] W2 `web/src/types/contracts.ts`: traducción 1:1 de `contracts.py` (mismos nombres de campo; Literal → unión de strings; Optional → `| null`) — Codex CLI · web/frontend/src/types/contracts.ts
+- [x] W1 Scaffold Vite + React + TS en `web/frontend/`; fuentes Urbanist, Inter, JetBrains Mono; `tokens.css` claro/oscuro — Codex CLI · web/frontend/package.json, vite.config.ts, src/styles/tokens.css
+- [x] W2 `web/frontend/src/types/contracts.ts`: traducción 1:1 de `contracts.py` (mismos nombres de campo; Literal → unión de strings; Optional → `| null`) — Codex CLI · web/frontend/src/types/contracts.ts
 - [x] W3 Mocks en `web/public/data/mock/` copiando los ejemplos de §3.3 (y un `corrida_*.json` sintético con ~300 puntos) — Codex CLI · web/public/data/mock/, web/backend/generar_fixtures.py
 - [x] W4 Capa de datos con `sim_core.api` y respaldo en los JSON definitivos de `web/public/data/` — Codex CLI · `web/frontend/src/api/datos.ts`, `web/backend/main.py` (alias compatible del motor). Los ejemplos de W3 se conservan como fixtures históricos.
 - [x] W5 Shell: `TopNav`, `Sidebar`/`RunConfigPanel`, `ThemeToggle`, enrutador (Panel, Seguimiento, Experimentos, Sala IA, Modelo) — Codex CLI · web/frontend/src/components/Shell.tsx, App.tsx
@@ -123,7 +123,7 @@ Unidades: `_h` horas, `_km` km, `_c` °C, `_kg` kg, `_pct` 0–100, `_pp` puntos
 | POST | `/api/decision` | `DecisionOperador` | `ResultadoCorrida` (corrida reanudada con esa decisión) |
 | GET | `/api/telemetria/{run_id}` | — | `MensajeTelemetria[]` |
 
-Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}`.
+Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores de validación de FastAPI se devuelven igual, con los mensajes unidos por ` · `); HTTP 404 con `{"error": "No existe el recurso …"}` si el recurso no existe. Toda respuesta lleva la cabecera `X-Contract-Version` (expuesta por CORS).
 
 ### 3.3 Ejemplos JSON (válidos contra contracts.py 1.0.0 — Codex: copiarlos a `web/public/data/mock/`)
 
@@ -231,10 +231,10 @@ La web verifica `version` de cada respuesta: si el **major** difiere de `CONTRAC
 web/public/data/
 ├── indice.json                          # {"version", "generado", "productos": [...], "corridas": ResumenCorrida[]}
 ├── parametros.json                      # ParametrosProducto[]
-├── corridas/{run_id}.json               # ResultadoCorrida (réplica 0 de cada producto×escenario×estrategia = 60 archivos)
+├── corridas/{run_id}.json               # ResultadoCorrida (réplica 0 de cada producto×escenario×estrategia = 60 archivos, más fresa-D3-E3-r007 = 61)
 ├── experimentos/{producto}.json         # ResultadoExperimento
 ├── confianza/{producto}.json            # CampanaConfianza
-└── telemetria/{run_id}.json             # MensajeTelemetria[]
+└── telemetria/{run_id}.json             # MensajeTelemetria[] (una por corrida exportada: 61)
 ```
 `web/public/data/mock/` es de Codex; el resto de `web/public/data/` es de `export.py` (no editar a mano).
 
@@ -266,28 +266,5 @@ web/public/data/
 | 2026-11-19 | Antigravity CLI | Resueltas las solicitudes 2–6 de §5: (S2) reevaluación horaria en E3 con `δ = 0` y reemplazo inmediato de recomendación pendiente al cambiar `ReporteVia` durante `τ_H`; (S3) semántica del rechazo `"contraria"` vs `"statu_quo"` en `simular(..., rechazo=...)` y `# SUPUESTO:` en `params.py`; (S4) `calibrar_llm_vs_sustituto(..., estados=...)` con 15 casos estratificados (5 continuar, 5 desviar, 5 límite) y `kappa_cohen`; (S5) modo `nominal=True` sin muestreo en `simular()`, CSV renombrado a `regresion_sim_core_e1_e2.csv` y prueba `test_contraste_vensim_nominal_cuando_exista`; (S6) barrido de sensibilidad de `Q_d` en D3 + `Q_d_q0_reducido` y `q0`. 113 pruebas en verde. |
 | 2026-11-20 | Claude Code | **Fase I cerrada (I1–I6).** Pruebas: 112 aprobadas y 1 omitida (Vensim nominal sin CSV). Experimentos regenerados: `correr_experimentos.py` (1 234 s) y `explorar_frontera.py` con E3 en ambos modos de rechazo. Resultados nuevos: (a) con rechazo `statu_quo`, E3 = E1 en D3 (fresa, lechuga, res) y gana a E2 en el 97–100 % de las réplicas; (b) en la frontera, E3 ya no pierde el lote (antes 21 %); ahora 53–67 % frente a 69 % de E2, por el rechazo sin nueva consulta (solicitud 10); (c) calibración estratificada 15/15 con κ = 1, solo de canal, sin LLM real. Documentos actualizados: `docs/04_resultados_articulo/`, `docs/calibracion_agente.md`, `docs/02_…/modelo_matematico.md`, `docs/03_…/protocolo_hitl.md`, `CLAUDE.md` §6 y §11, y `README.md`. Solicitudes 7–9 a Codex (build de katex, teselas CARTO con "API KEY REQUIRED", etiqueta de origen). |
 | 2026-11-20 | Codex CLI | W13 y solicitudes 7–9 cerradas. `npm install` y `npm run build` con Node 24.22.0 y npm 11.19.1. Chrome verificó el build con Uvicorn y con la API detenida. Panel mostró las corridas reales, Seguimiento reprodujo la serie y la telemetría, Experimentos cargó el factorial y las campañas de los cuatro productos, y Modelo mostró los parámetros, las dos figuras y las ecuaciones. En Sala IA, aceptar en fresa-D3-E3-r007 entregó en Bucaramanga con 86,2 % de valor recuperado y rechazar rescató en Pamplona con 69,0 %. Verificados el escalamiento a las 2 h, la aplicación de la primera recomendación en una corrida con varias y la actualización en Panel y Seguimiento. Pytest dio 112 aprobadas y 1 omitida por falta del CSV nominal de Vensim. |
-
-**Verificación de T-01 en PowerShell.** Desde la raíz del repositorio se creó un clon temporal de la rama. Los comandos de instalación, build y arranque se ejecutaron desde la raíz de ese clon.
-
-```powershell
-$clon = Join-Path $env:TEMP ('DesvioLab-T01-' + [guid]::NewGuid().ToString('N'))
-git clone --no-local --single-branch --branch t01-versionar-web . $clon
-Set-Location -LiteralPath $clon
-git status --porcelain
-npm.cmd --prefix web/frontend ci
-npm.cmd --prefix web/frontend run build
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r web/backend/requirements.txt
-.\.venv\Scripts\python.exe -m pip install -e ".[api,dev]"
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\ruff.exe check web/backend
-.\.venv\Scripts\python.exe -m uvicorn web.backend.main:app --host 127.0.0.1 --port 18731
-```
-
-Con Uvicorn en ejecución, desde otra terminal:
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:18731/api/salud
-```
-
-El clon de `19b7b3d` compiló con Node 24.22.0, npm 11.19.1 y Vite 7.3.8. Los 158 JSON de `dist/data/` coincidieron por SHA-256 con los de `web/public/data/` (14 114 575 bytes). La API respondió `{"ok":true,"version":"1.0.0"}`. Pytest completó 112 pruebas y omitió la comparación nominal por falta del CSV de Vensim. Ruff 0.17.6 señaló seis hallazgos en el código incorporado: I001 (2), FURB167 (1), RUF007 (2) y SIM102 (1).
+| 2026-11-24 | Codex CLI | T-01 entregada en `t01-versionar-web`: verificación en un clon limpio con PowerShell (`npm ci`, `npm run build`, `pytest -q`, `ruff check web/backend`, arranque de Uvicorn) y corrección de los seis hallazgos de ruff en `5241288`. Procedimiento y resultados: `auditoria/revisiones/T-01_versionar_web.md` (trasladados desde este tablero en T-33). |
+| 2026-11-24 | Claude Code | T-01 revisada e integrada en `main` (`3876c4a`). T-32 (finales de línea) queda antes de T-02. |

@@ -21,7 +21,7 @@
 
 ## 1. Tokens de color
 
-Definir en `web/src/styles/tokens.css` como variables CSS en `:root` (claro) y `[data-theme="dark"]` (oscuro). Respetar `prefers-color-scheme` si el usuario no eligió tema.
+Definir en `web/frontend/src/styles/tokens.css` como variables CSS en `:root` (claro) y `[data-theme="dark"]` (oscuro). Respetar `prefers-color-scheme` si el usuario no eligió tema.
 
 ### 1.1 Neutros y superficies
 
@@ -38,7 +38,7 @@ Definir en `web/src/styles/tokens.css` como variables CSS en `:root` (claro) y `
 | `--text` | `#1E2230` | `#F5F5F7` | Texto principal |
 | `--text-muted` | `#6B7186` | `#9A9AA0` | Etiquetas, ejes, subtítulos |
 | `--text-on-band` | `#FFFFFF` | `#FFFFFF` | Texto sobre banda marina |
-| `--map-bg` | estilo *CARTO Positron* | estilo *CARTO Dark Matter* (vías en `#C9B458` como Ref 1) | Teselas del mapa |
+| `--map-bg` | `#E8ECE3` | `#242827` | Fondo del mapa esquemático local (sin teselas; ver §8). Lo completan `--map-land`, `--map-water`, `--map-road` (vías; `#C9B458` en oscuro, como Ref 1) y `--map-border` |
 
 ### 1.2 Acentos de marca
 
@@ -233,48 +233,43 @@ Tarjetas con las ecuaciones de `CLAUDE.md` §3 renderizadas con KaTeX, el diagra
 
 ---
 
-## 6. Catálogo de componentes (`web/src/components/`)
+## 6. Catálogo de componentes (`web/frontend/src/`)
 
-| Componente | Props principales (de contratos) | Ref |
-|---|---|---|
-| `TopNav` | `vistaActiva`, `alertaActiva` | 1 |
-| `Sidebar` / `RunConfigPanel` | `ConfigCorrida`, `onSimular` | 3 |
-| `KpiTile` | `etiqueta, valor, unidad, delta?, invertido?, mini_barra?` | 1, 2, 3 |
-| `StatusBar` (segmentada) | `{I,E,R,W}` | 1 |
-| `QualityChart` | `serie: PuntoSerie[]`, umbrales, ventana de disrupción, instante de decisión | 1 |
-| `CapacityTimeline` | `c(t)` muestreado, eventos | 2 |
-| `CorridorMap` | `PuntoSerie[]` (X, Y, δ), `escenario` | 1, 2 |
-| `RunsTable` + `FilterChips` | `ResumenCorrida[]` | 1 |
-| `ShipmentCard` + `Tabs` | `ResultadoCorrida` | 2 |
-| `PillBarChart` | `ResultadoExperimento.celdas` | 3 |
-| `DonutScore` | fracciones E/R/W + IR central | 3 |
-| `ProgressList` | lista {nombre, valor, %} | 3 |
-| `Heatmap3x5` | celdas | — |
-| `TrustChart` | `CampanaConfianza` | — |
-| `ChatThread`, `RecommendationCard`, `PromptBox`, `SuggestionChips` | `RecomendacionAgente`, `DecisionOperador` | 4 |
-| `ReportPanel` | `ResultadoCorrida.indicadores` | 4 |
-| `ThemeToggle` | — | — |
-| `Chip`, `Pill`, `IconButton`, `SegmentedControl`, `Tooltip`, `EmptyState`, `Skeleton` | — | todas |
+Componentes implementados (rutas relativas a `web/frontend/src/`; nombres en español). La columna "Diseño" conserva el nombre del catálogo original para trazabilidad.
+
+| Componente(s) | Archivo | Diseño | Datos (contratos) | Ref |
+|---|---|---|---|---|
+| `TopNav` (incluye el cambio de tema), `Sidebar`, `RunConfig`, `ConfigDialogo`, `Dialogo`, `Enlace` | `components/Shell.tsx` | TopNav, Sidebar / RunConfigPanel, ThemeToggle | `ConfigCorrida` | 1, 3 |
+| `Kpi`, `Barra`, `Tarjeta`, `Encabezado`, `Producto`, `Escenario`, `Estrategia`, `Estado`, `Icono`, `BotonIcono` | `components/ui.tsx` | KpiTile, Chip / Pill, IconButton | `Indicadores`, ids de producto, escenario y estrategia | todas |
+| `Carga`, `ErrorDatos`, `Vacio`, `useDatos` | `components/ui.tsx` | Skeleton, EmptyState, estados de carga | — | todas |
+| `GraficaLineas`, `GraficaCalidad`, `Inventario`, `TextoHora` | `components/Graficas.tsx` | QualityChart, StatusBar | `PuntoSerie[]`, umbrales, ventana de disrupción | 1, 2 |
+| `MapaCorredor` | `components/MapaCorredor.tsx` | CorridorMap | `ResultadoCorrida`, `PuntoSerie` (X, Y, δ) | 1, 2 |
+| `TablaCorridas`, `buscarCorrida` | `components/TablaCorridas.tsx` | RunsTable + FilterChips | `ResumenCorrida[]` | 1 |
+| `TarjetaLote`, `Capacidad`, `Telemetria`, `Filtro` | `views/Seguimiento.tsx` | ShipmentCard + Tabs, CapacityTimeline | `ResultadoCorrida`, `MensajeTelemetria[]` | 2 |
+| `Barras`, `Dona`, `PorProducto`, `Estadistica`, `Confianza` | `views/Experimentos.tsx` | PillBarChart, DonutScore, ProgressList, TrustChart | `ResultadoExperimento`, `CampanaConfianza` | 3 |
+| `TarjetaRecomendacion`, `Reporte` | `views/Sala.tsx` | RecommendationCard, ReportPanel | `RecomendacionAgente`, `DecisionOperador`, `Indicadores` | 4 |
+| Vistas `Panel`, `Seguimiento`, `Experimentos`, `Sala`, `Modelo` (carga diferida) | `views/*.tsx`, `App.tsx` | §5 | — | 1–4 |
 
 Estados obligatorios en cada componente con datos: **cargando** (skeleton con shimmer suave), **vacío** (mensaje + acción), **error** (tarjeta con borde `--bad` y botón Reintentar).
 
 ---
 
-## 7. Gráficas — reglas comunes (Recharts)
+## 7. Gráficas — reglas comunes (SVG propio, sin librería de gráficas)
 
 - Ejes: sin línea de eje Y, grilla horizontal punteada `--divider`; ticks 11 px muted. Eje X de tiempo en horas ("0 h", "12 h"…).
 - Tooltip: tarjeta `--surface-inverse` radio 10, sombra, puntos de color 8 px + etiqueta + valor formateado `es-CO` (Ref 1).
 - Las 3 estrategias **siempre** con los colores y patrones de línea de §1.4; leyenda siempre visible.
 - Umbrales: líneas horizontales `--threshold` discontinuas con etiqueta en el extremo derecho.
-- Ventanas de disrupción y falla de frío: `ReferenceArea` del color del escenario al 12 %.
+- Ventanas de disrupción y falla de frío: franja rectangular del color del escenario al 12 % (props `franja`/`banda` de `GraficaLineas`).
 - Sin animación de entrada > 400 ms; sin efectos 3D; sin colores fuera de los tokens.
 
 ## 8. Mapa del corredor
 
-- Leaflet + teselas CARTO (Positron claro / Dark Matter oscuro), atribución visible.
+- **Esquema local sin teselas ni proveedor externo** (solicitud 8, `components/MapaCorredor.tsx`): proyección Web Mercator propia dibujada en SVG con los tokens `--map-*` (§1.1); vías secundarias y localidades de referencia dibujadas en el propio componente. Sin Leaflet ni CARTO: las teselas de CARTO devolvían "API KEY REQUIRED".
+- Interacción: zoom 6–13 con botones +/− y teclas `+`/`-`, arrastre para desplazar y vista ampliada en un diálogo.
 - Coordenadas: **Cúcuta** (7.8939, −72.5078), **Pamplona** (7.3754, −72.6479), **Bucaramanga** (7.1193, −73.1227).
-- La ruta es una polilínea aproximada por la vía 55/66 guardada en `web/src/data/corredor.geojson`; la posición del camión se obtiene **interpolando por distancia acumulada** normalizada para que el km 80 caiga exactamente en Pamplona y el km 200 en Bucaramanga (`X` del modelo → punto en la polilínea; con δ = 1 y X > 80, recorrer hacia atrás `Y` km).
-- Zoom inicial que encuadre las tres ciudades con padding 40 px.
+- La ruta es una polilínea aproximada por la vía 55/66 guardada en `web/frontend/src/data/corredor.geojson` (la misma que lee `sim_core/telemetry.py`); la posición del camión se obtiene **interpolando por distancia acumulada** normalizada para que el km 80 caiga exactamente en Pamplona y el km 200 en Bucaramanga (`X` del modelo → punto en la polilínea; con δ = 1 y X > 80, recorrer hacia atrás `Y` km).
+- Zoom inicial calculado para que el corredor quepa en el tamaño del contenedor (entre 6 y 12).
 
 ## 9. Accesibilidad e i18n
 
