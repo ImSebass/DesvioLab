@@ -120,6 +120,9 @@ def _git_arbol_limpio() -> bool | None:
 def main() -> None:
     _estilo()
     t0 = time.time()
+    # T-15: commit y estado del árbol ANTES de escribir nada (después, los propios datos regenerados
+    # ensucian el árbol y un commit hecho durante la corrida cambiaría HEAD)
+    commit_inicial, arbol_limpio_inicial = _git_commit(), _git_arbol_limpio()
     DATOS.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
 
@@ -356,9 +359,9 @@ def main() -> None:
         DATOS / "metadatos.json",
         {
             "generado": datetime.now(UTC).isoformat(),
-            "git_commit": _git_commit(),
+            "git_commit": commit_inicial,
             "contract_version": CONTRACT_VERSION,
-            "git_arbol_limpio": _git_arbol_limpio(),
+            "git_arbol_limpio": arbol_limpio_inicial,
             **versiones_entorno(),
             "semilla_base": SEMILLA,
             "replicas": REPLICAS,
