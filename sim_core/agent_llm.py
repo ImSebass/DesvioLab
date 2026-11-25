@@ -201,7 +201,8 @@ def _llamar_api_openai_compatible(
 
     url = _url_api_llm()
     # FIX13 (lote 4): una URL que no se puede analizar no se usa (ni conexión ni la URL en el error).
-    if _url_sin_credenciales(url) == URL_INVALIDA or urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+    esquema_valido = urllib.parse.urlsplit(url).scheme in ("http", "https")
+    if not esquema_valido or _url_sin_credenciales(url) == URL_INVALIDA:
         raise ValueError(f"DESVIOLAB_LLM_API_URL no es una URL http(s) válida: {URL_INVALIDA}")
     cuerpo = json.dumps(
         {
