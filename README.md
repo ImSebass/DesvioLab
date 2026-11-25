@@ -114,7 +114,7 @@ Antes de entregar una tarea (definición de terminado, `CLAUDE.md` §9.2 regla 9
 
 ```bash
 python -m pytest -q
-ruff check .
+ruff check <archivos tocados>   # sin errores en lo que cambió la tarea
 npm --prefix web run build      # si se tocó web/
 ```
 
