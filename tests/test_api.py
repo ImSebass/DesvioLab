@@ -1,6 +1,7 @@
 """Pruebas HTTP de la API (sim_core/api.py) con TestClient.
 
-T-02: identidad de corrida inequívoca (CLAUDE.md §5). T-09 ampliará este archivo.
+T-02: identidad de corrida inequívoca (CLAUDE.md §5). T-09: los 10 endpoints, la cabecera de versión,
+los 422/404 y el flujo simular → decisión → corrida reanudada (cobertura de api.py ≥ 85 %).
 """
 
 from __future__ import annotations
@@ -245,3 +246,151 @@ def test_error_interno_lleva_cabecera_de_version(monkeypatch: pytest.MonkeyPatch
     assert respuesta.status_code == 500
     assert respuesta.json() == {"error": "Error interno del simulador"}
     assert respuesta.headers["X-Contract-Version"]
+
+
+# --- T-09: cobertura de los endpoints ---
+
+from sim_core import api as api_mod
+from sim_core.contracts import CONTRACT_VERSION
+
+_ESTADO_AGENTE: dict[str, object] = {
+    "lote_id": "fresa-D3-E3-r000", "t_h": 2.5, "producto": "fresa", "q": 0.99, "q_est": 0.0,
+    "q_est_reporte": 0.842, "q_en_pamplona": 0.987, "x_km": 75.0, "distancia_a_pamplona_km": 5.0,
+    "distancia_a_bucaramanga_km": 125.0, "c_actual": 0.0, "temp_c": 4.0, "k_h": 0.004,
+    "reporte_via": {"cierre_reportado": True, "t_inicio_h": 2.0, "duracion_estimada_h": 36.5, "capacidad_reportada": 0.0},
+}
+
+
+def test_salud_y_parametros(cliente: TestClient) -> None:
+    salud = cliente.get("/api/salud")
+    assert salud.status_code == 200
+    assert salud.json() == {"ok": True, "version": CONTRACT_VERSION}
+    assert salud.headers["X-Contract-Version"] == CONTRACT_VERSION
+    params = cliente.get("/api/parametros").json()
+    assert {p["producto"] for p in params} == {"fresa", "lechuga", "res", "pollo"}
+
+
+def test_listar_corridas_con_filtros(cliente: TestClient) -> None:
+    for est in ("E1", "E2"):
+        cliente.post("/api/simular", json=_config(estrategia=est))
+    cliente.post("/api/simular", json=_config(producto="pollo", escenario="D1"))
+    todas = cliente.get("/api/corridas").json()
+    assert len(todas) == 3
+    solo_e1 = cliente.get("/api/corridas", params={"estrategia": "E1"}).json()
+    assert [r["run_id"] for r in solo_e1] == ["fresa-D3-E1-r000"]
+    assert len(cliente.get("/api/corridas", params={"producto": "pollo", "escenario": "D1"}).json()) == 1
+    assert cliente.get("/api/corridas", params={"producto": "mango"}).status_code == 422
+
+
+def test_experimentos_y_confianza_desde_exportados(cliente: TestClient) -> None:
+    exp = cliente.get("/api/experimentos/fresa")
+    assert exp.status_code == 200 and exp.json()["producto"] == "fresa"
+    conf = cliente.get("/api/confianza/fresa")
+    assert conf.status_code == 200 and conf.json()["producto"] == "fresa"
+    assert cliente.get("/api/experimentos/mango").status_code == 422
+    assert cliente.get("/api/confianza/mango").status_code == 422
+
+
+def test_experimentos_y_confianza_sin_exportados_se_calculan(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: object
+) -> None:
+    """Sin JSON exportados, el gestor calcula y guarda en caché (una sola vez por producto)."""
+    llamadas: list[str] = []
+    gestor = GestorSimulacionAPI(precalentar=False)
+    exp_real = gestor.obtener_experimento("fresa")
+    conf_real = gestor.obtener_confianza("fresa")
+    gestor = GestorSimulacionAPI(precalentar=False)
+    monkeypatch.setattr(api_mod, "RUTA_DATA_WEB_DEFAULT", tmp_path)
+    monkeypatch.setattr(api_mod, "ejecutar_experimento", lambda producto: llamadas.append(producto) or exp_real)
+    monkeypatch.setattr(api_mod, "simular_campana_confianza", lambda producto: llamadas.append(producto) or conf_real)
+    cliente = TestClient(create_app(gestor))
+    for _ in range(2):
+        assert cliente.get("/api/experimentos/fresa").status_code == 200
+        assert cliente.get("/api/confianza/fresa").status_code == 200
+    assert llamadas == ["fresa", "fresa"]
+
+
+def test_producto_inexistente_en_el_gestor_es_404() -> None:
+    gestor = GestorSimulacionAPI(precalentar=False)
+    for metodo in (gestor.obtener_experimento, gestor.obtener_confianza):
+        with pytest.raises(api_mod.RecursoNoEncontrado):
+            metodo("mango")  # type: ignore[arg-type]
+
+
+def test_recomendar_agente(cliente: TestClient) -> None:
+    rec = cliente.post("/api/agente/recomendar", json=_ESTADO_AGENTE)
+    assert rec.status_code == 200
+    cuerpo = rec.json()
+    assert cuerpo["accion"] in {"continuar", "desviar"}
+    assert cuerpo["fuente"] == "sustituto"
+
+
+@pytest.mark.parametrize(
+    "extra", [{"producto": "mango"}, {"q": 1.5}, {"c_actual": -0.1}, {"q_est": None, "q": 2.0}]
+)
+def test_recomendar_agente_invalido_422(cliente: TestClient, extra: dict[str, object]) -> None:
+    resp = cliente.post("/api/agente/recomendar", json={**_ESTADO_AGENTE, **extra})
+    assert resp.status_code == 422
+    assert "error" in resp.json()
+
+
+def test_numero_fuera_de_rango_422(cliente: TestClient) -> None:
+    """Un entero JSON enorme no se puede convertir a float: 422, no 500."""
+    resp = cliente.post(
+        "/api/simular", content='{"producto":"fresa","escenario":"D3","estrategia":"E2","semilla":42,'
+        '"replica":0,"q0":1' + "0" * 400 + "}", headers={"Content-Type": "application/json"}
+    )
+    assert resp.status_code == 422
+
+
+def test_cuerpo_no_json_422(cliente: TestClient) -> None:
+    resp = cliente.post("/api/simular", content="no es json", headers={"Content-Type": "application/json"})
+    assert resp.status_code == 422
+    assert resp.headers["X-Contract-Version"] == CONTRACT_VERSION
+
+
+def test_telemetria(cliente: TestClient) -> None:
+    run_id = cliente.post("/api/simular", json=_config()).json()["run_id"]
+    tel = cliente.get(f"/api/telemetria/{run_id}")
+    assert tel.status_code == 200
+    mensajes = tel.json()
+    assert mensajes and all(m["lote_id"] == run_id for m in mensajes)
+    assert cliente.get("/api/telemetria/no-existe").status_code == 404
+
+
+def test_simular_decidir_y_reanudar(cliente: TestClient) -> None:
+    """Flujo simular → decisión → corrida reanudada; repetir la decisión es idempotente (CLAUDE.md §6)."""
+    corrida = cliente.post("/api/simular", json=_config(estrategia="E3")).json()
+    simulada = corrida["decisiones"][0]
+    rec = corrida["recomendaciones"][0]
+    decision = {**simulada, "actor": "operador", "escalado": False, "motivo_escalamiento": None,
+                "accion_tomada": rec["accion"],
+                "t_decision_h": simulada["t_alerta_h"] + 0.5, "retardo_h": 0.5}
+    primera = cliente.post("/api/decision", json=decision)
+    assert primera.status_code == 200
+    reanudada = primera.json()
+    assert reanudada["run_id"] == corrida["run_id"]
+    assert reanudada["decisiones"][0]["actor"] == "operador"
+    assert cliente.get(f"/api/corridas/{corrida['run_id']}").json() == reanudada
+    # Repetida: misma corrida, sin re-simular
+    assert cliente.post("/api/decision", json=decision).json() == reanudada
+    # Decisión que no corresponde a ningún ciclo: 422
+    otra = {**decision, "t_alerta_h": decision["t_alerta_h"] + 5.0, "t_decision_h": decision["t_alerta_h"] + 5.5}
+    assert cliente.post("/api/decision", json=otra).status_code == 422
+    # Decisión para una corrida inexistente: 404
+    assert cliente.post("/api/decision", json={**decision, "lote_id": "no-existe"}).status_code == 404
+
+
+def test_precalentado_y_app_del_modulo() -> None:
+    """Precalentado: 4 productos × 5 escenarios × 3 estrategias en r000 más la referencia r007 (semilla 49)."""
+    gestor = GestorSimulacionAPI()
+    assert len(gestor.corridas) == 4 * 5 * 3 + 1
+    assert gestor.obtener_corrida("fresa-D3-E3-r007").config.semilla == 49
+    import importlib
+
+    modulo = importlib.import_module("sim_core.api")
+    modulo.__dict__.pop("app", None)
+    app = modulo.app  # __getattr__ perezoso: crea la app una vez
+    assert modulo.app is app
+    with pytest.raises(AttributeError):
+        _ = modulo.no_existe
