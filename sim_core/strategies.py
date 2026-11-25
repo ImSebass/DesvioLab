@@ -126,6 +126,9 @@ def construir_estado_agente(
     )
 
 
+# Tolerancia para casar una decisión humana con el instante de su ciclo (CLAUDE.md §6, ±0,01 h)
+_TOL_T_ALERTA_H = 1e-2
+
 @dataclass
 class ControladorEstrategia:
     """Gestiona el ciclo Detección -> Alerta -> Recomendación -> Decisión -> Ejecución durante una corrida."""
@@ -284,7 +287,14 @@ class ControladorEstrategia:
         #    (b) Verificar si la decisión se resuelve en este instante (por tiempo o cercanía a Pamplona)
         if self.estrategia == "E3" and self.decision_pendiente:
             reporte_actual = perfil.obtener_reporte_via(t_h)
-            if reporte_actual != self.reporte_pendiente:
+            # FIX05: un cambio de reporte posterior al aviso que respondió el humano no reabre el ciclo ni
+            # mueve su instante de apertura (CLAUDE.md §6); el reporte nuevo se atiende en la siguiente
+            # invocación. Si el humano respondió a la versión actualizada, la actualización sí se reproduce.
+            humano_ya_respondio = (
+                self.decision_forzada is not None
+                and t_h > float(self.decision_forzada.t_alerta_h) + _TOL_T_ALERTA_H
+            )
+            if reporte_actual != self.reporte_pendiente and not humano_ya_respondio:
                 rec_actualizada, rep_nuevo = self._consultar_agente(
                     t_h=t_h,
                     x_km=x_km,
@@ -480,7 +490,7 @@ class ControladorEstrategia:
             if t_h >= float(self.decision_forzada.t_decision_h) - 1e-9:
                 forzada = self.decision_forzada
                 numero = self.indice_forzada + 1
-                if abs(float(forzada.t_alerta_h) - t_alerta) > 1e-2:
+                if abs(float(forzada.t_alerta_h) - t_alerta) > _TOL_T_ALERTA_H:
                     raise ContratoInvalido(
                         f"La decisión interactiva {numero} tiene t_alerta_h={forzada.t_alerta_h}, pero su ciclo "
                         f"de decisión se abrió en t={t_alerta:.4f} h"
