@@ -12,13 +12,20 @@ from sim_core import strategies as modulo_estrategias
 from sim_core.contracts import ConfigCorrida
 from sim_core.disruptions import muestrear_corrida
 from sim_core.model import calcular_k, q_est
-from sim_core.params import PRODUCTOS
+from sim_core.params import (
+    PRODUCTOS,
+    Q0_MAX,
+    Q0_MIN,
+    Q0_RECIEN_COSECHADO_MAX,
+    Q0_RECIEN_COSECHADO_MIN,
+)
 from sim_core.simulate import simular
 
 # Semilla 42 (réplica 0): z_k ≈ +0,0805 y z_E ≈ +0,0447, lejos de 0
 SEMILLA = 42
 
-# Valores de main ANTES de t34b para las semillas 42…71 (escenario D1):
+# Valores de main ANTES de t34b para las semillas 42…71 (escenario D1), con el rango de Q0 de entonces,
+# U(0,95 ; 1,00). Desde T-46 el caso principal es U(0,80 ; 0,90) con la misma u (CLAUDE.md §5).
 # (semilla, q0, inicio_h, duracion_h, eps, tau_h_h, u_aceptacion)
 REFERENCIA_RNG = [
     (42, 0.981971339923, 0.100043020891, 10.650175910215, 0.054719801312, 2.191748718557, 0.892179567705),
@@ -85,12 +92,23 @@ def test_crn_entre_estrategias() -> None:
 
 
 def test_orden_rng_conservado() -> None:
-    """Las variables previas a t34b no cambian con la misma semilla (la cinética se extrae al final)."""
+    """Las variables previas a t34b no cambian con la misma semilla (la cinética se extrae al final).
+
+    T-46: con el rango de entonces (`rango_q0=(0,95; 1,00)`) los valores son los mismos; con el rango del
+    caso principal, Q0 sale de la misma u (Q0 = 0,80 + 0,10·u) y el resto de la réplica no cambia.
+    """
     for semilla, q0, inicio, duracion, eps, tau_h, u in REFERENCIA_RNG:
-        m, _ = muestrear_corrida(_cfg("D1", "E3", semilla))
-        assert (m.q0, m.inicio_disrupcion_h, m.duracion_disrupcion_h) == pytest.approx(
-            (q0, inicio, duracion), abs=1e-11
+        anterior, _ = muestrear_corrida(
+            _cfg("D1", "E3", semilla), rango_q0=(Q0_RECIEN_COSECHADO_MIN, Q0_RECIEN_COSECHADO_MAX)
         )
+        assert anterior.q0 == pytest.approx(q0, abs=1e-11)
+        m, _ = muestrear_corrida(_cfg("D1", "E3", semilla))
+        u_q0 = (q0 - Q0_RECIEN_COSECHADO_MIN) / (Q0_RECIEN_COSECHADO_MAX - Q0_RECIEN_COSECHADO_MIN)
+        q0_principal = Q0_MIN + (Q0_MAX - Q0_MIN) * u_q0
+        assert (m.q0, m.inicio_disrupcion_h, m.duracion_disrupcion_h) == pytest.approx(
+            (q0_principal, inicio, duracion), abs=1e-11
+        )
+        assert (m.z_k_ref, m.z_ea) == (anterior.z_k_ref, anterior.z_ea)
         assert (m.error_reporte, m.tau_h_h, m.u_aceptacion_operador) == pytest.approx(
             (eps, tau_h, u), abs=1e-11
         )

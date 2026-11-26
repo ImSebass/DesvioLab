@@ -172,6 +172,7 @@ def simular(
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
     nominal: bool = False,
     conocer_cinetica: bool = False,
+    rango_q0: tuple[float, float] | None = None,
     q_d: float = Q_D,
     q_min_e: float = Q_MIN_E,
     q_min_d: float = Q_MIN_D,
@@ -187,6 +188,8 @@ def simular(
     Cinética (CLAUDE.md §5): la dinámica del lote, los contrafactuales y `A_n` usan los `k_ref` y
     `Ea` muestreados de la réplica; E2 y E3 proyectan `Q_est` con la cinética nominal salvo
     `conocer_cinetica=True` (análisis de sensibilidad, §7). Con `nominal=True` no se muestrea.
+    `rango_q0=(a, b)` cambia el rango de Q0 de la réplica (sensibilidad «lote recién cosechado», §5, T-46);
+    no forma parte de `ConfigCorrida` ni del `run_id`.
     """
     validar_config_corrida(config)
     if rechazo not in MODOS_RECHAZO_OPERADOR:
@@ -214,7 +217,7 @@ def simular(
 
     run_id = construir_run_id(config)
     producto_nominal = parametros_override or obtener_producto(config.producto)
-    muestra, perfil = muestrear_corrida(config, nominal=nominal)
+    muestra, perfil = muestrear_corrida(config, nominal=nominal, rango_q0=rango_q0)
     producto = cinetica_del_lote(producto_nominal, muestra.z_k_ref, muestra.z_ea)
     # SUPUESTO (CLAUDE.md §5, t34a2): las estrategias deciden con la cinética nominal
     producto_decision = producto if conocer_cinetica else producto_nominal

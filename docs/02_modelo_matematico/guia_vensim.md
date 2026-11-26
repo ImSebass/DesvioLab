@@ -36,7 +36,7 @@
 
 ```
 L = 200 ~ km                 LP = 80 ~ km              v0 = 30 ~ km/Hour
-Q0 = 1 ~ Dmnl                I0 = 1000 ~ kg            alpha = 0.7 ~ Dmnl
+Q0 = 0.85 ~ Dmnl             I0 = 1000 ~ kg            alpha = 0.7 ~ Dmnl
 Qmin E = 0.7 ~ Dmnl          Qmin D = 0.5 ~ Dmnl       Qd = 0.75 ~ Dmnl
 tau u = 1 ~ Hour             tau W = 1 ~ Hour
 k ref = 0.004 ~ 1/Hour       Ea = 36700 ~ J/mol        Rg = 8.314 ~ J/(mol*K)
@@ -112,5 +112,5 @@ IR = Area IR / MAX( Time, 1e-09 )          ~ al final: Area IR / FINAL TIME
 2. Correr 6 casos deterministas con parámetros nominales: E1 y E2 × {D0, D2, D3}, con inicio = 2 h y la duración nominal.
 3. Exportar con *Model → Export Dataset* (o la herramienta de tabla) los valores **finales** de `Valor recuperado pct`, `IR` y `Calidad media`.
 4. Escribir `tests/fixtures/vensim/referencia_vensim_nominal.csv` con las columnas `estrategia,escenario,q0,inicio_h,duracion_h,valor_recuperado_pct,indice_resiliencia,calidad_media`.
-5. La corrida nominal ya existe (solicitud 5): `simular(..., nominal=True)` fija `Q0`, el inicio (2 h), la duración, ε, τ_H y la tirada de aceptación en sus valores nominales, y `test_vensim.py::test_contraste_vensim_nominal_cuando_exista` compara contra `referencia_vensim_nominal.csv` en cuanto el archivo exista (hasta entonces se omite). La regresión interna del simulador usa `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv`; el antiguo `referencia_fresa_d2_e1_e2.csv` no lo usa ninguna prueba y lo retira T-25b.
+5. La corrida nominal ya existe (solicitud 5): `simular(..., nominal=True)` fija `Q0`, el inicio (2 h), la duración, ε, τ_H y la tirada de aceptación en sus valores nominales, y `test_vensim.py::test_contraste_vensim_nominal_cuando_exista` compara contra `referencia_vensim_nominal.csv` en cuanto el archivo exista (hasta entonces se omite). Desde T-46, el `Q0` nominal es 0,85 (centro de U(0,80; 0,90), `CLAUDE.md` §2 y §5); el archivo de Vensim debe exportarse con ese valor o declarar el suyo en la columna `q0`, que la prueba aplica como sobrescritura. La regresión interna del simulador usa `tests/fixtures/vensim/regresion_sim_core_e1_e2.csv`, que fija `q0 = 1,0` en cada fila (columna `q0`), así que no cambia con T-46; el antiguo `referencia_fresa_d2_e1_e2.csv` no lo usa ninguna prueba y lo retira T-25b.
 6. Criterio: diferencia relativa < 1 % en los tres indicadores.

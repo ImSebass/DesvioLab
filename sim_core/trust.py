@@ -24,10 +24,12 @@ from sim_core.contracts import (
 from sim_core.params import (
     C_0_INICIAL,
     DT_H,
+    MODO_RECHAZO_OPERADOR_DEFAULT,
     N_VIAJES_CAMPANA,
     SEMILLA_BASE_DEFAULT,
     TAU_C_VIAJES,
     TF_H,
+    ModoRechazoOperador,
     lambda_confianza,
 )
 from sim_core.simulate import simular
@@ -62,8 +64,13 @@ def simular_campana_confianza(
     escenarios_muestreo: Sequence[EscenarioId] = ESCENARIOS_DISRUPCION,
     dt_h: float = DT_H,
     tf_h: float = TF_H,
+    rango_q0: tuple[float, float] | None = None,
+    rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
 ) -> CampanaConfianza:
-    """Simula una campaña secuencial de `n_viajes` (por defecto 40) para evaluar la evolución de C_n (H3)."""
+    """Simula una campaña secuencial de `n_viajes` (por defecto 40) para evaluar la evolución de C_n (H3).
+
+    `rango_q0` y `rechazo` permiten los escenarios de sensibilidad de T-46 (CLAUDE.md §5 y §6).
+    """
     if n_viajes <= 0:
         raise ValueError("n_viajes debe ser >= 1")
     if not (0.0 <= confianza_inicial <= 1.0):
@@ -93,7 +100,7 @@ def simular_campana_confianza(
             usar_llm=False,
             confianza_inicial=c_n,
         )
-        resultado = simular(cfg)
+        resultado = simular(cfg, rango_q0=rango_q0, rechazo=rechazo)
 
         accion_rec: Accion | None = (
             resultado.recomendaciones[-1].accion if resultado.recomendaciones else None

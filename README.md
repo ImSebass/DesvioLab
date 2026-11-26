@@ -59,7 +59,8 @@ print(r.estado, r.indicadores.valor_recuperado_pct, r.indicadores.desperdicio_pc
 
 `simular` también acepta opciones fuera del contrato:
 
-- `rechazo="contraria"` (por defecto) o `"statu_quo"`: qué hace el operador de E3 cuando rechaza la recomendación;
+- `rechazo="statu_quo"` (por defecto desde T-46) o `"contraria"`: qué hace el operador de E3 cuando rechaza la recomendación;
+- `rango_q0=(a, b)`: rango de la calidad inicial de la réplica (por defecto U(0,80; 0,90); la sensibilidad «lote recién cosechado» usa `(0.95, 1.00)`). No es parte de `ConfigCorrida` ni del `run_id`;
 - `nominal=True`: corrida sin muestreo, útil para contrastar con Vensim;
 - parámetros como `q_d` o `alpha` para análisis de sensibilidad.
 

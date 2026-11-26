@@ -32,7 +32,8 @@ def test_modo_nominal_sin_muestreo_es_independiente_de_semilla() -> None:
         ConfigCorrida(producto="fresa", escenario="D2", estrategia="E1", semilla=99999),
         nominal=True,
     )
-    assert r1.q0 == Q0_NOMINAL == 1.0
+    # T-46: el Q0 nominal es el centro del rango del caso principal, U(0,80 ; 0,90) (CLAUDE.md §2 y §5)
+    assert r1.q0 == Q0_NOMINAL == 0.85
     assert r1.inicio_disrupcion_h == 2.0
     assert r1.duracion_disrupcion_h == ESCENARIOS["D2"].duracion_nominal_h == 24.0
     assert r1.indicadores == r2.indicadores

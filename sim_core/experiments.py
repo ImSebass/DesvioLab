@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from typing import Any
 
 from sim_core.agent_llm import ClienteLLM, recomendar_llm
@@ -42,6 +43,7 @@ from sim_core.params import (
     DT_H,
     L_KM,
     L_P_KM,
+    MODO_RECHAZO_OPERADOR_DEFAULT,
     N_REPLICAS_EXPERIMENTO,
     Q_D,
     Q_MIN_D,
@@ -51,6 +53,7 @@ from sim_core.params import (
     TAU_W_H,
     TF_H,
     V0_KMH,
+    ModoRechazoOperador,
     obtener_producto,
 )
 from sim_core.simulate import simular
@@ -107,10 +110,13 @@ def ejecutar_experimento_producto(
     tf_h: float = TF_H,
     escenarios: Sequence[EscenarioId] | None = None,
     estrategias: Sequence[EstrategiaId] | None = None,
+    rango_q0: tuple[float, float] | None = None,
+    rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
 ) -> tuple[ResultadoExperimento, list[ResultadoCorrida]]:
     """Ejecuta el factorial 3x5xN para un producto con números aleatorios comunes entre estrategias.
 
     La réplica `r` usa la misma semilla `semilla = semilla_base + r` para E1, E2 y E3.
+    `rango_q0` y `rechazo` permiten los escenarios de sensibilidad de T-46 (CLAUDE.md §5 y §6).
     Devuelve `(ResultadoExperimento, lista_de_todas_las_corridas)`.
     """
     if replicas <= 0:
@@ -140,11 +146,12 @@ def ejecutar_experimento_producto(
                     )
                 )
 
+    correr = partial(simular, rango_q0=rango_q0, rechazo=rechazo)
     if paralelo and len(configs) > 1:
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            todas_corridas = list(pool.map(simular, configs))
+            todas_corridas = list(pool.map(correr, configs))
     else:
-        todas_corridas = [simular(cfg) for cfg in configs]
+        todas_corridas = [correr(cfg) for cfg in configs]
 
     por_celda: dict[tuple[EscenarioId, EstrategiaId], list[ResultadoCorrida]] = {
         (esc, est): [] for esc in lista_escenarios for est in lista_estrategias
