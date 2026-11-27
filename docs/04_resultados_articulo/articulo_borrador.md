@@ -7,7 +7,7 @@ Semillero GIDAC, Grupo A&C, Facultad de Ingenierías y Arquitecturas, sede Villa
 
 > **Borrador v0.7 (2026-11-26).** v0.7: resultados regenerados en T-46 con el caso principal del documento de ajustes metodológicos del equipo (Q0 ~ U(0,80; 0,90) y rechazo «statu quo»); los resultados de v0.6 se conservan como evidencia y como sensibilidad «lote recién cosechado» (informe final §4.7 y §4.9). v0.6: sin afirmaciones absolutas sobre el desperdicio de E3 (3,3 % con "statu quo" en dos celdas de pérdida parcial) y lista exacta de las 28 celdas de pérdida total (verificación final). v0.5: conclusiones exactas de H1 (rechazada en el diseño; apoyo descriptivo en 31 de 48 celdas de la exploración), H2 (parcial) y H3 (no contrastada), tras la verificación de Codex (lote 4b). v0.4: errores del agente evaluados ex post (informe §4.8). Resultados regenerados en T-36 con la re-consulta de E3 tras un rechazo (L10 resuelta, T-03), la incertidumbre cinética muestreada por réplica (t34b) y la semilla canónica 42 + r (T-02). Qué cambió y por qué: informe final §4.7. Antes de someterlo:
 > - completar el estado del arte con la revisión PRISMA;
-> - calibrar el agente con un LLM real;
+> - decidir qué hacer tras la calibración con LLM real no superada (T-49: gemini-3.1-flash-lite, 7/15, κ = 0);
 > - ajustar el formato a la plantilla de la revista.
 
 ---
@@ -172,7 +172,7 @@ E3 queda algo por debajo de E2 por el tiempo de la decisión: la respuesta del o
 - **H3: apoyo descriptivo.** La confianza final es menor cuanto menor es la tasa de acierto del agente (ρ = 0,49). El contraste formal depende de cómo se defina el acierto A_n, que hoy se juzga con la duración real del cierre y penaliza recomendaciones razonables con la información del momento.
 
 **Limitaciones.**
-- Agente sustituto en lugar de LLM, con calibración pendiente.
+- Agente sustituto en lugar de LLM. La calibración con un LLM real (`gemini-3.1-flash-lite`, 15 casos estratificados, temperatura 0) dio un acuerdo de 7/15 (47 %) y κ = 0, por debajo del 80 % exigido: el modelo recomendó desviar en todos los casos y no usó la calidad proyectada con el reporte de vía. Los resultados de E3 son, por tanto, los de la regla de valor esperado, no los de un LLM.
 - Regla de re-consulta y escalamiento tras el segundo rechazo como supuesto, por validar con operadores.
 - Semántica del rechazo no calibrada (se reportan ambas).
 - Definición de A_n (con la duración real) pendiente de decisión; lechuga y res no producen errores del agente en las campañas.

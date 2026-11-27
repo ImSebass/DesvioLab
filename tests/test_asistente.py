@@ -391,3 +391,70 @@ def test_script_de_calibracion_real_solo_estima_sin_ejecutar(capsys: pytest.Capt
     assert "15 estados" in salida and "no se llamó a ningún proveedor" in salida
     # --ejecutar sin DESVIOLAB_PERMITIR_LLM=1 no llama
     assert calibrar_agente_llm.main(["--ejecutar"]) == 2
+
+
+def test_kappa_de_cohen_del_script() -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from calibrar_agente_llm import kappa_cohen
+
+    assert kappa_cohen([("c", "c"), ("d", "d")]) == pytest.approx(1.0)
+    # 15 casos: 7 continuar y 5 desviar coinciden, 3 desacuerdos → κ = (0,8 − 0,5022) / (1 − 0,5022)
+    pares = [("c", "c")] * 7 + [("d", "d")] * 5 + [("c", "d")] * 2 + [("d", "c")]
+    assert kappa_cohen(pares) == pytest.approx(
+        (0.8 - (9 / 15 * 8 / 15 + 6 / 15 * 7 / 15)) / (1 - (9 / 15 * 8 / 15 + 6 / 15 * 7 / 15))
+    )
+    assert kappa_cohen([("c", "c")] * 3) is None
+
+
+def test_agente_registra_tokens_del_proveedor(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from sim_core import agent_llm
+    from sim_core.experiments import construir_estados_calibracion_estratificados
+
+    estado = construir_estados_calibracion_estratificados()[0]
+    contenido = json.dumps(
+        {
+            "accion": "continuar",
+            "valor_esperado_continuar": 0.87,
+            "valor_esperado_desviar": 0.69,
+            "justificacion": "x",
+            "confianza_agente": 0.9,
+        }
+    )
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return json.dumps(
+                {
+                    "choices": [{"message": {"content": contenido}}],
+                    "usage": {"prompt_tokens": 734, "completion_tokens": 198},
+                }
+            ).encode()
+
+    monkeypatch.setattr(agent_llm.urllib.request, "urlopen", lambda *_a, **_k: Resp())
+    monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "k")
+    monkeypatch.setenv("DESVIOLAB_LLM_API_URL", URL_GEMINI_OPENAI)
+    agent_llm.limpiar_cache_llm()
+    rec = agent_llm.recomendar_llm(estado, directorio_logs=tmp_path, usar_cache=False)
+    assert rec.fuente == "llm"
+    linea = json.loads((tmp_path / "interacciones.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert (linea["tokens_entrada"], linea["tokens_salida"]) == (734, 198)
+
+
+def test_asistente_avisa_respuesta_recortada(corrida_d3: ResultadoCorrida, tmp_path: Path) -> None:
+    def recortada(*_a: object) -> RespuestaProveedor:
+        return RespuestaProveedor("La calidad es 0,80 [estado_", 1179, 36, motivo_fin="length")
+
+    r = AsistenteSala(recortada, directorio_logs=tmp_path, permitir=True).responder(
+        corrida_d3, _pregunta(corrida_d3), t_contexto=0.0, ciclo=None
+    )
+    assert r.respuesta.endswith("(respuesta recortada por el límite de longitud)")
+    linea = json.loads((tmp_path / "conversaciones.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert linea["motivo_fin"] == "length"

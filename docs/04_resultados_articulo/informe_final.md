@@ -9,7 +9,7 @@ Docente: Jesus Enrique Duran
 > - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-11-26 (T-46) desde un árbol limpio en `7fde0c8`, con semilla base 42, 30 réplicas y `usar_llm=false`.
 > - **Caso principal desde T-46:** calidad inicial `Q0 ~ U(0,80; 0,90)` y semántica del rechazo «statu quo». Son los supuestos del documento de ajustes metodológicos del equipo (16-nov-2026), anterior a DesvioLab y a cualquier resultado (`CLAUDE.md` §5 y §6).
 > - Los resultados anteriores (`Q0 ~ U(0,95; 1,00)`, rechazo «contraria», T-36) se conservan como evidencia en `evidencia/q0_095_100_rechazo_contraria/`. Se reproducen byte a byte con el código actual. **Qué cambió y por qué:** §4.7 y `auditoria/revisiones/T-46_comparativa.md`.
-> - Las secciones que dependen de trabajo **no ejecutado todavía** están marcadas: búsqueda PRISMA, calibración con un LLM real, contraste con Vensim y sesiones con operadores.
+> - Las secciones que dependen de trabajo **no ejecutado todavía** están marcadas: búsqueda PRISMA, contraste con Vensim y sesiones con operadores.
 > - Los datos están en `datos/`, las figuras en `figuras/` y los escenarios de sensibilidad en `sensibilidad/`.
 
 ---
@@ -58,7 +58,7 @@ En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al
 | OE2 Modelo conceptual y matemático | `docs/02_modelo_matematico/` | Completo; **contraste con Vensim pendiente** |
 | OE3 Arquitectura tecnológica | `docs/03_arquitectura_hitl/arquitectura_tecnologica.md` | Completo (propuesta y emulación) |
 | OE4 Esquema humano-máquina | `docs/03_arquitectura_hitl/protocolo_hitl.md` | Completo; **sesiones por realizar** |
-| OE5 Simulación híbrida | `sim_core/` (312 pruebas: 311 aprobadas y 1 omitida hasta tener el CSV de Vensim) | Completo con agente sustituto; **calibración con LLM pendiente** |
+| OE5 Simulación híbrida | `sim_core/` (312 pruebas: 311 aprobadas y 1 omitida hasta tener el CSV de Vensim) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
 | OE6 Evaluación de la resiliencia | este informe | Completo para el diseño 3 × 5 × 30 × 4 |
 
 ## 2. Estado del arte (preliminar)
@@ -338,7 +338,7 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 
 | # | Limitación | Efecto | Acción |
 |---|---|---|---|
-| L1 | E3 usa el **agente sustituto**, no un LLM. La calibración estratificada (5 continuar, 5 desviar, 5 límite; κ = 1) solo verifica el canal: su cliente local llama al sustituto. | Los resultados de E3 son «con sustituto» | Calibrar con un LLM real (`docs/calibracion_agente.md` §4) |
+| L1 | E3 usa el **agente sustituto**, no un LLM. La calibración con un LLM real (T-49, 2026-11-26, `gemini-3.1-flash-lite`, 15 casos estratificados, temperatura 0) dio un acuerdo de 7/15 (47 %) y κ = 0, por debajo del 80 % fijado: el LLM recomendó desviar en todos los casos porque no usó la calidad proyectada con el reporte (`q_est_reporte`) que le indican las instrucciones. | Los resultados de E3 son de la regla de valor esperado («con sustituto»), no de un LLM; el sustituto no queda validado como sustituto de ese LLM | Decisión del equipo: reportar tal cual, otro modelo o un prompt revisado (`docs/calibracion_agente.md` §6.4) |
 | L2 | ~~E3 decide una sola vez por viaje.~~ **Resuelta** (solicitud 2). | — | — |
 | L3 | La semántica del rechazo es un supuesto. Desde T-46 la base es «statu quo», del documento de ajustes, y «contraria» se reporta como sensibilidad (§4.6). El documento repite la recomendación rechazada **siempre**; aquí solo si se cumple una condición de nueva decisión (CLAUDE.md §6). | Cambia E3 en 1,3–4,8 pp en D3 y, en fresa, la significación frente a E1 | Calibrar con las sesiones (protocolo HITL §8); decidir la regla de repetición |
 | L4 | El agente se equivoca ex post en 3 de 137 corridas del diseño y en 19 de 431 viajes con alerta de las campañas, todos en fresa y pollo. A_n se juzga con la duración real. | H3 solo tiene apoyo descriptivo | Decidir la definición de A_n (T-43) y si hacen falta más campañas (T-44) |
@@ -369,7 +369,8 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 - [x] Adoptar Q0 ~ U(0,80; 0,90) y rechazo «statu quo» como caso principal y regenerar (T-46).
 - [ ] Decidir la definición de A_n (T-43) y si hacen falta más campañas de confianza (T-44).
 - [ ] Decidir con el docente los demás parámetros que difieren del documento de ajustes (L7).
-- [ ] Calibrar el LLM real con los 15 casos estratificados (requiere clave de API).
+- [x] Calibrar el LLM real con los 15 casos estratificados (T-49: `gemini-3.1-flash-lite`, 7/15, κ = 0; no superada, `docs/calibracion_agente.md` §6).
+- [ ] Decidir qué hacer tras la calibración no superada (`docs/calibracion_agente.md` §6.4).
 - [ ] Construir el modelo en Vensim y hacer el contraste nominal de E1 y E2.
 - [ ] Ejecutar la búsqueda PRISMA y completar el estado del arte.
 - [ ] Hacer las sesiones de operador para calibrar τ_H, C_0 y la semántica del rechazo.

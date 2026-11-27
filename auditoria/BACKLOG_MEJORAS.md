@@ -24,6 +24,10 @@
 - **Estado:** integrada el 2026-11-26 (`t47a` spec + contrato 1.5.0, `t47b` código); revisión y E2E pendientes. Spec en `CLAUDE.md` §6 («Asistente conversacional de la Sala IA»). La calibración real con LLM está preparada (`scripts/calibrar_agente_llm.py`) y **no se ha ejecutado**: necesita la autorización del equipo.
 - **E2E (Antigravity):** S-01 a S-06 de la lista de la tarea (Sala sin API, con API y chat bloqueado, con chat habilitado mediante un proveedor de prueba, límite por sesión, ciclo pendiente y lote sin alerta).
 
+### T-49 · Calibración del agente con LLM real — integrada el 2026-11-26 (revisión pendiente; E2E: no aplica)
+- Resultado: `gemini-3.1-flash-lite`, 15 casos estratificados, acuerdo 7/15 (47 %), κ = 0. **No supera el 80 %.** No se reajusta el sustituto (`docs/calibracion_agente.md` §6).
+- **Decisión del equipo pendiente (T-51):** (1) reportar tal cual; (2) otro modelo, con el modelo y el criterio fijados antes de correr; (3) prompt revisado como calibración nueva y declarada; (4) LLM que solo explica y elige sobre los valores esperados calculados.
+
 ### T-48 · La Sala usa el rechazo «statu quo» del simulador — integrada el 2026-11-26 (revisión y E2E pendientes)
 - **Decisión del equipo:** rechazar = «no hagas eso». La regla está en `CLAUDE.md` §6 («Rechazo en el modo interactivo»). Contrato 1.6.0 (`DecisionOperador.aceptada`); el servidor fija la acción con el modo por defecto.
 - **E2E (Antigravity), S-07:** en la Sala, con el simulador:

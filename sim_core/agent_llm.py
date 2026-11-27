@@ -258,7 +258,21 @@ def _llamar_api_openai_compatible(
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
         respuesta = json.loads(resp.read().decode("utf-8"))
+    _acumular_uso(respuesta.get("usage"))
     return str(respuesta["choices"][0]["message"]["content"])
+
+
+# T-49: tokens informados por el proveedor (campo `usage`), acumulados por el cliente HTTP real.
+USO_TOKENS: dict[str, int] = {"llamadas": 0, "entrada": 0, "salida": 0}
+
+
+def _acumular_uso(uso: Any) -> None:
+    USO_TOKENS["llamadas"] += 1
+    if isinstance(uso, dict):
+        for campo, clave in (("prompt_tokens", "entrada"), ("completion_tokens", "salida")):
+            valor = uso.get(campo)
+            if isinstance(valor, int) and not isinstance(valor, bool):
+                USO_TOKENS[clave] += valor
 
 
 def _registrar_log_jsonl(
@@ -335,6 +349,17 @@ def recomendar_llm(
 
     llamador = cliente_llm or _llamar_api_openai_compatible
     prompt_usuario = a_json(estado)
+    uso_inicial = dict(USO_TOKENS)
+
+    def tokens() -> dict[str, int | None]:
+        """Tokens de esta recomendación (todos sus intentos); None si no respondió el cliente HTTP."""
+        if USO_TOKENS["llamadas"] == uso_inicial["llamadas"]:
+            return {"tokens_entrada": None, "tokens_salida": None}
+        return {
+            "tokens_entrada": USO_TOKENS["entrada"] - uso_inicial["entrada"],
+            "tokens_salida": USO_TOKENS["salida"] - uso_inicial["salida"],
+        }
+
     errores: list[str] = []
 
     # Intento 1 + Reintento único (máximo 2 intentos en total)
@@ -369,6 +394,7 @@ def recomendar_llm(
                     "cliente_id": identidad_log,
                     "estado": a_dict(estado),
                     "recomendacion": a_dict(rec),
+                    **tokens(),
                 },
             )
             return rec
@@ -398,6 +424,7 @@ def recomendar_llm(
             "errores": errores,
             "estado": a_dict(estado),
             "recomendacion": a_dict(rec_fallback),
+            **tokens(),
         },
     )
     return rec_fallback

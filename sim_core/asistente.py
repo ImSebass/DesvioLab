@@ -72,6 +72,7 @@ class RespuestaProveedor:
     texto: str
     tokens_entrada: int | None = None
     tokens_salida: int | None = None
+    motivo_fin: str | None = None  # finish_reason del proveedor ("stop", "length", …)
 
 
 # (mensajes, modelo, temperatura, max_tokens) -> RespuestaProveedor
@@ -341,6 +342,7 @@ def llamar_chat_openai_compatible(
         texto=str(datos["choices"][0]["message"]["content"] or ""),
         tokens_entrada=_entero_o_none(uso.get("prompt_tokens")),
         tokens_salida=_entero_o_none(uso.get("completion_tokens")),
+        motivo_fin=str(datos["choices"][0].get("finish_reason") or "") or None,
     )
 
 
@@ -497,6 +499,9 @@ class AsistenteSala:
             return plantilla("error_proveedor", cliente_log)
 
         contenido = contenido[:MAX_CARACTERES_RESPUESTA]
+        if respuesta.motivo_fin == "length":
+            # T-49: Gemini corta la respuesta al llegar a max_tokens (finish_reason = "length"); se avisa.
+            contenido += " … (respuesta recortada por el límite de longitud)"
         if clave_cache is not None:
             with self._candado:
                 self._cache[clave_cache] = (contenido, modelo)
@@ -516,6 +521,7 @@ class AsistenteSala:
             desde_cache=False,
             cliente_log=cliente_log,
             tokens=(respuesta.tokens_entrada, respuesta.tokens_salida),
+            motivo_fin=respuesta.motivo_fin,
         )
 
     def _cerrar(
@@ -534,6 +540,7 @@ class AsistenteSala:
         desde_cache: bool,
         cliente_log: str | None,
         tokens: tuple[int | None, int | None],
+        motivo_fin: str | None = None,
     ) -> RespuestaSala:
         latencia_ms = round((time.perf_counter() - inicio) * 1000.0, 1)
         self._registrar(
@@ -552,6 +559,7 @@ class AsistenteSala:
                 "cliente_id": self._cliente_id if self._cliente is not None else cliente_log,
                 "tokens_entrada": tokens[0],
                 "tokens_salida": tokens[1],
+                "motivo_fin": motivo_fin,
                 "latencia_ms": latencia_ms,
                 "desde_cache": desde_cache,
                 "hash_contexto": hash_contexto,
