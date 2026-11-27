@@ -1,7 +1,8 @@
 import {
   CONTRACT_VERSION, type CampanaConfianza, type ConfigCorrida, type DecisionOperador,
   type EscenarioId, type EstrategiaId, type MensajeTelemetria, type ParametrosProducto,
-  type ProductoId, type ResultadoCorrida, type ResultadoExperimento, type ResumenCorrida,
+  type PreguntaSala, type ProductoId, type RespuestaSala, type ResultadoCorrida, type ResultadoExperimento,
+  type ResumenCorrida,
 } from '../types/contracts';
 
 const SEMILLA_BASE = 42; // CLAUDE.md §5 (params.SEMILLA_BASE_DEFAULT)
@@ -128,5 +129,16 @@ export async function registrarDecision(decision: DecisionOperador) {
   } catch (error) {
     if (!ausente(error) || error instanceof ErrorHttp && error.codigo === 404) throw error;
     throw new Error('Conecta el backend de DesvioLab para registrar la decisión y reanudar la corrida.');
+  }
+}
+
+// T-47: asistente conversacional de la Sala IA. null = sin simulador (la Sala usa sus respuestas
+// predefinidas, marcadas «Modo sin IA»); un error del simulador se muestra.
+export async function preguntarSala(pregunta: PreguntaSala): Promise<RespuestaSala | null> {
+  try {
+    return await envio<RespuestaSala>('/api/sala/preguntar', pregunta);
+  } catch (error) {
+    if (ausente(error)) return null;
+    throw error;
   }
 }

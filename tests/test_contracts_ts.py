@@ -158,6 +158,7 @@ def diferencias(texto_ts: str) -> list[str]:
         "Accion",
         "Actor",
         "FuenteAgente",
+        "FuenteRespuestaSala",
         "EstadoLote",
         "Destino",
         "TipoEvento",
@@ -210,8 +211,8 @@ def test_cubre_todos_los_contratos() -> None:
     ("antes", "despues", "esperado"),
     [
         (
-            "export const CONTRACT_VERSION = '1.4.0';",
             "export const CONTRACT_VERSION = '1.5.0';",
+            "export const CONTRACT_VERSION = '1.6.0';",
             "CONTRACT_VERSION",
         ),
         (

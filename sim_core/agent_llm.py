@@ -55,6 +55,8 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin bloques markdown ni texto a
 
 RUTA_LOGS_DEFAULT = Path(__file__).resolve().parents[1] / "logs" / "agente"
 MODELO_LLM_DEFAULT = "gpt-4o-mini"
+# Host de la capa de compatibilidad con OpenAI de Gemini (T-47; documentación oficial del 2026-11-26)
+HOST_GEMINI = "generativelanguage.googleapis.com"
 
 
 def cargar_env() -> bool:
@@ -229,18 +231,21 @@ def _llamar_api_openai_compatible(
     # FIX13 (lote 4): una URL que no se puede analizar no se usa (ni conexión ni la URL en el error).
     if sanear_url(url) == URL_INVALIDA:
         raise ValueError(f"DESVIOLAB_LLM_API_URL no es una URL http(s) válida: {URL_INVALIDA}")
-    cuerpo = json.dumps(
-        {
-            "model": modelo,
-            "temperature": 0.0,
-            "seed": int(semilla),
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": prompt_sistema},
-                {"role": "user", "content": prompt_usuario},
-            ],
-        }
-    ).encode("utf-8")
+    peticion: dict[str, Any] = {
+        "model": modelo,
+        "temperature": 0.0,
+        "seed": int(semilla),
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": prompt_sistema},
+            {"role": "user", "content": prompt_usuario},
+        ],
+    }
+    # T-47: con la capa de compatibilidad de Gemini no se envían seed ni response_format, que su
+    # documentación no lista; el JSON se valida igual (reintento y respaldo al sustituto).
+    if (urllib.parse.urlsplit(url).hostname or "").lower() == HOST_GEMINI:
+        del peticion["seed"], peticion["response_format"]
+    cuerpo = json.dumps(peticion).encode("utf-8")
 
     req = urllib.request.Request(
         url,

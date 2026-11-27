@@ -20,6 +20,7 @@
 | **Operador logístico** | Atender alertas, leer la recomendación, aceptar, rechazar o pedir más información, y registrar el motivo | Decide el destino del lote |
 | **Supervisor** | Recibir casos escalados, decidir en ≤ 15 min y revisar a diario las decisiones | Decide en escalamiento; puede revertir un desvío antes de que el camión pase el retorno |
 | **Agente IA** | Comparar valores esperados, justificar en lenguaje natural y declarar su confianza y los datos usados | Solo recomienda |
+| **Asistente de la Sala (T-47)** | Responder las preguntas del operador sobre el lote y la recomendación, citando de qué dato sale cada número; rechazar las preguntas ajenas al lote | Ninguna: no recomienda ni decide; recuerda que la decisión es del operador |
 | **Conductor** | Ejecutar el cambio de ruta y confirmar la llegada | Ejecuta |
 | **Investigador (sesiones)** | Conducir las sesiones, registrar τ_H y las decisiones y aplicar el consentimiento | Ninguna sobre el lote simulado |
 
@@ -111,3 +112,29 @@ Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sist
 | Duración | 30–40 min por participante, más una entrevista breve. |
 | Análisis | Distribución empírica de τ_H (contraste con U(0,5; 3) h), C_0 como tasa de aceptación inicial, y proporción "contraria" frente a "statu quo" en los rechazos. |
 | Ética | Sesión de bajo riesgo sin datos sensibles. Si la institución lo exige, se presenta al comité. |
+
+## 9. Asistente conversacional de la Sala IA (T-47)
+
+- **Qué es.** El operador puede preguntar «por qué» antes de decidir. El asistente (`sim_core/asistente.py`) es distinto del agente de decisión: no emite recomendaciones nuevas ni registra decisiones. La regla completa está en `CLAUDE.md` §6.
+- **Qué sabe.** El contexto lo arma el backend y contiene solo lo que el operador sabría en el instante de la decisión pendiente:
+  - el estado del lote en ese instante;
+  - el reporte de vía, con la duración **estimada**;
+  - la cinética nominal y los umbrales;
+  - el historial, las recomendaciones y las decisiones anteriores.
+
+  No contiene la duración real, el contrafactual, A_n ni datos posteriores. Si la web pide un instante posterior, el backend lo limita a la alerta pendiente.
+- **Cómo responde.**
+  - Cita entre corchetes el campo del que sale cada número.
+  - Dice cuándo no tiene un dato.
+  - Rechaza lo ajeno al lote.
+  - Trata el texto del operador como pregunta, nunca como instrucción.
+  - Recuerda que la decisión es del operador.
+- **Modo sin IA.** Sin proveedor configurado, con el límite de la sesión agotado o si el proveedor falla, la respuesta es una plantilla calculada con el mismo contexto, marcada «Modo sin IA: respuestas predefinidas». En las sesiones debe anotarse qué modo vio cada participante, porque puede influir en τ_H y en la aceptación.
+- **Registro para el análisis.** `logs/sala/conversaciones.jsonl` guarda:
+  - `run_id`, `ciclo`, `t_h` y la sesión;
+  - la pregunta y la respuesta;
+  - el modelo, los tokens, la latencia y si vino de la caché.
+
+  Las preguntas son texto libre de los participantes. El consentimiento informado debe mencionar que se registran, y no deben contener datos personales.
+- **Privacidad del proveedor.** Según la página de precios de Gemini (consultada el 2026-11-26), en el nivel gratuito el contenido se usa para mejorar los productos de Google, y en el nivel de pago no. Para sesiones con participantes conviene un nivel de pago, o explicar esa condición en el consentimiento.
+

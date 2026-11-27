@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTRACT_VERSION } from '../types/contracts';
-import { ErrorHttp, ausente, obtenerParametros } from './datos';
+import { ErrorHttp, ausente, obtenerParametros, preguntarSala } from './datos';
 
 const exportado = [{ producto: 'fresa', origen: 'exportado' }];
 const delApi = [{ producto: 'fresa', origen: 'api' }];
@@ -87,5 +87,27 @@ describe('errores del simulador (FIX08)', () => {
   it('un 404 de ruta inexistente (API antigua) sí cae a los exportados', async () => {
     simularFetch(() => respuesta({ detail: 'Not Found' }, 404, { 'X-Contract-Version': CONTRACT_VERSION }));
     expect((await obtenerParametros()).origen).toBe('exportado');
+  });
+});
+
+describe('asistente de la Sala IA (T-47)', () => {
+  const pregunta = { run_id: 'fresa-D3-E3-r007', t_h: 72, sesion_id: 'p-1', pregunta: '¿Por qué continuar?' };
+
+  it('devuelve la respuesta del simulador (IA o plantilla identificada)', async () => {
+    const cuerpo = { run_id: pregunta.run_id, t_h: 1.65, ciclo: 0, respuesta: 'Modo sin IA…', fuente: 'plantilla',
+      modelo: null, desde_cache: false, preguntas_restantes: 20, motivo_plantilla: 'chat_deshabilitado', version: CONTRACT_VERSION };
+    const espia = simularFetch(() => respuesta(cuerpo, 200, { 'X-Contract-Version': CONTRACT_VERSION }));
+    expect(await preguntarSala(pregunta)).toEqual(cuerpo);
+    expect(espia).toHaveBeenCalledWith('/api/sala/preguntar', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('sin simulador devuelve null (la Sala usa sus respuestas predefinidas)', async () => {
+    simularFetch(() => { throw new TypeError('Failed to fetch'); });
+    expect(await preguntarSala(pregunta)).toBeNull();
+  });
+
+  it('un 422 del simulador se muestra como error', async () => {
+    simularFetch(() => respuesta({ error: 'pregunta: debe tener entre 1 y 500 caracteres' }, 422, { 'X-Contract-Version': CONTRACT_VERSION }));
+    await expect(preguntarSala({ ...pregunta, pregunta: '' })).rejects.toThrow('500 caracteres');
   });
 });

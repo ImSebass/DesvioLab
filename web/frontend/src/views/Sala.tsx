@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, registrarDecision, type Fuente } from '../api/datos';
+import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, preguntarSala, registrarDecision, type Fuente } from '../api/datos';
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
@@ -7,7 +7,8 @@ import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, destinoAccion, format
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
-type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[] };
+// T-47: 'ia' = respuesta del asistente con LLM; 'plantilla' = respuesta predefinida (modo sin IA)
+type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[]; modo?: 'ia' | 'plantilla'; modelo?: string | null; cache?: boolean };
 type Sesion = {
   id: number; lote: string; contexto: string; mensajes: Mensaje[]; iniciada?: number;
 };
@@ -27,6 +28,8 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
   const [error, setError] = useState('');
   const [reloj, setReloj] = useState(() => Date.now());
   const proxima = useRef(2);
+  // Identificador de esta pestaña para el límite de preguntas por sesión del asistente (T-47)
+  const navegador = useRef(Math.random().toString(36).slice(2, 10));
   const final = useRef<HTMLDivElement>(null);
   const { datos, cargando, error: errorLista, reintentar } = useDatos(() => obtenerCorridas({ estrategia: 'E3' }), `sala-${revision}`);
   const sesion = sesiones.find(s => s.id === activo)!;
@@ -97,6 +100,12 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       let respuesta: string;
       let recomendacion: RecomendacionAgente | undefined;
       const nuevaCorrida = /simular/.test(consulta) && /d[0-4]/.test(consulta);
+      // T-47: con el simulador, el asistente responde con el contexto que el backend arma para el ciclo
+      // pendiente (t_h = tf_h: el backend lo limita a la alerta pendiente). Sin él, respuestas predefinidas.
+      const ia = !nuevaCorrida && fuente === 'api' ? await preguntarSala({
+        run_id: lote.run_id, t_h: instante ?? lote.config.tf_h, sesion_id: `${navegador.current}-${id}`, pregunta,
+      }) : null;
+      const modo: Mensaje['modo'] = nuevaCorrida ? undefined : ia?.fuente === 'llm' ? 'ia' : 'plantilla';
       if (nuevaCorrida) {
         const escenario = consulta.match(/d[0-4]/)![0].toUpperCase() as ConfigCorrida['escenario'];
         const producto = PRODUCTOS.find(p => consulta.includes(p)) ?? productoContexto;
@@ -104,6 +113,9 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         lote = resultado.datos;
         fuente = resultado.origen;
         respuesta = `Corrida ${fuente === 'exportado' ? 'exportada ' : ''}${lote.run_id} cargada. Valor recuperado de ${pct(lote.indicadores.valor_recuperado_pct)} e IR de ${formatear(lote.indicadores.indice_resiliencia, 2)}.`;
+        recomendacion = lote.recomendaciones[0];
+      } else if (ia) {
+        respuesta = ia.respuesta;
         recomendacion = lote.recomendaciones[0];
       } else if (/umbral|q_d/.test(consulta)) {
         respuesta = `Q_d es el umbral de alerta del ${pctEntero(Q_D)}. El comprador de Bucaramanga acepta el lote desde el ${pctEntero(Q_MIN_E)} y Pamplona desde el ${pctEntero(Q_MIN_D)}. La alerta deja margen para decidir antes de llegar al mínimo de aceptación.`;
@@ -132,7 +144,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       }
       const inicio = Date.now();
       actualizar(id, s => ({ ...s, lote: lote.run_id,
-        mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria }],
+        mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria, modo, modelo: ia?.modelo, cache: ia?.desde_cache }],
         iniciada: nuevaCorrida ? (recomendacion ? inicio : undefined) : s.iniciada ?? (recomendacion ? inicio : undefined),
       }));
       setReloj(inicio);
@@ -205,7 +217,9 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
             <summary>Telemetría · {m.telemetria.length} mensajes</summary><pre>{JSON.stringify(m.telemetria, null, 2)}</pre>
           </details>}</div>
           <div className="mensaje-agente"><span className="cuadro-icono"><Icono nombre="ia" tamano={16} /></span>
-            <div><b>Agente DesvíoLab</b><p>{m.respuesta}</p></div></div>
+            <div><b>Asistente DesvíoLab</b>{m.modo === 'plantilla' ? <span className="chip modo-asistente" title="El asistente con IA no está disponible; esta respuesta es una plantilla calculada con los datos del lote.">Modo sin IA: respuestas predefinidas</span>
+              : m.modo === 'ia' && <span className="chip modo-asistente" title="Respuesta generada por un modelo de lenguaje con los datos del lote en el instante de la decisión. La decisión es suya.">IA{m.modelo ? ` · ${m.modelo}` : ''}{m.cache ? ' · caché' : ''}</span>}
+              <p>{m.respuesta}</p></div></div>
         </div>)}
         {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
           decision={ciclo ? undefined : ultimaHumana} minutos={restante} distancia={distancia}

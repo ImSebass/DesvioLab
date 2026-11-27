@@ -52,6 +52,7 @@ flowchart TB
 | Comunicación | MQTT/TLS, QoS 1, 4G; LoRaWAN en patios | Entrega al menos una vez; deduplicación por (`lote_id`, `t_h`) en el broker | serialización `MensajeTelemetria` |
 | Nube | Broker, base de series de tiempo, servicio de calidad, agente IA, registro | Persistencia, cálculo de Q_est,rep con el reporte de vía, recomendación y auditoría | `api.py`, `agent_llm.py`, `agent_surrogate.py`, `logs/agente/*.jsonl` |
 | Aplicación | Tablero web | Mostrar el estado del lote, la recomendación justificada y la cuenta regresiva de escalamiento; capturar la decisión | `web/` (vistas Seguimiento y Sala IA) |
+| Nube | Asistente conversacional (T-47) | Responder las preguntas del operador con el contexto del instante de la decisión, sin decidir | `sim_core/asistente.py`, `POST /api/sala/preguntar`, `logs/sala/*.jsonl` |
 
 ## 3. Despliegue (UML, vista simplificada)
 
@@ -113,6 +114,7 @@ La arquitectura de las secciones 1–5 es la **propuesta** para un despliegue re
 | Reporte de vía | Servicio externo de estado vial | Muestreado en `sim_core/disruptions.py` con el error ε de CLAUDE.md §5. |
 | Agente de IA | LLM con caché y registro | `sim_core/agent_llm.py` (desactivado en todo el trabajo automatizado, `usar_llm=false`) y el sustituto por reglas `sim_core/agent_surrogate.py`, con el mismo contrato. |
 | Operador y supervisor | Aplicación del operador | Operador simulado (`sim_core/strategies.py`, `trust.py`) y la Sala IA de la web para las decisiones humanas. |
+| Asistente conversacional | Explicación en lenguaje natural al operador | `sim_core/asistente.py` (T-47). Proveedor compatible con OpenAI: OpenAI o la capa de compatibilidad de Gemini. Bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1`, con límites de costo, caché y respaldo por plantillas. |
 | Registro inmutable de trazabilidad | Base de datos con marca de tiempo | **No.** La API guarda las corridas en memoria (LRU de 500) y el agente escribe `logs/agente/*.jsonl`. |
 | Autenticación y límite de tasa de la API | Requisito de producción | **No.** La API es de desarrollo (aviso en `web/README.md`); `usar_llm` está bloqueado salvo `DESVIOLAB_PERMITIR_LLM=1`. |
 
@@ -136,7 +138,7 @@ flowchart LR
   SCR --> EXPORT["export.py"]
   EXPORT --> DATA["web/public/data/*.json"]
   SCR --> DOCS["docs/04_resultados_articulo/datos y figuras"]
-  SIM --> API["api.py (FastAPI)<br/>10 endpoints, X-Contract-Version"]
+  SIM --> API["api.py (FastAPI)<br/>11 endpoints, X-Contract-Version"]
   API -->|HTTP /api| WEB["web/frontend (React + TS)<br/>contracts.ts"]
   DATA -->|sin API| WEB
   C -.paridad: tests/test_contracts_ts.py.- WEB

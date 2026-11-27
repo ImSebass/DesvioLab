@@ -110,7 +110,23 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 | `DESVIOLAB_LLM_MODEL` | Modelo (por defecto `gpt-4o-mini`). |
 | `DESVIOLAB_PERMITIR_LLM` | `1` para que la API HTTP acepte `usar_llm=true`; con cualquier otro valor responde HTTP 422 (T-07). |
 
-Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md).
+Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md). La publicada (15/15) se hizo sin LLM real (`determinista_local`); la real se prepara con `scripts/calibrar_agente_llm.py`, que sin `--ejecutar` solo estima el costo.
+
+**Gemini.** Los dos usos admiten Gemini por su capa de compatibilidad con OpenAI. Basta poner `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` en `DESVIOLAB_LLM_API_URL` o en `DESVIOLAB_CHAT_API_URL`, la clave de Google AI Studio y un modelo vigente, por ejemplo `gemini-3.1-flash-lite`. Los nombres de modelo cambian: hay que consultar la lista oficial antes de configurarlo.
+
+### 6. Asistente de la Sala IA (opcional)
+
+La Sala IA tiene un asistente conversacional (`sim_core/asistente.py`, `POST /api/sala/preguntar`) distinto del agente de decisión: **explica, no decide**. El backend arma su contexto solo con lo que el operador sabe en el instante de la decisión pendiente. Sin configurar, o si falla el proveedor, responde con plantillas y la web lo marca «Modo sin IA: respuestas predefinidas».
+
+| Variable | Uso |
+|---|---|
+| `DESVIOLAB_CHAT_API_KEY` | Clave del proveedor del asistente (solo en el servidor). |
+| `DESVIOLAB_CHAT_API_URL` | Endpoint compatible con *chat completions* (vacío = OpenAI; Gemini, arriba). |
+| `DESVIOLAB_CHAT_MODEL` | Modelo (por defecto `gpt-4o-mini`). |
+| `DESVIOLAB_PERMITIR_CHAT` | `1` para habilitarlo; con cualquier otro valor la Sala responde con plantillas. |
+| `DESVIOLAB_CHAT_MAX_PREGUNTAS` | Preguntas al proveedor por sesión (por defecto 20; los aciertos de caché no cuentan). |
+
+Cada intercambio queda en `logs/sala/conversaciones.jsonl` (no versionado). El registro guarda la pregunta, la respuesta, el modelo, los tokens, la latencia y si vino de la caché, nunca la clave.
 
 ## Trabajo multiagente
 

@@ -1,5 +1,7 @@
 # Calibración del agente LLM frente al agente sustituto (tarea A16)
 
+> **Aviso (T-47, 2026-11-26).** El acuerdo de 15/15 publicado (`docs/04_resultados_articulo/datos/calibracion_estratificada.json`) **no usó un LLM real**: se obtuvo con el cliente `determinista_local`, que llama al propio sustituto (§3). La calibración real está preparada en `scripts/calibrar_agente_llm.py` y **no se ha ejecutado**; necesita la autorización del equipo y una clave (§4).
+
 > Estado: **verificación de canal superada con 15 casos estratificados; calibración con un LLM real PENDIENTE** (requiere clave de API y aprobación del gasto).
 > Datos: `docs/04_resultados_articulo/datos/calibracion_estratificada.json` · Script: `scripts/correr_experimentos.py` (paso 5).
 
@@ -42,18 +44,23 @@ Para cada estado se pidió una recomendación al sustituto y otra a `recomendar_
 | Costo | 15 llamadas × ~1,5 k tokens: muy por debajo del rubro de API del presupuesto (COP 160 000). |
 | Decisión | si el acuerdo es < 80 %, no usar el sustituto en Monte Carlo sin rediseñarlo y reportar las discrepancias caso por caso. |
 
-Ejecución, una vez configurada la clave:
+Ejecución (T-47): `scripts/calibrar_agente_llm.py`. Sin opciones **solo estima el costo** y no llama a la red. Con `--ejecutar`, y solo si además `DESVIOLAB_PERMITIR_LLM=1` y hay clave, llama al proveedor por el cliente HTTP real (registrado como `"cliente": "openai"` en el log). Escribe `docs/04_resultados_articulo/calibracion_llm_real/calibracion_llm_real.json` con el acuerdo, los respaldos al sustituto y la comparación caso por caso.
 
-```python
-from sim_core.experiments import calibrar_llm_vs_sustituto
-from sim_core.agent_llm import _llamar_api_openai_compatible
-
-res = calibrar_llm_vs_sustituto(
-    n_corridas=15, producto="fresa", semilla_base=42, cliente_llm=_llamar_api_openai_compatible
-)
+```powershell
+python scripts/calibrar_agente_llm.py                                           # estimación, sin red
+python scripts/calibrar_agente_llm.py --precio-entrada 0.25 --precio-salida 1.50   # otro modelo (USD por 1 M tokens)
+python scripts/calibrar_agente_llm.py --ejecutar                                # llamada real: solo con autorización
 ```
 
-Los casos estratificados se usan por defecto; con `estados=[...]` se puede pasar otra lista explícita.
+**Estimación de costo** (supuesto: ≈ 4 caracteres por token y 250 tokens de salida por respuesta). Los 15 estados suman ≈ 7 200 tokens de entrada y 3 750 de salida:
+- gpt-4o-mini (USD 0,15 / 0,60 por millón): USD 0,0033, o 0,0067 si todos los casos reintentan;
+- gemini-3.1-flash-lite (USD 0,25 / 1,50): USD 0,0074, o 0,015 con reintentos.
+
+Los precios son los de las páginas oficiales de OpenAI y Gemini consultadas el 2026-11-26. En los dos casos el costo es menor que 100 COP con cualquier tasa de cambio razonable.
+
+Gemini se usa con su capa de compatibilidad con OpenAI (`DESVIOLAB_LLM_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`). Con ese host no se envían `seed` ni `response_format`, que su documentación no lista. La temperatura 0 se envía, pero la documentación indica que Gemini 3.6 o posterior y Gemini 4 ignoran los valores de temperatura. Con esos modelos, la reproducibilidad de la calibración no está garantizada y debe reportarse.
+
+Los casos estratificados se usan por defecto (`calibrar_llm_vs_sustituto` también acepta `estados=[...]`).
 
 ## 5. Conclusión
 
