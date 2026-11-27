@@ -13,6 +13,18 @@ Qué hace:
   7. Tablas CSV/JSON y figuras PNG en docs/04_resultados_articulo/.
 
 Uso:  .venv/Scripts/python.exe scripts/correr_experimentos.py
+      .venv/Scripts/python.exe scripts/correr_experimentos.py --q0-recien-cosechado [--rechazo contraria]
+      .venv/Scripts/python.exe scripts/correr_experimentos.py --solo-figuras [--q0-recien-cosechado ...]
+
+Caso principal (CLAUDE.md §5 y §6, T-46): Q0 ~ U(0,80; 0,90) y rechazo "statu_quo". Escribe datos/ y figuras/
+y exporta la web.
+
+--q0-recien-cosechado: sensibilidad «lote recién cosechado», Q0 ~ U(0,95; 1,00). Escribe en
+sensibilidad/q0_095_100[_rechazo_<modo>]/{datos,figuras}/ los pasos 2, 3, 6 y 7. No exporta la web ni repite
+la sensibilidad OAT ni la calibración, que no dependen del rango de Q0 del factorial.
+
+--rechazo: semántica base del rechazo del operador en E3 (solo con --q0-recien-cosechado; por defecto, la de
+params.py). El paso 6 calcula siempre las dos semánticas, cada una con sus pruebas frente a E1 y E2.
 """
 
 from __future__ import annotations
@@ -43,7 +55,18 @@ from sim_core.experiments import (  # noqa: E402
     ejecutar_experimento_producto,
 )
 from sim_core.export import escribir_csv, escribir_texto, exportar_datos_web, versiones_entorno  # noqa: E402
-from sim_core.params import N_REPLICAS_EXPERIMENTO, N_VIAJES_CAMPANA, SEMILLA_BASE_DEFAULT  # noqa: E402
+from sim_core.params import (  # noqa: E402
+    MODO_RECHAZO_OPERADOR_DEFAULT,
+    MODOS_RECHAZO_OPERADOR,
+    N_REPLICAS_EXPERIMENTO,
+    N_VIAJES_CAMPANA,
+    Q0_MAX,
+    Q0_MIN,
+    Q0_RECIEN_COSECHADO_MAX,
+    Q0_RECIEN_COSECHADO_MIN,
+    SEMILLA_BASE_DEFAULT,
+    ModoRechazoOperador,
+)
 from sim_core.simulate import simular  # noqa: E402
 from sim_core.stats import ajustar_lmm_escenario, calcular_estadistico, evaluar_escenario  # noqa: E402
 from sim_core.trust import simular_campana_confianza  # noqa: E402
@@ -54,6 +77,9 @@ FIGS = SALIDA / "figuras"
 REPLICAS = N_REPLICAS_EXPERIMENTO
 SEMILLA = SEMILLA_BASE_DEFAULT
 NIVELES_C = (0.5, 0.75, 0.9, 1.0)
+# T-46: escenario de la corrida; los fija _configurar() según los argumentos
+RANGO_Q0: tuple[float, float] | None = None  # None = caso principal (Q0_MIN, Q0_MAX)
+RECHAZO_BASE: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT
 
 # Paleta validada (dataviz validate_palette.js, modo claro: 6/6 PASS) + tramado como 2.ª codificación
 COLOR = {"E1": "#C0793A", "E2": "#7B6CF0", "E3": "#1F95A8"}
@@ -112,7 +138,40 @@ def _git_arbol_limpio() -> bool | None:
     return salida.strip() == ""
 
 
-def main() -> None:
+def _opuesto(modo: ModoRechazoOperador) -> ModoRechazoOperador:
+    return "contraria" if modo == "statu_quo" else "statu_quo"
+
+
+def _configurar(argv: list[str]) -> bool:
+    """Fija RANGO_Q0, RECHAZO_BASE, DATOS y FIGS según los argumentos; True si es el caso principal."""
+    global RANGO_Q0, RECHAZO_BASE, DATOS, FIGS
+    if "--rechazo" in argv:
+        i = argv.index("--rechazo")
+        modo = argv[i + 1] if i + 1 < len(argv) else ""
+        if modo not in MODOS_RECHAZO_OPERADOR:
+            raise SystemExit(f"--rechazo debe ser uno de {MODOS_RECHAZO_OPERADOR}")
+        RECHAZO_BASE = modo  # type: ignore[assignment]
+    if "--q0-recien-cosechado" not in argv:
+        if RECHAZO_BASE != MODO_RECHAZO_OPERADOR_DEFAULT:
+            raise SystemExit("--rechazo distinto del de base solo se admite con --q0-recien-cosechado")
+        RANGO_Q0 = None
+        DATOS, FIGS = SALIDA / "datos", SALIDA / "figuras"
+        return True
+    RANGO_Q0 = (Q0_RECIEN_COSECHADO_MIN, Q0_RECIEN_COSECHADO_MAX)
+    sufijo = "" if RECHAZO_BASE == MODO_RECHAZO_OPERADOR_DEFAULT else f"_rechazo_{RECHAZO_BASE}"
+    carpeta = SALIDA / "sensibilidad" / f"q0_095_100{sufijo}"
+    DATOS, FIGS = carpeta / "datos", carpeta / "figuras"
+    return False
+
+
+def _campana(producto: str, semilla: int):
+    return simular_campana_confianza(
+        producto=producto, n_viajes=N_VIAJES_CAMPANA, semilla=semilla, rango_q0=RANGO_Q0, rechazo=RECHAZO_BASE
+    )
+
+
+def main(argv: list[str]) -> None:
+    principal = _configurar(argv)
     _estilo()
     t0 = time.time()
     # T-15: commit y estado del árbol ANTES de escribir nada (después, los propios datos regenerados
@@ -120,23 +179,32 @@ def main() -> None:
     commit_inicial, arbol_limpio_inicial = _git_commit(), _git_arbol_limpio()
     DATOS.mkdir(parents=True, exist_ok=True)
     FIGS.mkdir(parents=True, exist_ok=True)
+    rango = RANGO_Q0 or (Q0_MIN, Q0_MAX)
+    print(
+        f"Q0 ~ U({rango[0]}; {rango[1]}), rechazo base = {RECHAZO_BASE}, salida = {DATOS.parent}", flush=True
+    )
 
-    # 1. Exportación para la web ------------------------------------------------------
-    print("[1/7] Exportando web/public/data/ ...", flush=True)
-    resumen_export = exportar_datos_web()
+    # 1. Exportación para la web (solo el caso principal) -------------------------------
+    resumen_export = None
+    if principal:
+        print("[1/7] Exportando web/public/data/ ...", flush=True)
+        resumen_export = exportar_datos_web()
 
     # 2. Factorial + estadística --------------------------------------------------------
     print("[2/7] Factorial 3x5x30 x 4 productos + estadística ...", flush=True)
     filas_celdas, filas_pruebas, filas_lmm = [], [], []
     corridas_por_prod: dict[str, list] = {}
     for prod in PRODUCTOS:
-        exp, corridas = ejecutar_experimento_producto(producto=prod, replicas=REPLICAS, semilla_base=SEMILLA)
-        corridas_por_prod[prod] = corridas
-        # Comprobación: lo analizado aquí es idéntico a lo exportado para la web
-        exportado = json.loads(
-            (RAIZ / "web/public/data/experimentos" / f"{prod}.json").read_text(encoding="utf-8")
+        exp, corridas = ejecutar_experimento_producto(
+            producto=prod, replicas=REPLICAS, semilla_base=SEMILLA, rango_q0=RANGO_Q0, rechazo=RECHAZO_BASE
         )
-        assert exportado["celdas"] == a_dict(exp)["celdas"], f"{prod}: experimento exportado difiere"
+        corridas_por_prod[prod] = corridas
+        if principal:
+            # Comprobación: lo analizado aquí es idéntico a lo exportado para la web
+            exportado = json.loads(
+                (RAIZ / "web/public/data/experimentos" / f"{prod}.json").read_text(encoding="utf-8")
+            )
+            assert exportado["celdas"] == a_dict(exp)["celdas"], f"{prod}: experimento exportado difiere"
 
         for c in exp.celdas:
             filas_celdas.append(
@@ -206,10 +274,7 @@ def main() -> None:
 
     # 3. Campañas de confianza (H3) -----------------------------------------------------
     print("[3/7] Campañas de confianza de 40 viajes ...", flush=True)
-    campanas = {
-        p: simular_campana_confianza(producto=p, n_viajes=N_VIAJES_CAMPANA, semilla=SEMILLA)
-        for p in PRODUCTOS
-    }
+    campanas = {p: _campana(p, SEMILLA) for p in PRODUCTOS}
     filas_conf = [
         {
             "producto": p,
@@ -226,7 +291,7 @@ def main() -> None:
     filas_conf_mc = []
     for p in PRODUCTOS:
         for s in range(10):
-            c = simular_campana_confianza(producto=p, n_viajes=N_VIAJES_CAMPANA, semilla=SEMILLA + 1000 * s)
+            c = _campana(p, SEMILLA + 1000 * s)
             filas_conf_mc.append(
                 {
                     "producto": p,
@@ -237,76 +302,77 @@ def main() -> None:
             )
     _csv(DATOS / "campanas_confianza_10semillas.csv", filas_conf_mc)
 
-    # 4. Sensibilidad OAT ---------------------------------------------------------------
-    print("[4/7] Sensibilidad OAT (30 réplicas) ...", flush=True)
-    sens = {p: analisis_sensibilidad(producto=p, semilla_base=SEMILLA, replicas=REPLICAS) for p in PRODUCTOS}
-    _json(DATOS / "sensibilidad_oat.json", sens)
+    if principal:
+        # 4. Sensibilidad OAT -----------------------------------------------------------
+        print("[4/7] Sensibilidad OAT (30 réplicas) ...", flush=True)
+        sens = {
+            p: analisis_sensibilidad(producto=p, semilla_base=SEMILLA, replicas=REPLICAS) for p in PRODUCTOS
+        }
+        _json(DATOS / "sensibilidad_oat.json", sens)
 
-    # 5. Calibración estratificada (5 continuar, 5 desviar, 5 límite) ---------------------
-    #    Sin clave de API: el cliente es el determinista local (verificación de canal, no LLM real).
-    print("[5/7] Calibración estratificada LLM vs sustituto (15 casos) ...", flush=True)
-    calib = calibrar_llm_vs_sustituto(n_corridas=15, producto="fresa", semilla_base=SEMILLA)
-    calib["cliente"] = "determinista_local (sim_core.experiments._cliente_llm_determinista_prompt)"
-    calib["es_llm_real"] = False
-    _json(DATOS / "calibracion_estratificada.json", calib)
+        # 5. Calibración estratificada (5 continuar, 5 desviar, 5 límite) -----------------
+        #    Sin clave de API: el cliente es el determinista local (verificación de canal, no LLM real).
+        print("[5/7] Calibración estratificada LLM vs sustituto (15 casos) ...", flush=True)
+        calib = calibrar_llm_vs_sustituto(n_corridas=15, producto="fresa", semilla_base=SEMILLA)
+        calib["cliente"] = "determinista_local (sim_core.experiments._cliente_llm_determinista_prompt)"
+        calib["es_llm_real"] = False
+        _json(DATOS / "calibracion_estratificada.json", calib)
+    else:
+        print("[4-5/7] Sensibilidad OAT y calibración: solo en el caso principal", flush=True)
 
-    # 6. Semántica del rechazo: E3 "statu_quo" en el factorial, comparado con E1/E2 -------
-    print("[6/7] E3 rechazo=statu_quo (factorial) y E3 con confianza fija C (ambos modos) ...", flush=True)
+    # 6. Semántica del rechazo: E3 con las dos semánticas, cada una frente a E1 y E2 --------
+    alterno = _opuesto(RECHAZO_BASE)
+    print(f"[6/7] E3 rechazo={alterno} (factorial) y E3 con confianza fija C (ambos modos) ...", flush=True)
     filas_rech = []
     for p in PRODUCTOS:
         por = {(x.config.escenario, x.config.estrategia, x.config.replica): x for x in corridas_por_prod[p]}
         for esc in ESCENARIOS:
-            sq = [
-                simular(
-                    ConfigCorrida(producto=p, escenario=esc, estrategia="E3", semilla=SEMILLA + r, replica=r),
-                    rechazo="statu_quo",
-                )
-                for r in range(REPLICAS)
-            ]
+            corr_modo = {
+                RECHAZO_BASE: [por[(esc, "E3", r)] for r in range(REPLICAS)],
+                alterno: [
+                    simular(
+                        ConfigCorrida(
+                            producto=p, escenario=esc, estrategia="E3", semilla=SEMILLA + r, replica=r
+                        ),
+                        rechazo=alterno,
+                        rango_q0=RANGO_Q0,
+                    )
+                    for r in range(REPLICAS)
+                ],
+            }
             e1 = [por[(esc, "E1", r)].indicadores.valor_recuperado_pct for r in range(REPLICAS)]
             e2 = [por[(esc, "E2", r)].indicadores.valor_recuperado_pct for r in range(REPLICAS)]
-            e3c = [por[(esc, "E3", r)].indicadores.valor_recuperado_pct for r in range(REPLICAS)]
-            e3s = [x.indicadores.valor_recuperado_pct for x in sq]
-            pr = evaluar_escenario(
-                producto=p,
-                escenario=esc,
-                series_por_estrategia={"E1": e1, "E2": e2, "E3": e3s},
-                indicador="valor_recuperado_pct",
-            )
-            pares = {f"{q.a}-{q.b}": q for q in pr.pares}
-            for modo, vals, corr in (
-                ("contraria", e3c, [por[(esc, "E3", r)] for r in range(REPLICAS)]),
-                ("statu_quo", e3s, sq),
-            ):
+            for modo in MODOS_RECHAZO_OPERADOR:
+                corr = corr_modo[modo]
+                vals = [x.indicadores.valor_recuperado_pct for x in corr]
+                pr = evaluar_escenario(
+                    producto=p,
+                    escenario=esc,
+                    series_por_estrategia={"E1": e1, "E2": e2, "E3": vals},
+                    indicador="valor_recuperado_pct",
+                )
+                pares = {f"{q.a}-{q.b}": q for q in pr.pares}
                 est = calcular_estadistico(vals)
-                fila = {
-                    "producto": p,
-                    "escenario": esc,
-                    "rechazo": modo,
-                    "valor_rec_media": est.media,
-                    "ic_inf": est.ic95_inf,
-                    "ic_sup": est.ic95_sup,
-                    "desperdicio_media": float(np.mean([x.indicadores.desperdicio_pct for x in corr])),
-                    "ir_media": float(np.mean([x.indicadores.indice_resiliencia for x in corr])),
-                    "pct_desvios": 100.0 * float(np.mean([x.indicadores.hubo_desvio for x in corr])),
-                    "pct_escalados": 100.0
-                    * float(np.mean([any(d.escalado for d in x.decisiones) for x in corr])),
-                }
-                if modo == "statu_quo":
-                    fila |= {
+                filas_rech.append(
+                    {
+                        "producto": p,
+                        "escenario": esc,
+                        "rechazo": modo,
+                        "es_base": modo == RECHAZO_BASE,
+                        "valor_rec_media": est.media,
+                        "ic_inf": est.ic95_inf,
+                        "ic_sup": est.ic95_sup,
+                        "desperdicio_media": float(np.mean([x.indicadores.desperdicio_pct for x in corr])),
+                        "ir_media": float(np.mean([x.indicadores.indice_resiliencia for x in corr])),
+                        "pct_desvios": 100.0 * float(np.mean([x.indicadores.hubo_desvio for x in corr])),
+                        "pct_escalados": 100.0
+                        * float(np.mean([any(d.escalado for d in x.decisiones) for x in corr])),
                         "p_holm_vs_E1": pares["E3-E1"].p_ajustado_holm,
                         "pct_gana_vs_E1": pares["E3-E1"].pct_gana_a,
                         "p_holm_vs_E2": pares["E3-E2"].p_ajustado_holm,
                         "pct_gana_vs_E2": pares["E3-E2"].pct_gana_a,
                     }
-                else:
-                    fila |= {
-                        "p_holm_vs_E1": None,
-                        "pct_gana_vs_E1": None,
-                        "p_holm_vs_E2": None,
-                        "pct_gana_vs_E2": None,
-                    }
-                filas_rech.append(fila)
+                )
     _csv(DATOS / "e3_rechazo_contraria_vs_statu_quo.csv", filas_rech)
 
     filas_e3c = []
@@ -324,6 +390,7 @@ def main() -> None:
                             confianza_inicial=c_val,
                         ),
                         rechazo=modo,
+                        rango_q0=RANGO_Q0,
                     )
                     for r in range(REPLICAS)
                 ]
@@ -361,7 +428,10 @@ def main() -> None:
             "semilla_base": SEMILLA,
             "replicas": REPLICAS,
             "productos": list(PRODUCTOS),
-            "export": {**resumen_export, "directorio": "web/public/data"},
+            "escenario_q0": "caso_principal" if principal else "q0_recien_cosechado",
+            "q0_rango": list(rango),
+            "rechazo_base": RECHAZO_BASE,
+            "export": {**resumen_export, "directorio": "web/public/data"} if resumen_export else None,
             "segundos": round(time.time() - t0, 1),
         },
     )
@@ -451,19 +521,31 @@ def _fig_calidad(corridas_por_prod: dict) -> None:
     ax.set_xlabel("Tiempo (h)")
     ax.set_ylabel("Valor conservado (%)")
     ax.legend(loc="lower right", fontsize=8)
-    ax.text(
-        71, 90, "E1 y E3 coinciden: el operador aceptó «continuar»", ha="right", fontsize=8, color=TINTA_2
-    )
+    ax.text(71, 90, _nota_e3(sel), ha="right", fontsize=8, color=TINTA_2)
     ax.set_title("Fresa, D3 (réplica 0): valor comercial conservado P(t)/P0 — integrando del IR", loc="left")
     fig.savefig(FIGS / "fig4_valor_conservado_fresa_d3.png")
     plt.close(fig)
 
 
+def _nota_e3(sel: list) -> str:
+    """Texto de la fig. 4 a partir de la corrida (antes estaba fijo y podía contradecir los datos)."""
+    por = {c.config.estrategia: c for c in sel}
+    e3 = por["E3"]
+    if not e3.decisiones:
+        return "E3 sin decisión (sin alerta)"
+    d = e3.decisiones[-1]
+    destino = "desvía a Pamplona" if e3.indicadores.hubo_desvio else "continúa a Bucaramanga"
+    actor = {"operador": "el operador", "supervisor": "el supervisor"}.get(d.actor, d.actor)
+    coinciden = [p.valor_rel for p in e3.serie] == [p.valor_rel for p in por["E1"].serie]
+    extra = "; E1 y E3 coinciden" if coinciden else ""
+    return f"E3 {destino}: {actor} decidió «{d.accion_tomada}» (t = {d.t_decision_h:.1f} h){extra}"
+
+
 def _fig_confianza(campanas: dict) -> None:
-    """Un panel: las 4 campañas son idénticas (mismas semillas y el agente acierta siempre); se añaden 10 semillas."""
+    """Campaña reportada de la fresa y 10 semillas; marca los viajes con alerta, con acierto o error del agente."""
     fig, ax = plt.subplots(figsize=(7, 3.2))
     for k in range(10):
-        c = simular_campana_confianza(producto="fresa", n_viajes=N_VIAJES_CAMPANA, semilla=SEMILLA + 1000 * k)
+        c = _campana("fresa", SEMILLA + 1000 * k)
         ax.plot(
             [v.n for v in c.viajes], [v.confianza for v in c.viajes], color=TINTA_2, alpha=0.35, linewidth=1
         )
@@ -484,14 +566,28 @@ def _fig_confianza(campanas: dict) -> None:
         zorder=3,
         label="Viaje con alerta y acierto del agente",
     )
+    errores = [v for v in camp.viajes if v.acierto is False]
+    if errores:
+        ax.scatter(
+            [v.n for v in errores],
+            [v.confianza for v in errores],
+            s=22,
+            marker="x",
+            color="#D7262E",
+            zorder=4,
+            label="Viaje con alerta y error del agente",
+        )
     ax.plot([], [], color=TINTA_2, alpha=0.5, label="10 semillas (42 + 1000·k, k = 0…9)")
-    ax.axhline(camp.tasa_acierto_agente, color=TINTA_2, linestyle="--", linewidth=0.8)
-    ax.text(1, camp.tasa_acierto_agente - 0.06, "Tasa de acierto del agente = 1,0", fontsize=8, color=TINTA_2)
+    tasa = camp.tasa_acierto_agente
+    if tasa is not None:
+        ax.axhline(tasa, color=TINTA_2, linestyle="--", linewidth=0.8)
+        texto = f"Tasa de acierto del agente = {tasa:.2f}".replace(".", ",")
+        ax.text(1, tasa - 0.06, texto, fontsize=8, color=TINTA_2)
     ax.set_xlabel("Viaje n")
     ax.set_ylabel("Confianza C_n")
     ax.set_ylim(0, 1.05)
     ax.legend(loc="lower right", fontsize=7)
-    ax.set_title("Campaña de 40 viajes (idéntica en los 4 productos)", loc="left")
+    ax.set_title("Campaña de 40 viajes, fresa", loc="left")
     fig.savefig(FIGS / "fig5_confianza.png")
     plt.close(fig)
 
@@ -508,7 +604,7 @@ def _fig_e3c(filas_e3c: list[dict], filas_celdas: list[dict]) -> None:
                         if f["producto"] == prod
                         and f["escenario"] == esc
                         and f["confianza"] == c
-                        and f["rechazo"] == "statu_quo"
+                        and f["rechazo"] == _opuesto(RECHAZO_BASE)
                     )
                     for c in NIVELES_C
                 ]
@@ -523,7 +619,7 @@ def _fig_e3c(filas_e3c: list[dict], filas_celdas: list[dict]) -> None:
                     markerfacecolor="white",
                 )
                 ax.annotate(
-                    "D3 · rechazo statu quo",
+                    f"D3 · rechazo {_opuesto(RECHAZO_BASE).replace('_', ' ')}",
                     (NIVELES_C[0], ys_sq[0]),
                     xytext=(-2, 5),
                     textcoords="offset points",
@@ -537,7 +633,7 @@ def _fig_e3c(filas_e3c: list[dict], filas_celdas: list[dict]) -> None:
                     if f["producto"] == prod
                     and f["escenario"] == esc
                     and f["confianza"] == c
-                    and f["rechazo"] == "contraria"
+                    and f["rechazo"] == RECHAZO_BASE
                 )
                 for c in NIVELES_C
             ]
@@ -567,14 +663,15 @@ def _fig_e3c(filas_e3c: list[dict], filas_celdas: list[dict]) -> None:
     plt.close(fig)
 
 
-def solo_figuras() -> None:
+def solo_figuras(argv: list[str]) -> None:
     """Regenera las figuras a partir de los CSV guardados (y re-simula lo mínimo, de forma determinista)."""
+    _configurar(argv)
     _estilo()
 
     def leer(n: str) -> list[dict[str, Any]]:
         return [
             {
-                k: (float(v) if k not in ("producto", "escenario", "estrategia", "rechazo") else v)
+                k: (float(v) if k not in ("producto", "escenario", "estrategia", "rechazo", "es_base") else v)
                 for k, v in f.items()
             }
             for f in csv.DictReader((DATOS / n).open(encoding="utf-8"))
@@ -583,15 +680,17 @@ def solo_figuras() -> None:
     celdas, e3c = leer("factorial_celdas.csv"), leer("e3_confianza_fija.csv")
     _fig_valor(celdas)
     corr = [
-        simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia=e, semilla=SEMILLA, replica=0))
+        simular(
+            ConfigCorrida(producto="fresa", escenario="D3", estrategia=e, semilla=SEMILLA, replica=0),
+            rango_q0=RANGO_Q0,
+            rechazo=RECHAZO_BASE,
+        )
         for e in ESTRATEGIAS
     ]
     _fig_calidad({"fresa": corr})
-    _fig_confianza(
-        {"fresa": simular_campana_confianza(producto="fresa", n_viajes=N_VIAJES_CAMPANA, semilla=SEMILLA)}
-    )
+    _fig_confianza({"fresa": _campana("fresa", SEMILLA)})
     _fig_e3c(e3c, celdas)
 
 
 if __name__ == "__main__":
-    solo_figuras() if "--solo-figuras" in sys.argv else main()
+    solo_figuras(sys.argv[1:]) if "--solo-figuras" in sys.argv else main(sys.argv[1:])

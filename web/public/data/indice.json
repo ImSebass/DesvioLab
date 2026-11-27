@@ -1,6 +1,6 @@
 {
   "version": "1.4.0",
-  "generado": "2026-11-25T10:50:01.905971+00:00",
+  "generado": "2026-11-27T00:00:24.276709+00:00",
   "productos": [
     "fresa",
     "lechuga",
@@ -664,10 +664,10 @@
       "escenario": "D4",
       "estrategia": "E2",
       "replica": 0,
-      "estado": "entregado",
-      "valor_recuperado_pct": 85.3462,
+      "estado": "rescatado",
+      "valor_recuperado_pct": 59.3974,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.860739
+      "indice_resiliencia": 0.619217
     },
     {
       "run_id": "pollo-D4-E3-r000",

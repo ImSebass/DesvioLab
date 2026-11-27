@@ -11,6 +11,18 @@
 
 ## Prioridad ALTA
 
+### T-46 · `Q0 ~ U(0,80; 0,90)` y rechazo `"statu_quo"` como caso principal (pedido del equipo, 2026-11-26; hallazgo EX-05 de la auditoría del 2026-11-26)
+- **Responsable:** spec, implementación, regeneración e integración: Claude Code (rama `t46-q0-caso-principal`) · revisión: Codex · E2E: Antigravity (F-01, F-04, F-05, F-06 sobre los datos nuevos).
+- **Archivos:** `CLAUDE.md` §1, §2, §5, §6, §7, §10, §11; `sim_core/params.py`, `sim_core/disruptions.py`, `sim_core/simulate.py`, `sim_core/experiments.py`, `sim_core/trust.py`; `scripts/correr_experimentos.py`; pruebas que dependan del rango de Q0 o del modo de rechazo; `docs/04_resultados_articulo/` (evidencia anterior, datos, figuras, informe, artículo); `auditoria/PARA_LA_TUTORA.md`, `README.md`; `web/public/data/` (solo por `export.py`).
+- **Descripción:** adoptar como caso principal el supuesto del documento de ajustes metodológicos (16-nov-2026): `Q0 ~ U(0,80; 0,90)`, `Q0 = 0,85` en modo nominal y la semántica de rechazo `"statu_quo"`. Conservar los resultados de T-36 como evidencia (`evidencia/q0_095_100_rechazo_contraria/`, commit `fde365e`). Escenario de sensibilidad «lote recién cosechado» (`Q0 ~ U(0,95; 1,00)`) reproducible con el código nuevo (`--q0-recien-cosechado`). Regenerar todo desde un árbol limpio con `usar_llm=false`.
+- **Criterios:** el orden de extracción de los números aleatorios no cambia; con la semilla base, Q0 cae en [0,80; 0,90]; definición de terminado de §9.2 regla 9; `auditoria/revisiones/T-46_comparativa.md` con la tabla antes/después; todas las cifras del informe, el artículo y el documento para el docente salen de los CSV nuevos.
+- **Fuera de alcance (solo informe):** los demás parámetros que difieren del documento de ajustes (rango de Ea, k_ref ±20 %, error log-normal, C0) y T-43, que es una decisión del equipo.
+
+### T-47 · Asistente conversacional real en la Sala IA (hallazgo UX-03 de la auditoría del 2026-11-26) — empieza cuando T-46 esté integrada
+- **Responsable:** Claude Code (rama `t47-asistente-sala`) · revisión: Codex · E2E: Antigravity (flujos de la Sala).
+- **Descripción:** separar el agente de decisión (sin cambios) de un asistente conversacional nuevo (`sim_core/asistente.py`) que explica y responde, anclado a lo que el operador sabe en el instante de la decisión. Proveedor configurable (compatible con OpenAI o con Gemini), `POST /api/sala/preguntar`, contrato 1.5.0, caché, registro JSONL persistente, bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1`, y un respaldo visible «Modo sin IA: respuestas predefinidas». Pruebas sin red. Script de calibración real preparado con estimación de costo, **sin ejecutarlo sin autorización**.
+- **Spec detallada:** en la rama `t47`, antes del código (t47a).
+
 ### T-01 · Versionar el sitio web (ARQ-01)
 - **Estado:** **hecha** (`3876c4a`, implementación de Codex con el reparto anterior). E2E F-01 y F-10 en un clon limpio: pendientes para el punto de control 2.
 - **Responsable:** implementación: Codex (rama `t01-versionar-web`, incluidos los cambios de `.gitignore`) · spec, revisión e integración: Claude Code · E2E: Antigravity (F-01, F-10 en un clon limpio)

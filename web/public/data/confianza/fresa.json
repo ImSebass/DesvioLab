@@ -23,7 +23,7 @@
       "n": 3,
       "escenario": "D3",
       "confianza": 0.5,
-      "accion_recomendada": "continuar",
+      "accion_recomendada": "desviar",
       "aceptada": true,
       "acierto": true
     },
@@ -160,7 +160,7 @@
       "escenario": "D3",
       "confianza": 0.5906,
       "accion_recomendada": "continuar",
-      "aceptada": false,
+      "aceptada": true,
       "acierto": true
     },
     {
@@ -199,7 +199,7 @@
       "n": 25,
       "escenario": "D3",
       "confianza": 0.7256,
-      "accion_recomendada": "continuar",
+      "accion_recomendada": "desviar",
       "aceptada": true,
       "acierto": true
     },
@@ -263,7 +263,7 @@
       "n": 33,
       "escenario": "D3",
       "confianza": 0.8161,
-      "accion_recomendada": "continuar",
+      "accion_recomendada": "desviar",
       "aceptada": true,
       "acierto": true
     },
@@ -279,7 +279,7 @@
       "n": 35,
       "escenario": "D3",
       "confianza": 0.8767,
-      "accion_recomendada": "continuar",
+      "accion_recomendada": "desviar",
       "aceptada": true,
       "acierto": true
     },

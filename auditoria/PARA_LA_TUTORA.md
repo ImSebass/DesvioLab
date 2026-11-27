@@ -1,6 +1,6 @@
 # Para el docente: resultados, decisiones pendientes y supuestos por validar
 
-*DesvioLab · Semillero GIDAC · 2026-11-25. Resumen para la reunión de revisión. El detalle está en `docs/04_resultados_articulo/informe_final.md` (sobre todo §4.5, §4.7, §4.8 y §5) y en el borrador del artículo (v0.6).*
+*DesvioLab · Semillero GIDAC · 2026-11-26. Resumen para la reunión de revisión. El detalle está en `docs/04_resultados_articulo/informe_final.md` (sobre todo §4.1, §4.2, §4.7, §4.8 y §5), en el borrador del artículo (v0.7) y en `auditoria/revisiones/T-46_comparativa.md`.*
 
 ## Qué se hizo
 
@@ -11,39 +11,54 @@ Se simuló el transporte refrigerado de un lote por el corredor Cúcuta–Pamplo
 
 El diseño de la propuesta suma **1 800 corridas**: 4 productos × 5 escenarios × 3 estrategias × 30 réplicas. Además se hizo una **exploración** fuera del diseño, con 48 combinaciones de calidad inicial y duración del bloqueo. Todo es reproducible byte a byte con una semilla fija y versiones de librerías fijadas.
 
+## Qué cambió desde la versión anterior (2026-11-25)
+
+Adoptamos como caso principal dos supuestos de nuestro **documento de ajustes metodológicos (16-nov-2026)**, que es anterior al software y a cualquier resultado:
+- **Calidad inicial del lote: entre 80 % y 90 %** (antes, entre 95 % y 100 %, un rango que no tenía justificación documentada). El lote sale tras 1–2 días de cosecha y acopio.
+- **Si el operador rechaza la recomendación, el camión mantiene su destino** («statu quo»). Antes, rechazar significaba hacer lo contrario de lo recomendado.
+
+No es ajustar un parámetro para que los resultados se vean mejor: los dos supuestos estaban fijados antes de tener datos. Los resultados anteriores se conservan como evidencia y se reproducen exactamente con el código actual. También se mantienen como análisis de sensibilidad («lote recién cosechado»).
+
 ## Las tres hipótesis
 
-### H1: las estrategias adaptativas superan a la rígida en disrupción severa → **rechazada en el diseño de la propuesta**
+### H1: las estrategias adaptativas superan a la rígida en disrupción severa → **apoyo parcial (solo en el bloqueo total)**
 
-- En las 1 800 corridas **no hubo desperdicio**. A 4 °C el producto se degrada mucho más despacio de lo que duran las disrupciones (de 8 a 45 h).
-- Solo el bloqueo total (D3) diferencia a las estrategias, y ahí **gana la rígida**. En fresa, E1 recupera 84,3 % del valor, E3 81,9 % y E2 68,9 %. La regla automática pierde entre 12 y 25 puntos porque desvía todos los lotes sin necesidad: con la vía cerrada estima que el lote llegará con calidad 0.
-- **Apoyo descriptivo fuera del diseño:** en **31 de las 48 combinaciones** exploradas, E2 y E3 recuperan más valor y desperdician menos que E1. En 28 la estrategia rígida pierde el lote completo y en 3 lo pierde en parte; son los casos de calidad inicial baja o bloqueos largos. En las otras 17, E1 sigue siendo la mejor.
-- **En resumen:** desviar solo vale la pena cuando el lote no sería aceptado en destino.
+- **Con un lote de 80–90 %, el bloqueo total (D3) hace que la estrategia rígida pierda el lote:** en el 27 % de las réplicas de fresa, el 7 % de res y el 70 % de pollo. La lechuga siempre llega. E2 y E3 no desperdician nada en ninguna corrida.
+- **En el bloqueo total, E3 (colaborativa) recupera más valor que E1:**
+  - fresa: 78,1 % frente a 62,3 %, diferencia significativa;
+  - pollo: 71,0 % frente a 24,6 %, significativa;
+  - res: 85,8 % frente a 81,5 %, no significativa;
+  - lechuga: igual, 94,2 %.
+- **E2 (automática) supera a E1 solo en pollo.** En lechuga y res pierde 12–25 puntos, porque desvía lotes que habrían llegado.
+- En el retraso severo (D2) no hay diferencias de desperdicio. **En resumen:** desviar solo vale la pena cuando el lote no sería aceptado en destino, y con calidad inicial de 80–90 % eso ocurre en el bloqueo total.
 
-### H2: la colaborativa supera a la automática donde la regla desvía de más y queda por debajo donde el retardo humano cierra la ventana → **sostenida parcialmente**
+### H2: la colaborativa supera a la automática donde la regla desvía de más y queda por debajo donde el retardo humano cierra la ventana → **sostenida**
 
-- **Se observa la diferencia de rendimiento.**
-  - En el bloqueo total, E3 supera a E2 en el 80–83 % de las réplicas, y en el 97–100 % si rechazar significa mantener el destino.
-  - Donde desviar es necesario, E3 queda por debajo de E2, aunque por poco: 0,4–0,7 puntos de media, como máximo 5,2.
-- **No se observa el mecanismo** que propone la hipótesis. El retardo humano no llega a «cerrar la ventana de desvío». En las 28 combinaciones en que la rígida pierde el lote, E3 siempre desvía, llega a Pamplona y no desperdicia nada. La única excepción está en dos combinaciones de res con pérdida parcial, si rechazar significa mantener el destino: un 3,3 % de desperdicio, de una réplica en que el operador rechazó el desvío y el lote llegó a Bucaramanga por debajo del mínimo. Fue un rechazo, no un cierre de la ventana. La pequeña brecha es compatible con la calidad que el lote pierde mientras se toma la decisión.
+- **Primera parte, clara.** E3 supera a E2 en el 100 % de las réplicas de lechuga, el 93 % de res y el 70 % de fresa en el bloqueo total. Con menos calidad inicial, la regla automática también desvía sin necesidad en el retraso severo y la falla de frío del pollo, y ahí pierde hasta 7,9 puntos; E3 no.
+- **Segunda parte, observada pero acotada.** E2 supera a E3 en 16 de las 120 réplicas del bloqueo total, por tres causas:
+  1. la decisión tarda: el supervisor decide a las 2 h sin respuesta del operador, y E3 pierde 0,5–1,4 puntos;
+  2. el operador rechaza el desvío y el segundo rechazo pasa al supervisor (1–9 puntos);
+  3. el cierre dura más de lo reportado y el desvío llega tarde (4–12 puntos).
+  
+  La ventana de desvío nunca llega a cerrarse: E3 no desperdicia. En pollo, donde desviar suele ser necesario, E3 y E2 no difieren de forma significativa (71,0 % frente a 68,6 %).
 
-### H3: la confianza del operador converge a un nivel que depende del acierto del agente → **no contrastada**
+### H3: la confianza del operador converge a un nivel que depende del acierto del agente → **apoyo descriptivo; contraste formal pendiente**
 
-- La confianza evoluciona como predice la ecuación (12): pasa de 0,50 a 0,90 ± 0,09 en 40 viajes.
-- Para contrastar H3 haría falta que el acierto del agente variara, y casi no varía:
-  - **campañas de confianza:** 0 errores en 384 viajes con alerta;
-  - **diseño principal:** 1 error en 120 corridas con recomendación.
-- El único error del diseño (pollo, bloqueo total, réplica 17) se debe a que el reporte de la vía sobrestimó la duración del cierre en un 38 %. Con ese dato, el agente calculó que el lote llegaría con 68,6 % de calidad, por debajo del mínimo de 70 %, y recomendó desviar. En realidad habría llegado con ≈ 74 %. **El agente hizo lo correcto con la información que tenía**; no es un error del modelo.
-- En la exploración, el agente sí se equivoca en el 8,4 % de los casos (121 de 1 440).
-  - 55 son errores de información: el reporte de vía o la cinética, cuando el margen de calidad es estrecho.
-  - 66 son recomendaciones **correctas en el momento en que se dieron**, emitidas antes de que empezara el bloqueo, que se cuentan como error porque el acierto se juzga con la duración real del cierre.
+- Con la calidad inicial nueva, **el agente sí se equivoca en las campañas de confianza:**
+  - fresa: 12 de 96 viajes con alerta;
+  - pollo: 7 de 137;
+  - lechuga y res: ninguno.
+- La tasa de acierto fue menor que 1 en 11 de las 40 campañas. En ellas la confianza final es menor (0,78 frente a 0,90), y la correlación entre acierto y confianza final es positiva (ρ = 0,49; p = 0,0015). Es lo que plantea H3.
+- **Los errores no son fallos del modelo.** En el diseño principal el agente se equivoca en 3 de 137 casos, siempre porque el reporte de vía sobrestimó la duración del cierre (en un 37–43 %): con esa información, desviar era lo razonable.
+- **El contraste formal depende de T-43** (cómo se juzga el acierto). Hoy se juzga con lo que pasó realmente, así que una recomendación razonable puede contar como error.
 
 ## Decisiones que necesitamos de usted
 
 | Tarea | Decisión | Por qué importa |
 |---|---|---|
-| **T-43** | ¿Cómo juzgamos el acierto del agente (A_n)? **(a)** Con lo que pasó realmente (regla actual), o **(b)** con la información disponible cuando recomendó. | Con (a), el agente «se equivoca» aunque decida bien con lo que sabía (66 de 121 casos en la exploración). Esto cambia cómo aprende la confianza del operador y, por tanto, H3. |
-| **T-44** | ¿Hacemos campañas de confianza en condiciones de margen estrecho, con calidad inicial ≤ 0,8 o bloqueos ≥ 72 h? | Es la única forma de que el acierto del agente varíe y H3 se pueda contrastar. Depende de T-43. |
+| **T-43** | ¿Cómo juzgamos el acierto del agente (A_n)? **(a)** Con lo que pasó realmente (regla actual), o **(b)** con la información disponible cuando recomendó. | Con (a), el agente «se equivoca» aunque decida bien con lo que sabía. Esto cambia cómo aprende la confianza del operador y, por tanto, H3. |
+| **T-44** | ¿Bastan las campañas actuales (con errores en fresa y pollo) o hacemos campañas más largas o con más margen estrecho? | La calidad inicial nueva ya produce errores del agente en fresa y pollo; lechuga y res siguen sin errores. |
+| **Parámetros del documento de ajustes** | ¿Adoptamos también los demás valores del documento? Son: k_ref ±20 % uniforme (hoy ±10 %); Ea entre 32 y 70,6 kJ/mol (hoy ±10 %); error del reporte log-normal con σ = 0,3 (hoy normal, σ = 0,2); C₀ = 0,7 con rango 0,5–0,9 (hoy 0,5 fijo); el operador decide solo cuando el agente recomienda desviar; la recomendación rechazada se repite siempre. | Efecto estimado en `auditoria/revisiones/T-46_comparativa.md` §7. **k_ref y el error del reporte son los que más mueven los resultados del bloqueo total**; Ea solo afecta a la falla de frío, y C₀ casi no cambia el valor. |
 | **T-42** | ¿Con qué licencia publicamos el código y los datos? Pueden tener licencias distintas. | Es necesaria antes de subir el repositorio a un servidor público. |
 
 ## Supuestos que conviene validar
@@ -52,15 +67,16 @@ La propuesta no da estos valores. Están declarados en `CLAUDE.md` y varios entr
 
 | Supuesto | Valor usado | Efecto conocido |
 |---|---|---|
-| Rechazo del operador | «Contraria» (rechazar = hacer lo opuesto); «statu quo» como alternativa | Cambia la magnitud de E3 en 2–7 puntos, no el orden de las estrategias |
-| Conducta del supervisor | Aplica la recomendación del agente | Decide en el 73 % de los casos con alerta del bloqueo total (escalamiento) |
-| Escalamiento | 2 h sin respuesta, o a < 10 km de Pamplona; segundo rechazo consecutivo de la misma recomendación | Reduce a 0 el desperdicio de E3 en la exploración |
-| Aceptación del operador | Probabilidad = confianza C; una sola tirada por viaje | Con C = 0,5, el operador rechaza cerca de la mitad de las recomendaciones que responde |
+| Calidad inicial | Q₀ ~ U(0,80; 0,90), del documento de ajustes; «lote recién cosechado» U(0,95; 1,00) como sensibilidad | Con Q₀ ≥ 0,95 el diseño no tiene dilema: E1 no pierde ningún lote y E3 la iguala |
+| Rechazo del operador | «Statu quo» (rechazar = mantener el destino), del documento de ajustes; «contraria» como sensibilidad | Con «contraria», E3 pierde 1,3–4,8 puntos en el bloqueo total y deja de superar a E1 en fresa |
+| Repetición tras un rechazo | Nueva consulta si cambia la recomendación o el reporte, o si continuar ya no tiene valor y desviar sí; el documento de ajustes la repite siempre | Por decidir; con la regla actual, E3 no desperdicia |
+| Conducta del supervisor | Aplica la recomendación del agente | Decide en el 77–90 % de los casos con alerta del bloqueo total |
+| Escalamiento | 2 h sin respuesta, o a < 10 km de Pamplona; segundo rechazo consecutivo de la misma recomendación | Con «statu quo», hace que el valor de E3 no dependa de la confianza del operador |
+| Aceptación del operador | Probabilidad = confianza C; una sola tirada por viaje | Con «statu quo», la confianza cambia el número de escalamientos, no el valor |
 | Confianza inicial y memoria | C₀ = 0,5; τ_C = 5 viajes | Tras 20 viajes, C va de 0,46 a 0,87 según C₀ |
-| Retardo del operador | τ_H ~ U(0,5; 3) h | Un retardo mayor «mejora» a E3 porque activa el escalamiento (efecto del protocolo, no del retardo) |
-| Error del reporte de vía | ε ~ N(0; 0,2), truncado a ±0,5 | Causa el único error del agente en el diseño |
-| Incertidumbre cinética | k_ref y Ea ±10 % (σ = 5 %); las estrategias deciden con los valores nominales | Decidir con la cinética nominal no costó valor en el diseño |
-| Calidad inicial | Q₀ ~ U(0,95; 1) | Con Q₀ bajo, el desvío pasa a tener valor (exploración) |
+| Retardo del operador | τ_H ~ U(0,5; 3) h | Efecto pequeño con «statu quo» (≤ 0,2 puntos en fresa) |
+| Error del reporte de vía | ε ~ N(0; 0,2), truncado a ±0,5 | **El que más afecta a E3:** con un error de ±40 %, E3 pierde hasta 8 puntos en fresa |
+| Incertidumbre cinética | k_ref y Ea ±10 % (σ = 5 %); las estrategias deciden con los valores nominales | Decidir con la cinética nominal cuesta ≤ 0,8 puntos |
 | Descarte del lote perdido e inventario | τ_W = 1 h; I₀ = 1 000 kg | Los indicadores son relativos; τ_W solo cambia el índice de resiliencia |
 | Aceptación en destino | Umbral duro: Q ≥ 0,70 en Bucaramanga y ≥ 0,50 en Pamplona | Produce el «todo o nada» de E1 |
 | Costo del desvío | No se modela (km de regreso, combustible) | Sobrestima a E2 y E3 cuando desvían |

@@ -8,6 +8,7 @@ import pytest
 
 from sim_core import strategies as modulo_estrategias
 from sim_core.contracts import ConfigCorrida, DecisionOperador, a_json, desde_json
+from sim_core.disruptions import muestrear_corrida
 from sim_core.simulate import simular
 
 
@@ -77,7 +78,9 @@ def test_como_maximo_una_consulta_por_hora(confianza: float, monkeypatch: pytest
 def test_reapertura_solo_por_cambio_o_perdida(semilla: int) -> None:
     """Toda decisión abierta tras la primera se justifica por cambio de acción o por pérdida al continuar.
 
-    En D3 el reporte de vía es constante durante el cierre, así que no hay reaperturas por reporte.
+    En D3 el reporte de vía es constante durante el cierre. T-46: con Q0 ~ U(0,80; 0,90) la primera alerta
+    puede llegar antes del cierre (Q_est < Q_d sin reporte); entonces el inicio del cierre cambia el reporte
+    y reabre el ciclo, que también es una condición de nueva decisión (CLAUDE.md §6).
     """
     corrida = simular(
         ConfigCorrida(
@@ -90,11 +93,15 @@ def test_reapertura_solo_por_cambio_o_perdida(semilla: int) -> None:
         ),
         rechazo="statu_quo",
     )
+    _, perfil = muestrear_corrida(corrida.config)
     recs = corrida.recomendaciones
     for previa, actual in pairwise(recs):
+        assert previa.t_h is not None and actual.t_h is not None
         assert (
             actual.accion != previa.accion
             or actual.valor_esperado_continuar <= 0.0 < actual.valor_esperado_desviar
+            # t_h viene redondeado a 6 decimales: se evalúa justo después para no caer antes del cierre
+            or perfil.obtener_reporte_via(actual.t_h + 1e-6) != perfil.obtener_reporte_via(previa.t_h + 1e-6)
         )
 
 

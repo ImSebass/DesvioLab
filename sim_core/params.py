@@ -43,7 +43,9 @@ T_REF: float = T_REF_K
 R_G_J_MOL_K: float = 8.314  # Constante universal de los gases J/(mol·K)
 R_G: float = R_G_J_MOL_K
 
-Q0_NOMINAL: float = 1.0  # Calidad inicial nominal (100 %)
+# SUPUESTO (T-46, CLAUDE.md §2 y §5): Q0 del modo nominal = 0,85, centro de U(0,80 ; 0,90) y valor base del
+# documento de ajustes metodológicos (16-nov-2026). La escala sigue siendo Q = 1 = recién cosechado.
+Q0_NOMINAL: float = 0.85
 Q0: float = Q0_NOMINAL
 
 Q_MIN_E: float = 0.70  # Calidad mínima aceptada en Bucaramanga
@@ -88,7 +90,9 @@ SUPERVISOR_APLICA_RECOMENDACION: bool = True
 ModoRechazoOperador = Literal["contraria", "statu_quo"]
 # SUPUESTO: Semántica del rechazo del operador en E3 cuando no acepta la recomendación (probabilidad 1 - C_n):
 # "contraria" ejecuta la acción opuesta a la recomendada; "statu_quo" mantiene el destino original (continuar, delta = 0).
-MODO_RECHAZO_OPERADOR_DEFAULT: ModoRechazoOperador = "contraria"
+# SUPUESTO (T-46, CLAUDE.md §6): "statu_quo" es la semántica base (el documento de ajustes repite la
+# recomendación rechazada en la consulta siguiente); "contraria" queda como análisis de sensibilidad.
+MODO_RECHAZO_OPERADOR_DEFAULT: ModoRechazoOperador = "statu_quo"
 MODOS_RECHAZO_OPERADOR: tuple[ModoRechazoOperador, ...] = ("contraria", "statu_quo")
 
 # Confianza del operador entre viajes (CLAUDE.md §3.6)
@@ -115,9 +119,13 @@ INCERTIDUMBRE_K_REF_TRUNC_REL: float = 0.10
 INCERTIDUMBRE_EA_SD_REL: float = 0.05
 INCERTIDUMBRE_EA_TRUNC_REL: float = 0.10
 
-# SUPUESTO: Rango uniforme de calidad inicial Q0 ~ U(0,95 ; 1,00)
-Q0_MIN: float = 0.95
-Q0_MAX: float = 1.00
+# SUPUESTO (T-46, CLAUDE.md §5): calidad inicial Q0 ~ U(0,80 ; 0,90), caso principal. El lote sale tras
+# 1–2 días de cosecha y acopio (documento de ajustes metodológicos del equipo, 16-nov-2026).
+Q0_MIN: float = 0.80
+Q0_MAX: float = 0.90
+# SUPUESTO (T-46): escenario de sensibilidad «lote recién cosechado», Q0 ~ U(0,95 ; 1,00) (rango hasta T-36)
+Q0_RECIEN_COSECHADO_MIN: float = 0.95
+Q0_RECIEN_COSECHADO_MAX: float = 1.00
 
 # Inicio de disrupción ~ U(0, 4) h tras el despacho y duración × U(0,75 ; 1,25) (±25 %)
 INICIO_DISRUPCION_MIN_H: float = 0.0

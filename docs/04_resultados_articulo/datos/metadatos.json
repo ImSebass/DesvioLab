@@ -1,6 +1,6 @@
 {
-  "generado": "2026-11-25T10:56:19.034429+00:00",
-  "git_commit": "fde365e",
+  "generado": "2026-11-27T00:09:07.297671+00:00",
+  "git_commit": "7fde0c8",
   "contract_version": "1.4.0",
   "git_arbol_limpio": true,
   "python": "3.11.9",
@@ -18,6 +18,12 @@
     "res",
     "pollo"
   ],
+  "escenario_q0": "caso_principal",
+  "q0_rango": [
+    0.8,
+    0.9
+  ],
+  "rechazo_base": "statu_quo",
   "export": {
     "directorio": "web/public/data",
     "productos": [
@@ -29,5 +35,5 @@
     "corridas_exportadas": 61,
     "version": "1.4.0"
   },
-  "segundos": 418.0
+  "segundos": 561.6
 }

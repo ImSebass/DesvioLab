@@ -105,7 +105,7 @@ $$C_{n+1}=C_n+\lambda(A_n-C_n),\qquad \lambda=1-e^{-1/\tau_C},\qquad p_{acep}=C_
 | Q_min,E, Q_min,D, Q_d, α | 0,70; 0,50; 0,75; 0,70 | Propuesta |
 | τ_u | 1 h | Propuesta |
 | τ_W, I0, τ_C, C_0 | 1 h; 1 000 kg; 5 viajes; 0,5 | **Supuestos** (`CLAUDE.md` §2, §3.6) |
-| Incertidumbre | k_ref y Ea ±10 % (normal truncada); Q0 ~ U(0,95; 1); inicio ~ U(0, 4) h; duración ×U(0,75; 1,25); τ_H ~ U(0,5; 3) h; ε ~ N(0; 0,2) truncada a ±0,5 | Inicio, duración y τ_H: propuesta. El resto: **supuestos** |
+| Incertidumbre | k_ref y Ea ±10 % (normal truncada); Q0 ~ U(0,80; 0,90) (T-46; Q0 = 0,85 en modo nominal); inicio ~ U(0, 4) h; duración ×U(0,75; 1,25); τ_H ~ U(0,5; 3) h; ε ~ N(0; 0,2) truncada a ±0,5 | Inicio, duración y τ_H: propuesta. El resto: **supuestos** |
 
 | Producto | Ea (kJ/mol) | k_ref a 4 °C (h⁻¹) | Vida útil a 4 °C (Q = 50 %) | k(15 °C) (h⁻¹) |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200�
 |---|---|
 | E1 Rígida | δ = 0 siempre. |
 | E2 Reglas (I4.0) | δ ← 1 en el primer instante en que Q_est (7′) < Q_d. |
-| E3 Humano–IA (I5.0) | Con alerta, el agente compara VE_continuar = Q_est,rep (si ≥ 0,70) frente a VE_desviar = α·Q_Pamplona (si ≥ 0,50). El agente se reinvoca como máximo una vez por hora mientras la alerta siga activa y δ = 0, y una recomendación pendiente se reemplaza si cambia el reporte de vía. Tras τ_H, el operador acepta con probabilidad C, con una sola tirada `u` por viaje común a todas sus decisiones (supuesto; `CLAUDE.md` §3.6). Si **rechaza**, ejecuta la acción contraria (`rechazo="contraria"`, por defecto) o mantiene el destino original (`rechazo="statu_quo"`). Es un supuesto; ver informe §4.6. Sin respuesta en 2 h o a < 10 km de Pamplona, se escala al supervisor, que aplica la recomendación. |
+| E3 Humano–IA (I5.0) | Con alerta, el agente compara VE_continuar = Q_est,rep (si ≥ 0,70) frente a VE_desviar = α·Q_Pamplona (si ≥ 0,50). El agente se reinvoca como máximo una vez por hora mientras la alerta siga activa y δ = 0, y una recomendación pendiente se reemplaza si cambia el reporte de vía. Tras τ_H, el operador acepta con probabilidad C, con una sola tirada `u` por viaje común a todas sus decisiones (supuesto; `CLAUDE.md` §3.6). Si **rechaza**, mantiene el destino original (`rechazo="statu_quo"`, por defecto desde T-46) o ejecuta la acción contraria (`rechazo="contraria"`, sensibilidad). Es un supuesto; ver informe §4.6. Sin respuesta en 2 h o a < 10 km de Pamplona, se escala al supervisor, que aplica la recomendación. |
 
 ## 7. Integración numérica
 
@@ -142,7 +142,7 @@ Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200�
 - Las discontinuidades se tratan como eventos y se localizan por bisección (|Δt| < 10⁻⁶ h): llegadas, cruce de Q_min,D, inicio y fin de disrupción, alerta, decisión y escalamiento.
 - En E3 el agente se invoca solo con alerta activa y como máximo una vez por hora simulada.
 
-## 8. Verificación (pruebas automáticas; 303 casos al 2026-11-25: 302 aprobados y 1 omitido hasta tener el CSV de Vensim)
+## 8. Verificación (pruebas automáticas; 312 casos al 2026-11-26: 311 aprobados y 1 omitido hasta tener el CSV de Vensim)
 
 | Prueba (Barlas, 1996) | Resultado |
 |---|---|

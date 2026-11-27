@@ -92,10 +92,10 @@ Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sist
 - Se actualiza al cerrar cada viaje **con alerta**: C_{n+1} = C_n + λ(A_n − C_n), con λ = 1 − e^{−1/τ_C}.
 - Valores iniciales (supuestos): C_0 = 0,5 y τ_C = 5 viajes. Se calibran con las sesiones (§8).
 - **Supuesto que hay que validar: semántica del rechazo.** El simulador admite dos modos con `simular(..., rechazo=...)`:
-  - `"contraria"` (por defecto): rechazar ejecuta la acción opuesta a la recomendada;
-  - `"statu_quo"`: rechazar mantiene el destino original.
+  - `"statu_quo"` (por defecto desde T-46, del documento de ajustes metodológicos: «si rechaza, la recomendación se repite en t_{j+1}»): rechazar mantiene el destino original;
+  - `"contraria"` (sensibilidad; fue el valor por defecto hasta T-36): rechazar ejecuta la acción opuesta a la recomendada.
 
-  En el diseño principal (D3), "statu quo" deja a E3 igual a E1. Donde desviar es necesario, le resta 4–9 pp (informe final §4.6). Debe definirse con evidencia de las sesiones.
+  En el diseño principal (D3), "statu quo" da a E3 1,3–4,8 pp más que "contraria" y hace que su valor no dependa de la confianza fija C; en la exploración, donde desviar es necesario, le resta 0–1,7 pp (informe final §4.3 y §4.6). Debe definirse con evidencia de las sesiones. El documento de ajustes repite la recomendación rechazada siempre; aquí solo si se cumple una condición de nueva decisión (`CLAUDE.md` §6, decisión del equipo).
 - **Nueva consulta tras un rechazo (resuelta en T-03, L10; `CLAUDE.md` §6).** Además de cuando cambian la acción recomendada o el reporte de vía, E3 abre una nueva decisión, como máximo una vez por hora, cuando continuar ya no tiene valor y desviar sí (`VE_continuar = 0`, `VE_desviar > 0`). Si el operador rechaza por segunda vez consecutiva la misma recomendación, decide el supervisor y aplica la del agente (`motivo_escalamiento = "segundo_rechazo"`, **SUPUESTO**). La regla no se aplica a las decisiones humanas del modo interactivo.
 
 ## 8. Protocolo de sesiones interactivas (calibración de τ_H, C_0 y semántica del rechazo)
