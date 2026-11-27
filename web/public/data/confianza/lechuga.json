@@ -160,7 +160,7 @@
       "escenario": "D3",
       "confianza": 0.5906,
       "accion_recomendada": "continuar",
-      "aceptada": false,
+      "aceptada": true,
       "acierto": true
     },
     {

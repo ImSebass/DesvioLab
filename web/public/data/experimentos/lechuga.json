@@ -23,11 +23,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.0323,
-        "de": 0.0492,
-        "ic95_inf": 1.014,
-        "ic95_sup": 1.0507,
-        "mediana": 1.0326
+        "media": 0.8985,
+        "de": 0.0524,
+        "ic95_inf": 0.8789,
+        "ic95_sup": 0.9181,
+        "mediana": 0.9025
       },
       "indice_resiliencia": {
         "media": 0.99,
@@ -62,11 +62,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.0323,
-        "de": 0.0492,
-        "ic95_inf": 1.014,
-        "ic95_sup": 1.0507,
-        "mediana": 1.0326
+        "media": 0.8985,
+        "de": 0.0524,
+        "ic95_inf": 0.8789,
+        "ic95_sup": 0.9181,
+        "mediana": 0.9025
       },
       "indice_resiliencia": {
         "media": 0.99,
@@ -101,11 +101,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.0323,
-        "de": 0.0492,
-        "ic95_inf": 1.014,
-        "ic95_sup": 1.0507,
-        "mediana": 1.0326
+        "media": 0.8985,
+        "de": 0.0524,
+        "ic95_inf": 0.8789,
+        "ic95_sup": 0.9181,
+        "mediana": 0.9025
       },
       "indice_resiliencia": {
         "media": 0.99,
@@ -140,11 +140,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.3765,
-        "de": 0.0794,
-        "ic95_inf": 1.3469,
-        "ic95_sup": 1.4062,
-        "mediana": 1.3822
+        "media": 1.1982,
+        "de": 0.0812,
+        "ic95_inf": 1.1679,
+        "ic95_sup": 1.2285,
+        "mediana": 1.2053
       },
       "indice_resiliencia": {
         "media": 0.9869,
@@ -179,11 +179,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.3765,
-        "de": 0.0794,
-        "ic95_inf": 1.3469,
-        "ic95_sup": 1.4062,
-        "mediana": 1.3822
+        "media": 1.1982,
+        "de": 0.0812,
+        "ic95_inf": 1.1679,
+        "ic95_sup": 1.2285,
+        "mediana": 1.2053
       },
       "indice_resiliencia": {
         "media": 0.9869,
@@ -218,11 +218,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 1.3765,
-        "de": 0.0794,
-        "ic95_inf": 1.3469,
-        "ic95_sup": 1.4062,
-        "mediana": 1.3822
+        "media": 1.1982,
+        "de": 0.0812,
+        "ic95_inf": 1.1679,
+        "ic95_sup": 1.2285,
+        "mediana": 1.2053
       },
       "indice_resiliencia": {
         "media": 0.9869,
@@ -257,11 +257,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.2295,
-        "de": 0.1699,
-        "ic95_inf": 2.1661,
-        "ic95_sup": 2.293,
-        "mediana": 2.2596
+        "media": 1.9408,
+        "de": 0.1649,
+        "ic95_inf": 1.8792,
+        "ic95_sup": 2.0024,
+        "mediana": 1.9743
       },
       "indice_resiliencia": {
         "media": 0.9798,
@@ -296,11 +296,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.2295,
-        "de": 0.1699,
-        "ic95_inf": 2.1661,
-        "ic95_sup": 2.293,
-        "mediana": 2.2596
+        "media": 1.9408,
+        "de": 0.1649,
+        "ic95_inf": 1.8792,
+        "ic95_sup": 2.0024,
+        "mediana": 1.9743
       },
       "indice_resiliencia": {
         "media": 0.9798,
@@ -335,11 +335,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.2295,
-        "de": 0.1699,
-        "ic95_inf": 2.1661,
-        "ic95_sup": 2.293,
-        "mediana": 2.2596
+        "media": 1.9408,
+        "de": 0.1649,
+        "ic95_inf": 1.8792,
+        "ic95_sup": 2.0024,
+        "mediana": 1.9743
       },
       "indice_resiliencia": {
         "media": 0.9798,
@@ -374,11 +374,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 5.6102,
-        "de": 0.8682,
-        "ic95_inf": 5.286,
-        "ic95_sup": 5.9344,
-        "mediana": 5.6462
+        "media": 4.8865,
+        "de": 0.7894,
+        "ic95_inf": 4.5917,
+        "ic95_sup": 5.1812,
+        "mediana": 4.9364
       },
       "indice_resiliencia": {
         "media": 0.9596,
@@ -413,11 +413,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 0.5362,
-        "de": 0.0929,
-        "ic95_inf": 0.5015,
-        "ic95_sup": 0.5709,
-        "mediana": 0.5025
+        "media": 0.4665,
+        "de": 0.0807,
+        "ic95_inf": 0.4363,
+        "ic95_sup": 0.4966,
+        "mediana": 0.4401
       },
       "indice_resiliencia": {
         "media": 0.7037,
@@ -438,11 +438,11 @@
       "estrategia": "E3",
       "n": 30,
       "valor_recuperado_pct": {
-        "media": 90.1966,
-        "de": 9.4368,
-        "ic95_inf": 86.6728,
-        "ic95_sup": 93.7204,
-        "mediana": 94.1364
+        "media": 94.2419,
+        "de": 0.87,
+        "ic95_inf": 93.917,
+        "ic95_sup": 94.5667,
+        "mediana": 94.2943
       },
       "desperdicio_pct": {
         "media": 0.0,
@@ -452,24 +452,24 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 4.708,
-        "de": 2.0063,
-        "ic95_inf": 3.9588,
-        "ic95_sup": 5.4572,
-        "mediana": 5.1519
+        "media": 4.8865,
+        "de": 0.7894,
+        "ic95_inf": 4.5917,
+        "ic95_sup": 5.1812,
+        "mediana": 4.9364
       },
       "indice_resiliencia": {
-        "media": 0.918,
-        "de": 0.0957,
-        "ic95_inf": 0.8823,
-        "ic95_sup": 0.9537,
-        "mediana": 0.9591
+        "media": 0.9596,
+        "de": 0.004,
+        "ic95_inf": 0.9581,
+        "ic95_sup": 0.9611,
+        "mediana": 0.9597
       },
-      "frac_entregado": 0.8333,
-      "frac_rescatado": 0.1667,
+      "frac_entregado": 1.0,
+      "frac_rescatado": 0.0,
       "frac_perdido": 0.0,
-      "pct_desvios": 16.67,
-      "pct_desvios_innecesarios": 100.0
+      "pct_desvios": 0.0,
+      "pct_desvios_innecesarios": 0.0
     },
     {
       "producto": "lechuga",
@@ -491,11 +491,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.3174,
-        "de": 0.3174,
-        "ic95_inf": 2.1989,
-        "ic95_sup": 2.4359,
-        "mediana": 2.3089
+        "media": 2.019,
+        "de": 0.2998,
+        "ic95_inf": 1.9071,
+        "ic95_sup": 2.131,
+        "mediana": 2.0151
       },
       "indice_resiliencia": {
         "media": 0.9776,
@@ -530,11 +530,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.3174,
-        "de": 0.3174,
-        "ic95_inf": 2.1989,
-        "ic95_sup": 2.4359,
-        "mediana": 2.3089
+        "media": 2.019,
+        "de": 0.2998,
+        "ic95_inf": 1.9071,
+        "ic95_sup": 2.131,
+        "mediana": 2.0151
       },
       "indice_resiliencia": {
         "media": 0.9776,
@@ -569,11 +569,11 @@
         "mediana": 0.0
       },
       "perdida_calidad_pp": {
-        "media": 2.3174,
-        "de": 0.3174,
-        "ic95_inf": 2.1989,
-        "ic95_sup": 2.4359,
-        "mediana": 2.3089
+        "media": 2.019,
+        "de": 0.2998,
+        "ic95_inf": 1.9071,
+        "ic95_sup": 2.131,
+        "mediana": 2.0151
       },
       "indice_resiliencia": {
         "media": 0.9776,
@@ -708,9 +708,9 @@
       "producto": "lechuga",
       "escenario": "D3",
       "indicador": "valor_recuperado_pct",
-      "friedman_chi2": 47.3696,
-      "friedman_p": 1e-10,
-      "kendall_w": 0.7895,
+      "friedman_chi2": 60.0,
+      "friedman_p": 0.0,
+      "kendall_w": 1.0,
       "pares": [
         {
           "a": "E2",
@@ -724,19 +724,19 @@
         {
           "a": "E3",
           "b": "E1",
-          "estadistico_w": 0,
-          "p_ajustado_holm": 0.0625,
-          "tamano_efecto_r": 1.0,
+          "estadistico_w": 0.0,
+          "p_ajustado_holm": 1.0,
+          "tamano_efecto_r": 0.0,
           "pct_gana_a": 0.0,
           "motivo_sin_p": null
         },
         {
           "a": "E3",
           "b": "E2",
-          "estadistico_w": 3.0,
-          "p_ajustado_holm": 1.5e-07,
-          "tamano_efecto_r": 0.9841,
-          "pct_gana_a": 83.33,
+          "estadistico_w": 0,
+          "p_ajustado_holm": 1e-08,
+          "tamano_efecto_r": 1.0,
+          "pct_gana_a": 100.0,
           "motivo_sin_p": null
         }
       ],

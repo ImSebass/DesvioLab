@@ -1,0 +1,21 @@
+producto,escenario,indicador,intercepto_e1,efecto_e2_vs_e1,efecto_e3_vs_e1,p_e2_vs_e1,p_e3_vs_e1,var_replica,var_residual,convergio,motor,motivo
+fresa,D0,valor_recuperado_pct,96.9801,0.0,0.0,,,0.005781,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+fresa,D1,valor_recuperado_pct,95.9868,-0.0,-0.0,,,0.015122,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+fresa,D2,valor_recuperado_pct,93.554,0.0,0.0,,,0.070134,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+fresa,D3,valor_recuperado_pct,62.3301,6.5666,15.7301,0.20152426,0.00221672,132.215245,396.495783,True,statsmodels,
+fresa,D4,valor_recuperado_pct,95.1368,0.0,0.0,,,0.072214,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+lechuga,D0,valor_recuperado_pct,98.9399,0.0,0.0,,,0.000727,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+lechuga,D1,valor_recuperado_pct,98.5865,0.0,0.0,,,0.001925,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+lechuga,D2,valor_recuperado_pct,97.7107,0.0,0.0,,,0.009206,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+lechuga,D3,valor_recuperado_pct,94.2419,-24.6275,0.0,0.0,1.0,0.264702,0.241395,True,statsmodels,
+lechuga,D4,valor_recuperado_pct,97.622,0.0,0.0,,,0.031623,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+res,D0,valor_recuperado_pct,97.5392,0.0,0.0,,,0.00386,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+res,D1,valor_recuperado_pct,96.7267,-0.0,-0.0,,,0.010136,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+res,D2,valor_recuperado_pct,94.73,-0.0,-0.0,,,0.047423,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+res,D3,valor_recuperado_pct,81.4676,-12.3655,4.2847,3.125e-05,0.14904657,44.800154,132.267713,True,statsmodels,
+res,D4,valor_recuperado_pct,91.7315,-1.6076,0.0,0.07796587,1.0,1.498353,12.477362,True,statsmodels,
+pollo,D0,valor_recuperado_pct,96.2471,0.0,0.0,,,0.008857,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+pollo,D1,valor_recuperado_pct,95.0189,-0.0,-0.0,,,0.023064,0.0,True,statsmodels,varianza residual 0 (≤ 1e-06 × varianza de la respuesta)
+pollo,D2,valor_recuperado_pct,92.0244,-3.8948,0.0003,0.00318402,0.99982277,0.281431,26.15756,True,statsmodels,
+pollo,D3,valor_recuperado_pct,24.555,44.0715,46.4764,0.0,0.0,64.419174,433.485228,True,statsmodels,
+pollo,D4,valor_recuperado_pct,88.6569,-7.9168,-0.0,3.88e-06,1.0,5.030314,44.086002,True,statsmodels,
