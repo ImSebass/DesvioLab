@@ -126,6 +126,19 @@ def construir_estado_agente(
     )
 
 
+def accion_segun_respuesta(recomendada: Accion, aceptada: bool, rechazo: ModoRechazoOperador) -> Accion:
+    """Acción que se ejecuta tras aceptar o rechazar la recomendación (CLAUDE.md §6, T-46 y T-48).
+
+    Aceptar ejecuta la recomendación. Rechazar con "statu_quo" mantiene la ruta (con δ = 0, continuar);
+    con "contraria" ejecuta la acción opuesta.
+    """
+    if aceptada:
+        return recomendada
+    if rechazo == "statu_quo":
+        return "continuar"
+    return "desviar" if recomendada == "continuar" else "continuar"
+
+
 # Tolerancia para casar una decisión humana con el instante de su ciclo (CLAUDE.md §6, ±0,01 h)
 _TOL_T_ALERTA_H = 1e-2
 
@@ -501,6 +514,15 @@ class ControladorEstrategia:
                     raise ContratoInvalido(
                         f"La decisión interactiva {numero} no coincide con la recomendación del agente ('{rec.accion}')"
                     )
+                if forzada.aceptada is not None and forzada.accion_tomada != accion_segun_respuesta(
+                    rec.accion, forzada.aceptada, self.rechazo
+                ):
+                    raise ContratoInvalido(
+                        f"La decisión interactiva {numero} ({'acepta' if forzada.aceptada else 'rechaza'} "
+                        f"'{rec.accion}') debe ejecutar "
+                        f"'{accion_segun_respuesta(rec.accion, forzada.aceptada, self.rechazo)}' con el modo "
+                        f"de rechazo '{self.rechazo}' (CLAUDE.md §6)"
+                    )
                 dec = DecisionOperador(
                     lote_id=self.lote_id,
                     t_alerta_h=round(t_alerta, 6),
@@ -516,13 +538,19 @@ class ControladorEstrategia:
                         if self.decision_forzada.confianza_operador is not None
                         else round(self.confianza_operador, 4)
                     ),
+                    aceptada=self.decision_forzada.aceptada,
                 )
                 self.decision_forzada = None
                 self.indice_forzada += 1
                 if dec.actor == "operador":
-                    self._registrar_respuesta_operador(
-                        dec.accion_recomendada, rechazo=dec.accion_tomada != dec.accion_recomendada
+                    # T-48: con `aceptada` el rechazo es explícito (con "statu_quo", rechazar "continuar"
+                    # ejecuta "continuar"); sin ella se deduce de la acción, como antes.
+                    rechazo = (
+                        not dec.aceptada
+                        if dec.aceptada is not None
+                        else dec.accion_tomada != dec.accion_recomendada
                     )
+                    self._registrar_respuesta_operador(dec.accion_recomendada, rechazo=rechazo)
                 self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
 
@@ -554,6 +582,7 @@ class ControladorEstrategia:
                 escalado=True,
                 motivo_escalamiento="a_menos_de_10km_pamplona",
                 confianza_operador=round(self.confianza_operador, 4),
+                aceptada=True,
             )
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
@@ -571,6 +600,7 @@ class ControladorEstrategia:
                 escalado=True,
                 motivo_escalamiento="sin_respuesta_2h",
                 confianza_operador=round(self.confianza_operador, 4),
+                aceptada=True,
             )
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
@@ -591,16 +621,12 @@ class ControladorEstrategia:
                 escalado=True,
                 motivo_escalamiento="segundo_rechazo",
                 confianza_operador=round(self.confianza_operador, 4),
+                aceptada=True,
             )
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
 
-        if acepta:
-            accion_tomada: Accion = rec.accion
-        elif self.rechazo == "statu_quo":
-            accion_tomada = "continuar"
-        else:
-            accion_tomada = "desviar" if rec.accion == "continuar" else "continuar"
+        accion_tomada = accion_segun_respuesta(rec.accion, acepta, self.rechazo)
 
         dec = DecisionOperador(
             lote_id=self.lote_id,
@@ -613,6 +639,7 @@ class ControladorEstrategia:
             escalado=False,
             motivo_escalamiento=None,
             confianza_operador=round(self.confianza_operador, 4),
+            aceptada=acepta,
         )
         self._registrar_respuesta_operador(rec.accion, rechazo=not acepta)
         self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)

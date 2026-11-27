@@ -3,7 +3,7 @@ import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, preguntarSala, 
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
-import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn } from '../dominio';
+import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, textoRechazo, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn } from '../dominio';
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
@@ -160,7 +160,9 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
     const recomendada = ciclo?.accion_recomendada ?? rec.accion;
     const decision: DecisionOperador = {
       lote_id: corrida.run_id, t_alerta_h: instante, t_decision_h: tDecision, retardo_h: tDecision - instante,
-      accion_recomendada: recomendada, accion_tomada: aceptar ? recomendada : recomendada === 'desviar' ? 'continuar' : 'desviar',
+      // T-48: la Sala solo dice si se aceptó o rechazó; la acción la fija el servidor con el modo de
+      // rechazo por defecto del simulador («statu quo»: rechazar mantiene la ruta). Se envía la recomendada.
+      accion_recomendada: recomendada, accion_tomada: recomendada, aceptada: aceptar,
       actor: motivos ? 'supervisor' : 'operador', escalado: !!motivos, motivo_escalamiento: motivos,
       confianza_operador: corrida.decisiones[0]?.confianza_operador ?? corrida.config.confianza_inicial,
     };
@@ -168,7 +170,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
     try {
       const resultado = await registrarDecision(decision);
       const aplicada = resultado.decisiones[k];
-      if (!aplicada || aplicada.accion_tomada !== decision.accion_tomada) {
+      if (!aplicada || aplicada.aceptada !== aceptar) {
         throw new Error('El simulador no confirmó la decisión en esta corrida.');
       }
       cambiarCorrida(resultado, aplicada);
@@ -264,12 +266,13 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
     <div className="confianza-agente"><span>Confianza del agente</span><Barra valor={rec.confianza_agente*100} /><b>{fraccion(rec.confianza_agente)}</b></div>
     {disponible && !decision && <div className="recomendacion-botones">
       <button className="boton primario" disabled={ocupado} onClick={aceptar}><Icono nombre="verificar" tamano={16} /> Aceptar</button>
-      <button className="boton" disabled={ocupado} onClick={rechazar}>Rechazar</button>
+      <button className="boton" disabled={ocupado} onClick={rechazar} title={textoRechazo(rec.accion)}>Rechazar</button>
       <button className="boton texto" aria-expanded={info} onClick={() => setInfo(!info)}>{info ? 'Menos información' : 'Más información'}</button>
     </div>}
-    {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ {pctEntero(Q_MIN_E)}. Pamplona acepta Q ≥ {pctEntero(Q_MIN_D)} y paga el {pctEntero(ALPHA)} del precio inicial. Rechazar aplica la acción alternativa.</p>}
+    {disponible && !decision && <p className="recomendacion-rechazo">{textoRechazo(rec.accion)}</p>}
+    {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ {pctEntero(Q_MIN_E)}. Pamplona acepta Q ≥ {pctEntero(Q_MIN_D)} y paga el {pctEntero(ALPHA)} del precio inicial. La decisión es suya: aceptar ejecuta la recomendación del agente; rechazar no hace lo contrario, mantiene la ruta actual.</p>}
     <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
-      {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}` :
+      {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
         origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :
         !disponible ? 'La corrida no tiene una alerta pendiente.' : distancia < 10
           ? `Escalado al supervisor · A ${formatear(distancia)} km de Pamplona`

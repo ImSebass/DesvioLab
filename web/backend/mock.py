@@ -235,6 +235,7 @@ def crear_corrida(config, parametros, decision=None, *, paso=None):
                     confianza_operador=config.confianza_inicial
                     if config.confianza_inicial is not None
                     else C_0_INICIAL,
+                    aceptada=True,  # T-48: el operador del fixture acepta la recomendación
                 )
             )
         )

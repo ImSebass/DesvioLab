@@ -108,3 +108,5 @@
 }
 /* T-47: origen de la respuesta del asistente (IA o modo sin IA) */
 .mensaje-agente .modo-asistente { margin-left: 8px; font-size: 0.75rem; vertical-align: middle; }
+/* T-48: qué pasa al rechazar */
+.recomendacion-rechazo { margin: 6px 0 0; font-size: 0.85rem; color: var(--text-muted); }

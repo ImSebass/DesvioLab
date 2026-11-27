@@ -106,7 +106,12 @@ def simular_campana_confianza(
             resultado.recomendaciones[-1].accion if resultado.recomendaciones else None
         )
         if resultado.decisiones and accion_rec is not None:
-            aceptada: bool | None = bool(resultado.decisiones[-1].accion_tomada == accion_rec)
+            # T-48: con "statu_quo", rechazar "continuar" también ejecuta "continuar"; la aceptación sale
+            # del registro de la decisión, no de comparar acciones.
+            ultima = resultado.decisiones[-1]
+            aceptada: bool | None = (
+                ultima.aceptada if ultima.aceptada is not None else bool(ultima.accion_tomada == accion_rec)
+            )
         else:
             aceptada = None
 
