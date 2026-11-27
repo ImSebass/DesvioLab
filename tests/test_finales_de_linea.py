@@ -68,3 +68,15 @@ def test_datos_versionados_sin_crlf() -> None:
     assert len(archivos) > 100
     con_cr = [str(p.relative_to(RAIZ)) for p in archivos if b"\r" in p.read_bytes()]
     assert con_cr == []
+
+
+def test_barrera_de_pruebas_sin_claves_ni_red() -> None:
+    """FIX19: aunque exista un .env real, dentro de una prueba no hay claves, permisos ni red."""
+    import os
+    import urllib.request
+
+    from tests.conftest import VARIABLES_LLM
+
+    assert all(not os.environ.get(v) for v in VARIABLES_LLM)
+    with pytest.raises(AssertionError, match="red"):
+        urllib.request.urlopen("https://example.invalid")
