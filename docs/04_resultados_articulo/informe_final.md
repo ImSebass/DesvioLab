@@ -338,7 +338,7 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 
 | # | Limitación | Efecto | Acción |
 |---|---|---|---|
-| L1 | E3 usa el **agente sustituto**, no un LLM. La calibración con un LLM real (T-49, 2026-11-26, `gemini-3.1-flash-lite`, 15 casos estratificados, temperatura 0) dio un acuerdo de 7/15 (47 %) y κ = 0, por debajo del 80 % fijado: el LLM recomendó desviar en todos los casos porque no usó la calidad proyectada con el reporte (`q_est_reporte`) que le indican las instrucciones. | Los resultados de E3 son de la regla de valor esperado («con sustituto»), no de un LLM; el sustituto no queda validado como sustituto de ese LLM | Decisión del equipo: reportar tal cual, otro modelo o un prompt revisado (`docs/calibracion_agente.md` §6.4) |
+| L1 | E3 usa el **agente sustituto**, no un LLM. La calibración con un LLM real (T-49, 2026-11-26, `gemini-3.1-flash-lite`, 15 casos estratificados, temperatura 0) dio un acuerdo de 7/15 (47 %) y κ = 0, por debajo del 80 % fijado: el LLM recomendó desviar en todos los casos porque no usó la calidad proyectada con el reporte (`q_est_reporte`) que le indican las instrucciones. Es un hallazgo, no un fallo del software: las 15 respuestas llegaron y eran válidas; es el modelo el que no reproduce la regla. Segunda calibración preregistrada con `gemini-4-carbon` (T-51, `docs/calibracion_agente.md` §7). | Los resultados de E3 son de la regla de valor esperado («con sustituto»), no de un LLM; el sustituto no queda validado como sustituto de ese LLM | Decisión del equipo: reportar tal cual, otro modelo o un prompt revisado (`docs/calibracion_agente.md` §6.4) |
 | L2 | ~~E3 decide una sola vez por viaje.~~ **Resuelta** (solicitud 2). | — | — |
 | L3 | La semántica del rechazo es un supuesto. Desde T-46 la base es «statu quo», del documento de ajustes, y «contraria» se reporta como sensibilidad (§4.6). El documento repite la recomendación rechazada **siempre**; aquí solo si se cumple una condición de nueva decisión (CLAUDE.md §6). | Cambia E3 en 1,3–4,8 pp en D3 y, en fresa, la significación frente a E1 | Calibrar con las sesiones (protocolo HITL §8); decidir la regla de repetición |
 | L4 | El agente se equivoca ex post en 3 de 137 corridas del diseño y en 19 de 431 viajes con alerta de las campañas, todos en fresa y pollo. A_n se juzga con la duración real. | H3 solo tiene apoyo descriptivo | Decidir la definición de A_n (T-43) y si hacen falta más campañas (T-44) |
@@ -370,7 +370,7 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 - [ ] Decidir la definición de A_n (T-43) y si hacen falta más campañas de confianza (T-44).
 - [ ] Decidir con el docente los demás parámetros que difieren del documento de ajustes (L7).
 - [x] Calibrar el LLM real con los 15 casos estratificados (T-49: `gemini-3.1-flash-lite`, 7/15, κ = 0; no superada, `docs/calibracion_agente.md` §6).
-- [ ] Decidir qué hacer tras la calibración no superada (`docs/calibracion_agente.md` §6.4).
+- [ ] Segunda calibración preregistrada con `gemini-4-carbon` (T-51, `docs/calibracion_agente.md` §7).
 - [ ] Construir el modelo en Vensim y hacer el contraste nominal de E1 y E2.
 - [ ] Ejecutar la búsqueda PRISMA y completar el estado del arte.
 - [ ] Hacer las sesiones de operador para calibrar τ_H, C_0 y la semántica del rechazo.

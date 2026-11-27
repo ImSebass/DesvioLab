@@ -458,3 +458,36 @@ def test_asistente_avisa_respuesta_recortada(corrida_d3: ResultadoCorrida, tmp_p
     assert r.respuesta.endswith("(respuesta recortada por el límite de longitud)")
     linea = json.loads((tmp_path / "conversaciones.jsonl").read_text(encoding="utf-8").splitlines()[-1])
     assert linea["motivo_fin"] == "length"
+
+
+def test_tokens_de_razonamiento_y_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """T-51: la salida facturable es total − entrada; el timeout se configura con DESVIOLAB_LLM_TIMEOUT_S."""
+    from sim_core import agent_llm
+
+    antes = dict(agent_llm.USO_TOKENS)
+    agent_llm._acumular_uso({"prompt_tokens": 700, "completion_tokens": 200, "total_tokens": 2900})
+    assert agent_llm.USO_TOKENS["salida"] - antes["salida"] == 2200
+    agent_llm._acumular_uso({"prompt_tokens": 700, "completion_tokens": 200})
+    assert agent_llm.USO_TOKENS["salida"] - antes["salida"] == 2400
+    assert agent_llm._timeout_llm_s() == agent_llm.TIMEOUT_LLM_S_DEFAULT
+    monkeypatch.setenv("DESVIOLAB_LLM_TIMEOUT_S", "120")
+    assert agent_llm._timeout_llm_s() == 120.0
+    monkeypatch.setenv("DESVIOLAB_LLM_TIMEOUT_S", "abc")
+    assert agent_llm._timeout_llm_s() == agent_llm.TIMEOUT_LLM_S_DEFAULT
+
+
+def test_script_de_calibracion_no_sobrescribe_ni_llama_sin_ejecutar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import calibrar_agente_llm as cal
+
+    existente = tmp_path / "ya.json"
+    existente.write_text("{}", encoding="utf-8")
+    assert cal.main(["--salida", str(existente)]) == 0  # solo estima: no llama a la red (FIX19)
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
+    monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-de-prueba")
+    assert cal.main(["--ejecutar", "--salida", str(existente)]) == 3
+    assert existente.read_text(encoding="utf-8") == "{}"

@@ -112,11 +112,13 @@ Los 8 desacuerdos tienen la misma causa. En todos, el sustituto dice «continuar
 
 Es decir: **el sustituto aplica la regla tal como está escrita; el LLM probado no la sigue.** El desacuerdo dice que este modelo no es un agente fiable para E3. No dice que la regla esté mal.
 
-### 6.4 Qué significa y opciones (decisión del equipo)
+**Es un hallazgo de la investigación, no un fallo del software.** La cadena funcionó de principio a fin: las 15 respuestas llegaron, todas eran JSON válido y ninguna cayó al sustituto. El simulador, el contrato y la validación hicieron lo que debían. Lo que falló fue el razonamiento del modelo de lenguaje: con la regla y el dato correcto delante, recalculó por su cuenta y llegó a otra conclusión. Para el estudio esto importa por sí mismo, porque muestra que un agente de IA genérico y barato puede no reproducir una regla de decisión explícita y sencilla.
+
+### 6.4 Qué significa y opciones (decididas el 2026-11-26, T-51)
 
 Como pide el protocolo, **no se reajustó el sustituto ni se repitió la corrida.** El sustituto **no queda validado** como sustituto de este LLM. Los resultados de E3 de las 1 800 corridas siguen siendo válidos como resultados de la regla de valor esperado (sustituto), que es lo que se simuló.
 
-Opciones, ninguna ejecutada:
+Decisión del equipo (T-51): se aplican las opciones 1 y 2; la 3 queda condicionada al resultado de la 2 y la 4 se descarta, porque cambiaría el papel de E3 definido en la propuesta (el agente recomienda, no solo explica).
 
 1. **Reportar tal cual** (recomendada como mínimo). Las conclusiones de E3 se presentan como «agente por reglas». El LLM barato probado no sigue la regla, y eso es un resultado en sí: un agente IA genérico puede fallar en la tarea más básica de la recomendación.
 2. **Probar un modelo más capaz** (por ejemplo, un Gemini Flash o Pro no «lite», o gpt-4o-mini) con el mismo prompt y los mismos 15 casos. Cuesta centavos. Habría que fijar de antemano el modelo y que el criterio sigue siendo ≥ 80 %, y reportar las dos corridas.
