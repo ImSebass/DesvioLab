@@ -26,7 +26,7 @@
 
 ### T-49 · Calibración del agente con LLM real — integrada el 2026-11-26 (revisión pendiente; E2E: no aplica)
 - Resultado: `gemini-3.1-flash-lite`, 15 casos estratificados, acuerdo 7/15 (47 %), κ = 0. **No supera el 80 %.** No se reajusta el sustituto (`docs/calibracion_agente.md` §6).
-- **Decisión del equipo pendiente (T-51):** (1) reportar tal cual; (2) otro modelo, con el modelo y el criterio fijados antes de correr; (3) prompt revisado como calibración nueva y declarada; (4) LLM que solo explica y elige sobre los valores esperados calculados.
+- **T-51 (2026-11-26):** se aplicaron las opciones 1 y 2. La 2 está preregistrada (`gemini-4-carbon`), pero bloqueada por el nivel gratuito (HTTP 429, cupo 0). Hace falta activar la facturación o hacer un preregistro nuevo (`docs/calibracion_agente.md` §8). Opciones originales: (1) reportar tal cual; (2) otro modelo, con el modelo y el criterio fijados antes de correr; (3) prompt revisado como calibración nueva y declarada; (4) LLM que solo explica y elige sobre los valores esperados calculados.
 
 ### T-48 · La Sala usa el rechazo «statu quo» del simulador — integrada el 2026-11-26 (revisión y E2E pendientes)
 - **Decisión del equipo:** rechazar = «no hagas eso». La regla está en `CLAUDE.md` §6 («Rechazo en el modo interactivo»). Contrato 1.6.0 (`DecisionOperador.aceptada`); el servidor fija la acción con el modo por defecto.

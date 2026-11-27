@@ -101,6 +101,8 @@ Mismos 15 estados estratificados del §2 (fresa, D3, semillas 42 + i, 5 «contin
 
 Tokens: 11 078 de entrada y 3 084 de salida en 15 respuestas válidas. Costo con los precios oficiales de `gemini-3.1-flash-lite` (USD 0,25 / 1,50 por millón): **USD 0,0074** en la calibración y USD 0,0008 en la prueba previa. Hubo además 2 intentos fallidos sin conteo de tokens, de unos USD 0,0006 como máximo. En total, menos de **USD 0,01**, frente a un tope de USD 0,50.
 
+**Corrección (T-51, 2026-11-26):** el error del §8 muestra que la clave del equipo está en el **nivel gratuito** de la API de Gemini, sin facturación. Las llamadas de T-49 no generaron cobro: **el costo real fue USD 0**. Los USD 0,0074 son lo que habrían costado con los precios del nivel de pago. En el nivel gratuito, Google puede usar el contenido de las peticiones para mejorar sus productos; aquí solo se enviaron estados sintéticos del simulador, sin datos personales.
+
 ### 6.3 Por qué no coinciden (en palabras sencillas)
 
 Los 8 desacuerdos tienen la misma causa. En todos, el sustituto dice «continuar» y el LLM dice «desviar».
@@ -151,3 +153,18 @@ Comando:
 $env:DESVIOLAB_LLM_MODEL = "gemini-4-carbon"; $env:DESVIOLAB_LLM_TIMEOUT_S = "120"
 python scripts/calibrar_agente_llm.py --ejecutar --precio-entrada 2 --precio-salida 10 --tokens-salida 3000 --tope-usd 1 --salida docs/04_resultados_articulo/datos/calibracion_llm_real_2.json
 ```
+
+## 8. Ejecución de la segunda calibración: bloqueada (2026-11-26)
+
+La ejecución con el comando del §7 **no llegó a calificar ningún caso**. El proveedor respondió **HTTP 429 `RESOURCE_EXHAUSTED`** en las dos llamadas del caso 0, y el script se detuvo como estaba previsto. Ninguna llamada fue aceptada: **costo USD 0** y ningún resultado. Por eso no existe `calibracion_llm_real_2.json`.
+
+El mensaje del proveedor lo explica: «Generate content requests per day limit exceeded on **Free Tier**», con un límite de **0** para `gemini-4-carbon`. En palabras sencillas:
+
+- la clave pertenece a un proyecto **sin facturación activada**, que solo usa el nivel gratuito;
+- en ese nivel, `gemini-4-carbon` **no está disponible**: su cupo diario es cero, así que no es que se agotara, nunca lo tuvo;
+- no es un problema de la clave ni del programa. La clave funciona: autentica y funcionó con `gemini-3.1-flash-lite`, que sí tiene cupo gratuito.
+
+El preregistro del §7 **sigue vigente y sin cambios**. Opciones (decisión del equipo; ninguna ejecutada):
+
+1. **Activar la facturación** en el proyecto de Google AI Studio y ejecutar el mismo comando del §7, con el mismo modelo, casos, instrucciones y criterio. Es la única opción que cumple el preregistro tal como está. El costo estimado es USD 0,46, con tope de USD 1. Los precios de `gemini-4-carbon` se duplican desde el 1-dic-2026, pero aun así la estimación quedaría por debajo de USD 1 sin reintentos (unos USD 0,93); con reintentos, el freno de costo podría detener la corrida.
+2. **Nuevo preregistro con el modelo más capaz que tenga cupo gratuito**, si lo hay. Sería un modelo distinto, así que necesita su propio commit de preregistro antes de correr. No se ha comprobado qué modelos tienen cupo gratuito, porque comprobarlo requiere hacer llamadas.
