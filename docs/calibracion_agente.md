@@ -101,6 +101,8 @@ Mismos 15 estados estratificados del §2 (fresa, D3, semillas 42 + i, 5 «contin
 
 Tokens: 11 078 de entrada y 3 084 de salida en 15 respuestas válidas. Costo con los precios oficiales de `gemini-3.1-flash-lite` (USD 0,25 / 1,50 por millón): **USD 0,0074** en la calibración y USD 0,0008 en la prueba previa. Hubo además 2 intentos fallidos sin conteo de tokens, de unos USD 0,0006 como máximo. En total, menos de **USD 0,01**, frente a un tope de USD 0,50.
 
+**Corrección (T-51, 2026-11-26):** el error del §8 muestra que la clave del equipo está en el **nivel gratuito** de la API de Gemini, sin facturación. Las llamadas de T-49 no generaron cobro: **el costo real fue USD 0**. Los USD 0,0074 son lo que habrían costado con los precios del nivel de pago. En el nivel gratuito, Google puede usar el contenido de las peticiones para mejorar sus productos; aquí solo se enviaron estados sintéticos del simulador, sin datos personales.
+
 ### 6.3 Por qué no coinciden (en palabras sencillas)
 
 Los 8 desacuerdos tienen la misma causa. En todos, el sustituto dice «continuar» y el LLM dice «desviar».
@@ -112,14 +114,57 @@ Los 8 desacuerdos tienen la misma causa. En todos, el sustituto dice «continuar
 
 Es decir: **el sustituto aplica la regla tal como está escrita; el LLM probado no la sigue.** El desacuerdo dice que este modelo no es un agente fiable para E3. No dice que la regla esté mal.
 
-### 6.4 Qué significa y opciones (decisión del equipo)
+**Es un hallazgo de la investigación, no un fallo del software.** La cadena funcionó de principio a fin: las 15 respuestas llegaron, todas eran JSON válido y ninguna cayó al sustituto. El simulador, el contrato y la validación hicieron lo que debían. Lo que falló fue el razonamiento del modelo de lenguaje: con la regla y el dato correcto delante, recalculó por su cuenta y llegó a otra conclusión. Para el estudio esto importa por sí mismo, porque muestra que un agente de IA genérico y barato puede no reproducir una regla de decisión explícita y sencilla.
+
+### 6.4 Qué significa y opciones (decididas el 2026-11-26, T-51)
 
 Como pide el protocolo, **no se reajustó el sustituto ni se repitió la corrida.** El sustituto **no queda validado** como sustituto de este LLM. Los resultados de E3 de las 1 800 corridas siguen siendo válidos como resultados de la regla de valor esperado (sustituto), que es lo que se simuló.
 
-Opciones, ninguna ejecutada:
+Decisión del equipo (T-51): se aplican las opciones 1 y 2; la 3 queda condicionada al resultado de la 2 y la 4 se descarta, porque cambiaría el papel de E3 definido en la propuesta (el agente recomienda, no solo explica).
 
 1. **Reportar tal cual** (recomendada como mínimo). Las conclusiones de E3 se presentan como «agente por reglas». El LLM barato probado no sigue la regla, y eso es un resultado en sí: un agente IA genérico puede fallar en la tarea más básica de la recomendación.
 2. **Probar un modelo más capaz** (por ejemplo, un Gemini Flash o Pro no «lite», o gpt-4o-mini) con el mismo prompt y los mismos 15 casos. Cuesta centavos. Habría que fijar de antemano el modelo y que el criterio sigue siendo ≥ 80 %, y reportar las dos corridas.
 3. **Reforzar el prompt** (por ejemplo: «`q_est_reporte` ya incluye la espera; no la recalcules») y volver a calibrar. Cambia el agente, así que es una calibración nueva, con versión del prompt y registro previo. Tiene riesgo de «ajustar hasta que coincida» y debe declararse.
 4. **Darle al LLM los valores esperados calculados** y pedirle solo que explique y elija. Se acerca a un LLM explicador más que decisor, como el asistente de la Sala.
 
+## 7. Segunda calibración preregistrada (T-51)
+
+**Preregistro escrito el 2026-11-26, antes de ejecutar, en un commit propio.** Nada de esta sección se cambia después de correr; los resultados van en el §8.
+
+| Elemento | Valor fijado |
+|---|---|
+| Modelo | **`gemini-4-carbon`**, con ese identificador exacto en `DESVIOLAB_LLM_MODEL` solo para la ejecución (el `.env` no se toca: la variable se pasa en el comando). |
+| Por qué este modelo | La lista de modelos de la API con la clave del equipo (`GET /v1beta/models`, 2026-11-26) incluye la familia Gemini 4. La documentación oficial (aistudio.google.com/docs/models, consultada el 2026-11-26) describe `gemini-4-carbon` como «our most capable reasoning model» y lo marca como estable. Es el más capaz cuyo costo estimado para los 15 casos es menor que USD 1. |
+| Precio (documentación oficial, 2026-11-26) | USD 2,00 por millón de tokens de entrada y USD 10,00 por millón de salida, razonamiento incluido, hasta el 30-nov-2026 (después se duplica). |
+| Estimación de costo | Supuesto: 3 000 tokens de salida por respuesta, por el razonamiento. Para los 15 casos, unos 7 200 tokens de entrada y 45 000 de salida: **USD 0,46**, o USD 0,93 si todos reintentan. Tope autorizado: **USD 1**. El script se detiene antes de un caso si lo gastado más dos llamadas de cota (1 500 + 8 000 tokens cada una) pudiera superar el tope. |
+| Casos y semillas | Los **mismos 15 estados estratificados** del §2 y de T-49 (`construir_estados_calibracion_estratificados(producto="fresa", semilla_base=42)`, semillas 42 + i). |
+| Instrucciones | **Las mismas, sin cambios**: `PROMPT_SISTEMA_AGENTE` del commit `bb75b4e` y el `EstadoAgente` en JSON como mensaje del usuario. |
+| Parámetros de la petición | Los mismos que en T-49: temperatura 0, sin `seed` ni `response_format` (host de Gemini), sin `reasoning_effort` (nivel de razonamiento por defecto del modelo; en Gemini 4 no se puede desactivar). Única diferencia: tiempo máximo de espera de 120 s (`DESVIOLAB_LLM_TIMEOUT_S=120`), porque un modelo con razonamiento tarda más que 15 s y un tiempo agotado caería al sustituto. |
+| Validación de la respuesta | La misma: JSON contra el contrato `RecomendacionAgente`, un reintento y luego respaldo al sustituto (un respaldo cuenta como desacuerdo). |
+| Criterio | **Acuerdo de acción ≥ 80 %** (12 de 15), el mismo de la propuesta y de T-49. Se reportan también κ de Cohen, el error de los valores esperados y los respaldos. |
+| Si pasa | El sustituto queda validado contra `gemini-4-carbon`, que pasa a ser el modelo por defecto en `.env.example`. Se reportan las dos calibraciones. |
+| Si no pasa | No se cambian las instrucciones ni se repite. Se explica la causa y se propone la opción 3 como calibración nueva, con casos nuevos, sin ejecutarla. |
+| Salida | `docs/04_resultados_articulo/datos/calibracion_llm_real_2.json` (el script no sobrescribe un archivo existente). Log en `logs/agente/interacciones.jsonl` (no versionado). |
+| Temperatura | La documentación de T-47 indica que Gemini 3.6 o posterior y Gemini 4 ignoran la temperatura. Si es así, la corrida no es reproducible al pie de la letra y se reportará como tal. |
+
+Comando:
+
+```powershell
+$env:DESVIOLAB_LLM_MODEL = "gemini-4-carbon"; $env:DESVIOLAB_LLM_TIMEOUT_S = "120"
+python scripts/calibrar_agente_llm.py --ejecutar --precio-entrada 2 --precio-salida 10 --tokens-salida 3000 --tope-usd 1 --salida docs/04_resultados_articulo/datos/calibracion_llm_real_2.json
+```
+
+## 8. Ejecución de la segunda calibración: bloqueada (2026-11-26)
+
+La ejecución con el comando del §7 **no llegó a calificar ningún caso**. El proveedor respondió **HTTP 429 `RESOURCE_EXHAUSTED`** en las dos llamadas del caso 0, y el script se detuvo como estaba previsto. Ninguna llamada fue aceptada: **costo USD 0** y ningún resultado. Por eso no existe `calibracion_llm_real_2.json`.
+
+El mensaje del proveedor lo explica: «Generate content requests per day limit exceeded on **Free Tier**», con un límite de **0** para `gemini-4-carbon`. En palabras sencillas:
+
+- la clave pertenece a un proyecto **sin facturación activada**, que solo usa el nivel gratuito;
+- en ese nivel, `gemini-4-carbon` **no está disponible**: su cupo diario es cero, así que no es que se agotara, nunca lo tuvo;
+- no es un problema de la clave ni del programa. La clave funciona: autentica y funcionó con `gemini-3.1-flash-lite`, que sí tiene cupo gratuito.
+
+El preregistro del §7 **sigue vigente y sin cambios**. Opciones (decisión del equipo; ninguna ejecutada):
+
+1. **Activar la facturación** en el proyecto de Google AI Studio y ejecutar el mismo comando del §7, con el mismo modelo, casos, instrucciones y criterio. Es la única opción que cumple el preregistro tal como está. El costo estimado es USD 0,46, con tope de USD 1. Los precios de `gemini-4-carbon` se duplican desde el 1-dic-2026, pero aun así la estimación quedaría por debajo de USD 1 sin reintentos (unos USD 0,93); con reintentos, el freno de costo podría detener la corrida.
+2. **Nuevo preregistro con el modelo más capaz que tenga cupo gratuito**, si lo hay. Sería un modelo distinto, así que necesita su propio commit de preregistro antes de correr. No se ha comprobado qué modelos tienen cupo gratuito, porque comprobarlo requiere hacer llamadas.

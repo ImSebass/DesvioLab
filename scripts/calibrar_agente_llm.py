@@ -45,6 +45,9 @@ from sim_core.export import escribir_texto  # noqa: E402
 from sim_core.params import SEMILLA_BASE_DEFAULT  # noqa: E402
 
 SALIDA = RAIZ / "docs" / "04_resultados_articulo" / "datos" / "calibracion_llm_real.json"
+# T-51: cota por llamada para el freno de costo en ejecución (modelos con razonamiento).
+TOKENS_ENTRADA_MAX_LLAMADA = 1_500
+TOKENS_SALIDA_MAX_LLAMADA = 8_000
 CRITERIO_ACUERDO = 0.80
 # SUPUESTO para la estimación: ≈ 4 caracteres por token y ≈ 250 tokens de salida por respuesta
 # (JSON de 5 campos con una justificación ≤ 600 caracteres); en el peor caso, un reintento por estado.
@@ -54,11 +57,13 @@ ESTRATOS = ("continuar_claro",) * 5 + ("desviar_claro",) * 5 + ("limite",) * 5
 ERRORES_DE_CUENTA = re.compile(r"HTTP Error (401|402|403|429)")
 
 
-def estimar(estados: list, precio_entrada: float, precio_salida: float) -> dict[str, float]:
+def estimar(
+    estados: list, precio_entrada: float, precio_salida: float, tokens_salida: int = TOKENS_SALIDA
+) -> dict[str, float]:
     tokens_entrada = sum(
         math.ceil((len(PROMPT_SISTEMA_AGENTE) + len(a_json(e))) / CARACTERES_POR_TOKEN) for e in estados
     )
-    tokens_salida = TOKENS_SALIDA * len(estados)
+    tokens_salida = tokens_salida * len(estados)
     costo = (tokens_entrada * precio_entrada + tokens_salida * precio_salida) / 1e6
     return {
         "estados": len(estados),
@@ -95,6 +100,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--precio-salida", type=float, default=0.60, help="USD por millón de tokens de salida")
     p.add_argument("--tope-usd", type=float, default=0.50, help="no ejecuta si la estimación lo supera")
     p.add_argument(
+        "--tokens-salida",
+        type=int,
+        default=TOKENS_SALIDA,
+        help="tokens de salida supuestos por respuesta para la estimación (incluye razonamiento)",
+    )
+    p.add_argument("--salida", type=Path, default=SALIDA, help="JSON de resumen (no se sobrescribe)")
+    p.add_argument(
         "--cop-por-usd", type=float, default=None, help="tasa de cambio para mostrar el costo en COP"
     )
     args = p.parse_args(argv)
@@ -102,7 +114,8 @@ def main(argv: list[str] | None = None) -> int:
     estados = construir_estados_calibracion_estratificados(
         producto="fresa", semilla_base=SEMILLA_BASE_DEFAULT
     )
-    est = estimar(estados, args.precio_entrada, args.precio_salida)
+    est = estimar(estados, args.precio_entrada, args.precio_salida, args.tokens_salida)
+    salida_json = args.salida if args.salida.is_absolute() else RAIZ / args.salida
     modelo = os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
     url = os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
     print(f"Modelo: {modelo} · endpoint: {sanear_url(url)}")
@@ -127,11 +140,29 @@ def main(argv: list[str] | None = None) -> int:
         print("Falta la clave DESVIOLAB_LLM_API_KEY (u OPENAI_API_KEY).", file=sys.stderr)
         return 2
 
+    if salida_json.exists():
+        print(f"Detenido: {salida_json.name} ya existe y no se sobrescribe.", file=sys.stderr)
+        return 3
     agent_llm.limpiar_cache_llm()
     inicio = datetime.now(UTC)
     uso0 = dict(agent_llm.USO_TOKENS)
     filas = []
+    cota_llamada = (
+        TOKENS_ENTRADA_MAX_LLAMADA * args.precio_entrada + TOKENS_SALIDA_MAX_LLAMADA * args.precio_salida
+    ) / 1e6
+
+    def gastado() -> float:
+        return (
+            (agent_llm.USO_TOKENS["entrada"] - uso0["entrada"]) * args.precio_entrada
+            + (agent_llm.USO_TOKENS["salida"] - uso0["salida"]) * args.precio_salida
+        ) / 1e6
+
     for i, estado in enumerate(estados):
+        # Freno en ejecución: cada caso puede hacer hasta 2 llamadas; no se empieza si podría pasar el tope.
+        if gastado() + 2 * cota_llamada > args.tope_usd:
+            print(f"Detenido antes del caso {i}: gastado USD {gastado():.4f}; el tope es USD {args.tope_usd:.2f}.",
+                  file=sys.stderr)  # fmt: skip
+            return 5
         sust = recomendar_sustituto(estado)
         real = recomendar_llm(estado, semilla=SEMILLA_BASE_DEFAULT + i, usar_cache=False)
         log = _ultima_linea_log()
@@ -184,6 +215,7 @@ def main(argv: list[str] | None = None) -> int:
         "endpoint": sanear_url(url),
         "cliente": "openai",
         "temperatura": 0.0,
+        "timeout_s": agent_llm._timeout_llm_s(),
         "casos": len(filas),
         "respuestas_validas_llm": len(validas),
         "respaldos_al_sustituto": len(filas) - len(validas),
@@ -200,13 +232,13 @@ def main(argv: list[str] | None = None) -> int:
         "estimacion_previa": est,
         "comparaciones": filas,
     }
-    escribir_texto(SALIDA, json.dumps(resumen, ensure_ascii=False, indent=2) + "\n")
+    escribir_texto(salida_json, json.dumps(resumen, ensure_ascii=False, indent=2) + "\n")
     print(
         f"Acuerdo {acuerdos}/{len(filas)} ({100 * acuerdos / len(filas):.0f} %); κ = {resumen['kappa_cohen']}; "
         f"respaldos: {resumen['respaldos_al_sustituto']}; {llamadas} llamadas, {tokens_entrada} + {tokens_salida} "
         f"tokens → USD {costo:.5f}"
     )
-    print(f"Resumen: {SALIDA.relative_to(RAIZ)}")
+    print(f"Resumen: {salida_json.relative_to(RAIZ)}")
     return 0
 
 

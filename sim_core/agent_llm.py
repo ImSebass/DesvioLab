@@ -216,6 +216,21 @@ def _url_api_llm() -> str:
     return os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
 
 
+TIMEOUT_LLM_S_DEFAULT = 15.0
+
+
+def _timeout_llm_s() -> float:
+    """Tiempo máximo de espera por respuesta (`DESVIOLAB_LLM_TIMEOUT_S`, por defecto 15 s; T-51).
+
+    Los modelos con razonamiento tardan más; un valor inválido o no positivo usa el defecto.
+    """
+    try:
+        valor = float(os.environ.get("DESVIOLAB_LLM_TIMEOUT_S", "") or TIMEOUT_LLM_S_DEFAULT)
+    except ValueError:
+        return TIMEOUT_LLM_S_DEFAULT
+    return valor if 0 < valor <= 600 else TIMEOUT_LLM_S_DEFAULT
+
+
 def _llamar_api_openai_compatible(
     prompt_sistema: str,
     prompt_usuario: str,
@@ -256,7 +271,7 @@ def _llamar_api_openai_compatible(
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=15) as resp:
+    with urllib.request.urlopen(req, timeout=_timeout_llm_s()) as resp:
         respuesta = json.loads(resp.read().decode("utf-8"))
     _acumular_uso(respuesta.get("usage"))
     return str(respuesta["choices"][0]["message"]["content"])
@@ -266,13 +281,28 @@ def _llamar_api_openai_compatible(
 USO_TOKENS: dict[str, int] = {"llamadas": 0, "entrada": 0, "salida": 0}
 
 
+def _entero(valor: Any) -> int | None:
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) else None
+
+
 def _acumular_uso(uso: Any) -> None:
+    """Suma los tokens de `usage`. La salida facturable es total − entrada cuando `total_tokens` existe.
+
+    T-51: en los modelos con razonamiento, los tokens de pensamiento se facturan como salida y
+    pueden no estar en `completion_tokens`; `total_tokens − prompt_tokens` los incluye.
+    """
     USO_TOKENS["llamadas"] += 1
-    if isinstance(uso, dict):
-        for campo, clave in (("prompt_tokens", "entrada"), ("completion_tokens", "salida")):
-            valor = uso.get(campo)
-            if isinstance(valor, int) and not isinstance(valor, bool):
-                USO_TOKENS[clave] += valor
+    if not isinstance(uso, dict):
+        return
+    entrada, salida, total = (
+        _entero(uso.get(k)) for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+    )
+    if entrada is not None:
+        USO_TOKENS["entrada"] += entrada
+    if total is not None and entrada is not None and total - entrada >= (salida or 0):
+        salida = total - entrada
+    if salida is not None:
+        USO_TOKENS["salida"] += salida
 
 
 def _registrar_log_jsonl(
