@@ -8,5 +8,6 @@
   "retardo_h": 1.1,
   "escalado": false,
   "motivo_escalamiento": null,
-  "confianza_operador": 0.5
+  "confianza_operador": 0.5,
+  "aceptada": true
 }

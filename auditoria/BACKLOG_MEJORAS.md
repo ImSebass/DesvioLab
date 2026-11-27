@@ -34,7 +34,7 @@
   - `fresa-D3-E3-r007`, que recomienda continuar: rechazar deja «Continuar a Bucaramanga · operador (rechazó la recomendación)», y el seguimiento no muestra desvío;
   - `pollo-D3-E3-r002`, que recomienda desviar: rechazar mantiene la ruta, aparece un ciclo nuevo que recomienda desviar ≤ 1 h simulada después, y un segundo rechazo lo decide el participante, sin escalamiento;
   - el texto bajo los botones dice lo que pasa al rechazar, y en «Más información» no aparece «acción alternativa».
-- **Pendiente (T-50):** regenerar `web/public/data/mock/` con su generador. Desde T-46 el generador usa `Q0 = 0,85` y cambia valores de los fixtures históricos, así que conviene hacerlo en una tarea aparte con su revisión.
+- **T-50 (hecha el 2026-11-26):** se regeneró `web/public/data/mock/` con su generador. Desde T-46 el generador usa `Q0 = 0,85` y cambia valores de los fixtures históricos, así que conviene hacerlo en una tarea aparte con su revisión.
 
 ### T-01 · Versionar el sitio web (ARQ-01)
 - **Estado:** **hecha** (`3876c4a`, implementación de Codex con el reparto anterior). E2E F-01 y F-10 en un clon limpio: pendientes para el punto de control 2.
