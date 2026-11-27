@@ -23,6 +23,7 @@ from typing import Any
 
 from sim_core import contracts as c
 from sim_core.agent_surrogate import recomendar_sustituto
+from sim_core.asistente import AsistenteSala
 from sim_core.experiments import ejecutar_experimento
 from sim_core.export import RUTA_DATA_WEB_DEFAULT, config_corrida_referencia
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
@@ -88,7 +89,12 @@ def _validar_estado_agente(estado: c.EstadoAgente) -> None:
 class GestorSimulacionAPI:
     """Almacén en memoria con generación bajo demanda y soporte de decisiones interactivas."""
 
-    def __init__(self, precalentar: bool = True, max_corridas: int = MAX_CORRIDAS_MEMORIA) -> None:
+    def __init__(
+        self,
+        precalentar: bool = True,
+        max_corridas: int = MAX_CORRIDAS_MEMORIA,
+        asistente: AsistenteSala | None = None,
+    ) -> None:
         self.candado = RLock()
         self.parametros = dict(CATALOGO_PRODUCTOS)
         self.max_corridas = int(max_corridas)
@@ -97,6 +103,8 @@ class GestorSimulacionAPI:
         self.decisiones_registradas: dict[str, list[c.DecisionOperador]] = {}
         self.experimentos_cache: dict[c.ProductoId, c.ResultadoExperimento] = {}
         self.confianza_cache: dict[c.ProductoId, c.CampanaConfianza] = {}
+        # T-47: asistente conversacional de la Sala IA (no decide ni cambia corridas)
+        self.asistente = asistente or AsistenteSala()
 
         if precalentar:
             self._precalentar_corridas_base()
@@ -240,6 +248,27 @@ class GestorSimulacionAPI:
         corrida = self.obtener_corrida(run_id)
         return generar_telemetria(corrida)
 
+    def preguntar_sala(self, pregunta: c.PreguntaSala) -> c.RespuestaSala:
+        """Responde en la Sala IA con el contexto del instante t (CLAUDE.md §6, T-47).
+
+        Si la corrida tiene un ciclo de decisión pendiente (el ciclo k tras k decisiones humanas), el
+        contexto no pasa de su t_alerta_h aunque la web pida un instante posterior.
+        """
+        with self.candado:
+            corrida = self.obtener_corrida(pregunta.run_id)
+            humanas = len(self.decisiones_registradas.get(corrida.run_id, []))
+        if not (0.0 <= pregunta.t_h <= corrida.config.tf_h):
+            raise c.ContratoInvalido("t_h: debe estar dentro de [0, tf_h]")
+        pendiente = (
+            corrida.decisiones[humanas]
+            if corrida.config.estrategia == "E3" and humanas < len(corrida.decisiones)
+            else None
+        )
+        t_contexto = min(pregunta.t_h, pendiente.t_alerta_h) if pendiente is not None else pregunta.t_h
+        return self.asistente.responder(
+            corrida, pregunta, t_contexto=t_contexto, ciclo=humanas if pendiente is not None else None
+        )
+
 
 def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
     from fastapi import Body, FastAPI, Request
@@ -345,6 +374,10 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
     def post_decision(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008 (patrón de FastAPI)
         dec = _validar_entrada(c.DecisionOperador, cuerpo)
         return datos.aplicar_decision(dec)
+
+    @app.post("/api/sala/preguntar")
+    def post_sala_preguntar(cuerpo: Any = Body(...)) -> c.RespuestaSala:  # noqa: B008 (patrón de FastAPI)
+        return datos.preguntar_sala(_validar_entrada(c.PreguntaSala, cuerpo))
 
     @app.get("/api/telemetria/{run_id}")
     def get_telemetria(run_id: str) -> list[c.MensajeTelemetria]:

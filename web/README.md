@@ -28,6 +28,7 @@ Vite envía `/api` al motor por el puerto 8000. El motor guarda en memoria, mien
 - **Re-consulta:** E3 consulta al agente como máximo una vez por hora simulada mientras la alerta siga activa. Abre un ciclo nuevo si cambia la acción recomendada o el reporte de vía, o si continuar ya no tiene valor y desviar sí. Si el operador rechaza dos veces seguidas la misma recomendación, decide el supervisor; esa regla no se aplica a las decisiones humanas (T-03).
 - Tras las decisiones humanas, el resto del viaje lo resuelve el operador simulado. Repetir una decisión ya registrada no cambia nada, y una corrida nueva con `POST /api/simular` reinicia la lista.
 - La corrida resultante queda disponible en Panel y Seguimiento.
+- **Asistente (T-47):** con el simulador, las preguntas van a `POST /api/sala/preguntar`. El backend responde con el contexto del ciclo pendiente: la web envía `t_h = tf_h` y el backend lo limita a la alerta pendiente. Cada respuesta indica su origen: «IA · modelo» o «Modo sin IA: respuestas predefinidas» (asistente deshabilitado, sin clave, límite de la sesión agotado o error del proveedor). Sin simulador (datos exportados), la Sala usa sus plantillas locales con la misma marca. «Simular D3 con fresa» sigue siendo una orden local, no una pregunta al asistente.
 
 ## Build de producción
 
@@ -68,6 +69,7 @@ La API está pensada para uso local o en una red de confianza del semillero:
 
 - `/api/*` no tiene autenticación, ni límite de tasa, ni cuotas por usuario. Cualquiera que llegue al puerto puede lanzar simulaciones y registrar decisiones. CORS solo admite los orígenes locales de Vite.
 - `usar_llm=true` está bloqueado (HTTP 422) salvo que el servidor se arranque con `DESVIOLAB_PERMITIR_LLM=1` (T-07). Si se habilita, cada corrida puede llamar al proveedor con la clave del servidor y generar costos.
+- El asistente de la Sala está bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1` (T-47). Su límite de preguntas es **por sesión** y la sesión la declara el navegador, así que no frena a un cliente malicioso que cambie de sesión. En un despliegue abierto hace falta autenticación y un límite de tasa por usuario.
 - Las entradas tienen límites (réplica ≤ 9999, `tf_h` ≤ 720 h, como máximo 20 000 pasos, `error_reporte` ∈ [−0,5; 0,5]) y la memoria está acotada a 500 corridas, pero eso no sustituye la autenticación.
 
 Para exponerla en internet, ponla detrás de un proxy con autenticación y límite de tasa, sirve el sitio y la API en el mismo origen y deja `DESVIOLAB_PERMITIR_LLM` desactivado.

@@ -21,7 +21,13 @@
 ### T-47 · Asistente conversacional real en la Sala IA (hallazgo UX-03 de la auditoría del 2026-11-26) — empieza cuando T-46 esté integrada
 - **Responsable:** Claude Code (rama `t47-asistente-sala`) · revisión: Codex · E2E: Antigravity (flujos de la Sala).
 - **Descripción:** separar el agente de decisión (sin cambios) de un asistente conversacional nuevo (`sim_core/asistente.py`) que explica y responde, anclado a lo que el operador sabe en el instante de la decisión. Proveedor configurable (compatible con OpenAI o con Gemini), `POST /api/sala/preguntar`, contrato 1.5.0, caché, registro JSONL persistente, bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1`, y un respaldo visible «Modo sin IA: respuestas predefinidas». Pruebas sin red. Script de calibración real preparado con estimación de costo, **sin ejecutarlo sin autorización**.
-- **Spec detallada:** en la rama `t47`, antes del código (t47a).
+- **Estado:** integrada el 2026-11-26 (`t47a` spec + contrato 1.5.0, `t47b` código); revisión y E2E pendientes. Spec en `CLAUDE.md` §6 («Asistente conversacional de la Sala IA»). La calibración real con LLM está preparada (`scripts/calibrar_agente_llm.py`) y **no se ha ejecutado**: necesita la autorización del equipo.
+- **E2E (Antigravity):** S-01 a S-06 de la lista de la tarea (Sala sin API, con API y chat bloqueado, con chat habilitado mediante un proveedor de prueba, límite por sesión, ciclo pendiente y lote sin alerta).
+
+### T-48 · Semántica del rechazo humano en la Sala IA tras T-46 (hallazgo de T-47) — pendiente de decisión
+- **Descripción:** desde T-46 el rechazo del operador simulado es «statu quo», pero la Sala sigue enviando, al rechazar, la acción contraria (`accion_tomada` opuesta a la recomendada) y su texto dice «Rechazar aplica la acción alternativa». Rechazar «desviar» da lo mismo en los dos modos (continuar); rechazar «continuar» desvía el lote, que es la semántica «contraria».
+- **Decisión del equipo:** que el rechazo humano siga la semántica base (rechazar «continuar» = mantener el destino) o que la Sala ofrezca las dos acciones explícitas («continuar» / «desviar») en lugar de aceptar o rechazar.
+- **Archivos:** `web/frontend/src/views/Sala.tsx` (`decidir`, texto de «Más información»), `CLAUDE.md` §6 (modo interactivo).
 
 ### T-01 · Versionar el sitio web (ARQ-01)
 - **Estado:** **hecha** (`3876c4a`, implementación de Codex con el reparto anterior). E2E F-01 y F-10 en un clon limpio: pendientes para el punto de control 2.
