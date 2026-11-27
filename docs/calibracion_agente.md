@@ -125,3 +125,29 @@ Decisión del equipo (T-51): se aplican las opciones 1 y 2; la 3 queda condicion
 3. **Reforzar el prompt** (por ejemplo: «`q_est_reporte` ya incluye la espera; no la recalcules») y volver a calibrar. Cambia el agente, así que es una calibración nueva, con versión del prompt y registro previo. Tiene riesgo de «ajustar hasta que coincida» y debe declararse.
 4. **Darle al LLM los valores esperados calculados** y pedirle solo que explique y elija. Se acerca a un LLM explicador más que decisor, como el asistente de la Sala.
 
+## 7. Segunda calibración preregistrada (T-51)
+
+**Preregistro escrito el 2026-11-26, antes de ejecutar, en un commit propio.** Nada de esta sección se cambia después de correr; los resultados van en el §8.
+
+| Elemento | Valor fijado |
+|---|---|
+| Modelo | **`gemini-4-carbon`**, con ese identificador exacto en `DESVIOLAB_LLM_MODEL` solo para la ejecución (el `.env` no se toca: la variable se pasa en el comando). |
+| Por qué este modelo | La lista de modelos de la API con la clave del equipo (`GET /v1beta/models`, 2026-11-26) incluye la familia Gemini 4. La documentación oficial (aistudio.google.com/docs/models, consultada el 2026-11-26) describe `gemini-4-carbon` como «our most capable reasoning model» y lo marca como estable. Es el más capaz cuyo costo estimado para los 15 casos es menor que USD 1. |
+| Precio (documentación oficial, 2026-11-26) | USD 2,00 por millón de tokens de entrada y USD 10,00 por millón de salida, razonamiento incluido, hasta el 30-nov-2026 (después se duplica). |
+| Estimación de costo | Supuesto: 3 000 tokens de salida por respuesta, por el razonamiento. Para los 15 casos, unos 7 200 tokens de entrada y 45 000 de salida: **USD 0,46**, o USD 0,93 si todos reintentan. Tope autorizado: **USD 1**. El script se detiene antes de un caso si lo gastado más dos llamadas de cota (1 500 + 8 000 tokens cada una) pudiera superar el tope. |
+| Casos y semillas | Los **mismos 15 estados estratificados** del §2 y de T-49 (`construir_estados_calibracion_estratificados(producto="fresa", semilla_base=42)`, semillas 42 + i). |
+| Instrucciones | **Las mismas, sin cambios**: `PROMPT_SISTEMA_AGENTE` del commit `bb75b4e` y el `EstadoAgente` en JSON como mensaje del usuario. |
+| Parámetros de la petición | Los mismos que en T-49: temperatura 0, sin `seed` ni `response_format` (host de Gemini), sin `reasoning_effort` (nivel de razonamiento por defecto del modelo; en Gemini 4 no se puede desactivar). Única diferencia: tiempo máximo de espera de 120 s (`DESVIOLAB_LLM_TIMEOUT_S=120`), porque un modelo con razonamiento tarda más que 15 s y un tiempo agotado caería al sustituto. |
+| Validación de la respuesta | La misma: JSON contra el contrato `RecomendacionAgente`, un reintento y luego respaldo al sustituto (un respaldo cuenta como desacuerdo). |
+| Criterio | **Acuerdo de acción ≥ 80 %** (12 de 15), el mismo de la propuesta y de T-49. Se reportan también κ de Cohen, el error de los valores esperados y los respaldos. |
+| Si pasa | El sustituto queda validado contra `gemini-4-carbon`, que pasa a ser el modelo por defecto en `.env.example`. Se reportan las dos calibraciones. |
+| Si no pasa | No se cambian las instrucciones ni se repite. Se explica la causa y se propone la opción 3 como calibración nueva, con casos nuevos, sin ejecutarla. |
+| Salida | `docs/04_resultados_articulo/datos/calibracion_llm_real_2.json` (el script no sobrescribe un archivo existente). Log en `logs/agente/interacciones.jsonl` (no versionado). |
+| Temperatura | La documentación de T-47 indica que Gemini 3.6 o posterior y Gemini 4 ignoran la temperatura. Si es así, la corrida no es reproducible al pie de la letra y se reportará como tal. |
+
+Comando:
+
+```powershell
+$env:DESVIOLAB_LLM_MODEL = "gemini-4-carbon"; $env:DESVIOLAB_LLM_TIMEOUT_S = "120"
+python scripts/calibrar_agente_llm.py --ejecutar --precio-entrada 2 --precio-salida 10 --tokens-salida 3000 --tope-usd 1 --salida docs/04_resultados_articulo/datos/calibracion_llm_real_2.json
+```
