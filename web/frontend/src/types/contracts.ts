@@ -1,14 +1,16 @@
+// 1.5.0: PreguntaSala y RespuestaSala (asistente de la Sala IA, POST /api/sala/preguntar, CLAUDE.md §6);
 // 1.4.0: motivo_escalamiento admite 'segundo_rechazo' (re-consulta de E3, CLAUDE.md §6);
 // 1.3.0: p_ajustado_holm admite null y ComparacionPar/PruebaEscenario llevan motivo_sin_p (CLAUDE.md §7);
 // 1.2.0: run_id/lote_id con sufijos -s{semilla} y -x{hash8} en corridas no canónicas (CLAUDE.md §5);
 // 1.1.0: ResultadoCorrida.parametros lleva la cinética usada en la corrida. Sin cambios de forma.
-export const CONTRACT_VERSION = '1.4.0';
+export const CONTRACT_VERSION = '1.5.0';
 export type ProductoId = 'fresa' | 'lechuga' | 'res' | 'pollo';
 export type EscenarioId = 'D0' | 'D1' | 'D2' | 'D3' | 'D4';
 export type EstrategiaId = 'E1' | 'E2' | 'E3';
 export type Accion = 'continuar' | 'desviar';
 export type Actor = 'ninguno' | 'regla' | 'operador' | 'supervisor';
 export type FuenteAgente = 'llm' | 'sustituto';
+export type FuenteRespuestaSala = 'llm' | 'plantilla';
 export type EstadoLote = 'en_transito' | 'detenido' | 'desviado' | 'entregado' | 'rescatado' | 'perdido';
 export type Destino = 'bucaramanga' | 'pamplona' | 'perdido' | 'en_transito';
 export type TipoEvento = 'despacho' | 'inicio_disrupcion' | 'fin_disrupcion' | 'inicio_falla_frio'
@@ -97,4 +99,10 @@ export interface CampanaConfianza {
 export interface MensajeTelemetria {
   lote_id: string; t_h: number; x_km: number; lat: number; lon: number; temp_c: number;
   q: number; q_est: number; alerta: boolean; humedad_pct: number | null; topico: string;
+}
+export interface PreguntaSala { run_id: string; t_h: number; sesion_id: string; pregunta: string }
+export interface RespuestaSala {
+  run_id: string; t_h: number; ciclo: number | null; respuesta: string; fuente: FuenteRespuestaSala;
+  modelo: string | null; desde_cache: boolean; preguntas_restantes: number; motivo_plantilla?: string | null;
+  version: string;
 }

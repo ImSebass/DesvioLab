@@ -35,7 +35,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.4.0"
+CONTRACT_VERSION = "1.5.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -361,6 +361,40 @@ class MensajeTelemetria:
     alerta: bool
     humedad_pct: float | None = None
     topico: str = "desviolab/lote/telemetria"
+
+
+# --------------------------------------------------------------------------------------
+# Asistente conversacional de la Sala IA (T-47, CLAUDE.md §6). No recomienda ni decide.
+# --------------------------------------------------------------------------------------
+
+FuenteRespuestaSala = Literal["llm", "plantilla"]
+
+
+@dataclass
+class PreguntaSala:
+    """Entrada de POST /api/sala/preguntar."""
+
+    run_id: str
+    t_h: float  # instante que pide la web; el backend lo limita al ciclo pendiente
+    sesion_id: str  # identificador de la sesión de la Sala (límite de preguntas por sesión)
+    pregunta: str  # 1–500 caracteres
+
+
+@dataclass
+class RespuestaSala:
+    """Salida del asistente. `t_h` es el instante del contexto que se usó."""
+
+    run_id: str
+    t_h: float
+    ciclo: int | None  # ciclo de decisión pendiente (índice desde 0) o None
+    respuesta: str
+    fuente: FuenteRespuestaSala  # "plantilla" = modo sin IA (respuesta predefinida)
+    modelo: str | None
+    desde_cache: bool
+    preguntas_restantes: int
+    # chat_deshabilitado | sin_clave | url_invalida | limite_sesion | error_proveedor | None
+    motivo_plantilla: str | None = None
+    version: str = CONTRACT_VERSION
 
 
 # --------------------------------------------------------------------------------------
