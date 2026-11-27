@@ -113,6 +113,7 @@ Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sist
 | Duración | 30–40 min por participante, más una entrevista breve. |
 | Análisis | Distribución empírica de τ_H (contraste con U(0,5; 3) h), C_0 como tasa de aceptación inicial (con `aceptada`) y, en la entrevista, qué esperaban los participantes al rechazar (contraste cualitativo con «statu quo»). |
 | Ética | Sesión de bajo riesgo sin datos sensibles. Si la institución lo exige, se presenta al comité. |
+| Proveedor del asistente (condición obligatoria) | Si el asistente de la Sala usa un LLM real con participantes, **la cuenta del proveedor debe tener la facturación activa** (nivel de pago). En el nivel gratuito de Gemini, Google puede usar el contenido de las peticiones para mejorar sus productos, y ahí van las preguntas de texto libre de los participantes. Sin facturación, la sesión se hace con el asistente en modo sin IA (`DESVIOLAB_PERMITIR_CHAT` sin activar). Antes de cada sesión se verifica el nivel de la cuenta y se anota en el registro. (Decisión del equipo, 2026-11-26.) |
 
 ## 9. Asistente conversacional de la Sala IA (T-47)
 
@@ -137,5 +138,5 @@ Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sist
   - el modelo, los tokens, la latencia y si vino de la caché.
 
   Las preguntas son texto libre de los participantes. El consentimiento informado debe mencionar que se registran, y no deben contener datos personales.
-- **Privacidad del proveedor.** Según la página de precios de Gemini (consultada el 2026-11-26), en el nivel gratuito el contenido se usa para mejorar los productos de Google, y en el nivel de pago no. Para sesiones con participantes conviene un nivel de pago, o explicar esa condición en el consentimiento.
+- **Privacidad del proveedor.** Según la página de precios de Gemini (consultada el 2026-11-26), en el nivel gratuito el contenido se usa para mejorar los productos de Google, y en el nivel de pago no. Para sesiones con participantes **es obligatorio el nivel de pago** (ver la condición del §8).
 

@@ -20,6 +20,8 @@
     "salida": 1.5
   },
   "costo_usd_segun_precios": 0.007396,
+  "costo_real_usd": 0.0,
+  "nota_costo": "Nivel gratuito de la API de Gemini (sin facturación): sin cobro. costo_usd_segun_precios es el equivalente con precios de pago. Corrección de T-51 (2026-11-26).",
   "estimacion_previa": {
     "estados": 15,
     "tokens_entrada": 7195,

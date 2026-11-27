@@ -99,7 +99,7 @@ Mismos 15 estados estratificados del §2 (fresa, D3, semillas 42 + i, 5 «contin
 
 **Acuerdo 7/15 (47 %); κ de Cohen = 0,00; 0 respaldos al sustituto.** El κ es 0 porque el LLM recomendó **desviar en los 15 casos**: no distingue entre situaciones, así que su acuerdo con el sustituto no supera al del azar.
 
-Tokens: 11 078 de entrada y 3 084 de salida en 15 respuestas válidas. Costo con los precios oficiales de `gemini-3.1-flash-lite` (USD 0,25 / 1,50 por millón): **USD 0,0074** en la calibración y USD 0,0008 en la prueba previa. Hubo además 2 intentos fallidos sin conteo de tokens, de unos USD 0,0006 como máximo. En total, menos de **USD 0,01**, frente a un tope de USD 0,50.
+Tokens: 11 078 de entrada y 3 084 de salida en 15 respuestas válidas. **Costo real: USD 0**, porque la cuenta está en el nivel gratuito (ver la corrección siguiente). Con los precios del nivel de pago de `gemini-3.1-flash-lite` (USD 0,25 / 1,50 por millón) habría costado USD 0,0074 la calibración y USD 0,0008 la prueba previa, más como máximo USD 0,0006 por 2 intentos fallidos sin conteo de tokens.
 
 **Corrección (T-51, 2026-11-26):** el error del §8 muestra que la clave del equipo está en el **nivel gratuito** de la API de Gemini, sin facturación. Las llamadas de T-49 no generaron cobro: **el costo real fue USD 0**. Los USD 0,0074 son lo que habrían costado con los precios del nivel de pago. En el nivel gratuito, Google puede usar el contenido de las peticiones para mejorar sus productos; aquí solo se enviaron estados sintéticos del simulador, sin datos personales.
 
@@ -168,3 +168,12 @@ El preregistro del §7 **sigue vigente y sin cambios**. Opciones (decisión del 
 
 1. **Activar la facturación** en el proyecto de Google AI Studio y ejecutar el mismo comando del §7, con el mismo modelo, casos, instrucciones y criterio. Es la única opción que cumple el preregistro tal como está. El costo estimado es USD 0,46, con tope de USD 1. Los precios de `gemini-4-carbon` se duplican desde el 1-dic-2026, pero aun así la estimación quedaría por debajo de USD 1 sin reintentos (unos USD 0,93); con reintentos, el freno de costo podría detener la corrida.
 2. **Nuevo preregistro con el modelo más capaz que tenga cupo gratuito**, si lo hay. Sería un modelo distinto, así que necesita su propio commit de preregistro antes de correr. No se ha comprobado qué modelos tienen cupo gratuito, porque comprobarlo requiere hacer llamadas.
+
+### 8.1 Decisión del equipo (2026-11-26): cierre de T-51
+
+No se activa la facturación ni se hace un preregistro nuevo. La opción 1 (hallazgo) queda como está. La opción 2 queda **preregistrada y no ejecutada** y pasa a trabajo futuro como **T-52**. El preregistro del §7 no se modifica.
+
+- **Qué se necesita:** activar la facturación del proyecto en Google AI Studio y ejecutar el comando del §7.
+- **Costo estimado:** unos USD 0,46, o USD 0,93 si todos los casos reintentan; tope USD 1. Desde el 1-dic-2026 el precio de `gemini-4-carbon` se duplica, y la estimación pasa a unos USD 0,93, o más con reintentos. Si se corre después de esa fecha, habrá que decidir antes si se sube el tope, lo que sería un cambio del preregistro que debe constar en un commit previo.
+- **Si pasa (≥ 12 de 15):** el sustituto queda validado frente a `gemini-4-carbon` y pasa a ser el modelo por defecto en `.env.example`.
+- **Si falla:** ni el modelo más capaz reproduce la regla. Las instrucciones no se cambian ni se repite la corrida; la opción 3 (prompt revisado) se plantea como calibración nueva, con casos nuevos.

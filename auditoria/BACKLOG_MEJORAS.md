@@ -24,6 +24,12 @@
 - **Estado:** integrada el 2026-11-26 (`t47a` spec + contrato 1.5.0, `t47b` código); revisión y E2E pendientes. Spec en `CLAUDE.md` §6 («Asistente conversacional de la Sala IA»). La calibración real con LLM está preparada (`scripts/calibrar_agente_llm.py`) y **no se ha ejecutado**: necesita la autorización del equipo.
 - **E2E (Antigravity):** S-01 a S-06 de la lista de la tarea (Sala sin API, con API y chat bloqueado, con chat habilitado mediante un proveedor de prueba, límite por sesión, ciclo pendiente y lote sin alerta).
 
+### T-52 · Segunda calibración del agente con `gemini-4-carbon` (trabajo futuro)
+- **Origen:** T-51, opción 2. Preregistro en `docs/calibracion_agente.md` §7 (commit `42516ab`), anterior a cualquier ejecución.
+- **Bloqueo:** la cuenta está en el nivel gratuito, donde `gemini-4-carbon` tiene cupo 0 (HTTP 429). El equipo decidió no activar la facturación por ahora.
+- **Para ejecutarla:** activar la facturación en Google AI Studio y lanzar el comando del §7. Costo estimado: unos USD 0,46 (el doble desde el 1-dic-2026); tope USD 1.
+- **Lectura:** si pasa (≥ 12 de 15), el sustituto queda validado frente a ese modelo. Si falla, no se cambian las instrucciones ni se repite; la opción 3 (prompt revisado) sería una calibración nueva con casos nuevos.
+
 ### T-49 · Calibración del agente con LLM real — integrada el 2026-11-26 (revisión pendiente; E2E: no aplica)
 - Resultado: `gemini-3.1-flash-lite`, 15 casos estratificados, acuerdo 7/15 (47 %), κ = 0. **No supera el 80 %.** No se reajusta el sustituto (`docs/calibracion_agente.md` §6).
 - **T-51 (2026-11-26):** se aplicaron las opciones 1 y 2. La 2 está preregistrada (`gemini-4-carbon`), pero bloqueada por el nivel gratuito (HTTP 429, cupo 0). Hace falta activar la facturación o hacer un preregistro nuevo (`docs/calibracion_agente.md` §8). Opciones originales: (1) reportar tal cual; (2) otro modelo, con el modelo y el criterio fijados antes de correr; (3) prompt revisado como calibración nueva y declarada; (4) LLM que solo explica y elige sobre los valores esperados calculados.
