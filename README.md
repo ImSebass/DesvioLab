@@ -68,11 +68,13 @@ print(r.estado, r.indicadores.valor_recuperado_pct, r.indicadores.desperdicio_pc
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
-python scripts/correr_experimentos.py       # ~15–25 min: factorial 3×5×30×4, estadística, campañas, sensibilidad, figuras 3–6
+python scripts/correr_experimentos.py       # ~10–25 min: factorial 3×5×30×4, estadística, campañas, sensibilidad, figuras 3–6
 python scripts/explorar_frontera.py         # ~20 min: exploración Q0 × duración del bloqueo (figura 7)
+python scripts/correr_experimentos.py --q0-recien-cosechado                      # sensibilidad Q0 ~ U(0,95; 1,00)
+python scripts/correr_experimentos.py --q0-recien-cosechado --rechazo contraria  # reproduce la evidencia de T-36
 ```
 
-Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte con las versiones de `requirements.lock` (T-15); `docs/04_resultados_articulo/datos/metadatos.json` registra el commit, si el árbol estaba limpio y las versiones de Python, numpy, scipy, pandas, statsmodels y matplotlib usadas.
+Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. El caso principal (T-46) usa `Q0 ~ U(0,80; 0,90)` y el rechazo «statu quo»; con `--q0-recien-cosechado` el script escribe en `docs/04_resultados_articulo/sensibilidad/` y no toca la web. Los resultados de T-36 se conservan en `docs/04_resultados_articulo/evidencia/q0_095_100_rechazo_contraria/`. Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte con las versiones de `requirements.lock` (T-15); `docs/04_resultados_articulo/datos/metadatos.json` registra el commit, si el árbol estaba limpio y las versiones de Python, numpy, scipy, pandas, statsmodels y matplotlib usadas.
 
 ### 3. Levantar la API y el sitio web
 
