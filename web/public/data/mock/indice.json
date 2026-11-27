@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.6.0",
   "productos": [
     "fresa",
     "lechuga",
@@ -618,10 +618,10 @@
       "escenario": "D3",
       "estrategia": "E1",
       "replica": 0,
-      "estado": "entregado",
-      "valor_recuperado_pct": 84.391,
-      "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.8797
+      "estado": "perdido",
+      "valor_recuperado_pct": 0.0,
+      "desperdicio_pct": 100.0,
+      "indice_resiliencia": 0.4461
     },
     {
       "run_id": "pollo-D3-E2-r000",
@@ -640,10 +640,10 @@
       "escenario": "D3",
       "estrategia": "E3",
       "replica": 0,
-      "estado": "entregado",
-      "valor_recuperado_pct": 84.391,
+      "estado": "rescatado",
+      "valor_recuperado_pct": 68.733,
       "desperdicio_pct": 0.0,
-      "indice_resiliencia": 0.8797
+      "indice_resiliencia": 0.7007
     },
     {
       "run_id": "pollo-D4-E1-r000",
