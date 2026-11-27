@@ -15,6 +15,7 @@ Endpoints (base `/api`):
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import re
 from collections import OrderedDict
@@ -26,9 +27,10 @@ from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.asistente import AsistenteSala
 from sim_core.experiments import ejecutar_experimento
 from sim_core.export import RUTA_DATA_WEB_DEFAULT, config_corrida_referencia
+from sim_core.params import MODO_RECHAZO_OPERADOR_DEFAULT, REPLICA_MAX, SEMILLA_BASE_DEFAULT
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
-from sim_core.params import REPLICA_MAX, SEMILLA_BASE_DEFAULT
 from sim_core.simulate import resumir_corrida, simular
+from sim_core.strategies import accion_segun_respuesta
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
 
@@ -203,6 +205,7 @@ class GestorSimulacionAPI:
         with self.candado:
             actual = self.obtener_corrida(decision.lote_id)
             previas = self.decisiones_registradas.get(decision.lote_id, [])
+            decision = self._normalizar_respuesta(actual, decision, len(previas))
             if decision in previas:
                 return actual
 
@@ -211,6 +214,24 @@ class GestorSimulacionAPI:
             self._guardar(corrida_actualizada)
             self.decisiones_registradas[corrida_actualizada.run_id] = lista
             return corrida_actualizada
+
+    @staticmethod
+    def _normalizar_respuesta(
+        corrida: c.ResultadoCorrida, decision: c.DecisionOperador, k: int
+    ) -> c.DecisionOperador:
+        """T-48 (CLAUDE.md §6): con `aceptada`, la acción la fija el servidor con el modo por defecto.
+
+        La web solo dice si el humano aceptó o rechazó; no conoce el modo de rechazo.
+        """
+        if decision.aceptada is None:
+            return decision
+        recomendada = decision.accion_recomendada
+        if recomendada is None and k < len(corrida.decisiones):
+            recomendada = corrida.decisiones[k].accion_recomendada
+        if recomendada is None:
+            raise c.ContratoInvalido("La decisión no tiene una recomendación a la que responder")
+        accion = accion_segun_respuesta(recomendada, decision.aceptada, MODO_RECHAZO_OPERADOR_DEFAULT)
+        return dataclasses.replace(decision, accion_recomendada=recomendada, accion_tomada=accion)
 
     def obtener_experimento(self, producto: c.ProductoId) -> c.ResultadoExperimento:
         if producto not in CATALOGO_PRODUCTOS:

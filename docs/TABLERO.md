@@ -91,6 +91,7 @@
 - [x] T-46 Q0 ~ U(0,80; 0,90) y rechazo "statu quo" como caso principal; regeneración completa (Claude Code) · **revisión y E2E pendientes** · `CLAUDE.md`, `sim_core/{params,disruptions,simulate,experiments,trust}.py`, `scripts/correr_experimentos.py`, `tests/`, `docs/04_resultados_articulo/` (datos, figuras, sensibilidad, evidencia, informe, artículo), `web/public/data/`, `auditoria/PARA_LA_TUTORA.md`, `auditoria/revisiones/T-46_comparativa.md`
 - [x] T-47 Asistente conversacional real en la Sala IA (Claude Code) · **revisión y E2E pendientes** · `CLAUDE.md` §1, §6, §8, §11; `sim_core/{asistente,api,agent_llm,contracts}.py`; `web/frontend/src/{types/contracts.ts,api/datos.ts,api/datos.test.ts,views/Sala.tsx,styles/sala.css}`; `scripts/calibrar_agente_llm.py`; `tests/{test_asistente,test_contracts_ts,test_finales_de_linea}.py`; `.env.example`; README, `web/README.md`, `docs/calibracion_agente.md`, `docs/03_arquitectura_hitl/`
 - [x] FIX19 Las pruebas no leen el `.env` real ni salen a la red (`tests/conftest.py`) — Claude Code · **revisión pendiente** · E2E: no aplica
+- [x] T-48 La Sala usa el rechazo «statu quo» del simulador (Claude Code) · **revisión y E2E (S-07) pendientes** · `CLAUDE.md` §6, §8, §11; `sim_core/{contracts,strategies,trust,api}.py`; `web/frontend/src/{types/contracts.ts,dominio.ts,dominio.test.ts,views/Sala.tsx,styles/sala.css}`; `web/backend/mock.py`; `tests/{test_rechazo_sala,test_asistente,test_contracts_ts}.py`; `web/public/data/` (regenerado: campo `aceptada`); `docs/TABLERO.md` §3.3; `docs/03_arquitectura_hitl/protocolo_hitl.md`; `web/README.md`
 
 ### Fase I — Integración y cierre (Claude Code)
 - [x] I1 Revisar que `contracts.ts` ≡ `contracts.py` (campos, opcionalidad, enums) — Claude Code · comparación automática de las 19 dataclasses contra las 19 interfaces de `web/frontend/src/types/contracts.ts` y de los 9 enums: 0 diferencias, `CONTRACT_VERSION` 1.0.0 en ambos
@@ -185,7 +186,8 @@ Errores: HTTP 422 con `{"error": "<mensaje de ContratoInvalido>"}` (los errores 
 ```json
 {"lote_id": "fresa-D3-E3-r007", "t_alerta_h": 2.5, "t_decision_h": 3.6,
  "accion_recomendada": "continuar", "accion_tomada": "continuar", "actor": "operador",
- "retardo_h": 1.1, "escalado": false, "motivo_escalamiento": null, "confianza_operador": 0.5}
+ "retardo_h": 1.1, "escalado": false, "motivo_escalamiento": null, "confianza_operador": 0.5,
+ "aceptada": true}
 ```
 
 **PuntoSerie** (un elemento de `ResultadoCorrida.serie`)
@@ -317,3 +319,4 @@ web/public/data/
 | 2026-11-26 | Claude Code | T-46: Q0 ~ U(0,80; 0,90), Q0 nominal 0,85 y rechazo «statu quo» como caso principal (documento de ajustes del 16-nov-2026). Regeneración completa desde un árbol limpio; evidencia de T-36 conservada y reproducida byte a byte; sensibilidad «lote recién cosechado». Comparativa y lista de revisión para Codex y Antigravity en `auditoria/revisiones/T-46_comparativa.md` §8. T-43 sigue abierta. |
 | 2026-11-26 | Claude Code | T-47: asistente conversacional de la Sala IA (`POST /api/sala/preguntar`, contrato 1.5.0), separado del agente de decisión; contexto solo con lo que el operador sabe en el ciclo pendiente; OpenAI o Gemini (compatibilidad OpenAI); bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1`; «Modo sin IA» identificado. Calibración real preparada, sin ejecutar. Flujos E2E para Antigravity en el resumen de la tarea. |
 | 2026-11-26 | Claude Code | FIX19: con el `.env` real (Gemini) ya configurado, `tests/conftest.py` borra claves y permisos en cada prueba y bloquea la red. |
+| 2026-11-26 | Claude Code | **Contrato 1.6.0** (T-48): `DecisionOperador.aceptada`. La Sala aplica el rechazo «statu quo»: rechazar «continuar» no desvía y rechazar «desviar» mantiene la ruta y vuelve a consultar. Corrige `ViajeConfianza.aceptada` en 6 viajes. Mock sin regenerar (desfasado desde T-46). |

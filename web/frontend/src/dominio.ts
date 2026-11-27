@@ -8,6 +8,9 @@ export const Q_D = 0.75;
 export const Q_MIN_E = 0.70;
 export const Q_MIN_D = 0.50;
 export const ALPHA = 0.70;
+// Copia de params.MODO_RECHAZO_OPERADOR_DEFAULT, solo para los textos de la Sala (CLAUDE.md §6, T-48).
+// La acción tras un rechazo la fija el servidor; tests/test_fixtures_web.py verifica esta copia.
+export const MODO_RECHAZO: 'statu_quo' | 'contraria' = 'statu_quo';
 export const nombresProducto: Record<ProductoId, string> = { fresa: 'Fresa', lechuga: 'Lechuga', res: 'Res', pollo: 'Pollo' };
 export const nombresEscenario: Record<EscenarioId, string> = {
   D0: 'Operación normal', D1: 'Retraso moderado', D2: 'Retraso severo',
@@ -71,3 +74,13 @@ export const nombresEvento: Record<Evento['tipo'], string> = {
   llegada_pamplona: 'Llegada a Pamplona', llegada_bucaramanga: 'Llegada a Bucaramanga',
   rechazo: 'Rechazo del lote', fin_simulacion: 'Fin de simulación',
 };
+// Qué pasa si el operador rechaza la recomendación, en palabras sencillas (T-48)
+export function textoRechazo(recomendada: 'continuar' | 'desviar', modo: typeof MODO_RECHAZO = MODO_RECHAZO) {
+  if (modo === 'contraria') {
+    return `Si rechaza, el camión hará lo contrario: ${destinoAccion(recomendada === 'desviar' ? 'continuar' : 'desviar').toLowerCase()}.`;
+  }
+  return recomendada === 'desviar'
+    ? 'Si rechaza, el camión no se desvía: sigue su ruta hacia Bucaramanga. Si el riesgo continúa, el agente le volverá a recomendar desviar en la próxima consulta.'
+    : 'Si rechaza, el camión igual sigue su ruta hacia Bucaramanga: rechazar solo deja constancia de que no está de acuerdo. Si más adelante conviene desviar, el agente se lo propondrá.';
+}
+

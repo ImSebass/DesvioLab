@@ -21,7 +21,14 @@ from sim_core.asistente import (
     construir_mensajes,
     normalizar_pregunta,
 )
-from sim_core.contracts import ConfigCorrida, ContratoInvalido, PreguntaSala, ResultadoCorrida, a_json
+from sim_core.contracts import (
+    CONTRACT_VERSION,
+    ConfigCorrida,
+    ContratoInvalido,
+    PreguntaSala,
+    ResultadoCorrida,
+    a_json,
+)
 from sim_core.simulate import simular
 
 
@@ -364,7 +371,7 @@ def test_endpoint_sala_preguntar(corrida_d3: ResultadoCorrida, tmp_path: Path) -
     cliente = TestClient(create_app(gestor))
     cuerpo = json.loads(a_json(_pregunta(corrida_d3)))
     r = cliente.post("/api/sala/preguntar", json=cuerpo)
-    assert r.status_code == 200 and r.headers["X-Contract-Version"] == "1.5.0"
+    assert r.status_code == 200 and r.headers["X-Contract-Version"] == CONTRACT_VERSION
     datos = r.json()
     assert datos["fuente"] == "plantilla" and datos["motivo_plantilla"] == "chat_deshabilitado"
     assert datos["ciclo"] == 0

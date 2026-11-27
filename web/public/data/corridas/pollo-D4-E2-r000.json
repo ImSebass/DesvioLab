@@ -5958,7 +5958,8 @@
       "retardo_h": 0.0,
       "escalado": false,
       "motivo_escalamiento": null,
-      "confianza_operador": null
+      "confianza_operador": null,
+      "aceptada": null
     }
   ],
   "indicadores": {
@@ -5975,5 +5976,5 @@
     "acierto_recomendacion": null
   },
   "estado": "rescatado",
-  "version": "1.4.0"
+  "version": "1.6.0"
 }

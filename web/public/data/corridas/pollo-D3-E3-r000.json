@@ -6666,7 +6666,8 @@
       "retardo_h": 2.0,
       "escalado": true,
       "motivo_escalamiento": "sin_respuesta_2h",
-      "confianza_operador": 0.5
+      "confianza_operador": 0.5,
+      "aceptada": true
     },
     {
       "lote_id": "pollo-D3-E3-r000",
@@ -6678,7 +6679,8 @@
       "retardo_h": 2.0,
       "escalado": true,
       "motivo_escalamiento": "sin_respuesta_2h",
-      "confianza_operador": 0.5
+      "confianza_operador": 0.5,
+      "aceptada": true
     }
   ],
   "indicadores": {
@@ -6695,5 +6697,5 @@
     "acierto_recomendacion": true
   },
   "estado": "entregado",
-  "version": "1.4.0"
+  "version": "1.6.0"
 }

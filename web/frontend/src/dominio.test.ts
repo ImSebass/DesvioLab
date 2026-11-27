@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { L_KM, L_P_KM, kmActual } from './dominio';
+import { L_KM, L_P_KM, MODO_RECHAZO, kmActual, textoRechazo } from './dominio';
 import type { PuntoSerie } from './types/contracts';
 
 const punto = (x_km: number, y_km: number, delta: 0 | 1) => ({ x_km, y_km, delta }) as PuntoSerie;
@@ -23,5 +23,18 @@ describe('kmActual', () => {
 
   it('desvío exactamente en Pamplona: se queda en Pamplona', () => {
     expect(kmActual(punto(L_P_KM, 0, 1))).toBe(L_P_KM);
+  });
+});
+
+describe('textoRechazo (T-48: rechazo «statu quo»)', () => {
+  it('con el modo por defecto, rechazar nunca desvía: el camión sigue hacia Bucaramanga', () => {
+    expect(MODO_RECHAZO).toBe('statu_quo');
+    expect(textoRechazo('desviar')).toContain('no se desvía');
+    expect(textoRechazo('desviar')).toContain('volverá a recomendar');
+    expect(textoRechazo('continuar')).toContain('igual sigue su ruta hacia Bucaramanga');
+  });
+
+  it('con el modo de sensibilidad «contraria», el texto dice que hará lo contrario', () => {
+    expect(textoRechazo('continuar', 'contraria')).toContain('desviar a pamplona');
   });
 });

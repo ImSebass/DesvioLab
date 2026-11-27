@@ -24,10 +24,13 @@
 - **Estado:** integrada el 2026-11-26 (`t47a` spec + contrato 1.5.0, `t47b` código); revisión y E2E pendientes. Spec en `CLAUDE.md` §6 («Asistente conversacional de la Sala IA»). La calibración real con LLM está preparada (`scripts/calibrar_agente_llm.py`) y **no se ha ejecutado**: necesita la autorización del equipo.
 - **E2E (Antigravity):** S-01 a S-06 de la lista de la tarea (Sala sin API, con API y chat bloqueado, con chat habilitado mediante un proveedor de prueba, límite por sesión, ciclo pendiente y lote sin alerta).
 
-### T-48 · Semántica del rechazo humano en la Sala IA tras T-46 (hallazgo de T-47) — pendiente de decisión
-- **Descripción:** desde T-46 el rechazo del operador simulado es «statu quo», pero la Sala sigue enviando, al rechazar, la acción contraria (`accion_tomada` opuesta a la recomendada) y su texto dice «Rechazar aplica la acción alternativa». Rechazar «desviar» da lo mismo en los dos modos (continuar); rechazar «continuar» desvía el lote, que es la semántica «contraria».
-- **Decisión del equipo:** que el rechazo humano siga la semántica base (rechazar «continuar» = mantener el destino) o que la Sala ofrezca las dos acciones explícitas («continuar» / «desviar») en lugar de aceptar o rechazar.
-- **Archivos:** `web/frontend/src/views/Sala.tsx` (`decidir`, texto de «Más información»), `CLAUDE.md` §6 (modo interactivo).
+### T-48 · La Sala usa el rechazo «statu quo» del simulador — integrada el 2026-11-26 (revisión y E2E pendientes)
+- **Decisión del equipo:** rechazar = «no hagas eso». La regla está en `CLAUDE.md` §6 («Rechazo en el modo interactivo»). Contrato 1.6.0 (`DecisionOperador.aceptada`); el servidor fija la acción con el modo por defecto.
+- **E2E (Antigravity), S-07:** en la Sala, con el simulador:
+  - `fresa-D3-E3-r007`, que recomienda continuar: rechazar deja «Continuar a Bucaramanga · operador (rechazó la recomendación)», y el seguimiento no muestra desvío;
+  - `pollo-D3-E3-r002`, que recomienda desviar: rechazar mantiene la ruta, aparece un ciclo nuevo que recomienda desviar ≤ 1 h simulada después, y un segundo rechazo lo decide el participante, sin escalamiento;
+  - el texto bajo los botones dice lo que pasa al rechazar, y en «Más información» no aparece «acción alternativa».
+- **Pendiente (T-50):** regenerar `web/public/data/mock/` con su generador. Desde T-46 el generador usa `Q0 = 0,85` y cambia valores de los fixtures históricos, así que conviene hacerlo en una tarea aparte con su revisión.
 
 ### T-01 · Versionar el sitio web (ARQ-01)
 - **Estado:** **hecha** (`3876c4a`, implementación de Codex con el reparto anterior). E2E F-01 y F-10 en un clon limpio: pendientes para el punto de control 2.
