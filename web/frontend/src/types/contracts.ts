@@ -1,9 +1,10 @@
+// 1.6.0: DecisionOperador.aceptada (rechazo «statu quo» en la Sala, CLAUDE.md §6, T-48);
 // 1.5.0: PreguntaSala y RespuestaSala (asistente de la Sala IA, POST /api/sala/preguntar, CLAUDE.md §6);
 // 1.4.0: motivo_escalamiento admite 'segundo_rechazo' (re-consulta de E3, CLAUDE.md §6);
 // 1.3.0: p_ajustado_holm admite null y ComparacionPar/PruebaEscenario llevan motivo_sin_p (CLAUDE.md §7);
 // 1.2.0: run_id/lote_id con sufijos -s{semilla} y -x{hash8} en corridas no canónicas (CLAUDE.md §5);
 // 1.1.0: ResultadoCorrida.parametros lleva la cinética usada en la corrida. Sin cambios de forma.
-export const CONTRACT_VERSION = '1.5.0';
+export const CONTRACT_VERSION = '1.6.0';
 export type ProductoId = 'fresa' | 'lechuga' | 'res' | 'pollo';
 export type EscenarioId = 'D0' | 'D1' | 'D2' | 'D3' | 'D4';
 export type EstrategiaId = 'E1' | 'E2' | 'E3';
@@ -53,6 +54,7 @@ export interface DecisionOperador {
   lote_id: string; t_alerta_h: number; t_decision_h: number; accion_recomendada: Accion | null;
   accion_tomada: Accion; actor: Actor; retardo_h: number; escalado: boolean; confianza_operador: number | null;
   motivo_escalamiento: 'sin_respuesta_2h' | 'a_menos_de_10km_pamplona' | 'segundo_rechazo' | null;
+  aceptada?: boolean | null;
 }
 export interface Indicadores {
   valor_recuperado_pct: number; desperdicio_pct: number; inventario_aprovechado_pct: number; perdida_calidad_pp: number;

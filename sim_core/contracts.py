@@ -35,7 +35,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.5.0"
+CONTRACT_VERSION = "1.6.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -206,6 +206,10 @@ class DecisionOperador:
         None
     )
     confianza_operador: float | None = None  # C_n usada como p_acep
+    # 1.6.0 (T-48): True/False si quien decidió aceptó o rechazó la recomendación; None para la regla (E2)
+    # o en decisiones sin el campo. En una decisión humana con `aceptada`, el servidor fija accion_tomada
+    # con el modo de rechazo por defecto (CLAUDE.md §6).
+    aceptada: bool | None = None
 
 
 @dataclass
