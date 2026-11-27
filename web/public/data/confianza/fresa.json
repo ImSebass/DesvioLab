@@ -160,7 +160,7 @@
       "escenario": "D3",
       "confianza": 0.5906,
       "accion_recomendada": "continuar",
-      "aceptada": true,
+      "aceptada": false,
       "acierto": true
     },
     {
@@ -224,7 +224,7 @@
       "escenario": "D3",
       "confianza": 0.7753,
       "accion_recomendada": "continuar",
-      "aceptada": true,
+      "aceptada": false,
       "acierto": true
     },
     {
@@ -326,5 +326,5 @@
   ],
   "confianza_final": 0.8991,
   "tasa_acierto_agente": 1.0,
-  "version": "1.4.0"
+  "version": "1.6.0"
 }
