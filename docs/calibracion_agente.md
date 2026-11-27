@@ -1,8 +1,9 @@
 # Calibración del agente LLM frente al agente sustituto (tarea A16)
 
-> **Aviso (T-47, 2026-11-26).** El acuerdo de 15/15 publicado (`docs/04_resultados_articulo/datos/calibracion_estratificada.json`) **no usó un LLM real**: se obtuvo con el cliente `determinista_local`, que llama al propio sustituto (§3). La calibración real está preparada en `scripts/calibrar_agente_llm.py` y **no se ha ejecutado**; necesita la autorización del equipo y una clave (§4).
+> **Calibración con un LLM real ejecutada (T-49, 2026-11-26): NO cumple el criterio.** Con `gemini-3.1-flash-lite`, el acuerdo de acción con el sustituto es **7 de 15 (47 %)**, por debajo del 80 % fijado antes de correr, y el **κ de Cohen es 0,00**. Datos: `docs/04_resultados_articulo/datos/calibracion_llm_real.json`; análisis en el §6. El acuerdo de 15/15 de `calibracion_estratificada.json` usó el cliente `determinista_local`, que llama al propio sustituto (§3): verifica el canal, no la calibración.
 
-> Estado: **verificación de canal superada con 15 casos estratificados; calibración con un LLM real PENDIENTE** (requiere clave de API y aprobación del gasto).
+> Estado: **verificación de canal superada; calibración con LLM real ejecutada y no superada** (§6). El sustituto **no queda validado** como sustituto de este LLM.
+
 > Datos: `docs/04_resultados_articulo/datos/calibracion_estratificada.json` · Script: `scripts/correr_experimentos.py` (paso 5).
 
 ## 1. Qué exige la propuesta
@@ -44,7 +45,7 @@ Para cada estado se pidió una recomendación al sustituto y otra a `recomendar_
 | Costo | 15 llamadas × ~1,5 k tokens: muy por debajo del rubro de API del presupuesto (COP 160 000). |
 | Decisión | si el acuerdo es < 80 %, no usar el sustituto en Monte Carlo sin rediseñarlo y reportar las discrepancias caso por caso. |
 
-Ejecución (T-47): `scripts/calibrar_agente_llm.py`. Sin opciones **solo estima el costo** y no llama a la red. Con `--ejecutar`, y solo si además `DESVIOLAB_PERMITIR_LLM=1` y hay clave, llama al proveedor por el cliente HTTP real (registrado como `"cliente": "openai"` en el log). Escribe `docs/04_resultados_articulo/calibracion_llm_real/calibracion_llm_real.json` con el acuerdo, los respaldos al sustituto y la comparación caso por caso.
+Ejecución (T-47): `scripts/calibrar_agente_llm.py`. Sin opciones **solo estima el costo** y no llama a la red. Con `--ejecutar`, y solo si además `DESVIOLAB_PERMITIR_LLM=1` y hay clave, llama al proveedor por el cliente HTTP real (registrado como `"cliente": "openai"` en el log). Escribe `docs/04_resultados_articulo/datos/calibracion_llm_real.json` con el modelo, la fecha, los tokens que informó el proveedor, el costo según los precios dados, el acuerdo, el κ de Cohen, los respaldos al sustituto y la comparación caso por caso (T-49). Se detiene si la estimación con reintentos supera `--tope-usd` (por defecto USD 0,50) o si el proveedor rechaza la clave, la facturación o la cuota (HTTP 401, 402, 403 o 429).
 
 ```powershell
 python scripts/calibrar_agente_llm.py                                           # estimación, sin red
@@ -65,4 +66,60 @@ Los casos estratificados se usan por defecto (`calibrar_llm_vs_sustituto` tambi�
 ## 5. Conclusión
 
 - El contrato del agente y la cadena LLM → validación → estrategia funcionan de extremo a extremo.
-- **Aún no hay evidencia empírica** de que un LLM real coincida con el sustituto. Mientras no se ejecute el §4, los resultados de E3 deben presentarse como resultados **con agente sustituto**, que es lo que efectivamente se simuló.
+- **La calibración real no superó el criterio** (§6): 7/15, κ = 0. Los resultados de E3 son resultados **con agente sustituto**, que aplica exactamente la regla de valor esperado del §6 de `CLAUDE.md`. No deben presentarse como resultados de un agente LLM.
+
+## 6. Calibración con LLM real (T-49, 2026-11-26)
+
+### 6.1 Prueba previa del proveedor (una llamada al asistente y una al agente)
+
+Endpoint: capa de compatibilidad con OpenAI de Gemini. Modelo: `gemini-3.1-flash-lite` (el campo `model` de la respuesta lo confirma).
+
+| Comprobación | Resultado |
+|---|---|
+| Autenticación con `Authorization: Bearer` | Acepta (HTTP 200 en las dos llamadas). Sin cabeceras de aviso ni de obsolescencia. |
+| Límite de salida `max_tokens` (asistente) | **Lo respeta.** Con `max_tokens = 40` devolvió 36 tokens y `finish_reason = "length"`: corta la respuesta, a veces a mitad de una cita. Desde T-49, el asistente añade «… (respuesta recortada por el límite de longitud)» y registra `motivo_fin`. |
+| Conteo de tokens | **Lo devuelve** en `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`). Desde T-49, el agente de decisión acumula los tokens del cliente HTTP y los registra por interacción en `logs/agente/interacciones.jsonl`; el asistente ya lo hacía. |
+| Temperatura 0 (agente) | **Se acepta sin error.** La respuesta al caso 0 fue idéntica, carácter por carácter, en la prueba previa y en la calibración (dos llamadas). Es coherente con un modelo que respeta la temperatura, pero dos muestras no lo demuestran. |
+| `seed` y `response_format` | No se envían a un host de Gemini (T-47); no se probaron. El JSON se valida con reintento: 2 de los 15 casos necesitaron un segundo intento y ninguno cayó al sustituto. |
+| Campo extra | Gemini añade `extra_content.google.thought_signature` en el mensaje. El cliente lo ignora. |
+
+### 6.2 Resultados
+
+Mismos 15 estados estratificados del §2 (fresa, D3, semillas 42 + i, 5 «continuar claro», 5 «desviar claro» y 5 «límite»), temperatura 0, sin caché. Criterio fijado antes de correr: acuerdo ≥ 80 %.
+
+| Caso | Estrato | Q_est_rep | Q en Pamplona | α | Sustituto | LLM | ¿Acuerdo? |
+|---|---|---|---|---|---|---|---|
+| 0–4 | continuar claro | 0,83–0,87 | 0,97–0,99 | 0,70 | continuar | desviar | **no** (5) |
+| 5–9 | desviar claro | 0,58–0,64 | 0,75–0,95 | 0,70 | desviar | desviar | sí (5) |
+| 10 | límite | 0,705 | 0,984 | 0,70 | continuar | desviar | **no** |
+| 11 | límite | 0,715 | 0,979 | 0,70 | continuar | desviar | **no** |
+| 12 | límite | 0,702 | 0,969 | 0,74 | desviar | desviar | sí |
+| 13 | límite | 0,708 | 0,959 | 0,76 | desviar | desviar | sí |
+| 14 | límite | 0,720 | 0,989 | 0,70 | continuar | desviar | **no** |
+
+**Acuerdo 7/15 (47 %); κ de Cohen = 0,00; 0 respaldos al sustituto.** El κ es 0 porque el LLM recomendó **desviar en los 15 casos**: no distingue entre situaciones, así que su acuerdo con el sustituto no supera al del azar.
+
+Tokens: 11 078 de entrada y 3 084 de salida en 15 respuestas válidas. Costo con los precios oficiales de `gemini-3.1-flash-lite` (USD 0,25 / 1,50 por millón): **USD 0,0074** en la calibración y USD 0,0008 en la prueba previa. Hubo además 2 intentos fallidos sin conteo de tokens, de unos USD 0,0006 como máximo. En total, menos de **USD 0,01**, frente a un tope de USD 0,50.
+
+### 6.3 Por qué no coinciden (en palabras sencillas)
+
+Los 8 desacuerdos tienen la misma causa. En todos, el sustituto dice «continuar» y el LLM dice «desviar».
+
+- Las instrucciones dicen: «si hay reporte de vía, usa `q_est_reporte` como calidad al llegar a Bucaramanga». Ese número **ya incluye la espera** del cierre. Por ejemplo, en el caso 0 vale 0,87 con un cierre estimado de 28 h, muy por encima del mínimo de 0,70.
+- El LLM **no usó ese número**. Vio la duración del cierre («28 horas», «36 horas», «79,5 horas»), supuso por su cuenta que la fresa se dañaría y puso el valor de continuar en 0 («el lote será rechazado»). Con continuar en 0, desviar siempre gana.
+- Lo hace incluso en el caso 3, donde escribe que la calidad proyectada es 0,831 (más que 0,70) y, a la vez, que el lote se rechaza. Es una contradicción dentro de la misma respuesta.
+- En los 7 acuerdos el LLM acierta por la misma razón: allí desviar es de verdad lo mejor. En los casos 12 y 13 (α = 0,74 y 0,76) desviar gana por precio, y el LLM llega a la misma acción, aunque en el 12 también pone continuar en 0 por error.
+
+Es decir: **el sustituto aplica la regla tal como está escrita; el LLM probado no la sigue.** El desacuerdo dice que este modelo no es un agente fiable para E3. No dice que la regla esté mal.
+
+### 6.4 Qué significa y opciones (decisión del equipo)
+
+Como pide el protocolo, **no se reajustó el sustituto ni se repitió la corrida.** El sustituto **no queda validado** como sustituto de este LLM. Los resultados de E3 de las 1 800 corridas siguen siendo válidos como resultados de la regla de valor esperado (sustituto), que es lo que se simuló.
+
+Opciones, ninguna ejecutada:
+
+1. **Reportar tal cual** (recomendada como mínimo). Las conclusiones de E3 se presentan como «agente por reglas». El LLM barato probado no sigue la regla, y eso es un resultado en sí: un agente IA genérico puede fallar en la tarea más básica de la recomendación.
+2. **Probar un modelo más capaz** (por ejemplo, un Gemini Flash o Pro no «lite», o gpt-4o-mini) con el mismo prompt y los mismos 15 casos. Cuesta centavos. Habría que fijar de antemano el modelo y que el criterio sigue siendo ≥ 80 %, y reportar las dos corridas.
+3. **Reforzar el prompt** (por ejemplo: «`q_est_reporte` ya incluye la espera; no la recalcules») y volver a calibrar. Cambia el agente, así que es una calibración nueva, con versión del prompt y registro previo. Tiene riesgo de «ajustar hasta que coincida» y debe declararse.
+4. **Darle al LLM los valores esperados calculados** y pedirle solo que explique y elija. Se acerca a un LLM explicador más que decisor, como el asistente de la Sala.
+
