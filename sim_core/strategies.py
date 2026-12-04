@@ -35,6 +35,7 @@ from sim_core.contracts import (
     ReporteVia,
 )
 from sim_core.disruptions import PerfilDisrupcion
+from sim_core.extensiones import SIN_EXTENSIONES, Extensiones
 from sim_core.model import (
     Latches,
     q_est_reporte,
@@ -44,6 +45,7 @@ from sim_core.params import (
     ALPHA,
     ESCALAMIENTO_DIST_PAMPLONA_KM,
     ESCALAMIENTO_TIEMPO_MAX_H,
+    I0_KG,
     INTERVALO_MIN_INVOCACION_AGENTE_H,
     L_KM,
     L_P_KM,
@@ -91,8 +93,13 @@ def construir_estado_agente(
     q_min_d: float = Q_MIN_D,
     alpha: float = ALPHA,
     v0_kmh: float = V0_KMH,
+    costo_desvio: float = 0.0,
+    fraccion_aceptada_pamplona: float = 1.0,
 ) -> EstadoAgente:
-    """Construye el contrato EstadoAgente para el instante t_h."""
+    """Construye el contrato EstadoAgente para el instante t_h.
+
+    `costo_desvio` y `fraccion_aceptada_pamplona` solo cambian con las extensiones de §5.1 (T-57).
+    """
     c_actual = perfil.capacidad_tramo_afectado(t_h)
     temp_c = perfil.temperatura_c(t_h)
     reporte = perfil.obtener_reporte_via(t_h)
@@ -128,6 +135,8 @@ def construir_estado_agente(
         q_min_d=q_min_d,
         alpha=alpha,
         v0_kmh=v0_kmh,
+        costo_desvio=float(costo_desvio),
+        fraccion_aceptada_pamplona=float(fraccion_aceptada_pamplona),
     )
 
 
@@ -173,6 +182,9 @@ class ControladorEstrategia:
     # T-56 (CLAUDE.md §3.6): k_ref de la cinética con que decide el agente, para juzgar A_n ex ante.
     # None: la nominal del catálogo.
     k_ref_decision_h: float | None = None
+    # T-57 (CLAUDE.md §5.1): extensiones activables (costo y capacidad que ve el agente, aceptación)
+    extensiones: Extensiones = SIN_EXTENSIONES
+    i0_kg: float = I0_KG
 
     # Estado interno durante la simulación
     alerta_registrada: bool = False
@@ -236,6 +248,8 @@ class ControladorEstrategia:
             q_min_d=self.q_min_d,
             alpha=self.alpha,
             v0_kmh=self.v0_kmh,
+            costo_desvio=self.extensiones.costo_desvio(x_km),
+            fraccion_aceptada_pamplona=self.extensiones.fraccion_aceptada_pamplona(self.i0_kg),
         )
         self._ultimo_estado = estado_ag
         # E2R es una regla: usa siempre el sustituto, nunca el LLM (CLAUDE.md §6)
@@ -708,8 +722,15 @@ class ControladorEstrategia:
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
 
-        # Respuesta del operador humano con probabilidad de aceptación p_acep = C_n
-        acepta = self.u_aceptacion_operador < self.confianza_operador
+        # Respuesta del operador humano con probabilidad de aceptación p_acep = C_n (con la aceptación
+        # logística de §5.1, p_acep = σ(logit(C_n) + β·ΔVE); con β = 0, exactamente C_n)
+        ve_rec, ve_alt = (
+            (rec.valor_esperado_continuar, rec.valor_esperado_desviar)
+            if rec.accion == "continuar"
+            else (rec.valor_esperado_desviar, rec.valor_esperado_continuar)
+        )
+        p_acep = self.extensiones.probabilidad_aceptacion(self.confianza_operador, ve_rec - ve_alt)
+        acepta = self.u_aceptacion_operador < p_acep
         if not acepta and self.accion_rechazada == rec.accion and self.rechazos_consecutivos >= 1:
             # Segundo rechazo consecutivo de la misma recomendación: decide el supervisor (CLAUDE.md §6)
             self.accion_rechazada, self.rechazos_consecutivos = None, 0

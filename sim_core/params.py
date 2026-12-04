@@ -278,8 +278,16 @@ def obtener_escenario(escenario_id: EscenarioId) -> ParametrosEscenario:
     return ESCENARIOS[escenario_id]
 
 
+# SUPUESTO (CLAUDE.md §5.1, T-57): pesos de los escenarios para el valor esperado ponderado. Los
+# «ilustrativos» no salen de datos de frecuencia (INVÍAS queda como trabajo futuro).
+PESOS_ESCENARIOS: dict[str, dict[EscenarioId, float]] = {
+    "uniformes": {"D0": 0.2, "D1": 0.2, "D2": 0.2, "D3": 0.2, "D4": 0.2},
+    "ilustrativos": {"D0": 0.50, "D1": 0.20, "D2": 0.15, "D3": 0.05, "D4": 0.10},
+}
+
+
 # --------------------------------------------------------------------------------------
-# Estrategias E1–E3 (CLAUDE.md §6)
+# Estrategias E1, E2, E2R y E3 (CLAUDE.md §6)
 # --------------------------------------------------------------------------------------
 
 

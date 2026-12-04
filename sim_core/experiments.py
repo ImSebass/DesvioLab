@@ -36,6 +36,12 @@ from sim_core.contracts import (
     ResultadoExperimento,
     desde_json,
 )
+from sim_core.extensiones import (
+    ESCENARIOS_EXTENSION,
+    EXTENSIONES_SENSIBILIDAD,
+    SIN_EXTENSIONES,
+    Extensiones,
+)
 from sim_core.model import calcular_k, q_est, q_est_reporte, q_estimada_en_pamplona
 from sim_core.params import (
     ALPHA,
@@ -112,11 +118,13 @@ def ejecutar_experimento_producto(
     estrategias: Sequence[EstrategiaId] | None = None,
     rango_q0: tuple[float, float] | None = None,
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
+    extensiones: Extensiones = SIN_EXTENSIONES,
 ) -> tuple[ResultadoExperimento, list[ResultadoCorrida]]:
     """Ejecuta el factorial 3x5xN para un producto con números aleatorios comunes entre estrategias.
 
     La réplica `r` usa la misma semilla `semilla = semilla_base + r` para E1, E2 y E3.
-    `rango_q0` y `rechazo` permiten los escenarios de sensibilidad de T-46 (CLAUDE.md §5 y §6).
+    `rango_q0` y `rechazo` permiten los escenarios de sensibilidad de T-46 (CLAUDE.md §5 y §6), y
+    `extensiones`, las de §5.1 (T-57).
     Devuelve `(ResultadoExperimento, lista_de_todas_las_corridas)`.
     """
     if replicas <= 0:
@@ -146,7 +154,7 @@ def ejecutar_experimento_producto(
                     )
                 )
 
-    correr = partial(simular, rango_q0=rango_q0, rechazo=rechazo)
+    correr = partial(simular, rango_q0=rango_q0, rechazo=rechazo, extensiones=extensiones)
     if paralelo and len(configs) > 1:
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
             todas_corridas = list(pool.map(correr, configs))
@@ -835,3 +843,91 @@ def analisis_sensibilidad(
     resultados["conocer_cinetica"] = filas_cin
 
     return resultados
+
+
+def valor_esperado_ponderado(
+    celdas: Sequence[CeldaExperimento],
+    pesos: dict[EscenarioId, float],
+) -> list[dict[str, Any]]:
+    """Media ponderada por escenario de cada indicador, por producto y estrategia (CLAUDE.md §5.1).
+
+    `Σ_s w_s · media_s`, con los pesos normalizados a suma 1 sobre los escenarios presentes.
+    """
+    grupos: dict[tuple[str, str], dict[str, CeldaExperimento]] = {}
+    for celda in celdas:
+        grupos.setdefault((celda.producto, celda.estrategia), {})[celda.escenario] = celda
+    filas: list[dict[str, Any]] = []
+    for (producto, estrategia), por_esc in grupos.items():
+        presentes = [esc for esc in pesos if esc in por_esc]
+        total = sum(pesos[esc] for esc in presentes)
+        if total <= 0.0:
+            continue
+        fila: dict[str, Any] = {"producto": producto, "estrategia": estrategia}
+        for indicador in ("valor_recuperado_pct", "desperdicio_pct", "indice_resiliencia"):
+            media = sum(pesos[esc] * getattr(por_esc[esc], indicador).media for esc in presentes) / total
+            fila[indicador] = round(media, 6 if indicador == "indice_resiliencia" else 4)
+        filas.append(fila)
+    return filas
+
+
+def sensibilidad_extensiones(
+    producto: ProductoId = "fresa",
+    replicas: int = N_REPLICAS_EXPERIMENTO,
+    semilla_base: int = SEMILLA_BASE_DEFAULT,
+    *,
+    estrategias: Sequence[EstrategiaId] = ("E1", "E2", "E2R", "E3"),
+    extensiones: dict[str, Extensiones] | None = None,
+) -> list[dict[str, Any]]:
+    """Cada extensión de §5.1 sola frente al caso base, en los escenarios donde actúa (T-57).
+
+    Una fila por (extensión, escenario, estrategia) con la media del caso base y con la extensión, sobre
+    las mismas réplicas (números aleatorios comunes).
+    """
+    extensiones = extensiones if extensiones is not None else EXTENSIONES_SENSIBILIDAD
+    filas: list[dict[str, Any]] = []
+    base_cache: dict[tuple[str, str], list[ResultadoCorrida]] = {}
+
+    def correr(esc: str, est: str, ext: Extensiones) -> list[ResultadoCorrida]:
+        return [
+            simular(
+                ConfigCorrida(
+                    producto=producto,
+                    escenario=esc,  # type: ignore[arg-type]
+                    estrategia=est,
+                    semilla=int(semilla_base) + r,
+                    replica=r,
+                ),
+                extensiones=ext,
+            )
+            for r in range(replicas)
+        ]
+
+    def media(corridas: Sequence[ResultadoCorrida], indicador: str) -> float:
+        return sum(float(getattr(c.indicadores, indicador)) for c in corridas) / len(corridas)
+
+    for nombre, ext in extensiones.items():
+        for esc in ESCENARIOS_EXTENSION.get(nombre, ("D2", "D3", "D4")):
+            for est in estrategias:
+                if (esc, est) not in base_cache:
+                    base_cache[(esc, est)] = correr(esc, est, SIN_EXTENSIONES)
+                base = base_cache[(esc, est)]
+                con = correr(esc, est, ext)
+                filas.append(
+                    {
+                        "producto": producto,
+                        "extension": nombre,
+                        "escenario": esc,
+                        "estrategia": est,
+                        "valor_base_pct": round(media(base, "valor_recuperado_pct"), 4),
+                        "valor_extension_pct": round(media(con, "valor_recuperado_pct"), 4),
+                        "desperdicio_base_pct": round(media(base, "desperdicio_pct"), 4),
+                        "desperdicio_extension_pct": round(media(con, "desperdicio_pct"), 4),
+                        "pct_desvios_base": round(
+                            100.0 * sum(c.indicadores.hubo_desvio for c in base) / replicas, 2
+                        ),
+                        "pct_desvios_extension": round(
+                            100.0 * sum(c.indicadores.hubo_desvio for c in con) / replicas, 2
+                        ),
+                    }
+                )
+    return filas

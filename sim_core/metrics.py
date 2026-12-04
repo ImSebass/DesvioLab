@@ -77,14 +77,18 @@ def valor_recuperado_de_estado(
     q0: float,
     i0_kg: float = I0_KG,
     alpha: float = ALPHA,
+    costo_desvio: float = 0.0,
 ) -> float:
-    """Calcula el porcentaje de valor recuperado 100 * (S_E + alpha * S_R) / (I0 * Q0)."""
+    """Calcula el porcentaje de valor recuperado 100 * (S_E + alpha * S_R) / (I0 * Q0).
+
+    `costo_desvio` (extensión de §5.1, fracción de I0 · 1) resta I0 · costo del numerador; por defecto 0.
+    """
     denom = float(i0_kg) * float(q0)
     if denom <= 0.0:
         return 0.0
     s_e = max(0.0, float(estado_final[IDX_S_E]))
     s_r = max(0.0, float(estado_final[IDX_S_R]))
-    val = 100.0 * (s_e + float(alpha) * s_r) / denom
+    val = 100.0 * (s_e + float(alpha) * s_r - float(i0_kg) * float(costo_desvio)) / denom
     return max(0.0, min(100.0, val))
 
 
@@ -105,6 +109,7 @@ def construir_indicadores(
     valor_recuperado_desviar_pct: float | None = None,
     entregado_en_bucaramanga_sin_desvio: bool | None = None,
     acierto_ex_ante: bool | None = None,
+    costo_desvio: float = 0.0,
 ) -> tuple[Indicadores, EstadoLote]:
     """Construye el contrato `Indicadores` y el `EstadoLote` final de una corrida."""
     e_kg = max(0.0, float(estado_final[IDX_E]))
@@ -113,7 +118,9 @@ def construir_indicadores(
     s_e = max(0.0, float(estado_final[IDX_S_E]))
     s_r = max(0.0, float(estado_final[IDX_S_R]))
 
-    val_rec_pct = valor_recuperado_de_estado(estado_final, q0=q0, i0_kg=i0_kg, alpha=alpha)
+    val_rec_pct = valor_recuperado_de_estado(
+        estado_final, q0=q0, i0_kg=i0_kg, alpha=alpha, costo_desvio=costo_desvio
+    )
     desp_pct = max(0.0, min(100.0, 100.0 * w_kg / float(i0_kg))) if i0_kg > 0.0 else 0.0
     aprov_pct = max(0.0, min(100.0, 100.0 * (e_kg + r_kg) / float(i0_kg))) if i0_kg > 0.0 else 0.0
 

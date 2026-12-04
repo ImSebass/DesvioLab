@@ -22,7 +22,13 @@ from sim_core.contracts import (
     ResumenCorrida,
 )
 from sim_core.disruptions import muestrear_corrida
-from sim_core.integrator import integrar_corrida
+from sim_core.extensiones import (
+    SIN_EXTENSIONES,
+    Extensiones,
+    aplicar_capacidad_pamplona,
+    costo_desvio_corrida,
+)
+from sim_core.integrator import ResultadoIntegracion, integrar_corrida
 from sim_core.metrics import construir_indicadores, valor_recuperado_de_estado
 from sim_core.params import (
     ALPHA,
@@ -182,6 +188,7 @@ def simular(
     tau_u_h: float = TAU_U_H,
     tau_w_h: float = TAU_W_H,
     tol_biseccion_h: float = TOL_BISECCION_H,
+    extensiones: Extensiones = SIN_EXTENSIONES,
 ) -> ResultadoCorrida:
     """Ejecuta una simulación completa del modelo híbrido y devuelve `ResultadoCorrida`.
 
@@ -189,7 +196,8 @@ def simular(
     `Ea` muestreados de la réplica; E2 y E3 proyectan `Q_est` con la cinética nominal salvo
     `conocer_cinetica=True` (análisis de sensibilidad, §7). Con `nominal=True` no se muestrea.
     `rango_q0=(a, b)` cambia el rango de Q0 de la réplica (sensibilidad «lote recién cosechado», §5, T-46);
-    no forma parte de `ConfigCorrida` ni del `run_id`.
+    no forma parte de `ConfigCorrida` ni del `run_id`. Tampoco `extensiones` (§5.1, T-57): con su valor por
+    defecto, el caso base.
     """
     validar_config_corrida(config)
     if rechazo not in MODOS_RECHAZO_OPERADOR:
@@ -217,7 +225,14 @@ def simular(
 
     run_id = construir_run_id(config)
     producto_nominal = parametros_override or obtener_producto(config.producto)
-    muestra, perfil = muestrear_corrida(config, nominal=nominal, rango_q0=rango_q0)
+    ext = extensiones
+    muestra, perfil = muestrear_corrida(
+        config,
+        nominal=nominal,
+        rango_q0=rango_q0,
+        tau_termico_h=ext.tau_termico_h,
+        rho_cinetica=ext.rho_cinetica,
+    )
     producto = cinetica_del_lote(producto_nominal, muestra.z_k_ref, muestra.z_ea)
     # SUPUESTO (CLAUDE.md §5, t34a2): las estrategias deciden con la cinética nominal
     producto_decision = producto if conocer_cinetica else producto_nominal
@@ -240,6 +255,8 @@ def simular(
         rechazo=rechazo,
         decisiones_forzadas=humanas,
         k_ref_decision_h=producto_decision.k_ref_h,
+        extensiones=ext,
+        i0_kg=i0_kg,
     )
 
     res = integrar_corrida(
@@ -268,7 +285,17 @@ def simular(
             f"decisión interactiva (se recibieron {len(humanas)})"
         )
 
-    val_actual_pct = valor_recuperado_de_estado(res.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha)
+    def valor_pct(r: ResultadoIntegracion) -> float:
+        """Valor recuperado de una rama, con la capacidad de Pamplona y el costo del desvío (§5.1)."""
+        return valor_recuperado_de_estado(
+            aplicar_capacidad_pamplona(r.estado_final, ext),
+            q0=muestra.q0,
+            i0_kg=i0_kg,
+            alpha=alpha,
+            costo_desvio=costo_desvio_corrida(r.latches, ext),
+        )
+
+    val_actual_pct = valor_pct(res)
     hubo_desvio = bool(res.latches.delta == 1)
 
     val_continuar_pct: float | None = None
@@ -311,9 +338,7 @@ def simular(
             tol_biseccion_h=tol_biseccion_h,
             producto_decision=producto_decision,
         )
-        val_continuar_pct = valor_recuperado_de_estado(
-            res_cont.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
-        )
+        val_continuar_pct = valor_pct(res_cont)
         entregado_bga_sin_desvio = bool(res_cont.latches.a_e == 1 and res_cont.latches.phi == 0)
     elif config.estrategia in ("E3", "E2R") and ctrl.recomendaciones:
         val_continuar_pct = val_actual_pct
@@ -354,14 +379,12 @@ def simular(
             tol_biseccion_h=tol_biseccion_h,
             producto_decision=producto_decision,
         )
-        val_desviar_pct = valor_recuperado_de_estado(
-            res_desv.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
-        )
+        val_desviar_pct = valor_pct(res_desv)
 
     indicadores, estado_lote = construir_indicadores(
         estrategia=config.estrategia,
         serie=res.serie,
-        estado_final=res.estado_final,
+        estado_final=aplicar_capacidad_pamplona(res.estado_final, ext),
         latches=res.latches,
         q0=muestra.q0,
         tf_h=config.tf_h,
@@ -374,6 +397,7 @@ def simular(
         valor_recuperado_desviar_pct=val_desviar_pct,
         entregado_en_bucaramanga_sin_desvio=entregado_bga_sin_desvio,
         acierto_ex_ante=ctrl.aciertos_ex_ante[-1] if ctrl.aciertos_ex_ante else None,
+        costo_desvio=costo_desvio_corrida(res.latches, ext),
     )
 
     return ResultadoCorrida(
