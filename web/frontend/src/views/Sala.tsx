@@ -112,7 +112,10 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         const resultado = await simular({ ...baseConfig, producto, escenario });
         lote = resultado.datos;
         fuente = resultado.origen;
-        respuesta = `Corrida ${fuente === 'exportado' ? 'exportada ' : ''}${lote.run_id} cargada. Valor recuperado de ${pct(lote.indicadores.valor_recuperado_pct)} e IR de ${formatear(lote.indicadores.indice_resiliencia, 2)}.`;
+        // T-55 (I2): con un ciclo por decidir, el participante no ve el resultado final del lote
+        respuesta = fuente === 'api' && lote.decisiones.length > 0
+          ? `Corrida ${lote.run_id} cargada. Tiene un ciclo de decisión pendiente; los indicadores finales se muestran cuando se cierran los ciclos.`
+          : `Corrida ${fuente === 'exportado' ? 'exportada ' : ''}${lote.run_id} cargada. Valor recuperado de ${pct(lote.indicadores.valor_recuperado_pct)} e IR de ${formatear(lote.indicadores.indice_resiliencia, 2)}.`;
         recomendacion = lote.recomendaciones[0];
       } else if (ia) {
         respuesta = ia.respuesta;
@@ -139,7 +142,8 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         const { datos: muestras } = await obtenerTelemetria(lote.run_id, fuente);
         const instante = recomendacion?.t_h ?? lote.eventos.find(e => e.tipo === 'alerta')?.t_h ?? 0;
         const indice = Math.max(0, muestras.findLastIndex(m => m.t_h <= instante));
-        telemetria = muestras.slice(Math.max(0, indice-1), indice+2);
+        // T-55 (I2): solo muestras hasta el instante del ciclo, nunca la posterior
+        telemetria = muestras.slice(Math.max(0, indice-1), indice+1);
         if (muestras[indice]) respuesta += ` Telemetría a las ${horas(muestras[indice].t_h)}: ${formatear(muestras[indice].x_km)} km y ${formatear(muestras[indice].temp_c)} °C.`;
       }
       const inicio = Date.now();
@@ -243,7 +247,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       {error && <p className="sala-error negativo" role="alert">{error}</p>}
       {!tieneConversacion && <div className="sugerencias">{sugerencias.map(s => <button key={s} type="button" className="boton" disabled={ocupado || cargandoLote} onClick={() => void enviar(s)}>{s}</button>)}</div>}
     </div>
-    {tieneConversacion && <Reporte corrida={corrida} navegar={navegar} />}
+    {tieneConversacion && <Reporte corrida={corrida} navegar={navegar} oculto={puedeDecidir} />}
   </div>;
 }
 
@@ -281,17 +285,18 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
   </section>;
 }
 
-function Reporte({ corrida, navegar }: { corrida: ResultadoCorrida; navegar: Navegar }) {
+function Reporte({ corrida, navegar, oculto }: { corrida: ResultadoCorrida; navegar: Navegar; oculto: boolean }) {
   const i = corrida.indicadores;
   const alerta = corrida.eventos.find(e => e.tipo === 'alerta');
   return <aside className="sala-reporte">
     <span className="chip reporte-chip">Reporte del lote</span>
     <h2>{nombresProducto[corrida.config.producto]}</h2><p className="mono">{corrida.run_id}</p>
     <p>{corrida.config.escenario} · {nombresEscenario[corrida.config.escenario]}</p>
+    {oculto ? <p className="muted">Los indicadores finales se muestran cuando se cierra el ciclo de decisión.</p> :
     <div className="reporte-kpis">{[
       ['Valor recuperado', pct(i.valor_recuperado_pct)], ['Desperdicio', pct(i.desperdicio_pct)],
       ['Resiliencia', formatear(i.indice_resiliencia, 2)], ['Calidad media', i.calidad_media === null ? '—' : fraccion(i.calidad_media)],
-    ].map(([etiqueta,v]) => <div key={etiqueta}><span>{etiqueta}</span><strong>{v}</strong></div>)}</div>
+    ].map(([etiqueta,v]) => <div key={etiqueta}><span>{etiqueta}</span><strong>{v}</strong></div>)}</div>}
     <h3>Análisis de situación</h3>
     {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{alerta.detalle} · {horas(alerta.t_h)}</p></div> :
       <Vacio titulo="Sin alertas" detalle="La corrida está disponible para inspección." />}

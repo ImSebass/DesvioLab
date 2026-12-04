@@ -13,3 +13,10 @@ Los hallazgos de **código** (B1, B2, I1–I7, I11, M1–M3, M8) y los flujos E2
 | Codex lote 5 | M5: cifras de la sensibilidad «lote recién cosechado» | T-53 | Informe §4.9 y resumen, artículo: pollo/D3 E1 80,8551 % y E3 80,5319 % (brecha 0,3232 pp, «0,3 pp»); C = 0,899 es la campaña de la semilla 42, y las 40 campañas sin errores terminan entre 0,665 y 0,963. |
 | Codex lote 5 | M6: cifras menores | T-53 | E2 y E3 sin desperdicio en sus 40 celdas (no «las 60»); encabezado «E1 ≈ E3» con la nota de pollo D2 (92,0244 frente a 92,0247 %); desvío tardío «13–47 h» (46,5 h en fresa/r021); OAT de Q_d con Q0 = 0,78, brecha de 0,35–0,60 pp (máximo 0,602); `conocer_cinetica`, como máximo 0,81 pp (E2, res, D4); dt: valor recuperado idéntico e IR 0,889116–0,889117; diferencia entre semánticas en la exploración de 0–1,7 pp en las 28 celdas de pérdida total y 1,3–2,6 pp en las tres parciales (máximo 2,5881 pp). |
 | Codex lote 5 | M7: recuentos de pruebas (311/312) | T-53 | Informe (tabla de objetivos, §7 y §9), artículo y `docs/02_modelo_matematico/modelo_matematico.md` §8: 344 pruebas de Python al 2026-11-26 (343 aprobadas y 1 omitida) y 19 de la web. |
+
+## Hallazgos de código resueltos después de T-53
+
+| Reporte | Hallazgo | Commit | Nota |
+|---|---|---|---|
+| Codex lote 5 | B1: el contexto de la Sala mostraba la decisión del supervisor tomada en el mismo instante del ciclo pendiente | T-55 | `construir_contexto_sala(..., ciclo_pendiente=k)` excluye las decisiones desde la k, sus eventos de decisión y escalamiento y los puntos de la serie con δ = 1 desde la alerta pendiente. Pruebas con `pollo-D3-E3-r015` (semilla 57, desviar) y `fresa-D3-E3-r015` (continuar), y con un ciclo 1 que conserva la decisión anterior. |
+| Codex lote 5 | I2: la Sala mostraba el valor recuperado y el IR finales al cargar el lote y adjuntaba una muestra posterior | T-55 | Mensaje de carga sin indicadores si hay ciclos por decidir con el simulador; el reporte lateral oculta los indicadores mientras el ciclo está pendiente; el adjunto llega hasta la muestra del instante, sin la siguiente. |
