@@ -83,7 +83,7 @@ En la simulación se asume que el supervisor **aplica la recomendación del agen
 - **Entrada:** `EstadoAgente`. Contiene la calidad actual, Q_est, Q_est,rep, Q en Pamplona, la posición y las distancias, c(t), T, k, el reporte de vía, los umbrales y α.
 - **Salida:** `RecomendacionAgente`. Contiene `accion`, `valor_esperado_continuar`, `valor_esperado_desviar`, `justificacion`, `confianza_agente`, `fuente`, `modelo` y `cache_hit`.
 
-Los ejemplos JSON validados están en `docs/TABLERO.md` §3.3. El prompt de sistema está en `sim_core/agent_llm.py: PROMPT_SISTEMA_AGENTE`.
+Los ejemplos JSON validados están en `docs/gestion/TABLERO.md` §3.3. El prompt de sistema está en `sim_core/agent_llm.py: PROMPT_SISTEMA_AGENTE`.
 
 **Regla de presentación al operador:** mostrar siempre los **dos** valores esperados y la fuente de la duración del cierre, no solo la acción, para favorecer una confianza calibrada (Lee y See, 2004).
 

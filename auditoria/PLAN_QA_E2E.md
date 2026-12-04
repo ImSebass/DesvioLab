@@ -6,7 +6,7 @@
 
 ## 0. Preparación
 
-**Ubicación (confirmada en `CLAUDE.md` §9.1):** las pruebas E2E van en `web/frontend/e2e/` y los reportes en `web/frontend/e2e/reportes/`. Antigravity solo escribe ahí y, por cada fallo, añade una línea en `docs/TABLERO.md` §5.
+**Ubicación (confirmada en `CLAUDE.md` §9.1):** las pruebas E2E van en `web/frontend/e2e/` y los reportes en `web/frontend/e2e/reportes/`. Antigravity solo escribe ahí y, por cada fallo, añade una línea en `docs/gestion/TABLERO.md` §5.
 
 | Paso | Comando o acción |
 |---|---|
@@ -142,4 +142,4 @@ Criterio global de bloqueo: cualquier `NaN`, `Infinity`, `undefined` o `null` vi
 | F-03, F-13, F-14 | P2 | Robustez, accesibilidad y contratos |
 
 ## Reporte esperado de Antigravity
-Por flujo: estado (OK / FALLA / BLOQUEADO / NO VERIFICADO), navegador, ancho, tema, capturas, errores de consola y, si falla, pasos mínimos de reproducción. El reporte completo se guarda en `web/frontend/e2e/reportes/` (un archivo por ejecución, p. ej. `AAAA-MM-DD-tNN.md`). Cada fallo se registra además con **una línea** en `docs/TABLERO.md` §5 (dirigida a Codex, con el enlace al reporte).
+Por flujo: estado (OK / FALLA / BLOQUEADO / NO VERIFICADO), navegador, ancho, tema, capturas, errores de consola y, si falla, pasos mínimos de reproducción. El reporte completo se guarda en `web/frontend/e2e/reportes/` (un archivo por ejecución, p. ej. `AAAA-MM-DD-tNN.md`). Cada fallo se registra además con **una línea** en `docs/gestion/TABLERO.md` §5 (dirigida a Codex, con el enlace al reporte).

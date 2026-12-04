@@ -12,7 +12,7 @@
 | `datos/e3_confianza_fija.csv` | E3 con C fija ∈ {0,5; 0,75; 0,9; 1}, con rechazo "contraria" y "statu quo" |
 | `datos/e3_rechazo_contraria_vs_statu_quo.csv` | Factorial de E3 con las dos semánticas del rechazo, cada una con Wilcoxon-Holm frente a E1 y E2 (`es_base` marca la del caso principal) |
 | `datos/frontera_q0_duracion.csv` | Exploración adicional: Q0 × duración del bloqueo (fuera del diseño de la propuesta), E3 con ambas semánticas del rechazo |
-| `datos/calibracion_estratificada.json` | Calibración estratificada (5 continuar, 5 desviar, 5 límite) con el cliente determinista. **No es la calibración con un LLM real**: ver `docs/calibracion_agente.md` |
+| `datos/calibracion_estratificada.json` | Calibración estratificada (5 continuar, 5 desviar, 5 límite) con el cliente determinista. **No es la calibración con un LLM real**: ver `docs/03_arquitectura_hitl/calibracion_agente.md` |
 | `datos/metadatos.json` | Fecha, commit, árbol de git limpio, versiones de Python y de las librerías numéricas, semilla y tiempo de ejecución (T-15) |
 | `figuras/fig3…fig7` | Figuras del informe y del artículo |
 | `sensibilidad/q0_095_100/` | Sensibilidad «lote recién cosechado» (Q0 ~ U(0,95; 1,00), rechazo «statu quo»): factorial, pruebas, LMM, campañas, semántica del rechazo, E3 con C fija y figuras (T-46) |

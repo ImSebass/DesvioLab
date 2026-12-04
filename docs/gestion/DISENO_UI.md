@@ -1,7 +1,7 @@
 # DISENO_UI.md — Sistema de diseño del sitio de simulación DesvioLab
 
-> Para: **Claude Code**, que implementa `web/` desde T-37 (antes, Codex CLI). Fuente visual: `Referencias/Referencia1.png` … `Referencia4.png`.
-> Los datos que se muestran salen **solo** de `sim_core/contracts.py` (ver `docs/TABLERO.md`). Las ecuaciones y umbrales, de `CLAUDE.md`.
+> Para: **Claude Code**, que implementa `web/` desde T-37 (antes, Codex CLI). Fuente visual: `docs/gestion/referencias_ui/Referencia1.png` … `Referencia4.png`.
+> Los datos que se muestran salen **solo** de `sim_core/contracts.py` (ver `docs/gestion/TABLERO.md`). Las ecuaciones y umbrales, de `CLAUDE.md`.
 > Los valores hex son **estimados por muestreo visual** de las capturas; respétalos como tokens, no los repitas sueltos en el CSS.
 
 ---

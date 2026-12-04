@@ -10,13 +10,13 @@ Instrucciones operativas para los agentes (Claude Code, Codex CLI y Antigravity 
 | Codex CLI | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas; **no escribe código** | Solo sus reportes en `auditoria/revisiones/` |
 | Antigravity CLI | QA funcional y E2E (`auditoria/PLAN_QA_E2E.md`); no modifica código de producción | `web/frontend/e2e/**` (reportes en `web/frontend/e2e/reportes/`) |
 
-`docs/TABLERO.md` es compartido: Claude Code marca las tareas y Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus peticiones van en su reporte de `auditoria/revisiones/` y Claude Code las traslada a §5 (*Solicitudes*) o al backlog.
+`docs/gestion/TABLERO.md` es compartido: Claude Code marca las tareas y Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus peticiones van en su reporte de `auditoria/revisiones/` y Claude Code las traslada a §5 (*Solicitudes*) o al backlog.
 
 ## Flujo por tarea
 
 spec (en `auditoria/BACKLOG_MEJORAS.md`) → implementación → integración → punto de control → cierre.
 
-1. Claude Code marca la tarea `[~]` en `docs/TABLERO.md` y crea la rama desde `main`: `tNN-descripcion` (dos dígitos, minúsculas, sin tildes, guiones). Si la tarea separa spec y código: `tNNa-…` antes que `tNNb-…`.
+1. Claude Code marca la tarea `[~]` en `docs/gestion/TABLERO.md` y crea la rama desde `main`: `tNN-descripcion` (dos dígitos, minúsculas, sin tildes, guiones). Si la tarea separa spec y código: `tNNa-…` antes que `tNNb-…`.
 2. Implementa solo lo especificado, con sus pruebas unitarias.
 3. Con la definición de terminado en verde: `merge --no-ff` en `main`, borra la rama, marca `[x] revisión y E2E pendientes` y añade la entrada en `CLAUDE.md` §11.
 4. **Punto de control (por lotes):** Codex revisa los diffs integrados desde el punto anterior, ejecuta las pruebas y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E de las tareas del lote. Claude Code no edita esos reportes: registra la resolución de cada hallazgo en `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md` (reporte, hallazgo, commit, nota). Con todo en verde, la tarea pasa a `[x]`.

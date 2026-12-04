@@ -3,7 +3,7 @@
 - **Fecha:** 2026-11-24
 - **Auditor:** Claude Code (líder técnico / revisor)
 - **Nota (T-37, 2026-11-24):** los responsables ("Resp.") de esta auditoría siguen el reparto vigente cuando se escribió. Desde T-37 toda la implementación la hace Claude Code y Codex solo revisa y prueba (`CLAUDE.md` §9.1); los responsables actuales están en `auditoria/BACKLOG_MEJORAS.md`.
-- **Alcance:** repositorio completo en `main` (`7de3600`) más el árbol de trabajo sin confirmar (`web/frontend/`, `web/backend/`, `web/README.md`, `web/package.json` y la modificación de `docs/TABLERO.md`).
+- **Alcance:** repositorio completo en `main` (`7de3600`) más el árbol de trabajo sin confirmar (`web/frontend/`, `web/backend/`, `web/README.md`, `web/package.json` y la modificación de `docs/gestion/TABLERO.md`).
 - **Modo:** solo lectura. No se modificó código ni documentación. Las únicas escrituras son los archivos de `auditoria/` y temporales fuera del repo (un build de Vite en `%TEMP%`, que se borró, y un script de sondeo en el scratchpad de la sesión).
 
 ## Resumen ejecutivo
@@ -36,7 +36,7 @@ Entorno: el `.venv` es de Windows (Python 3.11.9). El `python3` de WSL (3.14.4) 
 ## 1. Arquitectura
 
 ### ARQ-01 · El sitio web completo no está versionado — ALTA · S · Codex (implementación) + Claude Code (revisión)
-- **Evidencia:** `git status --short` → `?? web/README.md`, `?? web/backend/`, `?? web/frontend/`, `?? web/package.json`. `git ls-files` solo contiene de `web/` los archivos `web/.gitkeep`, `web/public/img/*` y `web/public/data/**`. `docs/TABLERO.md` marca W1–W13 como `[x]`.
+- **Evidencia:** `git status --short` → `?? web/README.md`, `?? web/backend/`, `?? web/frontend/`, `?? web/package.json`. `git ls-files` solo contiene de `web/` los archivos `web/.gitkeep`, `web/public/img/*` y `web/public/data/**`. `docs/gestion/TABLERO.md` marca W1–W13 como `[x]`.
 - **Impacto:** el código de cinco vistas, la capa de datos y `contracts.ts` dependen solo de la sincronización de OneDrive. No hay historial ni forma de revisar o revertir cambios, y un clon limpio no tiene sitio web. `sim_core/telemetry.py` lee un archivo que tampoco está versionado (ARQ-02).
 - **Recomendación:** confirmar `web/frontend/` (sin `node_modules`, `dist`, `.cache`), `web/backend/` (sin `.venv`), `web/README.md` y `web/package.json` en una rama, revisarlos y fusionarlos. Antes, verificar que `.gitignore` excluya `web/backend/.venv/` y `web/frontend/.cache/` (hoy lo hacen los patrones genéricos `.venv/` y `.cache/`).
 
@@ -76,7 +76,7 @@ Entorno: el `.venv` es de Windows (Python 3.11.9). El `python3` de WSL (3.14.4) 
 - **Recomendación:** (a) exportar y precalentar r007 con `semilla = 42 + 7`; (b) incluir la semilla y un hash de las sobrescrituras en el identificador de corridas no canónicas (p. ej. `fresa-D3-E3-r007-s49` o `…-custom-<hash8>`), o rechazar con 409 los `POST` que choquen con un `run_id` canónico. Requiere decidir si cambia el contrato (`CONTRACT_VERSION` minor) → Claude Code.
 
 ### FUN-02 · E3 no reabre la decisión tras un rechazo (solicitud 10 abierta) — ALTA · M · Claude Code (spec: regla en `CLAUDE.md` §6) + Codex (implementación)
-- **Evidencia:** `sim_core/strategies.py:405-411` `requiere_nueva_decision = (not self.decisiones or rec.accion != self.ultima_accion_recomendada or reporte_actual != self.ultimo_reporte_decidido)`. `docs/TABLERO.md` §5, fila 10: "Pendiente", con el caso reproducible (fresa D3 E3, semilla 44, r = 2, `q0=0.75`, …, rechazo a t = 3,57 h y siguiente decisión a t = 75,57 h, valor 0 %).
+- **Evidencia:** `sim_core/strategies.py:405-411` `requiere_nueva_decision = (not self.decisiones or rec.accion != self.ultima_accion_recomendada or reporte_actual != self.ultimo_reporte_decidido)`. `docs/gestion/TABLERO.md` §5, fila 10: "Pendiente", con el caso reproducible (fresa D3 E3, semilla 44, r = 2, `q0=0.75`, …, rechazo a t = 3,57 h y siguiente decisión a t = 75,57 h, valor 0 %).
 - **Impacto:** E3 pierde lotes que la regla E2 rescata, lo que sesga la comparación de H2. El informe (§4.5) ya atribuye a esto un desperdicio de E3 del 3–20 % en la exploración.
 - **Recomendación:** implementar la propuesta de la solicitud 10 (nueva decisión, como máximo una por hora, cuando la acción vigente lleve a pérdida, y escalamiento tras un segundo rechazo), con una prueba del caso reproducible. Antes, Claude Code debe registrar la regla en `CLAUDE.md` §6 y §11.
 
@@ -231,7 +231,7 @@ Entorno: el `.venv` es de Windows (Python 3.11.9). El `python3` de WSL (3.14.4) 
 
 | ID | Sev. | Hallazgo | Evidencia |
 |---|---|---|---|
-| DOC-01 | MEDIA | El árbol de `CLAUDE.md` §1 no coincide con el repo | No incluye `sim_core/simulate.py`, `scripts/`, `docs/01_…04_`, `docs/calibracion_agente.md` ni `web/frontend` + `web/backend` (el árbol muestra `web/` como raíz de Vite) |
+| DOC-01 | MEDIA | El árbol de `CLAUDE.md` §1 no coincide con el repo | No incluye `sim_core/simulate.py`, `scripts/`, `docs/01_…04_`, `docs/03_arquitectura_hitl/calibracion_agente.md` ni `web/frontend` + `web/backend` (el árbol muestra `web/` como raíz de Vite) |
 | DOC-02 | MEDIA | El stack declarado no es el real | `CLAUDE.md` §9.3 y `DISENO_UI.md` §7–8: Recharts, Leaflet, CARTO. `web/frontend/package.json`: solo `katex`, `react` y `react-dom`. El mapa es local (solicitud 8) |
 | DOC-03 | MEDIA | Configuración del LLM mal documentada | FUN-05 |
 | DOC-04 | MEDIA | Los roles cambiaron | `CLAUDE.md` §9.1 asigna `sim_core/**` y `tests/**` a Antigravity; esta auditoría asigna la implementación a Codex y el QA/E2E a Antigravity **Resuelto el 2026-11-24 (ver CLAUDE.md §11).** |

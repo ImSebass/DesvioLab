@@ -1,6 +1,6 @@
 """Contratos JSON compartidos entre sim_core (Python) y web (TypeScript).
 
-Dueño: Claude Code. Antigravity y Codex solo leen este archivo; los cambios se piden en docs/TABLERO.md.
+Dueño: Claude Code. Antigravity y Codex solo leen este archivo; los cambios se piden en docs/gestion/TABLERO.md.
 Cualquier cambio de forma sube CONTRACT_VERSION (semver):
   - patch: documentación / campos opcionales nuevos con valor por defecto
   - minor: campos nuevos que la web debe mostrar, o cambio de significado de un campo existente

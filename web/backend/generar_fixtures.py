@@ -91,7 +91,10 @@ def confianza(producto):
 
 def main():
     tablero = (
-        (RAIZ / "docs/TABLERO.md").read_text(encoding="utf-8").split("### 3.3", 1)[1].split("### 3.4", 1)[0]
+        (RAIZ / "docs/gestion/TABLERO.md")
+        .read_text(encoding="utf-8")
+        .split("### 3.3", 1)[1]
+        .split("### 3.4", 1)[0]
     )
     bloques = re.findall(r"```json\s*(.*?)\s*```", tablero, re.DOTALL)
     tipos = (

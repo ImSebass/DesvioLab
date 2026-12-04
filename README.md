@@ -18,8 +18,9 @@ La especificación completa (ecuaciones, parámetros y supuestos) está en [`CLA
 | `tests/` | Pruebas de verificación y validación (`python -m pytest -q`) |
 | `scripts/` | `correr_experimentos.py` (diseño factorial, estadística, figuras) y `explorar_frontera.py` (exploración adicional en D3) |
 | `web/` | Sitio de simulación: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures históricos), `web/public/data/` (datos exportados por `sim_core`) |
-| `auditoria/` | Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones y revisiones de tareas |
-| `docs/` | Diseño de la interfaz, tablero de coordinación y entregables (PRISMA, modelo matemático, arquitectura HITL, resultados y artículo) |
+| `docs/` | Documentación por fases (PRISMA, modelo matemático, arquitectura HITL, resultados y artículo), entregables en Word/PDF y gestión (tablero, diseño de la interfaz). Índice: [`docs/README.md`](docs/README.md) |
+| `auditoria/` | Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Índice: [`auditoria/README.md`](auditoria/README.md) |
+| `material/` | Material local no versionado: propuesta, guías de estudio y póster (ver [`material/README.md`](material/README.md)) |
 
 ## Instalación
 
@@ -110,7 +111,7 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 | `DESVIOLAB_LLM_MODEL` | Modelo (por defecto `gpt-4o-mini`). |
 | `DESVIOLAB_PERMITIR_LLM` | `1` para que la API HTTP acepte `usar_llm=true`; con cualquier otro valor responde HTTP 422 (T-07). |
 
-Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/calibracion_agente.md`](docs/calibracion_agente.md). La publicada (15/15) se hizo sin LLM real (`determinista_local`); la real se prepara con `scripts/calibrar_agente_llm.py`, que sin `--ejecutar` solo estima el costo.
+Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/03_arquitectura_hitl/calibracion_agente.md`](docs/03_arquitectura_hitl/calibracion_agente.md). La publicada (15/15) se hizo sin LLM real (`determinista_local`); la real se prepara con `scripts/calibrar_agente_llm.py`, que sin `--ejecutar` solo estima el costo.
 
 **Gemini.** Los dos usos admiten Gemini por su capa de compatibilidad con OpenAI. Basta poner `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` en `DESVIOLAB_LLM_API_URL` o en `DESVIOLAB_CHAT_API_URL`, la clave de Google AI Studio y un modelo vigente, por ejemplo `gemini-3.1-flash-lite`. Los nombres de modelo cambian: hay que consultar la lista oficial antes de configurarlo.
 
@@ -136,7 +137,7 @@ El proyecto lo construyen tres agentes (reparto vigente desde el 2026-11-24, T-3
 - **Codex CLI** — revisor y tester: revisa los diffs integrados y ejecuta las pruebas en los puntos de control; no escribe código. Deja sus reportes en `auditoria/revisiones/`.
 - **Antigravity CLI** — QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción. Escribe en `web/frontend/e2e/`.
 
-Flujo por tarea: spec → implementación → integración → punto de control (revisión y E2E por lotes) → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/TABLERO.md`](docs/TABLERO.md).
+Flujo por tarea: spec → implementación → integración → punto de control (revisión y E2E por lotes) → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/gestion/TABLERO.md`](docs/gestion/TABLERO.md).
 
 ## Desarrollo
 
@@ -155,4 +156,4 @@ Ramas, mensajes de commit y propiedad de archivos: [`AGENTS.md`](AGENTS.md) y [`
 
 ## Aviso
 
-`Propuesta Final.docx`, la fuente académica, contiene datos personales de los autores (documentos de identidad y correos), así que **no se versiona**. Desde T-01 está en `.gitignore`, y en T-04 se retiró de todo el historial con `git filter-repo`; los hashes anteriores a esa reescritura se traducen con `auditoria/revisiones/T-04_mapa_hashes.md`. Quien necesite el documento lo pide al equipo. Si alguna vez se versiona, debe ser una versión anonimizada.
+`Propuesta Final.docx`, la fuente académica, contiene datos personales de los autores (documentos de identidad y correos), así que **no se versiona**. Desde T-01 está en `.gitignore`, y en T-04 se retiró de todo el historial con `git filter-repo`; los hashes anteriores a esa reescritura se traducen con `auditoria/revisiones/T-04_mapa_hashes.md`. Quien necesite el documento lo pide al equipo; la copia local va en `material/propuesta/` (ignorada). Si alguna vez se versiona, debe ser una versión anonimizada.

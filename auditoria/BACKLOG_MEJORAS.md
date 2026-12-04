@@ -24,20 +24,31 @@
 - **Estado:** integrada el 2026-11-26 (`t47a` spec + contrato 1.5.0, `t47b` código); revisión y E2E pendientes. Spec en `CLAUDE.md` §6 («Asistente conversacional de la Sala IA»). La calibración real con LLM está preparada (`scripts/calibrar_agente_llm.py`) y **no se ha ejecutado**: necesita la autorización del equipo.
 - **E2E (Antigravity):** S-01 a S-06 de la lista de la tarea (Sala sin API, con API y chat bloqueado, con chat habilitado mediante un proveedor de prueba, límite por sesión, ciclo pendiente y lote sin alerta).
 
+### T-54 · Reorganización de carpetas (pedido del equipo, 2026-12-03; opción A) — integrada el 2026-12-03 (revisión pendiente; E2E: no aplica)
+- **Responsable:** Claude Code (rama `t54-reorganizar-carpetas`) · revisión: Codex · E2E: no aplica (no cambia código de producción ni datos).
+- **Descripción:** ordenar el repositorio por tipo de contenido sin mover el código (`sim_core/`, `web/`, `scripts/`, `tests/` quedan igual, para no romper imports, empaquetado ni CI). Raíz solo con README, `CLAUDE.md`, `AGENTS.md` y configuración. Movimientos:
+  - `docs/TABLERO.md`, `docs/DISENO_UI.md` → `docs/gestion/`; `Referencias/` → `docs/gestion/referencias_ui/`.
+  - `docs/calibracion_agente.md` → `docs/03_arquitectura_hitl/calibracion_agente.md`.
+  - `docs/entregables/` → `docs/05_entregables/`.
+  - Material local no versionado de la raíz (propuesta `.docx`/`.pdf`, guías de estudio, póster) → `material/` (ignorada por `.gitignore`, salvo su `README.md`).
+  - `auditoria/PARA_LA_TUTORA.md` (nota de redirección) se elimina; la ruta queda en el mapa.
+  - Índices nuevos: `docs/README.md` y `auditoria/README.md`; mapa de rutas viejas → nuevas en `auditoria/revisiones/T-54_mapa_rutas.md`.
+- **Criterios:** rutas actualizadas en el código, las pruebas, los scripts y la documentación viva; **no** se editan los reportes de Codex y Antigravity ni las entradas históricas (CLAUDE.md §11, `auditoria/revisiones/`, bitácora del tablero), que se traducen con el mapa; `pytest`, `ruff check`, `ruff format --check` en verde; `scripts/generar_documentos.py` escribe en `docs/05_entregables/`.
+
 ### T-53 · Documentos entregables en APA 7 — integrada el 2026-11-27 (revisión pendiente; E2E: no aplica)
-- **Alcance:** solo documentación. Cinco documentos en `docs/entregables/` (informe final, artículo, documento para el docente, adenda a la propuesta y anexos técnicos A–G), generados con `scripts/generar_documentos.py` desde los Markdown; correcciones de redacción del lote 5 (I8, I9, I10, M4–M7); `PARA_LA_TUTORA.md` → `PARA_EL_DOCENTE.md`.
-- **Pendiente del equipo:** nombre de la universidad y curso para la portada (no figuran en la propuesta), revisión de `docs/entregables/fuentes/referencias_por_verificar.md` y dibujo de los diagramas Mermaid de los anexos (hoy se transcribe su código).
+- **Alcance:** solo documentación. Cinco documentos en `docs/05_entregables/` (informe final, artículo, documento para el docente, adenda a la propuesta y anexos técnicos A–G), generados con `scripts/generar_documentos.py` desde los Markdown; correcciones de redacción del lote 5 (I8, I9, I10, M4–M7); `PARA_LA_TUTORA.md` → `PARA_EL_DOCENTE.md`.
+- **Pendiente del equipo:** nombre de la universidad y curso para la portada (no figuran en la propuesta), revisión de `docs/05_entregables/fuentes/referencias_por_verificar.md` y dibujo de los diagramas Mermaid de los anexos (hoy se transcribe su código).
 - **Siguen abiertos:** los hallazgos de código del lote 5 (B1, B2, I1–I7, I11, M1–M3, M8) y el E2E S-01..S-07.
 
 ### T-52 · Segunda calibración del agente con `gemini-4-carbon` (trabajo futuro)
-- **Origen:** T-51, opción 2. Preregistro en `docs/calibracion_agente.md` §7 (commit `42516ab`), anterior a cualquier ejecución.
+- **Origen:** T-51, opción 2. Preregistro en `docs/03_arquitectura_hitl/calibracion_agente.md` §7 (commit `42516ab`), anterior a cualquier ejecución.
 - **Bloqueo:** la cuenta está en el nivel gratuito, donde `gemini-4-carbon` tiene cupo 0 (HTTP 429). El equipo decidió no activar la facturación por ahora.
 - **Para ejecutarla:** activar la facturación en Google AI Studio y lanzar el comando del §7. Costo estimado: unos USD 0,46 (el doble desde el 1-dic-2026); tope USD 1.
 - **Lectura:** si pasa (≥ 12 de 15), el sustituto queda validado frente a ese modelo. Si falla, no se cambian las instrucciones ni se repite; la opción 3 (prompt revisado) sería una calibración nueva con casos nuevos.
 
 ### T-49 · Calibración del agente con LLM real — integrada el 2026-11-26 (revisión pendiente; E2E: no aplica)
-- Resultado: `gemini-3.1-flash-lite`, 15 casos estratificados, acuerdo 7/15 (47 %), κ = 0. **No supera el 80 %.** No se reajusta el sustituto (`docs/calibracion_agente.md` §6).
-- **T-51 (2026-11-26):** se aplicaron las opciones 1 y 2. La 2 está preregistrada (`gemini-4-carbon`), pero bloqueada por el nivel gratuito (HTTP 429, cupo 0). Hace falta activar la facturación o hacer un preregistro nuevo (`docs/calibracion_agente.md` §8). Opciones originales: (1) reportar tal cual; (2) otro modelo, con el modelo y el criterio fijados antes de correr; (3) prompt revisado como calibración nueva y declarada; (4) LLM que solo explica y elige sobre los valores esperados calculados.
+- Resultado: `gemini-3.1-flash-lite`, 15 casos estratificados, acuerdo 7/15 (47 %), κ = 0. **No supera el 80 %.** No se reajusta el sustituto (`docs/03_arquitectura_hitl/calibracion_agente.md` §6).
+- **T-51 (2026-11-26):** se aplicaron las opciones 1 y 2. La 2 está preregistrada (`gemini-4-carbon`), pero bloqueada por el nivel gratuito (HTTP 429, cupo 0). Hace falta activar la facturación o hacer un preregistro nuevo (`docs/03_arquitectura_hitl/calibracion_agente.md` §8). Opciones originales: (1) reportar tal cual; (2) otro modelo, con el modelo y el criterio fijados antes de correr; (3) prompt revisado como calibración nueva y declarada; (4) LLM que solo explica y elige sobre los valores esperados calculados.
 
 ### T-48 · La Sala usa el rechazo «statu quo» del simulador — integrada el 2026-11-26 (revisión y E2E pendientes)
 - **Decisión del equipo:** rechazar = «no hagas eso». La regla está en `CLAUDE.md` §6 («Rechazo en el modo interactivo»). Contrato 1.6.0 (`DecisionOperador.aceptada`); el servidor fija la acción con el modo por defecto.
@@ -51,7 +62,7 @@
 - **Estado:** **hecha** (`3876c4a`, implementación de Codex con el reparto anterior). E2E F-01 y F-10 en un clon limpio: pendientes para el punto de control 2.
 - **Responsable:** implementación: Codex (rama `t01-versionar-web`, incluidos los cambios de `.gitignore`) · spec, revisión e integración: Claude Code · E2E: Antigravity (F-01, F-10 en un clon limpio)
 - **Descripción:** confirmar en la rama `t01-versionar-web` el frontend, el backend alias y los documentos web que hoy están sin seguimiento, sin artefactos.
-- **Archivos:** `web/frontend/**` (excepto `node_modules/`, `dist/`, `.cache/`), `web/backend/**` (excepto `.venv/`), `web/README.md`, `web/package.json`, `docs/TABLERO.md` (diff pendiente), `.gitignore` (agregar de forma explícita `web/frontend/.cache/`, `web/backend/.venv/`, `web/frontend/dist/` y `Propuesta Final.docx`, este último como preparación de T-04).
+- **Archivos:** `web/frontend/**` (excepto `node_modules/`, `dist/`, `.cache/`), `web/backend/**` (excepto `.venv/`), `web/README.md`, `web/package.json`, `docs/gestion/TABLERO.md` (diff pendiente), `.gitignore` (agregar de forma explícita `web/frontend/.cache/`, `web/backend/.venv/`, `web/frontend/dist/` y `Propuesta Final.docx`, este último como preparación de T-04).
 - **Criterios de aceptación:**
   - `git status` limpio tras el commit.
   - `git ls-files web/frontend | grep -E "node_modules|dist/|\.cache"` sale vacío.
@@ -64,7 +75,7 @@
 
 #### t02a · Spec y contrato — Claude Code · **Hecha** (revisión pendiente)
 - **Rama:** `t02a-run-id-spec` · **E2E:** no aplica
-- **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.2.0, minor siguiente: 1.1.0 la usó t34a y docstring de `run_id`), `docs/TABLERO.md` (nota de contrato).
+- **Archivos:** `CLAUDE.md` §5 (regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`) y §11, `sim_core/contracts.py` (`CONTRACT_VERSION` 1.2.0, minor siguiente: 1.1.0 la usó t34a y docstring de `run_id`), `docs/gestion/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla y el formato quedan escritos en `CLAUDE.md`; `pytest -q` sigue en verde con la versión nueva.
 
 #### t02b · Implementación — Claude Code · **Hecha** (revisión y E2E pendientes)
@@ -82,7 +93,7 @@
 #### t34a · Regla y contrato — Claude Code · **Hecha**
 - **Rama:** `t34a-incertidumbre-spec` · **E2E:** no aplica
 - **Ajuste t34a2 (rama `t34a2-ajustes`, hecha):** E2 y E3 deciden con la cinética nominal; `conocer_cinetica` como sensibilidad en §7; contrafactual y `A_n` con la dinámica muestreada; `test_vensim.py` sigue en modo nominal sin regenerar CSV.
-- **Archivos:** `CLAUDE.md` §5 (regla exacta, marcada `SUPUESTO`) y §11; `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0: `ResultadoCorrida.parametros` lleva los valores usados en la corrida); `docs/TABLERO.md` (nota de contrato).
+- **Archivos:** `CLAUDE.md` §5 (regla exacta, marcada `SUPUESTO`) y §11; `sim_core/contracts.py` (`CONTRACT_VERSION` 1.1.0: `ResultadoCorrida.parametros` lleva los valores usados en la corrida); `docs/gestion/TABLERO.md` (nota de contrato).
 - **Criterios de aceptación:** la regla define distribución, truncamiento, independencia, frecuencia de muestreo, números aleatorios comunes, orden de extracción, modo nominal, qué `k` usan las estrategias y dónde se reporta; `pytest -q` sigue en verde con la versión nueva.
 
 #### t34b · Implementación — Claude Code · **Hecha y revisada** (Codex lote 2); datos regenerados en T-36; E2E con el lote 4
@@ -110,7 +121,7 @@
 
 #### t03a · Regla y contrato — Claude Code · **Hecha** (revisión pendiente)
 - **Rama:** `t03a-e3-reconsulta-spec` · **E2E:** no aplica
-- **Archivos:** `CLAUDE.md` §6 y §11 (regla de re-consulta y escalamiento al segundo rechazo), `sim_core/contracts.py` (literal `"segundo_rechazo"` y `CONTRACT_VERSION` minor), `docs/TABLERO.md` (solicitud 10 → en curso).
+- **Archivos:** `CLAUDE.md` §6 y §11 (regla de re-consulta y escalamiento al segundo rechazo), `sim_core/contracts.py` (literal `"segundo_rechazo"` y `CONTRACT_VERSION` minor), `docs/gestion/TABLERO.md` (solicitud 10 → en curso).
 - **Criterios de aceptación:** la regla queda en `CLAUDE.md` §6 sin ambigüedad (condición, frecuencia y escalamiento); `test_contracts.py` en verde.
 
 #### t03b · Implementación — Claude Code · **Hecha y revisada** (Codex lote 2b; Antigravity lote 2b); resultados regenerados y documentados en T-36
@@ -136,7 +147,7 @@
 ### T-32 · Finales de línea normalizados con `.gitattributes` (revisión de T-01) — **bloquea T-02**
 - **Estado:** **hecha** (`c582eb4`, implementación de Codex con el reparto anterior).
 - **Responsable:** implementación: Codex (rama `t32-finales-de-linea`) · spec, revisión e integración: Claude Code · E2E: no aplica
-- **Motivo:** tras T-01 conviven CRLF y LF (p. ej. `docs/TABLERO.md` mezcla ambos y 35 archivos de `web/` aparecen modificados en Windows solo por el salto de la última línea). Debe integrarse antes de T-02 para que los diffs de las tareas siguientes no arrastren ruido de finales de línea.
+- **Motivo:** tras T-01 conviven CRLF y LF (p. ej. `docs/gestion/TABLERO.md` mezcla ambos y 35 archivos de `web/` aparecen modificados en Windows solo por el salto de la última línea). Debe integrarse antes de T-02 para que los diffs de las tareas siguientes no arrastren ruido de finales de línea.
 - **Descripción:**
   1. Crear `.gitattributes` en la raíz con `* text=auto`; `eol=lf` para `*.py`, `*.ts`, `*.tsx`, `*.js`, `*.json`, `*.md` y `*.css`; y `binary` para los binarios del repo (como mínimo `*.png`, `*.jpg`, `*.jpeg`, `*.gif`, `*.ico`, `*.pdf`, `*.docx`, `*.xlsx`, `*.woff`, `*.woff2`, `*.ttf`). El resto de textos (`.csv`, `.toml`, `.html`, `.geojson`, `.cjs`, `.txt`) queda bajo `text=auto`.
   2. Commit 1: solo `.gitattributes`.
@@ -153,7 +164,7 @@
 
 #### t05a · Documentación — Claude Code · **Hecha** (revisión pendiente)
 - **Rama:** `t05a-env-documentacion` · **E2E:** no aplica
-- **Archivos:** `README.md` §5, `docs/calibracion_agente.md` §4, `CLAUDE.md` §6.
+- **Archivos:** `README.md` §5, `docs/03_arquitectura_hitl/calibracion_agente.md` §4, `CLAUDE.md` §6.
 - **Criterios de aceptación:** los tres documentos nombran `DESVIOLAB_LLM_API_KEY`/`OPENAI_API_KEY`, `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` y `DESVIOLAB_PERMITIR_LLM`, y remiten a `.env.example`.
 
 #### t05b · Implementación — Claude Code · **Hecha** (revisión pendiente). `cargar_env()` busca `.env` desde el directorio de trabajo (`find_dotenv(usecwd=True)`) y no pisa variables definidas; una variable vacía en `.env` cae al valor por defecto.
@@ -264,17 +275,17 @@
 ### T-18 · Documentación alineada (DOC-01…DOC-06)
 - **Responsable:** Claude Code (spec, implementación e integración) · E2E: no aplica
 - **División:** todos los archivos son de Claude Code (`CLAUDE.md`, `docs/**`, `README.md`, `AGENTS.md`), así que solo existe **t18a** (rama `t18a-documentacion`); no hay t18b.
-- **Archivos:** `CLAUDE.md` §1 (incluida la fuente académica externa o anonimizada, procedente de T-04), §3.6, §5, §6, §8, §9.3, §11; `docs/DISENO_UI.md` §1, §6, §7, §8; `docs/TABLERO.md` §1, §3.2, §4; `docs/02_modelo_matematico/guia_vensim.md` §6; `docs/03_arquitectura_hitl/*`; `README.md` (incluido el aviso de datos personales, procedente de T-04); `AGENTS.md` (nuevo).
+- **Archivos:** `CLAUDE.md` §1 (incluida la fuente académica externa o anonimizada, procedente de T-04), §3.6, §5, §6, §8, §9.3, §11; `docs/gestion/DISENO_UI.md` §1, §6, §7, §8; `docs/gestion/TABLERO.md` §1, §3.2, §4; `docs/02_modelo_matematico/guia_vensim.md` §6; `docs/03_arquitectura_hitl/*`; `README.md` (incluido el aviso de datos personales, procedente de T-04); `AGENTS.md` (nuevo).
 - **Criterios:** cada fila ❌/🕒 de `VALIDACION_DOCUMENTACION.md` queda resuelta o justificada.
 - **Pruebas:** `test_contracts.py` (los ejemplos de `TABLERO.md` §3.3 siguen validando).
 - **Estado (2026-11-24): hecha en parte en `t18a-documentacion`.** Resuelto: árbol de `CLAUDE.md` §1 y stack real en §9.3; σ y truncamiento de la incertidumbre en §5; tirada única de aceptación declarada como `SUPUESTO` en §3.6 (DOC-06, parte FUN-03) y en `modelo_matematico.md` §6; estado de las pruebas en §8; `DISENO_UI.md` §1, §6, §7 y §8 (rutas, componentes reales, gráficas SVG, mapa esquemático local); `TABLERO.md` W1/W2 (rutas), §3.2 (404 y `X-Contract-Version`) y §4 (61 corridas); `guia_vensim.md` §6; `README.md` (estructura, instalación en bash/WSL, sección "Desarrollo", aviso del historial); `AGENTS.md` (nuevo).
 - **Partes excluidas** (las cambiará otra tarea; se documentan cuando esa tarea esté integrada):
   - **Pendiente tras T-02** (t02a): `CLAUDE.md` §5, regla "réplica r ⇒ semilla 42 + r" y formato del `run_id`; `TABLERO.md` §1 I4, nota sobre `fresa-D3-E3-r007` exportada con la semilla 42.
   - **Pendiente tras T-03** (t03a/t03b): `CLAUDE.md` §6, regla de nueva consulta tras un rechazo y escalamiento al segundo rechazo; `TABLERO.md` §5, cierre de la solicitud 10; `protocolo_hitl.md` §7 (L10); `docs/04_resultados_articulo/` (resultados de E3 regenerados).
-  - **Pendiente tras T-05** (t05a): variables del LLM y carga de `.env` en `CLAUDE.md` §6 (agentes), `README.md` §5, `docs/calibracion_agente.md` §4 y `arquitectura_tecnologica.md` §5.
+  - **Pendiente tras T-05** (t05a): variables del LLM y carga de `.env` en `CLAUDE.md` §6 (agentes), `README.md` §5, `docs/03_arquitectura_hitl/calibracion_agente.md` §4 y `arquitectura_tecnologica.md` §5.
   - **Pendiente tras T-12** (t12a): `CLAUDE.md` §6, modo interactivo de la Sala IA (cuántas decisiones admite una corrida); `protocolo_hitl.md` §8; `TABLERO.md` §3.2, 422 por decisión duplicada.
   - **Pendiente tras T-04:** redacción final de la fuente académica en `CLAUDE.md` (encabezado y §1) y del aviso de `README.md` (externa o anonimizada), una vez reescrito el historial.
-  - **Pendiente tras T-06:** `docs/calibracion_agente.md`, el log registra `"modelo": "gpt-4o-mini"` aunque el cliente sea determinista (FUN-06).
+  - **Pendiente tras T-06:** `docs/03_arquitectura_hitl/calibracion_agente.md`, el log registra `"modelo": "gpt-4o-mini"` aunque el cliente sea determinista (FUN-06).
   - **Pendiente tras T-07:** `CLAUDE.md` §5, validación de las sobrescrituras de `ConfigCorrida` (p. ej. `error_reporte` ∈ [−0,5; 0,5]); `README.md` §3, aviso sobre `usar_llm`.
   - **Pendiente tras T-09, T-17 y T-20:** `CLAUDE.md` §8, filas de `test_api.py`, de las pruebas del frontend y de la división de `test_reproducibility.py`.
   - **Pendiente tras T-10:** ruta de `corredor.geojson` en `CLAUDE.md` §1 y `DISENO_UI.md` §8 si se mueve a `sim_core/datos/`.
@@ -306,9 +317,9 @@
 | T-29 | **Hecha (rama `t18a-documentacion`).** Alinear la definición de terminado del encabezado del backlog y de `CONVENCIONES.md` §7 con `CLAUDE.md` §9.2 regla 9 | `auditoria/BACKLOG_MEJORAS.md`, `auditoria/CONVENCIONES.md` | Ambos remiten a la regla 9 (hoy dicen "`ruff` sin hallazgos nuevos" y "[Propuesta ampliada]") | revisión | Claude Code · Codex · no aplica |
 | T-30 | **Hecha (rama `t18a-documentacion`).** Actualizar la sección "Trabajo multiagente" de `README.md` con los roles definitivos | `README.md` | Describe hoy a Antigravity en `sim_core/`/`tests/` y a Codex en `web/`; debe remitir a `CLAUDE.md` §9.1 | revisión | Claude Code · Codex · no aplica |
 | T-31 | **Hecha (rama `t18a-documentacion`).** Ajustar el paso 2 del flujo de `CLAUDE.md` §9.1 y los carriles de la Ola 1 al esquema `tNNa`/`tNNb` | `CLAUDE.md` §9.1, `auditoria/BACKLOG_MEJORAS.md` (olas) | El paso 2 menciona la rama `tNNb-…` cuando hay división; t05a sale del carril A (agente LLM) al carril E (documentación) | revisión | Claude Code · Codex · no aplica |
-| T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Codex · no aplica |
+| T-33 | **Hecha (rama `t18a-documentacion`): bloque en `auditoria/revisiones/T-01_versionar_web.md`.** Pasar el bloque de verificación de T-01 de `docs/gestion/TABLERO.md` (texto suelto tras la tabla de la bitácora) a una fila de la bitácora o a un reporte enlazado | `docs/gestion/TABLERO.md` §6 | La bitácora vuelve a ser solo una tabla; la evidencia de T-01 sigue accesible | revisión | Claude Code · Codex · no aplica |
 | T-35 | Actualizar `web/README.md`, **después de T-12** · **Hecha** (revisión pendiente) | `web/README.md` | Documenta: (1) cuántas decisiones admite la Sala IA por corrida y si se re-consulta, según t12a; (2) aviso de seguridad para producción: `/api/*` sin autenticación ni límites, y `usar_llm` (estado tras T-07); (3) los parámetros duplicados en `web/backend` y `dominio.ts`, o su eliminación si T-11 ya se integró | revisión | Claude Code `t35-web-readme` · Codex · no aplica |
-| T-37 | **Hecha (rama `t37-roles-claude-unico`).** Reparto con Claude Code como único desarrollador; Codex revisor y tester; puntos de control por lotes | `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, este backlog, `docs/TABLERO.md` | Todos los documentos describen el mismo reparto y la misma definición de terminado | revisión | Claude Code `t37-roles-claude-unico` · Codex · no aplica |
+| T-37 | **Hecha (rama `t37-roles-claude-unico`).** Reparto con Claude Code como único desarrollador; Codex revisor y tester; puntos de control por lotes | `CLAUDE.md` §9.1–§9.2, `AGENTS.md`, `README.md`, `auditoria/CONVENCIONES.md`, este backlog, `docs/gestion/TABLERO.md` | Todos los documentos describen el mismo reparto y la misma definición de terminado | revisión | Claude Code `t37-roles-claude-unico` · Codex · no aplica |
 | T-38 | **Hecha (rama `t38-plan-autonomo`).** Guardar el plan autónomo con su estado y los hashes posteriores a T-04 | `auditoria/PLAN_AUTONOMO.md` | El plan se puede retomar si la sesión se corta | revisión | Claude Code `t38-plan-autonomo` · Codex · no aplica |
 | T-39 | Envío automático del supervisor por cercanía en la Sala IA (observación de Antigravity, E2E lote 2, F-07 paso 3) | `web/frontend/src/views/Sala.tsx`, `web/frontend/src/views/Sala.test.tsx` (nuevo) | Cuando el camión de la corrida mostrada está a < 10 km de Pamplona sin decisión (CLAUDE.md §2, escalamiento), la Sala envía **una sola vez** `POST /api/decision` con `actor = "supervisor"`, `escalado = true`, `motivo_escalamiento = "a_menos_de_10km_pamplona"` (valor del contrato 1.4.0) y la acción recomendada, igual que hoy al vencer el reloj de 2 h; hoy solo muestra «Escalado al supervisor» y espera a que se pulse Aceptar/Rechazar o venza el reloj. No cambia el simulador (que ya escala por cercanía) ni el contrato | Vitest: un solo envío por cercanía; E2E F-07 | Claude Code `t39-sala-envio-cercania` · Codex · Antigravity F-07 |
 | T-40 | `zip()` con `strict=` explícito (ruff B905, excluida en T-14) | `sim_core/stats.py`, `sim_core/metrics.py`, `scripts/*.py` | Cada `zip` lleva `strict=True` donde las secuencias deben tener igual longitud (y una prueba que lo justifique) o `strict=False` donde no; se quita B905 de `ignore` | `pytest -q`; resultados idénticos byte a byte | Claude Code `t40-zip-strict` · Codex · no aplica |
