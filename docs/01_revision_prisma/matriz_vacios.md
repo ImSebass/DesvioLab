@@ -8,7 +8,7 @@ Leyenda: ● cubre · ◐ cubre parcialmente o de forma indirecta · ○ no cubr
 |---|---|---|---|---|---|---|---|---|---|
 | P01 Chichi y Mamad (2025) | ◐ (CLD, sin simulación) | ○ | ? | ? | ○ | ● (I5.0) | ○ | ○ | ○ |
 | P02 Mao et al. (2026) | ? | ● (percepción de calidad) | ? | ? | ○ | ◐ | ○ | ? | ○ |
-| P03 Paredes y Salazar (2017) | ● | ◐ (factor de deterioro) | ○ | ○ | ○ | ○ | ○ | ○ | ● |
+| P03 Paredes Rodríguez y Salazar Ramos (2017) | ● | ◐ (factor de deterioro) | ○ | ○ | ○ | ○ | ○ | ○ | ● |
 | P04 Esteso et al. (2023) | ● | ? | ◐ (disrupciones) | ? | ○ | ○ | ○ | ○ | ○ |
 | P05 Jedermann et al. (2014) | ○ | ● (vida útil remanente) | ○ | ● | ◐ (FEFO a destinos cercanos) | ○ | ○ | ○ | ○ |
 | P06 Zomer y Bhoraskar (2021) | ○ | ? | ? | ? | ● (valor neto del redireccionamiento) | ○ | ○ | ○ | ○ |

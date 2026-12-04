@@ -1,6 +1,6 @@
 # Protocolo de colaboración humano-máquina (human-in-the-loop)
 
-**Fase 4 · Objetivo específico 4.** Esquema basado en los tipos y niveles de automatización de Parasuraman, Sheridan y Wickens (2000): la tecnología sugiere y el operador decide.
+**Fase 4 · Objetivo específico 4.** Esquema basado en los tipos y niveles de automatización de Parasuraman et al. (2000): la tecnología sugiere y el operador decide.
 
 ---
 

@@ -53,5 +53,10 @@ desktop.ini
 .idea/
 *.swp
 
+# --- Entregables Word/PDF: se regeneran con scripts/generar_documentos.py (T-53) ---
+docs/entregables/*.docx
+docs/entregables/*.pdf
+~$*.docx
+
 # --- Configuración local de agentes ---
 .claude/settings.local.json

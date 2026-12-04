@@ -16,7 +16,7 @@
 | `datos/metadatos.json` | Fecha, commit, árbol de git limpio, versiones de Python y de las librerías numéricas, semilla y tiempo de ejecución (T-15) |
 | `figuras/fig3…fig7` | Figuras del informe y del artículo |
 | `sensibilidad/q0_095_100/` | Sensibilidad «lote recién cosechado» (Q0 ~ U(0,95; 1,00), rechazo «statu quo»): factorial, pruebas, LMM, campañas, semántica del rechazo, E3 con C fija y figuras (T-46) |
-| `sensibilidad/q0_095_100_rechazo_contraria/` | Lo mismo con rechazo «contraria»: reproduce byte a byte la evidencia de T-36 |
+| `sensibilidad/q0_095_100_rechazo_contraria/` | Lo mismo con rechazo «contraria»: reproduce la evidencia de T-36 en los archivos verificados (seis CSV y las figuras 3 y 6 idénticos byte a byte; ver informe final §4.7) |
 | `evidencia/q0_095_100_rechazo_contraria/` | Resultados de T-36 (commit `fde365e`), que fueron el caso principal hasta T-46; ver su README |
 
 Paleta de las figuras: E1 `#C0793A`, E2 `#7B6CF0`, E3 `#1F95A8`. Pasa el validador de paleta (luminosidad, croma, separación para daltonismo y contraste) y cada estrategia tiene además un tramado o un patrón de línea propio, para que se distingan en impresión en blanco y negro.

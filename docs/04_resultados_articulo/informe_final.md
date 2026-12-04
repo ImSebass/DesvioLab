@@ -8,7 +8,7 @@ Docente: Jesus Enrique Duran
 > **Estado del documento:** borrador para revisión del docente.
 > - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-11-26 (T-46) desde un árbol limpio en `7fde0c8`, con semilla base 42, 30 réplicas y `usar_llm=false`.
 > - **Caso principal desde T-46:** calidad inicial `Q0 ~ U(0,80; 0,90)` y semántica del rechazo «statu quo». Son los supuestos del documento de ajustes metodológicos del equipo (16-nov-2026), anterior a DesvioLab y a cualquier resultado (`CLAUDE.md` §5 y §6).
-> - Los resultados anteriores (`Q0 ~ U(0,95; 1,00)`, rechazo «contraria», T-36) se conservan como evidencia en `evidencia/q0_095_100_rechazo_contraria/`. Se reproducen byte a byte con el código actual. **Qué cambió y por qué:** §4.7 y `auditoria/revisiones/T-46_comparativa.md`.
+> - Los resultados anteriores (`Q0 ~ U(0,95; 1,00)`, rechazo «contraria», T-36) se conservan como evidencia en `evidencia/q0_095_100_rechazo_contraria/`. Con el código actual y `--q0-recien-cosechado --rechazo contraria`, se reproducen byte a byte seis CSV (`factorial_celdas`, `pruebas_friedman_wilcoxon`, `lmm_valor_recuperado`, `campanas_confianza`, `campanas_confianza_10semillas` y `e3_confianza_fija`) y las figuras 3 y 6; `e3_rechazo_contraria_vs_statu_quo.csv` conserva las mismas cifras con un formato ampliado, y `metadatos.json` y las figuras 4 y 5 cambian (§4.7). **Qué cambió y por qué:** §4.7 y `auditoria/revisiones/T-46_comparativa.md`.
 > - Las secciones que dependen de trabajo **no ejecutado todavía** están marcadas: búsqueda PRISMA, contraste con Vensim y sesiones con operadores.
 > - Los datos están en `datos/`, las figuras en `figuras/` y los escenarios de sensibilidad en `sensibilidad/`.
 
@@ -39,18 +39,20 @@ Se evaluaron cinco escenarios de disrupción y cuatro productos (fresa, lechuga,
 - **E2 desvía todos los lotes en D3** porque, con la vía cerrada, su estimación de calidad vale 0. Esos desvíos son innecesarios en el 73–100 % de las réplicas (30 % en pollo). Con Q0 más bajo, E2 también desvía sin necesidad en el retraso severo y la falla de frío del pollo (D2 y D4) y en D4 de res, donde pierde hasta 7,9 pp frente a E1 y E3.
 - **Hipótesis:**
   - **H1 tiene apoyo parcial en el diseño principal**: en D3, E3 supera a E1 de forma significativa en fresa y pollo; E2 solo en pollo; ambas desperdician menos que E1.
-  - **H2 se sostiene**: E3 supera a E2 donde la regla desvía de más (70–100 % de las réplicas de D3 en fresa, res y lechuga). E2 supera a E3 en 16 de las 120 réplicas de D3, por el retardo de la decisión, un rechazo o un desvío tardío. La ventana de desvío no llega a cerrarse: E3 no desperdicia.
+  - **H2 se sostiene parcialmente**: E3 supera a E2 donde la regla desvía de más (70–100 % de las réplicas de D3 en fresa, res y lechuga). E2 supera a E3 en 16 de las 120 réplicas de D3, por el retardo de la decisión, un rechazo o un desvío tardío, pero la ventana de desvío no llega a cerrarse (E3 no desperdicia), y esa es la segunda parte de la hipótesis.
   - **H3 pasa a tener apoyo descriptivo**: en 11 de las 40 campañas de confianza el agente se equivoca ex post, y la confianza final sigue a la tasa de acierto (Spearman ρ = 0,49; p = 0,0015). Su contraste formal depende de la definición de A_n, que sigue abierta (T-43).
 
-El valor del desvío depende de predecir **si el lote será aceptado en destino**, no de un umbral de calidad estimado con la capacidad instantánea de la vía. Con el lote recién cosechado (sensibilidad, Q0 ~ U(0,95; 1,00)), ese riesgo desaparece y el diseño vuelve a no tener dilema: E1 no pierde ningún lote y E3 la iguala.
+El valor del desvío depende de predecir **si el lote será aceptado en destino**, no de un umbral de calidad estimado con la capacidad instantánea de la vía. Con el lote recién cosechado (sensibilidad, Q0 ~ U(0,95; 1,00)), ese riesgo desaparece y el diseño vuelve a no tener dilema: E1 no pierde ningún lote, y E3 la iguala en fresa, lechuga y res y queda 0,3 pp por debajo en pollo.
 
 ---
 
 ## 1. Introducción y objetivos
 
-En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al año. Las frutas y hortalizas aportan el 62 % de esa pérdida y la distribución el 20,6 % (DNP, 2024). El corredor Cúcuta–Pamplona–Bucaramanga registra cierres por deslizamientos en el tramo Pamplona–Bucaramanga (Vanguardia, 2024) y bloqueos de más de 30 h (El Tiempo, 2023).
+En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al año. Las frutas y hortalizas aportan el 62 % de esa pérdida y la distribución el 20,6 % (Departamento Nacional de Planeación [DNP], 2024). El corredor Cúcuta–Pamplona–Bucaramanga registra cierres por deslizamientos en el tramo Pamplona–Bucaramanga (Vanguardia, 2024) y bloqueos de más de 30 h (El Tiempo, 2023).
 
 **Pregunta:** ¿de qué manera las estrategias de desvío inteligente basadas en la colaboración humano-máquina mejoran la resiliencia operativa y reducen el desperdicio frente a disrupciones logísticas?
+
+**Tabla 1.** Objetivos específicos, productos y estado.
 
 | Objetivo específico | Producto | Estado |
 |---|---|---|
@@ -58,7 +60,7 @@ En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al
 | OE2 Modelo conceptual y matemático | `docs/02_modelo_matematico/` | Completo; **contraste con Vensim pendiente** |
 | OE3 Arquitectura tecnológica | `docs/03_arquitectura_hitl/arquitectura_tecnologica.md` | Completo (propuesta y emulación) |
 | OE4 Esquema humano-máquina | `docs/03_arquitectura_hitl/protocolo_hitl.md` | Completo; **sesiones por realizar** |
-| OE5 Simulación híbrida | `sim_core/` (312 pruebas: 311 aprobadas y 1 omitida hasta tener el CSV de Vensim) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
+| OE5 Simulación híbrida | `sim_core/` (344 pruebas al 2026-11-26: 343 aprobadas y 1 omitida hasta tener el CSV de Vensim; más 19 pruebas de la web) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
 | OE6 Evaluación de la resiliencia | este informe | Completo para el diseño 3 × 5 × 30 × 4 |
 
 ## 2. Estado del arte (preliminar)
@@ -82,6 +84,8 @@ El modelo completo está en `docs/02_modelo_matematico/modelo_matematico.md`. Su
 - **Pérdida:** el lote se rechaza si Q < 0,70 al llegar a Bucaramanga o si Q < 0,50 en cualquier momento.
 - **Ecuación (7) corregida (7′):** τ_rem = +∞ y Q_est = 0 cuando c(t) = 0, sin dividir por c.
 - **Integración:** RK4 con dt = 0,25 h y eventos localizados por bisección.
+
+**Tabla 2.** Parámetros cinéticos de los productos.
 
 | Producto | Ea (kJ/mol) | k_ref a 4 °C (h⁻¹) | Vida útil a 4 °C |
 |---|---|---|---|
@@ -130,17 +134,23 @@ El modelo completo está en `docs/02_modelo_matematico/modelo_matematico.md`. Su
 
 **Figura 3.** Valor recuperado medio (IC 95 %) por escenario, estrategia y producto.
 
-**Hallazgo 1 — El desperdicio aparece solo en D3 y solo en E1.** E1 pierde el lote completo en el 26,7 % de las réplicas de fresa, el 6,7 % de res y el 70 % de pollo. E2 y E3 tienen desperdicio 0 % en las 60 celdas.
+**Hallazgo 1 — El desperdicio aparece solo en D3 y solo en E1.** E1 pierde el lote completo en el 26,7 % de las réplicas de fresa, el 6,7 % de res y el 70 % de pollo. E2 y E3 tienen desperdicio 0 % en sus 40 celdas del diseño (de las 60 celdas producto × escenario × estrategia).
 
 **Hallazgo 2 — D0 y D1 no generan decisiones; D2 y D4 solo en pollo (y D4 en res).** En D0 y D1 no hay alerta y las tres estrategias son idénticas réplica a réplica (Friedman χ² = 0, p = 1). En D2 y D4 ocurre lo mismo en fresa y lechuga y en D2 de res. En pollo D2 y D4 y en res D4, Q_est baja de Q_d = 0,75 en algunas réplicas: E2 desvía, y E3 recomienda continuar, que es lo correcto.
 
-| D2 y D4 con decisiones | E1 = E3 (%) | E2 (%) | Desvíos de E2 (innecesarios) | Friedman p | E2 vs E1: p_Holm |
+**Tabla 3.** Escenarios D2 y D4 con decisiones de desvío.
+
+| D2 y D4 con decisiones | E1 ≈ E3 (%) | E2 (%) | Desvíos de E2 (innecesarios) | Friedman p | E2 vs E1: p_Holm |
 |---|---|---|---|---|---|
 | Pollo D2 | 92,0 | 88,1 [84,8; 91,4] | 16,7 % (100 %) | 0,009 | 0,188 |
 | Pollo D4 | 88,7 | 80,7 [76,3; 85,2] | 33,3 % (100 %) | 4,5·10⁻⁵ | 0,006 |
 | Res D4 | 91,7 | 90,1 [87,8; 92,4] | 6,7 % (100 %) | 0,135 | 1,0 |
 
+*Nota.* E1 y E3 coinciden a una décima, no exactamente: en pollo D2, 92,0244 y 92,0247 % (`datos/factorial_celdas.csv`).
+
 Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp):
+
+**Tabla 4.** Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp).
 
 | | D0 | D1 | D2 | D4 |
 |---|---|---|---|---|
@@ -150,6 +160,8 @@ Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp):
 | Pollo | 3,2 | 4,2 | 6,8 | 9,6 |
 
 **Hallazgo 3 — En D3 hay un dilema real, y E3 lo resuelve mejor que las otras dos.**
+
+**Tabla 5.** Bloqueo total (D3): valor recuperado, índice de resiliencia, desperdicio y desvíos.
 
 | D3 | E1 valor (%) | E2 valor (%) | E3 valor (%) | IR E1 / E2 / E3 | Desperdicio E1 | Desvíos E2 / E3 | Innecesarios E2 / E3 |
 |---|---|---|---|---|---|---|---|
@@ -163,11 +175,13 @@ Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp):
 - **Cuándo pierde E3 frente a E2:** en 7 réplicas de fresa, 2 de res y 7 de pollo (ninguna de lechuga). Las causas:
   - **el retardo de la decisión** (el supervisor desvía 2 h después de la alerta por falta de respuesta): 0,5–1,4 pp;
   - **un rechazo del operador seguido del escalamiento por segundo rechazo**: 1–9 pp;
-  - **un desvío tardío**: el agente recomienda continuar con el reporte, el cierre se alarga y el desvío llega a las 13–46 h, con 4–12 pp de pérdida.
+  - **un desvío tardío**: el agente recomienda continuar con el reporte, el cierre se alarga y el desvío llega a las 13–47 h (el más tardío, a las 46,5 h, en fresa/r021), con 4–12 pp de pérdida.
   
-  Detalle por réplica en `auditoria/revisiones/T-46_comparativa.md` §6.
+  Detalle por réplica en `auditoria/revisiones/T-46_comparativa.md` §6. Los recuentos por réplica y los instantes salen del simulador; los CSV de `datos/` solo guardan agregados por celda.
 
 **Estadística en D3** (valor recuperado; `datos/pruebas_friedman_wilcoxon.csv`, `datos/lmm_valor_recuperado.csv`):
+
+**Tabla 6.** Pruebas estadísticas del valor recuperado en D3.
 
 | Producto | Friedman χ² (p) | W | E2 vs E1: p_Holm, r | E3 vs E1: p_Holm, r | E3 vs E2: p_Holm, r, % réplicas que gana E3 | Mixto E2 − E1 / E3 − E1 (pp, p) |
 |---|---|---|---|---|---|---|
@@ -201,7 +215,9 @@ Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp):
 
 ![Figura 6](figuras/fig6_e3_vs_confianza.png)
 
-**Figura 6.** Valor recuperado de E3 según C fija (rechazo «statu quo», línea continua). La línea discontinua es D3 con rechazo «contraria». Solo D3 depende de C.
+**Figura 6.** Valor recuperado de E3 según C fija (rechazo «statu quo», línea continua). La línea discontinua es D3 con rechazo «contraria». Con «statu quo» solo D3 depende de C, y muy poco (≤ 0,03 pp); con «contraria» dependen D3 y, en pollo, también D2 y D4.
+
+**Tabla 7.** Valor recuperado de E3 en D3 según la confianza fija y la semántica del rechazo.
 
 | D3, valor de E3 (%) | «Contraria» C = 0,5 | 0,75 | 0,9 | 1,0 | «Statu quo» (cualquier C) | E1 | E2 |
 |---|---|---|---|---|---|---|---|
@@ -210,12 +226,14 @@ Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp):
 | Carne de res | 81,0 | 82,0 | 83,4 | 85,8 | 85,8 | 81,5 | 69,1 |
 | Pollo | 69,7 | 71,0 | 70,7 | 71,1 | 71,0–71,1 | 24,6 | 68,6 |
 
-- **Con «statu quo», el valor de E3 prácticamente no depende de C** (en pollo varía 0,1 pp). Un rechazo mantiene el destino. Si continuar lleva a pérdida, el agente vuelve a consultar, y el segundo rechazo pasa al supervisor, que aplica la recomendación. El resultado es el mismo que con aceptación total (C = 1).
-- **Con «contraria», C sí importa:** rechazar «continuar» desvía el lote sin necesidad, y E3 pierde hasta 4,4 pp en fresa y 4,8 pp en res con C = 0,5.
+- **Con «statu quo», el valor de E3 prácticamente no depende de C**: la amplitud entre C = 0,5 y C = 1 es de 0,029 pp en pollo (71,0314–71,0608 %), 0,014 pp en fresa y 0,011 pp en res (`datos/e3_confianza_fija.csv`). Un rechazo mantiene el destino. Si continuar lleva a pérdida, el agente vuelve a consultar, y el segundo rechazo pasa al supervisor, que aplica la recomendación. El resultado es el mismo que con aceptación total (C = 1).
+- **Con «contraria», C sí importa:** rechazar «continuar» desvía el lote sin necesidad, y E3 pierde hasta 4,4 pp en fresa y 4,8 pp en res con C = 0,5. En pollo también depende de C en D2 (91,2–92,0 %) y D4 (87,8–88,7 %).
 
 ### 4.4 Sensibilidad OAT (`datos/sensibilidad_oat.json`)
 
 Valores de fresa en D3 salvo que se indique otro producto.
+
+**Tabla 8.** Sensibilidad OAT.
 
 | Parámetro | Rango | Efecto observado |
 |---|---|---|
@@ -224,12 +242,12 @@ Valores de fresa en D3 salvo que se indique otro producto.
 | τ_C | 3 / 5 / 10 viajes | C tras 20 viajes: 0,74 / 0,66 / 0,59. |
 | C_0 | 0,2 / 0,5 / 0,8 | C tras 20 viajes: 0,46 / 0,66 / 0,87. |
 | Q_d | 0,70 / 0,75 / 0,80 / 0,85 | E2: 68,9–69,0 % (con c = 0 desvía con cualquier umbral). E3: 78,1 / 78,1 / 78,1 / 78,0 %. |
-| Q_d (Q0 = 0,78 fijo) | 0,70 / 0,75 / 0,80 / 0,85 | E2 ≈ 69 %. E3: 68,5 / 68,5 / 68,4 / 68,4 %, a ≤ 0,6 pp de E2 con cualquier umbral. |
+| Q_d (Q0 = 0,78 fijo) | 0,70 / 0,75 / 0,80 / 0,85 | E2 ≈ 69 %. E3: 68,5 / 68,5 / 68,4 / 68,4 %, a 0,35–0,60 pp de E2 (brecha máxima 0,602 pp) con cualquier umbral. |
 | Q0 fijo | 0,75 / 0,80 / 0,90 / 1,00 | E1: 0 / 11,7 / 84,3 / 84,3 %. E2 ≈ 69 % en todos. E3: 68,6 / 68,0 / 83,9 / 84,3 %. Es el efecto de umbral de §4.5: el rango del caso principal, 0,80–0,90, queda justo sobre él. |
 | ε (error del reporte) | −0,4 / 0 / +0,4 | **Ahora importa.** E3: 78,0 / 80,5 / 72,5 % en fresa, 85,4 / 86,0 / 78,6 % en res y 66,1 / 72,0 / 68,5 % en pollo; la lechuga no cambia (94,2 %). Sobrestimar el cierre (+0,4) hace desviar lotes que habrían llegado; subestimarlo (−0,4), esperar lotes que se pierden. |
 | τ_W | 0,5 / 1 / 2 h | En un caso forzado de pérdida (pollo, D3, E1, Q0 = 0,60) el desperdicio es 100 % en todos; el IR va de 0,435 a 0,452. |
-| Cinética conocida (`conocer_cinetica`, D3 y D4) | nominal / la del lote | **Efecto pequeño:** E3 en D3 gana 0,6 pp en fresa (78,1 → 78,7 %) y 0,5 pp en pollo (71,0 → 71,5 %); E2 en D4 gana 0,7 pp en pollo y 0,8 pp en res (menos desvíos innecesarios). Sin efecto en lechuga. |
-| dt | 0,125 / 0,25 / 0,5 h | Indicadores idénticos hasta el 4.º decimal (verificación numérica). |
+| Cinética conocida (`conocer_cinetica`, D3 y D4) | nominal / la del lote | **Efecto pequeño:** E3 en D3 gana 0,6 pp en fresa (78,1 → 78,7 %) y 0,5 pp en pollo (71,0 → 71,5 %); E2 en D4 gana 0,69 pp en pollo y 0,81 pp en res (menos desvíos innecesarios). Sin efecto en lechuga. |
+| dt | 0,125 / 0,25 / 0,5 h | Valor recuperado idéntico (85,2038 % en la corrida de prueba); el IR cambia en el 6.º decimal (0,889116 con 0,125 y 0,25 h; 0,889117 con 0,5 h). |
 
 ### 4.5 Exploración adicional: ¿cuándo sí conviene desviar?
 
@@ -256,6 +274,8 @@ La exploración fija Q0 en cada celda, así que **no cambia con T-46**: el archi
 
 `datos/e3_rechazo_contraria_vs_statu_quo.csv`. Es el factorial de E3 repetido con `simular(..., rechazo="contraria")`, con los mismos números aleatorios. Cada semántica tiene sus pruebas de Wilcoxon-Holm frente a E1 y E2 del factorial.
 
+**Tabla 9.** E3 en D3 con rechazo «statu quo» y «contraria».
+
 | D3 | E3 «statu quo» (%) | E3 «contraria» (%) | Desvíos sq / c | Escalados sq / c | «Contraria» vs E1: p_Holm | «Contraria» vs E2: p_Holm, % gana |
 |---|---|---|---|---|---|---|
 | Fresa | 78,1 [73,9; 82,2] | 73,7 [69,5; 77,9] | 30,0 % / 53,3 % | 83,3 % / 73,3 % | 0,209 | 0,024, 47 % |
@@ -263,14 +283,16 @@ La exploración fija Q0 en cada celda, así que **no cambia con T-46**: el archi
 | Carne de res | 85,8 [83,5; 88,1] | 81,0 [77,3; 84,6] | 6,7 % / 30,0 % | 80,0 % / 73,3 % | 0,570 | 2·10⁻⁵, 70 % |
 | Pollo | 71,0 [68,7; 73,3] | 69,7 [67,7; 71,8] | 76,7 % / 86,7 % | 90,0 % / 80,0 % | 1,2·10⁻⁵ | 0,910, 13 % |
 
-- **«Statu quo» es mejor para E3 en los cuatro productos** (1,3–4,8 pp en D3): rechazar «continuar» ya no desvía un lote que habría llegado. Con «contraria», E3 deja de superar a E1 en fresa (p = 0,209) y queda igual a E2 en pollo (p = 0,910).
-- Fuera de D3, las dos semánticas solo difieren en pollo D2 (92,0 frente a 91,2 %) y D4 (88,7 frente a 87,8 %).
-- En la exploración (§4.5), donde desviar es correcto, «statu quo» queda 0–1,7 pp por debajo de «contraria», porque rechazar «desviar» retrasa el desvío hasta la siguiente consulta o el escalamiento.
+- **«Statu quo» es mejor para E3 en los cuatro productos** (1,3–4,8 pp en D3): rechazar «continuar» ya no desvía un lote que habría llegado. Con «contraria», en fresa E3 sigue por encima de E1 en media (73,7 frente a 62,3 %), pero la diferencia deja de ser significativa (p_Holm = 0,209). En pollo, E3 (69,7 %) y E2 (68,6 %) no difieren de forma significativa (p_Holm = 0,910). No significativo no quiere decir igual: el contraste no detecta la diferencia con 30 réplicas.
+- Fuera de D3, las dos semánticas solo difieren en pollo D2 (92,0 frente a 91,2 % con C = 0,5) y D4 (88,7 frente a 87,8 %).
+- En la exploración (§4.5), donde desviar es correcto, «statu quo» queda 0–1,7 pp por debajo de «contraria» en las 28 celdas de pérdida total de E1 y 1,3–2,6 pp en las tres de pérdida parcial (máximo 2,59 pp en pollo, Q0 = 1 y 72 h), porque rechazar «desviar» retrasa el desvío hasta la siguiente consulta o el escalamiento.
 - **Conclusión de sensibilidad:** la semántica del rechazo no cambia el orden de E3 frente a E2 en fresa, lechuga y res, pero sí su magnitud (1,3–4,8 pp en D3), y en fresa decide si E3 supera a E1 de forma significativa. Debe fijarse con evidencia de las sesiones con operadores (protocolo HITL §8).
 
 ### 4.7 Qué cambió respecto a la versión del 2026-11-25 (T-36) y por qué
 
 Detalle por producto y escenario en `auditoria/revisiones/T-46_comparativa.md`. La historia anterior (T-36 frente al 2026-11-20) está en `auditoria/revisiones/T-36_comparativa.md`.
+
+**Tabla 10.** Cambios respecto a la versión del 2026-11-25 y su efecto.
 
 | Cambio | Causa | Efecto en las conclusiones |
 |---|---|---|
@@ -279,11 +301,17 @@ Detalle por producto y escenario en `auditoria/revisiones/T-46_comparativa.md`. 
 | Paso 6 del script: las dos semánticas con sus propias pruebas | T-46 | `e3_rechazo_contraria_vs_statu_quo.csv` trae p frente a E1 y E2 para las dos (antes solo para una). |
 | Textos de las figuras 4 y 5 calculados a partir de los datos | T-46 | Antes decían «E1 y E3 coinciden» y «tasa de acierto = 1,0», ciertos solo con los datos de T-36. |
 
-**Lo que no cambió:** la exploración Q0 × duración (idéntica byte a byte) y, con el código nuevo, la reproducción del caso de T-36. `--q0-recien-cosechado --rechazo contraria` da los mismos CSV byte a byte que la evidencia.
+**Lo que no cambió:** la exploración Q0 × duración (el CSV publicado es idéntico byte a byte al archivado) y, con el código nuevo, la reproducción del caso de T-36, acotada a los archivos verificados por Codex (lote 5):
+- **idénticos byte a byte:** `factorial_celdas.csv`, `pruebas_friedman_wilcoxon.csv`, `lmm_valor_recuperado.csv`, `campanas_confianza.csv`, `campanas_confianza_10semillas.csv`, `e3_confianza_fija.csv` y las figuras 3 y 6;
+- **mismas cifras, formato ampliado:** `e3_rechazo_contraria_vs_statu_quo.csv` (columna `es_base` y contrastes de las dos semánticas);
+- **distintos:** `metadatos.json` (registra la ejecución) y las figuras 4 y 5 (sus textos se calculan con la corrida desde T-46);
+- **fuera del comando:** `calibracion_estratificada.json`, `sensibilidad_oat.json`, `frontera_q0_duracion.csv` y la figura 7.
 
 ### 4.8 Errores del agente evaluados ex post
 
 A_n se evalúa con la duración real de la disrupción (CLAUDE.md §3.6): mide si la recomendación habría sido la mejor sabiendo cuánto duraría el cierre, no si era razonable con la información disponible.
+
+**Tabla 11.** Recomendaciones incorrectas del agente evaluadas ex post.
 
 | Conjunto | Corridas o viajes con recomendación | Incorrectas | Causa |
 |---|---:|---:|---|
@@ -307,10 +335,10 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 - Solo D3 discrimina (Friedman p < 10⁻⁸ en los cuatro productos).
 - El desperdicio es 0 en las 60 celdas.
 - E1 no pierde ningún lote.
-- E3 iguala a E1 en fresa (84,3 %), lechuga (94,2 %) y res (87,1 %). En pollo queda 0,4 pp por debajo (80,5 frente a 80,9 %), por la recomendación de desviar de pollo/r17.
+- E3 iguala a E1 en fresa (84,3 %), lechuga (94,2 %) y res (87,1 %). En pollo queda 0,3 pp por debajo (80,53 frente a 80,86 %; brecha de 0,32 pp), por la recomendación de desviar de pollo/r17.
 - E2 ≈ 69 % en todos, con 100 % de desvíos innecesarios.
-- En las campañas, el agente no se equivoca (C final 0,899).
-- **Lectura:** si el lote saliera recién cosechado, el diseño de la propuesta no tendría dilema de desvío, y la mejor estrategia sería esperar, que es lo que hace E3 con su recomendación. Con la carpeta `sensibilidad/q0_095_100_rechazo_contraria/` se reproduce exactamente la evidencia de T-36.
+- En las campañas, el agente no se equivoca: la campaña de la semilla 42 termina con C = 0,899, y las 40 campañas (4 productos × 10 semillas), todas sin errores, terminan entre 0,665 y 0,963.
+- **Lectura:** si el lote saliera recién cosechado, el diseño de la propuesta no tendría dilema de desvío, y la mejor estrategia sería esperar, que es lo que hace E3 con su recomendación. La carpeta `sensibilidad/q0_095_100_rechazo_contraria/` reproduce la evidencia de T-36 en los archivos verificados (§4.7).
 
 ## 5. Discusión
 
@@ -319,22 +347,24 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 3. **Dónde aporta la colaboración.** El agente de E3 interpreta el reporte de vía y separa los lotes que llegarían de los que no. Por eso E3 puede superar a la vez a E1 y a E2 en valor medio: en cada réplica escoge la acción adecuada para ese lote, que E1 y E2 no pueden hacer porque siempre aplican la misma.
    - **Sus pérdidas frente a E2** vienen de tres fuentes: el retardo de la decisión (τ_H y el escalamiento a las 2 h), los rechazos del operador y los errores del reporte de vía (§4.1 y §4.8).
    - **Con «statu quo»**, la re-consulta y el escalamiento por segundo rechazo neutralizan el efecto de la confianza en el valor (§4.3). La confianza calibrada importa para el número de escalamientos y para la carga de decisión del operador, no para el valor final.
-4. **Decidir con la cinética nominal cuesta poco:** ≤ 0,8 pp en el diseño (§4.4). Con ±10 % de incertidumbre en k_ref y Ea, las decisiones dependen sobre todo del reporte de vía y del umbral de aceptación. Un rango más amplio, como el ±20 % del documento de ajustes, aumentaría ese coste (`auditoria/revisiones/T-46_comparativa.md` §7).
+4. **Decidir con la cinética nominal cuesta poco:** como máximo 0,81 pp en el diseño (E2 en res D4; §4.4). Con ±10 % de incertidumbre en k_ref y Ea, las decisiones dependen sobre todo del reporte de vía y del umbral de aceptación. Un rango más amplio, como el ±20 % del documento de ajustes, aumentaría ese coste (`auditoria/revisiones/T-46_comparativa.md` §7).
 5. **Hipótesis.**
    - **H1: apoyo parcial en el diseño principal, solo en D3.**
      - E3 recupera más valor que E1 en fresa (+15,7 pp en el modelo mixto, p = 0,002; Wilcoxon-Holm p = 0,016) y en pollo (+46,5 pp, p < 0,001). En res la diferencia es de +4,3 pp y no significativa, y en lechuga son iguales.
      - E2 recupera más que E1 solo en pollo (+44,1 pp). En lechuga (−24,6 pp) y res (−12,4 pp) recupera menos, y en fresa no difiere (p = 0,20).
      - Ambas desperdician menos que E1 en fresa y pollo (significativo) y en res (no significativo). En el retraso severo (D2) no hay diferencias de desperdicio.
      - En la exploración Q0 × duración, el apoyo descriptivo sigue en 31 de 48 celdas.
-   - **H2: sostenida.**
+   - **H2: sostenida parcialmente.** H2 tiene dos partes: E3 supera a E2 donde la regla desvía de más, y queda por debajo donde el retardo humano **cierra la ventana de desvío**. La primera se confirma. De la segunda solo se observa el costo de esperar: E2 supera a E3 en 16 de las 120 réplicas de D3 (7 en fresa, 0 en lechuga, 2 en res y 7 en pollo), pero E3 no desperdicia en ninguna, así que la ventana de desvío nunca llegó a cerrarse. Por eso el apoyo a H2, tal como se formuló, es parcial.
      - **Primera parte, con más fuerza que antes:** E3 supera a E2 donde la regla desvía de más. En D3 lo hace en el 100 % de las réplicas de lechuga, el 93 % de res y el 70 % de fresa (p_Holm < 10⁻⁴). En pollo D2 y D4 lo hace en todas las réplicas en que E2 desvía (p_Holm = 0,006 en D4).
-     - **Segunda parte, observada dentro del diseño pero acotada:** E2 supera a E3 en 16 de 120 réplicas de D3 (7 de fresa, 2 de res, 7 de pollo), por el retardo de la decisión (0,5–1,4 pp), un rechazo con escalamiento por segundo rechazo (1–9 pp) o un desvío tardío por información (4–12 pp). En pollo, donde desviar suele ser necesario, E3 y E2 no difieren de forma significativa (71,0 frente a 68,6 %, p = 0,135).
-     - **El cierre total de la ventana de desvío no se observa:** E3 no desperdicia en ninguna corrida.
+     - **Segunda parte, observada dentro del diseño pero acotada:** E2 supera a E3 en 16 de 120 réplicas de D3 (7 de fresa, 2 de res, 7 de pollo), por el retardo de la decisión (0,5–1,4 pp), un rechazo con escalamiento por segundo rechazo (1–9 pp) o un desvío tardío por información (4–12 pp). En pollo, donde desviar suele ser necesario, la diferencia entre E3 y E2 (71,0 frente a 68,6 %) no es significativa (p_Holm = 0,135), lo que no prueba que sean equivalentes.
+     - **El cierre de la ventana de desvío no se observa:** E3 no desperdicia en ninguna corrida. La evidencia respalda el costo de esperar, no el mecanismo que propone la segunda parte de H2.
    - **H3: apoyo descriptivo, contraste formal pendiente.**
      - En 11 de 40 campañas el agente se equivoca, y la confianza final es menor cuanto menor es la tasa de acierto (Spearman ρ = 0,49; p = 0,0015; 0,78 frente a 0,90).
      - Queda pendiente la definición de A_n (T-43), porque parte de los «errores» son recomendaciones razonables con la información del momento. Lechuga y res siguen sin errores (T-44).
 
 ## 6. Limitaciones y desviaciones conocidas
+
+**Tabla 12.** Limitaciones y desviaciones conocidas.
 
 | # | Limitación | Efecto | Acción |
 |---|---|---|---|
@@ -348,11 +378,12 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 | L8 | Calidad como índice único y aceptación con umbral duro (0,70 / 0,50). | Produce el efecto de umbral de E1 | Discutir aceptación parcial o precio por calidad |
 | L9 | Revisión PRISMA y sesiones con operadores **no ejecutadas**. | El estado del arte es preliminar; τ_H, C_0 y el rechazo siguen como supuestos | Fase 1 y Fase 4 |
 | L11 | Las sesiones piloto con personas reales **requieren facturación activa** en el proveedor del asistente de la Sala. En el nivel gratuito de Gemini, Google puede usar el contenido de las peticiones (las preguntas de los participantes) para mejorar sus productos. Hoy la cuenta del equipo está en el nivel gratuito. | Mientras no se active, el asistente con LLM no debe usarse con participantes (sí en modo sin IA) | Activar la facturación antes de las sesiones (protocolo HITL §8) |
+| L12 | La revisión de Codex del lote 5 (`auditoria/revisiones/2026-11-26_revision_codex_lote5.md`) dejó **hallazgos de código abiertos**, que no se corrigieron en esta versión:   - **B1:** el asistente de la Sala puede mostrar al participante la decisión que el supervisor simulado toma en el mismo instante del ciclo pendiente;   - **B2:** el freno de costo del script de calibración puede detenerse después de superar el tope;   - **I1–I7 e I11:** detalles del contexto del asistente, la idempotencia de `POST /api/decision`, la protección del resumen de calibración, el conteo de tokens y el saneamiento de errores;   - **M1–M3 y M8:** menores.   Además siguen pendientes los flujos E2E S-01 a S-07 de Antigravity. Ninguno de estos hallazgos cambia las cifras del diseño experimental, que no usa el asistente ni el LLM, pero **afectan a las sesiones piloto con personas (B1) y a cualquier calibración pagada (B2)**, que no deben hacerse hasta corregirlos. | No afectan a los resultados publicados; sí a la validez de las sesiones piloto y de una calibración pagada | Corregir B1, B2 y los demás hallazgos de código antes de las sesiones (lote 5) |
 | L10 | ~~Tras un rechazo, el operador no vuelve a ser consultado.~~ **Resuelta** (T-03): nueva decisión cuando continuar ya no tiene valor y desviar sí, y escalamiento al supervisor en el segundo rechazo consecutivo (**SUPUESTO**, CLAUDE.md §6). | Con «statu quo», E3 no desperdicia en ninguna corrida del diseño | Validar la regla de escalamiento en las sesiones (protocolo HITL §8) |
 
 ## 7. Conclusiones
 
-1. El modelo es numéricamente sólido. Tiene 312 pruebas automáticas (balance de masa, condiciones extremas, convergencia, reproducibilidad, contratos, API, estadística, saneamiento de logs y finales de línea): 311 aprobadas y 1 a la espera del CSV de Vensim. Están además las pruebas de la web. La ecuación (7′) elimina la división por cero y los resultados no cambian con dt.
+1. El modelo es numéricamente sólido. Al 2026-11-26 tiene 344 pruebas automáticas de Python (balance de masa, condiciones extremas, convergencia, reproducibilidad, contratos, API, estadística, saneamiento de logs y finales de línea): 343 aprobadas y 1 a la espera del CSV de Vensim. Están además las 19 pruebas de la web. La ecuación (7′) elimina la división por cero y los resultados no cambian con dt.
 2. Con un lote que sale con 80–90 % de calidad, **el bloqueo total del corredor (D3) amenaza la aceptación del lote** en fresa, res y pollo. Esperar (E1) lo pierde en el 7–70 % de las réplicas. Los retrasos y la falla de frío no lo amenazan, pero sí provocan falsas alarmas de la regla automática en pollo.
 3. La regla automática de Industria 4.0 (E2) **no pierde ningún lote, pero desvía de más**: todos los lotes en D3, aunque en lechuga y res casi ninguno lo necesitaba, y una parte en D2 y D4 de pollo y en D4 de res, sin necesidad. Recupera ≈ 69 % siempre que desvía.
 4. La colaboración humano–IA (E3) **escoge por lote**. Recupera el mayor valor medio en D3 en fresa (78,1 %), res (85,8 %) y pollo (71,0 %), iguala a la mejor estrategia en lechuga y no desperdicia. Sus pérdidas frente a la regla vienen del tiempo de la decisión, de los rechazos y de los errores del reporte de vía, no del cierre de la ventana de desvío.
@@ -383,15 +414,15 @@ Es el mismo factorial y las mismas campañas con Q0 ~ U(0,95; 1,00), el rango us
 # Windows (PowerShell) o WSL con el Python de Windows
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock          # versiones fijadas (T-15)
-.venv\Scripts\python -m pytest -q                                 # 312 pruebas (1 omitida sin CSV de Vensim)
+.venv\Scripts\python -m pytest -q                                 # 344 pruebas al 2026-11-26 (1 omitida sin CSV de Vensim)
 .venv\Scripts\python scripts\correr_experimentos.py              # ≈ 9 min: web/public/data + datos/ + figuras 3–6
 .venv\Scripts\python scripts\explorar_frontera.py                # ≈ 15 min: datos/frontera_q0_duracion.csv + figura 7
 .venv\Scripts\python scripts\correr_experimentos.py --q0-recien-cosechado                      # ≈ 4 min: sensibilidad/q0_095_100/
 .venv\Scripts\python scripts\correr_experimentos.py --q0-recien-cosechado --rechazo contraria  # ≈ 7 min: reproduce la evidencia de T-36
 ```
 
-Los metadatos de la ejecución (fecha, commit, si el árbol de git estaba limpio, versiones de Python, NumPy, SciPy, pandas, statsmodels y Matplotlib, semilla, rango de Q0 y semántica del rechazo) están en `datos/metadatos.json`. Con las versiones de `requirements.lock` y la misma semilla, los resultados son idénticos byte a byte.
+Los metadatos de la ejecución (fecha, commit, si el árbol de git estaba limpio, versiones de Python, NumPy, SciPy, pandas, statsmodels y Matplotlib, semilla, rango de Q0 y semántica del rechazo) están en `datos/metadatos.json`. Con las versiones de `requirements.lock` y la misma semilla, las pruebas de reproducibilidad verifican que una corrida da resultados idénticos byte a byte. La reproducción de la evidencia de T-36 se verificó archivo por archivo (§4.7).
 
 ## Referencias
 
-Se usan las referencias de la propuesta (`Propuesta Final.docx`, sección «Referencias») y el documento de ajustes metodológicos v1.0 del equipo (16-nov-2026). Las citadas en este informe son: Barlas (1996); Bruneau et al. (2003); Cimellaro et al. (2010); DNP (2024); El Tiempo (2023); Esteso et al. (2023); Jedermann et al. (2014); Labuza (1984); Lee y See (2004); Paredes Rodríguez y Salazar Ramos (2017); Parasuraman y Riley (1997); Parasuraman et al. (2000); Quan y Liu (2025); Sterman (2000); Vanguardia (2024); Zomer y Bhoraskar (2021).
+<!-- La lista se genera con scripts/generar_documentos.py a partir de docs/entregables/fuentes/referencias.md, con las obras citadas en este documento. -->

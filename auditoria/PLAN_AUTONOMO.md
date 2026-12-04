@@ -8,7 +8,7 @@
 
 - **Actualizado:** 2026-11-25T07:52:18-05:00
 - **Paso en curso:** **PROYECTO CERRADO v1.0** (etiqueta anotada `v1.0` en `main`). Fases 0–3 y puntos de control 1–4, 4b y verificación final completos; todas las tareas integradas, revisadas.
-- **Siguiente:** nada en curso. Abiertas para una versión posterior: decisiones del docente (`auditoria/PARA_LA_TUTORA.md`: T-42, T-43, T-44), T-08, T-16, T-20, T-24, T-39–T-41, T-45 y las pendientes externas (LLM real, Vensim, PRISMA, sesiones con operadores).
+- **Siguiente:** nada en curso. Abiertas para una versión posterior: decisiones del docente (`auditoria/PARA_EL_DOCENTE.md`: T-42, T-43, T-44), T-08, T-16, T-20, T-24, T-39–T-41, T-45 y las pendientes externas (LLM real, Vensim, PRISMA, sesiones con operadores).
 - **Reanudación:** latido en `.git/claude_latido` (no versionado); commits pequeños; al llegar al punto de control se escribe aquí «DETENIDO EN PUNTO DE CONTROL» y se borra el latido.
 
 ## Estado
@@ -40,7 +40,7 @@
 | Fase 3 · 13–14 | T-36 (regeneración con `usar_llm=false`, comparativa) y cierre documental | Integradas, revisión y E2E pendientes (lote 4) | `3877bf6` |
 | **Punto de control 3 (lote 4)** | Revisión de Codex del rango `f527ec5..` (first-parent); E2E completo de `PLAN_QA_E2E.md` (F-01 a F-14) sobre los datos regenerados | Hecho: `2026-11-25_revision_codex_lote4.md` (FIX12, T-09, T-13 y T-15 aprobadas; FIX13, T-36 y cierre con cambios) y E2E completo 14/14 PASA | reportes `b3c0eb4` |
 | Lote 4 · correcciones | FIX13 parte 3 (URL mal formada fuera del log), FIX14 (datos con LF, sin cambio de bytes), FIX15 (errores del agente ex post: 1/120 en el diseño, 0/384 en las campañas; H1–H3 acotadas; cifras menores); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote4.md` | Integradas, verificación de Codex pendiente | `6340db7`, `9099e4f`, `8fab92e`, `6c30431` |
-| Lote 4b | Verificación de Codex confirmada (`2026-11-25_verificacion_codex_lote4b.md`); FIX13 definitivo (`sanear_url`) y FIX16 (H1–H3 exactas, `auditoria/PARA_LA_TUTORA.md`); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote4b.md` | Revisadas (verificación final de Antigravity) | `83537f9` (FIX13), merge de FIX16 |
+| Lote 4b | Verificación de Codex confirmada (`2026-11-25_verificacion_codex_lote4b.md`); FIX13 definitivo (`sanear_url`) y FIX16 (H1–H3 exactas, `auditoria/PARA_EL_DOCENTE.md`); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_lote4b.md` | Revisadas (verificación final de Antigravity) | `83537f9` (FIX13), merge de FIX16 |
 | Verificación final y cierre | Reporte de Antigravity confirmado (`revision: final`); FIX17 (afirmaciones absolutas contrastadas con los CSV); resoluciones en `auditoria/revisiones/2026-11-25_resoluciones_final.md` | **Cerrado: v1.0** | merge de FIX17, etiqueta `v1.0` |
 
 Flujos E2E del punto de control 3 (lote 4; `PLAN_QA_E2E.md` completo, sobre los datos de T-36):

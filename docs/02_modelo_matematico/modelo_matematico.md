@@ -142,7 +142,7 @@ Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200�
 - Las discontinuidades se tratan como eventos y se localizan por bisección (|Δt| < 10⁻⁶ h): llegadas, cruce de Q_min,D, inicio y fin de disrupción, alerta, decisión y escalamiento.
 - En E3 el agente se invoca solo con alerta activa y como máximo una vez por hora simulada.
 
-## 8. Verificación (pruebas automáticas; 312 casos al 2026-11-26: 311 aprobados y 1 omitido hasta tener el CSV de Vensim)
+## 8. Verificación (pruebas automáticas; 344 casos al 2026-11-26: 343 aprobados y 1 omitido hasta tener el CSV de Vensim)
 
 | Prueba (Barlas, 1996) | Resultado |
 |---|---|
