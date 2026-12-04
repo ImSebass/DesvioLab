@@ -160,6 +160,29 @@ def test_gestor_limita_el_contexto_al_ciclo_pendiente(corrida_d3: ResultadoCorri
         gestor.preguntar_sala(PreguntaSala(corrida_d3.run_id, -1.0, "s1", "hola"))
 
 
+@pytest.mark.parametrize("producto,accion", [("pollo", "desviar"), ("fresa", "continuar")])
+def test_contexto_no_revela_la_resolucion_inmediata_del_ciclo_pendiente(producto: str, accion: str) -> None:
+    """T-55 (B1, Codex lote 5): el supervisor resuelve el ciclo 0 en el mismo instante de la alerta."""
+    corrida = simular(ConfigCorrida(producto=producto, escenario="D3", estrategia="E3", semilla=57, replica=15))
+    d0 = corrida.decisiones[0]
+    assert d0.t_decision_h == d0.t_alerta_h and d0.actor == "supervisor" and d0.accion_tomada == accion
+    ctx = construir_contexto_sala(corrida, d0.t_alerta_h, ciclo_pendiente=0)
+    assert ctx["decisiones"] == []
+    assert not any(e["tipo"] in ("decision", "escalamiento") for e in ctx["eventos"])
+    assert ctx["estado_actual"]["desviado_a_pamplona"] is False
+    assert ctx["recomendaciones_agente"]  # la recomendación del ciclo sí es visible
+    # Sin ciclo pendiente (vista del investigador) la decisión sí aparece
+    assert construir_contexto_sala(corrida, d0.t_alerta_h)["decisiones"]
+
+
+def test_contexto_conserva_las_decisiones_humanas_anteriores() -> None:
+    corrida = simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=57, replica=15))
+    d1 = corrida.decisiones[1]
+    ctx = construir_contexto_sala(corrida, d1.t_alerta_h, ciclo_pendiente=1)
+    assert len(ctx["decisiones"]) == 1
+    assert sum(e["tipo"] == "decision" for e in ctx["eventos"]) == 1
+
+
 # --- Prompt e inyección --------------------------------------------------------------------------
 
 

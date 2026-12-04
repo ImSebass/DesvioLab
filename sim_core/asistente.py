@@ -115,7 +115,9 @@ def _r(valor: float | None, dec: int = 4) -> float | None:
     return None if valor is None else round(float(valor), dec)
 
 
-def construir_contexto_sala(corrida: ResultadoCorrida, t_h: float) -> dict[str, Any]:
+def construir_contexto_sala(
+    corrida: ResultadoCorrida, t_h: float, ciclo_pendiente: int | None = None
+) -> dict[str, Any]:
     """Contexto del asistente en el instante t (CLAUDE.md §6, T-47).
 
     Usa el último punto de la serie con t_h ≤ t, el reporte de vía vigente en t (duración **estimada**) y
@@ -126,7 +128,21 @@ def construir_contexto_sala(corrida: ResultadoCorrida, t_h: float) -> dict[str, 
     """
     cfg = corrida.config
     t = min(max(0.0, float(t_h)), float(cfg.tf_h))
-    puntos = [p for p in corrida.serie if p.t_h <= t + 1e-9] or corrida.serie[:1]
+    # T-55 (B1, Codex lote 5): con un ciclo pendiente k, el contexto es la vista previa a su resolución.
+    # Si el supervisor simulado resuelve el ciclo en el mismo instante en que se abre, la serie, los
+    # eventos y las decisiones de ese instante ya llevan su resultado: se excluyen (solo quedan las k
+    # decisiones anteriores, que son las humanas, y la serie con δ = 0).
+    visibles = len(corrida.decisiones)
+    t_alerta_pendiente: float | None = None
+    if ciclo_pendiente is not None and 0 <= ciclo_pendiente < len(corrida.decisiones):
+        visibles = ciclo_pendiente
+        t_alerta_pendiente = float(corrida.decisiones[ciclo_pendiente].t_alerta_h)
+    puntos = [
+        p
+        for p in corrida.serie
+        if p.t_h <= t + 1e-9
+        and not (t_alerta_pendiente is not None and p.t_h >= t_alerta_pendiente - 1e-9 and p.delta == 1)
+    ] or corrida.serie[:1]
     punto = puntos[-1]
     nominal = obtener_producto(cfg.producto)
 
@@ -213,7 +229,7 @@ def construir_contexto_sala(corrida: ResultadoCorrida, t_h: float) -> dict[str, 
             "capacidad_reportada": reporte.capacidad_reportada,
         },
         "historial": historial,
-        "eventos": [{"t_h": _r(e.t_h, 2), "tipo": e.tipo} for e in corrida.eventos if e.t_h <= t + 1e-9],
+        "eventos": _eventos_visibles(corrida, t, visibles),
         "recomendaciones_agente": [
             {
                 "t_h": _r(r.t_h, 3),
@@ -235,10 +251,26 @@ def construir_contexto_sala(corrida: ResultadoCorrida, t_h: float) -> dict[str, 
                 "escalado": d.escalado,
                 "motivo_escalamiento": d.motivo_escalamiento,
             }
-            for d in corrida.decisiones
+            for d in corrida.decisiones[:visibles]
             if d.t_decision_h <= t + 1e-9
         ],
     }
+
+
+def _eventos_visibles(corrida: ResultadoCorrida, t: float, decisiones_visibles: int) -> list[dict[str, Any]]:
+    """Eventos hasta t (tipo e instante), sin los de decisión y escalamiento posteriores a las visibles (T-55)."""
+    salida: list[dict[str, Any]] = []
+    decisiones = 0
+    for e in corrida.eventos:
+        if e.t_h > t + 1e-9:
+            continue
+        if e.tipo in ("decision", "escalamiento"):
+            if decisiones >= decisiones_visibles:
+                continue
+            if e.tipo == "decision":
+                decisiones += 1
+        salida.append({"t_h": _r(e.t_h, 2), "tipo": e.tipo})
+    return salida
 
 
 def _json_canonico(datos: Any) -> str:
@@ -398,7 +430,7 @@ class AsistenteSala:
         if not sesion or len(sesion) > MAX_CARACTERES_SESION_ID:
             raise ContratoInvalido(f"sesion_id: debe tener entre 1 y {MAX_CARACTERES_SESION_ID} caracteres")
 
-        contexto = construir_contexto_sala(corrida, t_contexto)
+        contexto = construir_contexto_sala(corrida, t_contexto, ciclo_pendiente=ciclo)
         hash_contexto = hashlib.sha256(_json_canonico(contexto).encode("utf-8")).hexdigest()
         modelo = self._modelo_efectivo()
         inicio = time.perf_counter()
