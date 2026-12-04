@@ -4,6 +4,7 @@ import {
   type PreguntaSala, type ProductoId, type RespuestaSala, type ResultadoCorrida, type ResultadoExperimento,
   type ResumenCorrida,
 } from '../types/contracts';
+import { API_REMOTA, resolver } from '../rutas';
 
 const SEMILLA_BASE = 42; // CLAUDE.md §5 (params.SEMILLA_BASE_DEFAULT)
 
@@ -34,7 +35,7 @@ function verificar(datos: unknown, versionCabecera?: string | null) {
 }
 
 async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
-  const respuesta = await fetch(ruta, { signal: AbortSignal.timeout(7000), ...opciones });
+  const respuesta = await fetch(resolver(ruta), { signal: AbortSignal.timeout(7000), ...opciones });
   const esJson = respuesta.headers.get('content-type')?.includes('application/json');
   if (!respuesta.ok) {
     // FIX08: la cabecera se lee antes de decodificar; un cuerpo truncado no oculta que respondió el simulador
@@ -65,13 +66,32 @@ export function ausente(error: unknown) {
   if ([404, 405].includes(error.codigo)) return !(error.desdeApi && error.conMensaje);
   return false;
 }
+// T-60: con la API en otro dominio (plan gratuito que se duerme), tras una falta de respuesta no se
+// espera de nuevo en cada petición: se usan los datos exportados durante un minuto, mientras
+// despertarApi() espera a que el servidor arranque.
+const PAUSA_API_MS = 60_000;
+let apiAusenteHasta = 0;
 async function disponibles<T>(api: () => Promise<T>, exportado: () => Promise<T>): Promise<Fuente<T>> {
-  try {
-    return { origen: 'api', datos: await api() };
-  } catch (error) {
-    if (!ausente(error)) throw error;
+  if (!(API_REMOTA && Date.now() < apiAusenteHasta)) {
+    try {
+      return { origen: 'api', datos: await api() };
+    } catch (error) {
+      if (!ausente(error)) throw error;
+      if (API_REMOTA) { apiAusenteHasta = Date.now() + PAUSA_API_MS; void despertarApi(); }
+    }
   }
   return { origen: 'exportado', datos: await exportado() };
+}
+
+let despertando: Promise<void> | null = null;
+/** Despierta la API remota (el plan gratuito tarda hasta un minuto en arrancar); sin API remota no hace nada. */
+export function despertarApi() {
+  if (!API_REMOTA) return Promise.resolve();
+  despertando ??= fetch(resolver('/api/salud'), { signal: AbortSignal.timeout(120_000) })
+    .then(r => { if (r.ok) apiAusenteHasta = 0; })
+    .catch(() => undefined)
+    .finally(() => { despertando = null; });
+  return despertando;
 }
 function recurso<T>(ruta: string, archivo: string) {
   return disponibles<T>(() => lectura(ruta), () => lectura(`/data/${archivo}.json`));

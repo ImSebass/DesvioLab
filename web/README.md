@@ -40,7 +40,9 @@ npm run build
 npm run preview
 ```
 
-El resultado queda en `web/frontend/dist/`. Al servir ese directorio, configura las rutas de la aplicación para que usen `index.html` como respaldo. Para habilitar el motor en producción, reenvía `/api/*` a FastAPI en el mismo origen del sitio.
+El resultado queda en `web/frontend/dist/`. Al servir ese directorio, configura las rutas de la aplicación para que usen `index.html` como respaldo. Para habilitar el motor en producción, reenvía `/api/*` a FastAPI en el mismo origen del sitio, o compila con `VITE_API_URL` apuntando a la API en otro dominio (T-60).
+
+**Sitio publicado (T-60).** `.github/workflows/pages.yml` compila con `--base=/DesvioLab/` (GitHub Pages sirve el sitio en esa subruta) y `VITE_API_URL` = la API de Render. `src/rutas.ts` traduce las rutas lógicas de la aplicación (`/sala`, `/data/…`) a las del sitio publicado y envía `/api/…` al otro dominio. Con la API remota, si no responde (el plan gratuito duerme), la web usa los exportados durante un minuto en lugar de esperar 7 s en cada petición, mientras `despertarApi()` espera a que arranque. Para probar la compilación publicada en local: `npm run build -- --base=/DesvioLab/` (en Git Bash, con `MSYS_NO_PATHCONV=1`).
 
 En modo estático, las cinco vistas consultan los JSON exportados. Si la configuración solicitada coincide con una corrida exportada, se abre esa corrida. Una configuración nueva o una decisión del operador requiere el motor en ejecución. El mapa usa el esquema local del corredor y conserva el desplazamiento, el zoom y la posición del lote.
 
@@ -68,9 +70,11 @@ Los ejemplos históricos del contrato siguen en `web/public/data/mock/`. El gene
 
 La API está pensada para uso local o en una red de confianza del semillero:
 
-- `/api/*` no tiene autenticación, ni límite de tasa, ni cuotas por usuario. Cualquiera que llegue al puerto puede lanzar simulaciones y registrar decisiones. CORS solo admite los orígenes locales de Vite.
+- `/api/*` no tiene autenticación, ni límite de tasa, ni cuotas por usuario. Cualquiera que llegue al puerto puede lanzar simulaciones y registrar decisiones. CORS admite los orígenes locales de Vite y los de `DESVIOLAB_CORS_ORIGENES` (orígenes exactos; «*» y los valores mal formados se descartan, T-60).
 - `usar_llm=true` está bloqueado (HTTP 422) salvo que el servidor se arranque con `DESVIOLAB_PERMITIR_LLM=1` (T-07). Si se habilita, cada corrida puede llamar al proveedor con la clave del servidor y generar costos.
 - El asistente de la Sala está bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1` (T-47). Su límite de preguntas es **por sesión** y la sesión la declara el navegador, así que no frena a un cliente malicioso que cambie de sesión. En un despliegue abierto hace falta autenticación y un límite de tasa por usuario.
 - Las entradas tienen límites (réplica ≤ 9999, `tf_h` ≤ 720 h, como máximo 20 000 pasos, `error_reporte` ∈ [−0,5; 0,5]) y la memoria está acotada a 500 corridas, pero eso no sustituye la autenticación.
 
 Para exponerla en internet, ponla detrás de un proxy con autenticación y límite de tasa, sirve el sitio y la API en el mismo origen y deja `DESVIOLAB_PERMITIR_LLM` desactivado.
+
+**Excepción decidida por el equipo (T-60):** la demostración pública en Render corre sin autenticación, pero sin ninguna clave y con `DESVIOLAB_PERMITIR_LLM=0` y `DESVIOLAB_PERMITIR_CHAT=0`, así que no puede generar costos. Lo peor que puede hacer un abuso es ocupar la CPU del plan gratuito. Antes de habilitar el LLM o el asistente con IA en ese servidor hace falta autenticación y límite de tasa.

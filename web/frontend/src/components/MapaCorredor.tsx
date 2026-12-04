@@ -3,6 +3,7 @@ import { L_KM, L_P_KM, formatear, kmActual, nombresEscenario, nombresProducto } 
 import type { PuntoSerie, ResultadoCorrida } from '../types/contracts';
 import { Dialogo } from './Shell';
 import { BotonIcono, Carga, ErrorDatos, Icono } from './ui';
+import { resolver } from '../rutas';
 
 type Coord = [number, number];
 type Tramo = { properties: { km_inicio: number; km_fin: number }; geometry: { coordinates: Coord[] } };
@@ -201,7 +202,7 @@ export function MapaCorredor({ corrida, punto, seguimiento = false }: {
   useEffect(() => {
     const ctrl = new AbortController();
     // Copia que publica sim_core/export.py desde sim_core/datos/corredor.geojson (T-10)
-    fetch('/data/corredor.geojson', { signal: ctrl.signal }).then(r => {
+    fetch(resolver('/data/corredor.geojson'), { signal: ctrl.signal }).then(r => {
       if (!r.ok) throw new Error('El archivo del corredor no está disponible.');
       return r.json() as Promise<Geo>;
     }).then(setGeo).catch(e => { if (!ctrl.signal.aborted) setError(e.message); });

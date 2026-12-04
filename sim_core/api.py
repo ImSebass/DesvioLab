@@ -34,12 +34,48 @@ from sim_core.strategies import accion_segun_respuesta
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
 
-_PATRON_RUN_ID = re.compile(r"^(fresa|lechuga|res|pollo)-(D[0-4])-(E[1-3])-r(\d+)$")
+_PATRON_RUN_ID = re.compile(r"^(fresa|lechuga|res|pollo)-(D[0-4])-(E1|E2R|E2|E3)-r(\d+)$")
 
 # T-07: máximo de corridas que guarda el gestor en memoria (LRU; las más antiguas salen primero)
 MAX_CORRIDAS_MEMORIA = 500
 # T-07: variable de entorno que habilita `usar_llm=true` en la API (por defecto, bloqueado)
 VAR_PERMITIR_LLM = "DESVIOLAB_PERMITIR_LLM"
+# T-60: despliegue con la web en otro dominio (GitHub Pages) y la API en un servidor gratuito (Render)
+VAR_CORS_ORIGENES = "DESVIOLAB_CORS_ORIGENES"
+VAR_MAX_CORRIDAS = "DESVIOLAB_MAX_CORRIDAS"
+ORIGENES_LOCALES = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+)
+# Un origen es esquema://host[:puerto], sin ruta ni comodines («*» no se acepta: la API no lo necesita)
+_PATRON_ORIGEN = re.compile(r"^https?://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?$")
+# Mínimo de corridas en memoria: las 81 del precalentado más margen para la Sala
+MIN_CORRIDAS_MEMORIA = 100
+
+
+def origenes_cors() -> list[str]:
+    """Orígenes con permiso CORS: los locales de Vite más los de DESVIOLAB_CORS_ORIGENES (separados por coma).
+
+    Los valores que no son un origen válido se descartan, así que una variable mal escrita nunca abre la API
+    a cualquier dominio.
+    """
+    extra = [o.strip().rstrip("/") for o in os.environ.get(VAR_CORS_ORIGENES, "").split(",")]
+    origenes = list(ORIGENES_LOCALES)
+    for origen in extra:
+        if _PATRON_ORIGEN.match(origen) and origen not in origenes:
+            origenes.append(origen)
+    return origenes
+
+
+def max_corridas_entorno() -> int:
+    """Límite de la LRU desde DESVIOLAB_MAX_CORRIDAS (servidores con poca memoria); si no es válido, 500."""
+    try:
+        valor = int(os.environ.get(VAR_MAX_CORRIDAS, "").strip())
+    except ValueError:
+        return MAX_CORRIDAS_MEMORIA
+    return valor if MIN_CORRIDAS_MEMORIA <= valor <= MAX_CORRIDAS_MEMORIA else MAX_CORRIDAS_MEMORIA
 
 
 class ColisionRunId(Exception):
@@ -297,17 +333,16 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import JSONResponse
 
-    datos = gestor if gestor is not None else GestorSimulacionAPI(precalentar=True)
+    datos = (
+        gestor
+        if gestor is not None
+        else GestorSimulacionAPI(precalentar=True, max_corridas=max_corridas_entorno())
+    )
     app = FastAPI(title="DesvioLab API", version=c.CONTRACT_VERSION)
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:4173",
-            "http://127.0.0.1:4173",
-        ],
+        allow_origins=origenes_cors(),
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type"],
         expose_headers=["X-Contract-Version"],

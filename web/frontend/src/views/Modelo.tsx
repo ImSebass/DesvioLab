@@ -5,6 +5,7 @@ import { obtenerParametros } from '../api/datos';
 import { Dialogo } from '../components/Shell';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Producto, Tarjeta, Vacio, useDatos } from '../components/ui';
 import { formatear } from '../dominio';
+import { resolver } from '../rutas';
 
 type Figura = { titulo: string; archivo: string; texto: string; respaldo?: string; notaRespaldo?: string };
 
@@ -20,7 +21,7 @@ const figuras: Figura[] = [
 /** Imagen de una figura; si falta el archivo (p. ej., el PNG de Simulink aún no generado), usa su respaldo. */
 function ImagenFigura({ figura, alCambiar }: { figura: Figura; alCambiar?: (respaldo: boolean) => void }) {
   const [respaldo, setRespaldo] = useState(false);
-  return <img src={respaldo && figura.respaldo ? figura.respaldo : figura.archivo} alt={figura.texto}
+  return <img src={resolver(respaldo && figura.respaldo ? figura.respaldo : figura.archivo)} alt={figura.texto}
     onError={() => { if (figura.respaldo && !respaldo) { setRespaldo(true); alCambiar?.(true); } }} />;
 }
 

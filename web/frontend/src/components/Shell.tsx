@@ -2,6 +2,7 @@ import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type ConfigCorrida } from '../types/contracts';
 import { baseConfig, nombresEscenario, nombresEstrategia, nombresProducto } from '../dominio';
 import { BotonIcono, Icono, type Glifo } from './ui';
+import { conBase } from '../rutas';
 
 export const vistas: { id: string; etiqueta: string; ruta: string; icono: Glifo }[] = [
   { id: 'panel', etiqueta: 'Panel', ruta: '/', icono: 'panel' },
@@ -16,7 +17,7 @@ export type Tema = 'light' | 'dark';
 export function Enlace({ ruta, navegar, children, ...props }: {
   ruta: string; navegar: Navegar; children: ReactNode; className?: string; title?: string; 'aria-current'?: 'page';
 }) {
-  return <a href={ruta} {...props} onClick={evento => {
+  return <a href={conBase(ruta)} {...props} onClick={evento => {
     if (evento.button === 0 && !evento.metaKey && !evento.ctrlKey && !evento.shiftKey && !evento.altKey) {
       evento.preventDefault();
       navegar(ruta);
