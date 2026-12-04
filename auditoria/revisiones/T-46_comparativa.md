@@ -216,7 +216,7 @@ Documento de referencia: «Ajustes metodológicos v1.0» del equipo (16-nov-2026
 2. `sim_core/experiments.py` y `sim_core/trust.py`: el paso de `rango_q0` y `rechazo` a `simular`.
 3. `scripts/correr_experimentos.py`: los modos `--q0-recien-cosechado` y `--rechazo`, el paso 6 con las dos semánticas y la nota de la fig. 4 calculada a partir de los datos.
 4. Pruebas ajustadas (`test_cinetica`, `test_vensim`, `test_e3`) y la nueva `test_q0_caso_principal.py`. La aserción relajada de `test_reapertura_solo_por_cambio_o_perdida` (cambio de reporte) es correcta según CLAUDE.md §6.
-5. Que cada cifra del informe, el artículo y `PARA_LA_TUTORA.md` coincida con los CSV de `datos/`.
+5. Que cada cifra del informe, el artículo y `PARA_EL_DOCENTE.md` coincida con los CSV de `datos/`.
 6. La reproducción byte a byte de la evidencia (§1).
 
 **Antigravity (E2E, `auditoria/PLAN_QA_E2E.md`):** los flujos que leen los datos exportados (Panel, Experimentos, Comparar, Sala con r007), con la API y sin ella. Concretamente:

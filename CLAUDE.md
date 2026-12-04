@@ -30,7 +30,7 @@ DesvioLab/
 ├── requirements.lock         # versiones fijadas del entorno de referencia (T-15)
 ├── Propuesta Final.docx      # fuente académica: copia local NO versionada (ignorada por .gitignore; fuera del historial desde T-04)
 ├── Referencias/              # Referencia1..4.png — referencias visuales (solo lectura)
-├── auditoria/                # AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, revisiones/
+├── auditoria/                # AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, PARA_EL_DOCENTE, revisiones/
 ├── docs/
 │   ├── DISENO_UI.md          # sistema de diseño del sitio
 │   ├── TABLERO.md            # checklist + contratos + bitácora (archivo compartido, ver §9.1)
@@ -38,7 +38,8 @@ DesvioLab/
 │   ├── 01_revision_prisma/   # protocolo y matrices de la revisión sistemática
 │   ├── 02_modelo_matematico/ # modelo matemático y guía de contraste con Vensim
 │   ├── 03_arquitectura_hitl/ # arquitectura tecnológica propuesta y protocolo humano–IA
-│   └── 04_resultados_articulo/  # informe final, artículo, datos/, figuras/, sensibilidad/ y evidencia/ (T-46)
+│   ├── 04_resultados_articulo/  # informe final, artículo, datos/, figuras/, sensibilidad/ y evidencia/ (T-46)
+│   └── entregables/          # fuentes/ (adenda, resumen para el docente, anexo V&V, referencias APA 7) y plantilla/; los .docx/.pdf no se versionan (T-53)
 ├── sim_core/
 │   ├── __init__.py
 │   ├── contracts.py          # contratos JSON compartidos (dueño: Claude Code)
@@ -62,6 +63,7 @@ DesvioLab/
 ├── scripts/
 │   ├── correr_experimentos.py   # factorial de los 4 productos, estadística, figuras y export
 │   ├── explorar_frontera.py     # frontera Q0 × duración en D3, E3 en ambos modos de rechazo
+│   ├── generar_documentos.py    # entregables .docx/.pdf en APA 7 desde los Markdown (T-53; pandoc, python-docx, Word)
 │   └── calibrar_agente_llm.py   # calibración con LLM real (T-47): sin --ejecutar solo estima el costo
 ├── tests/                    # pytest (§8); fixtures/vensim/ con los CSV de regresión y contraste
 └── web/
@@ -563,3 +565,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-26 | T-51 integrada en parte (bloqueada). Preregistro de la segunda calibración en un commit propio (`42516ab`). La ejecución con `gemini-4-carbon` recibió HTTP 429 en el caso 0: la clave está en el nivel gratuito de Gemini, donde ese modelo tiene cupo 0. Sin resultados ni costo. **Corrección de T-49:** el costo real fue USD 0 (nivel gratuito); los USD 0,0074 son el equivalente con precios de pago. Pendiente de decisión del equipo: activar la facturación y ejecutar el mismo preregistro, o hacer uno nuevo con un modelo con cupo gratuito (`docs/calibracion_agente.md` §8). | Claude Code |
 | 2026-11-26 | T-50 integrada: `web/public/data/mock/` regenerado con `python -m web.backend.generar_fixtures`. Por T-48: `version` 1.6.0 y `aceptada` en el ejemplo de `DecisionOperador`. Por T-46: el generador sortea `Q0 ~ U(0,80 ; 0,90)` en lugar de U(0,95 ; 1,00). Cambia la pérdida de calidad (media, mediana e IC95) en todas las celdas del experimento demostrativo de los 4 productos. En pollo/D3, la réplica 0 de E1 pasa de entregada (84,391 %) a perdida (0 %) y la de E3 pasa de entregada a rescatada (68,733 %), con sus estadísticos. La web no lee el mock; E2E: no aplica. Revisión pendiente. | Claude Code |
 | 2026-11-26 | T-51 cerrada (decisión del equipo): no se activa la facturación ni se hace un preregistro nuevo. La opción 1 (hallazgo) queda como está. La opción 2 queda preregistrada (`42516ab`, `docs/calibracion_agente.md` §7) y no ejecutada, y pasa a trabajo futuro como **T-52**. **Costo de T-49 corregido en todos los documentos:** USD 0 en el nivel gratuito (USD 0,0074 con precios de pago); incluida la entrada de T-49 de esta tabla, que decía «< USD 0,01». Nueva condición para las sesiones piloto (protocolo HITL §8, L11): facturación activa si el asistente usa un LLM con participantes, porque en el nivel gratuito el proveedor puede usar el contenido para mejorar sus productos. Sin llamadas a la API. | Claude Code |
+| 2026-11-27 | T-53 (solo documentación; pausa del desarrollo, sin cambios en `sim_core/` ni `web/`, sin regenerar datos ni llamar a ninguna API): `auditoria/PARA_LA_TUTORA.md` pasa a `PARA_EL_DOCENTE.md` (nota en la ruta antigua) y `pyproject.toml` nombra al semillero GIDAC; los nombres antiguos solo quedan en entradas históricas, reportes de Codex y Antigravity, `desviolab.egg-info` (generado) y la propuesta. Hallazgos de redacción del lote 5 de Codex (I8, I9, I10, M4–M7) resueltos en el informe, el artículo y el documento para el docente: reproducción byte a byte acotada a los archivos verificados, H2 «sostenida parcialmente», «no significativo» no se presenta como «igual», cifras y recuentos de pruebas (344: 343 aprobadas y 1 omitida) corregidos; resoluciones en `auditoria/revisiones/2026-11-26_resoluciones_lote5.md`. Los hallazgos de código (B1, B2, I1–I7, I11, M1–M3, M8) y el E2E S-01..S-07 siguen abiertos (limitación L12). Artículo con resumen y abstract de ≤ 250 palabras y ecuaciones numeradas. Nuevo `docs/entregables/`: fuentes (adenda a la propuesta, resumen ejecutivo para el docente, anexo de verificación y validación, `referencias.md` en APA 7 transcrito de la propuesta y `referencias_por_verificar.md`) y la plantilla; `scripts/generar_documentos.py` genera los cinco .docx y sus PDF en formato APA 7 de estudiante (los .docx/.pdf, en `.gitignore`). Dependencias de documentación instaladas solo en el entorno local: `pypandoc_binary`, `python-docx` y `pymupdf`. Revisión pendiente; E2E: no aplica. | Claude Code |
