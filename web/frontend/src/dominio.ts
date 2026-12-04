@@ -23,7 +23,7 @@ export const detalleEscenario: Record<EscenarioId, string> = {
   D3: 'Capacidad cero durante 36 h en el tramo Pamplona–Bucaramanga.',
   D4: 'La temperatura sube de 4 a 15 °C durante 8 h.',
 };
-export const nombresEstrategia: Record<EstrategiaId, string> = { E1: 'Rígida', E2: 'Reglas', E3: 'Humano–IA' };
+export const nombresEstrategia: Record<EstrategiaId, string> = { E1: 'Rígida', E2: 'Reglas', E2R: 'Reglas + reporte', E3: 'Humano–IA' };
 export const nombresEstado: Record<EstadoLote, string> = {
   en_transito: 'En tránsito', detenido: 'Detenido', desviado: 'Desviado',
   entregado: 'Entregado', rescatado: 'Rescatado', perdido: 'Perdido',
@@ -40,7 +40,7 @@ export const signo = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${format
 export const destinoAccion = (accion: 'continuar' | 'desviar') => accion === 'desviar' ? 'Desviar a Pamplona' : 'Continuar a Bucaramanga';
 export const colorEstrategia = (e: EstrategiaId) => `var(--${e.toLowerCase()})`;
 export const coloresEscenario = (e: EscenarioId) => `var(--${e.toLowerCase()})`;
-export const patronEstrategia = { E1: '4 4', E2: '8 3', E3: undefined };
+export const patronEstrategia = { E1: '4 4', E2: '8 3', E2R: '2 3', E3: undefined };
 export const baseConfig: ConfigCorrida = {
   producto: 'fresa', escenario: 'D3', estrategia: 'E3', semilla: 49, replica: 7, dt_h: .25, tf_h: 72,
   usar_llm: false, q0: null, inicio_disrupcion_h: null, duracion_disrupcion_h: null,

@@ -304,6 +304,15 @@ ESTRATEGIAS_INFO: dict[EstrategiaId, DescripcionEstrategia] = {
         enfoque="Industria 4.0",
         regla="Sin humano: delta <- 1 en el primer instante en que Q_est (7') < Q_d.",
     ),
+    "E2R": DescripcionEstrategia(
+        id="E2R",
+        nombre="Regla automática con reporte de vía",
+        enfoque="Industria 4.0 con información (E2+, T-56)",
+        regla=(
+            "Sin humano: con la alerta de E3, el agente sustituto compara el valor esperado con el reporte "
+            "de vía (como máximo una vez por hora) y delta <- 1 en cuanto recomienda desviar."
+        ),
+    ),
     "E3": DescripcionEstrategia(
         id="E3",
         nombre="Colaborativo humano–IA",

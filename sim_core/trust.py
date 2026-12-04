@@ -2,9 +2,9 @@
 
 Ecuación (12):
   C_{n+1} = C_n + lambda * (A_n - C_n) ;   lambda = 1 - exp(-1 / tau_C) ;   p_acep = C_n
-donde A_n = 1 si la acción recomendada por el agente IA era la mejor con la duración real
-de la disrupción (evaluada ex post corriendo ambas ramas con los mismos números aleatorios),
-y A_n = 0 en caso contrario.
+donde A_n = 1 si la acción recomendada por el agente IA era la mejor con la información disponible al
+recomendar (ex ante, CLAUDE.md §3.6, T-56), y A_n = 0 en caso contrario. El A_n ex post (con la duración
+real) se registra en `ViajeConfianza.acierto_ex_post` para comparar, pero no actualiza C.
 """
 
 from __future__ import annotations
@@ -129,6 +129,7 @@ def simular_campana_confianza(
                 accion_recomendada=accion_rec,
                 aceptada=aceptada,
                 acierto=acierto,
+                acierto_ex_post=resultado.indicadores.acierto_recomendacion_ex_post,
             )
         )
 

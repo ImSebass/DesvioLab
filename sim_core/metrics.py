@@ -104,6 +104,7 @@ def construir_indicadores(
     valor_recuperado_continuar_pct: float | None = None,
     valor_recuperado_desviar_pct: float | None = None,
     entregado_en_bucaramanga_sin_desvio: bool | None = None,
+    acierto_ex_ante: bool | None = None,
 ) -> tuple[Indicadores, EstadoLote]:
     """Construye el contrato `Indicadores` y el `EstadoLote` final de una corrida."""
     e_kg = max(0.0, float(estado_final[IDX_E]))
@@ -141,9 +142,10 @@ def construir_indicadores(
         else:
             desvio_innecesario = False
 
-    # Evaluación ex post de A_n (acierto de la recomendación del agente IA en E3)
+    # A_n ex post (definición hasta T-56): la recomendación era la mejor con la duración real.
+    # Desde T-56, A_n (acierto_recomendacion) es el ex ante que calcula el controlador (CLAUDE.md §3.6).
     acierto_rec: bool | None = None
-    if estrategia == "E3" and recomendaciones:
+    if estrategia in ("E3", "E2R") and recomendaciones:
         accion_rec: Accion = recomendaciones[-1].accion
         v_cont = (
             valor_recuperado_continuar_pct
@@ -171,6 +173,7 @@ def construir_indicadores(
         hubo_desvio=hubo_desvio,
         t_decision_h=round(t_decision, 6) if t_decision is not None else None,
         desvio_innecesario=desvio_innecesario,
-        acierto_recomendacion=acierto_rec,
+        acierto_recomendacion=acierto_ex_ante if estrategia in ("E3", "E2R") and recomendaciones else None,
+        acierto_recomendacion_ex_post=acierto_rec,
     )
     return indicadores, estado_lote

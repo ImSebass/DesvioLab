@@ -1,4 +1,4 @@
-"""Diseño experimental Monte Carlo 3x5x30, números aleatorios comunes, calibración y sensibilidad (CLAUDE.md §7).
+"""Diseño experimental Monte Carlo 4x5x30 (E2R desde T-56), números aleatorios comunes, calibración y sensibilidad (CLAUDE.md §7).
 
 Implementa:
 - A10: Factorial 3 estrategias × 5 escenarios × 30 réplicas por producto con números
@@ -169,7 +169,7 @@ def ejecutar_experimento_producto(
             celdas.append(_construir_celda(producto, esc, est, corridas_celda))
             series_valor[est] = [c.indicadores.valor_recuperado_pct for c in corridas_celda]
 
-        if set(lista_estrategias) == {"E1", "E2", "E3"}:
+        if {"E1", "E2", "E3"} <= set(lista_estrategias):
             pruebas.append(
                 evaluar_escenario(
                     producto=producto,

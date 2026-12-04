@@ -239,6 +239,7 @@ def simular(
         v0_kmh=v0_kmh,
         rechazo=rechazo,
         decisiones_forzadas=humanas,
+        k_ref_decision_h=producto_decision.k_ref_h,
     )
 
     res = integrar_corrida(
@@ -314,7 +315,7 @@ def simular(
             res_cont.estado_final, q0=muestra.q0, i0_kg=i0_kg, alpha=alpha
         )
         entregado_bga_sin_desvio = bool(res_cont.latches.a_e == 1 and res_cont.latches.phi == 0)
-    elif config.estrategia == "E3" and ctrl.recomendaciones:
+    elif config.estrategia in ("E3", "E2R") and ctrl.recomendaciones:
         val_continuar_pct = val_actual_pct
         t_ref_desvio = (
             ctrl.decisiones[-1].t_decision_h if ctrl.decisiones else (ctrl.recomendaciones[-1].t_h or 0.0)
@@ -372,6 +373,7 @@ def simular(
         valor_recuperado_continuar_pct=val_continuar_pct,
         valor_recuperado_desviar_pct=val_desviar_pct,
         entregado_en_bucaramanga_sin_desvio=entregado_bga_sin_desvio,
+        acierto_ex_ante=ctrl.aciertos_ex_ante[-1] if ctrl.aciertos_ex_ante else None,
     )
 
     return ResultadoCorrida(

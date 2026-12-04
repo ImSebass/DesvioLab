@@ -15,7 +15,8 @@ def calcular_valores_esperados(estado: EstadoAgente) -> tuple[float, float, floa
 
     Según CLAUDE.md §6:
     - Continuar a Bucaramanga: Q_est_rep * 1 si Q_est_rep >= Q_min,E (usa Q_est si no hay reporte), si no 0.
-    - Desviar a Pamplona: alpha * Q_en_Pamplona si Q_en_Pamplona >= Q_min,D, si no 0.
+    - Desviar a Pamplona: alpha * Q_en_Pamplona si Q_en_Pamplona >= Q_min,D, si no 0 (con las extensiones de
+      §5.1, por la fracción que compra Pamplona y menos el costo del desvío).
     """
     q_bga = estado.q_est_reporte if estado.q_est_reporte is not None else estado.q_est
     q_bga = max(0.0, min(1.0, float(q_bga)))
@@ -23,7 +24,13 @@ def calcular_valores_esperados(estado: EstadoAgente) -> tuple[float, float, floa
     ve_continuar = q_bga if q_bga >= estado.q_min_e else 0.0
 
     q_pam = max(0.0, min(1.0, float(estado.q_en_pamplona)))
-    ve_desviar = float(estado.alpha) * q_pam if q_pam >= estado.q_min_d else 0.0
+    # Extensiones (CLAUDE.md §5.1): Pamplona compra solo una fracción del lote y desviar tiene un costo,
+    # ambos como fracción del valor inicial. Sin extensiones (1 y 0) la regla es la de siempre.
+    ve_desviar = (
+        float(estado.alpha) * q_pam * float(estado.fraccion_aceptada_pamplona) - float(estado.costo_desvio)
+        if q_pam >= estado.q_min_d
+        else 0.0
+    )
     ve_desviar = max(0.0, min(1.0, ve_desviar))
 
     return q_bga, ve_continuar, ve_desviar
