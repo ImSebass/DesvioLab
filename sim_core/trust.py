@@ -21,6 +21,7 @@ from sim_core.contracts import (
     ProductoId,
     ViajeConfianza,
 )
+from sim_core.extensiones import SIN_EXTENSIONES, Extensiones
 from sim_core.params import (
     C_0_INICIAL,
     DT_H,
@@ -66,10 +67,12 @@ def simular_campana_confianza(
     tf_h: float = TF_H,
     rango_q0: tuple[float, float] | None = None,
     rechazo: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT,
+    extensiones: Extensiones = SIN_EXTENSIONES,
 ) -> CampanaConfianza:
     """Simula una campaña secuencial de `n_viajes` (por defecto 40) para evaluar la evolución de C_n (H3).
 
-    `rango_q0` y `rechazo` permiten los escenarios de sensibilidad de T-46 (CLAUDE.md §5 y §6).
+    `rango_q0` y `rechazo` permiten los escenarios de sensibilidad de T-46 (CLAUDE.md §5 y §6), y
+    `extensiones`, las de §5.1 (T-57).
     """
     if n_viajes <= 0:
         raise ValueError("n_viajes debe ser >= 1")
@@ -100,7 +103,7 @@ def simular_campana_confianza(
             usar_llm=False,
             confianza_inicial=c_n,
         )
-        resultado = simular(cfg, rango_q0=rango_q0, rechazo=rechazo)
+        resultado = simular(cfg, rango_q0=rango_q0, rechazo=rechazo, extensiones=extensiones)
 
         accion_rec: Accion | None = (
             resultado.recomendaciones[-1].accion if resultado.recomendaciones else None

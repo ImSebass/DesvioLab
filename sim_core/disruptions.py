@@ -93,6 +93,8 @@ class PerfilDisrupcion:
     inicio_h: float | None
     duracion_h: float | None
     error_reporte: float
+    # SUPUESTO (CLAUDE.md §5.1, T-57): constante de tiempo térmica de la carga en D4; 0 = escalón
+    tau_termico_h: float = 0.0
 
     @property
     def tiene_disrupcion(self) -> bool:
@@ -144,7 +146,22 @@ class PerfilDisrupcion:
         return self.capacidad_tramo_afectado(t_h)
 
     def temperatura_c(self, t_h: float) -> float:
-        """Temperatura de la carga T(t) en °C en el instante t_h."""
+        """Temperatura de la carga T(t) en °C en el instante t_h.
+
+        Con `tau_termico_h > 0` (extensión de §5.1), la carga sigue la temperatura del furgón con un
+        retardo de primer orden en forma cerrada; con 0, el escalón de §5.
+        """
+        tau = self.tau_termico_h
+        if tau > 0.0 and self.escenario.es_falla_frio and self.tiene_disrupcion:
+            ini, fin = self.inicio_h, self.fin_h
+            assert ini is not None and fin is not None
+            salto = self.escenario.temp_disrupcion_c - T_REF_C
+            if t_h < ini:
+                return T_REF_C
+            if t_h < fin:
+                return T_REF_C + salto * (1.0 - math.exp(-(t_h - ini) / tau))
+            en_fin = salto * (1.0 - math.exp(-(fin - ini) / tau))
+            return T_REF_C + en_fin * math.exp(-(t_h - fin) / tau)
         if self.disrupcion_activa(t_h) and self.escenario.es_falla_frio:
             return self.escenario.temp_disrupcion_c
         return T_REF_C
@@ -194,6 +211,8 @@ def muestrear_corrida(
     *,
     nominal: bool = False,
     rango_q0: tuple[float, float] | None = None,
+    tau_termico_h: float = 0.0,
+    rho_cinetica: float = 0.0,
 ) -> tuple[MuestraAleatoriaCorrida, PerfilDisrupcion]:
     """Muestrea los parámetros estocásticos de la corrida usando números aleatorios comunes.
 
@@ -203,6 +222,7 @@ def muestrear_corrida(
     deterministas (Q0 = Q0_NOMINAL, inicio=2.0 h, duración nominal del escenario, error_reporte=0.0).
     `rango_q0=(a, b)` sustituye el rango U(Q0_MIN, Q0_MAX) del caso principal (sensibilidad «lote recién
     cosechado», CLAUDE.md §5, T-46) sin cambiar el orden de extracción: es la misma `u`.
+    `tau_termico_h` y `rho_cinetica` son extensiones de §5.1 (T-57); con 0, el caso base.
     """
     esc = obtener_escenario(config.escenario)
     rng = GeneradorAleatorio(config.semilla)
@@ -235,11 +255,17 @@ def muestrear_corrida(
             0.0, INCERTIDUMBRE_K_REF_SD_REL, -INCERTIDUMBRE_K_REF_TRUNC_REL, INCERTIDUMBRE_K_REF_TRUNC_REL
         )
     )
+    # SUPUESTO (CLAUDE.md §5.1, T-57): con rho != 0, z_E | z_k ~ N(rho·z_k·σE/σk ; σE·sqrt(1 − rho²));
+    # con rho = 0 es la misma extracción de siempre.
+    rho = float(rho_cinetica)
     z_ea = (
         0.0
         if nominal
         else rng.normal_truncada(
-            0.0, INCERTIDUMBRE_EA_SD_REL, -INCERTIDUMBRE_EA_TRUNC_REL, INCERTIDUMBRE_EA_TRUNC_REL
+            rho * z_k_ref * INCERTIDUMBRE_EA_SD_REL / INCERTIDUMBRE_K_REF_SD_REL if rho else 0.0,
+            INCERTIDUMBRE_EA_SD_REL * math.sqrt(1.0 - rho * rho) if rho else INCERTIDUMBRE_EA_SD_REL,
+            -INCERTIDUMBRE_EA_TRUNC_REL,
+            INCERTIDUMBRE_EA_TRUNC_REL,
         )
     )
 
@@ -289,6 +315,7 @@ def muestrear_corrida(
         inicio_h=inicio_h,
         duracion_h=duracion_h,
         error_reporte=eps,
+        tau_termico_h=float(tau_termico_h),
     )
     return muestra, perfil
 
