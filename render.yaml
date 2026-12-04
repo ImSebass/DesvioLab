@@ -2,7 +2,9 @@
 # Se crea desde el panel de Render con «New → Blueprint» sobre este repositorio.
 # El plan gratuito se duerme tras 15 min sin uso y tarda hasta un minuto en despertar; mientras tanto
 # la web publicada usa los datos exportados (web/frontend/src/api/datos.ts).
-# Sin claves: usar_llm y el asistente con LLM quedan bloqueados (CLAUDE.md §6 y §9.2 regla 8).
+# usar_llm (agente de decisión con LLM) queda bloqueado. El asistente de la Sala usa Gemini en su nivel
+# gratuito (T-61): la clave se pega en el panel de Render (sync: false), nunca en el repositorio.
+# El proyecto de Google debe estar SIN facturación, para que un abuso solo agote la cuota diaria.
 services:
   - type: web
     name: desviolab-api
@@ -23,5 +25,14 @@ services:
         value: "200"
       - key: DESVIOLAB_PERMITIR_LLM
         value: "0"
+      # T-61: asistente de la Sala IA con Gemini (capa compatible con OpenAI), nivel gratuito
       - key: DESVIOLAB_PERMITIR_CHAT
-        value: "0"
+        value: "1"
+      - key: DESVIOLAB_CHAT_API_URL
+        value: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+      - key: DESVIOLAB_CHAT_MODEL
+        value: gemini-3.1-flash-lite
+      - key: DESVIOLAB_CHAT_MAX_PREGUNTAS
+        value: "20"
+      - key: DESVIOLAB_CHAT_API_KEY
+        sync: false
