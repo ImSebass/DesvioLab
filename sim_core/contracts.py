@@ -23,6 +23,10 @@ Historial:
     calcularse (CLAUDE.md §7). Cambio de forma compatible: los JSON anteriores siguen validando.
   - 1.4.0 (2026-11-24, t03a): DecisionOperador.motivo_escalamiento admite "segundo_rechazo"
     (CLAUDE.md §6, re-consulta de E3). Compatible hacia atrás.
+  - 1.7.0 (2026-12-03, t56a): EstrategiaId admite "E2R" (regla automática con reporte de vía, CLAUDE.md §6).
+    Indicadores.acierto_recomendacion pasa a ser A_n ex ante (CLAUDE.md §3.6) y se agrega
+    acierto_recomendacion_ex_post (opcional); ViajeConfianza agrega acierto_ex_post (opcional).
+    EstadoAgente agrega costo_desvio y fraccion_aceptada_pamplona (opcionales; extensiones de §5.1).
 
 Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
 """
@@ -35,7 +39,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.6.0"
+CONTRACT_VERSION = "1.7.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -43,7 +47,7 @@ CONTRACT_VERSION = "1.6.0"
 
 ProductoId = Literal["fresa", "lechuga", "res", "pollo"]
 EscenarioId = Literal["D0", "D1", "D2", "D3", "D4"]
-EstrategiaId = Literal["E1", "E2", "E3"]
+EstrategiaId = Literal["E1", "E2", "E2R", "E3"]
 Accion = Literal["continuar", "desviar"]
 Actor = Literal["ninguno", "regla", "operador", "supervisor"]
 FuenteAgente = Literal["llm", "sustituto"]
@@ -173,6 +177,10 @@ class EstadoAgente:
     q_min_d: float = 0.50
     alpha: float = 0.70
     v0_kmh: float = 30.0
+    # 1.7.0 (CLAUDE.md §5.1, extensiones): costo del desvío como fracción del valor inicial del lote y
+    # fracción del lote que Pamplona puede comprar. Sin extensiones: 0 y 1.
+    costo_desvio: float = 0.0
+    fraccion_aceptada_pamplona: float = 1.0
 
 
 @dataclass
@@ -224,7 +232,8 @@ class Indicadores:
     hubo_desvio: bool
     t_decision_h: float | None
     desvio_innecesario: bool | None  # None si no hubo desvío
-    acierto_recomendacion: bool | None  # A_n (solo E3)
+    acierto_recomendacion: bool | None  # A_n ex ante (E3 y E2R; CLAUDE.md §3.6, desde 1.7.0)
+    acierto_recomendacion_ex_post: bool | None = None  # A_n con la duración real (definición hasta 1.6.0)
 
 
 @dataclass
@@ -333,7 +342,8 @@ class ViajeConfianza:
     confianza: float  # C_n antes del viaje
     accion_recomendada: Accion | None
     aceptada: bool | None
-    acierto: bool | None  # A_n
+    acierto: bool | None  # A_n ex ante (actualiza C; CLAUDE.md §3.6)
+    acierto_ex_post: bool | None = None  # A_n con la duración real (solo para comparar; desde 1.7.0)
 
 
 @dataclass

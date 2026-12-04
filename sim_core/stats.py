@@ -2,7 +2,7 @@
 
 Implementa:
 - Resumen descriptivo `Estadistico` (media, desviación estándar, IC 95 %, mediana).
-- Prueba de Friedman sobre bloques pareados por réplica (k = 3 estrategias) y W de Kendall.
+- Prueba de Friedman sobre bloques pareados por réplica (k = 3 o 4 estrategias; E2R desde T-56) y W de Kendall.
 - Comparaciones por pares con prueba de rangos con signo de Wilcoxon, corrección de Holm
   y correlación rango-biserial de pares emparejados `r`.
 - Modelo Lineal Mixto (LMM, réplica como efecto aleatorio) con `statsmodels` (y estimador
@@ -47,6 +47,24 @@ PARES_ESTRATEGIAS: tuple[tuple[EstrategiaId, EstrategiaId], ...] = (
     ("E3", "E1"),
     ("E3", "E2"),
 )
+
+# Orden canónico de las estrategias (CLAUDE.md §6 y §7): E2R se compara con E1 y E2, y E3 con las tres
+ORDEN_ESTRATEGIAS: tuple[EstrategiaId, ...] = ("E1", "E2", "E2R", "E3")
+
+
+def estrategias_presentes(
+    series_por_estrategia: dict[EstrategiaId, Sequence[float]],
+) -> tuple[EstrategiaId, ...]:
+    """Estrategias con datos, en el orden canónico."""
+    return tuple(e for e in ORDEN_ESTRATEGIAS if e in series_por_estrategia)
+
+
+def pares_estrategias(presentes: Sequence[EstrategiaId]) -> list[tuple[EstrategiaId, EstrategiaId]]:
+    """Comparaciones por pares (a, b): primero cada una frente a E1, luego frente a E2 y luego frente a E2R.
+
+    Con E1, E2 y E3 son las 3 de siempre (PARES_ESTRATEGIAS); con E2R, 6 (CLAUDE.md §7, T-56).
+    """
+    return [(a, b) for i, b in enumerate(presentes) for a in presentes[i + 1 :]]
 
 
 def _cuantil_t_975(gl: int) -> float:
@@ -118,12 +136,12 @@ def _rangos_con_empates(valores: Sequence[float]) -> tuple[list[float], list[int
 def prueba_friedman_kendall(
     series_por_estrategia: dict[EstrategiaId, Sequence[float]],
 ) -> tuple[float | None, float | None, float | None, str | None]:
-    """Ejecuta la prueba de Friedman y calcula W de Kendall sobre k=3 estrategias pareadas por réplica.
+    """Ejecuta la prueba de Friedman y calcula W de Kendall sobre las k estrategias pareadas por réplica.
 
     Devuelve (chi2_friedman, p_valor, kendall_w, motivo_sin_p). Si la prueba no puede calcularse,
     los tres primeros son None y `motivo_sin_p` explica por qué (CLAUDE.md §7).
     """
-    estrategias: tuple[EstrategiaId, ...] = ("E1", "E2", "E3")
+    estrategias = estrategias_presentes(series_por_estrategia)
     listas = [[float(v) for v in series_por_estrategia[e]] for e in estrategias]
     k = len(estrategias)
     n = len(listas[0]) if listas else 0
@@ -277,7 +295,7 @@ def evaluar_escenario(
 
     crudos = [
         (est_a, est_b, *_wilcoxon_par(series_por_estrategia[est_a], series_por_estrategia[est_b]))
-        for est_a, est_b in PARES_ESTRATEGIAS
+        for est_a, est_b in pares_estrategias(estrategias_presentes(series_por_estrategia))
     ]
     p_holm = ajustar_p_holm([item[3] for item in crudos])
 
@@ -355,6 +373,39 @@ class ResultadoLMM:
     convergio: bool
     motor: str
     motivo: str | None = None  # por qué falta un p o por qué se usó el estimador analítico (CLAUDE.md §7)
+    # T-56: efecto de E2R frente a E1 (None si el diseño no incluye E2R)
+    efecto_e2r_vs_e1: float | None = None
+    p_e2r_vs_e1: float | None = None
+
+
+def _resultado_lmm(
+    escenario: EscenarioId,
+    indicador: str,
+    intercepto: float,
+    efectos: dict[EstrategiaId, float],
+    pvals: dict[EstrategiaId, float | None],
+    var_replica: float | None,
+    var_residual: float | None,
+    convergio: bool,
+    motor: str,
+    motivo: str | None,
+) -> ResultadoLMM:
+    return ResultadoLMM(
+        escenario=escenario,
+        indicador=indicador,
+        intercepto_e1=round(intercepto, 4),
+        efecto_e2_vs_e1=round(efectos.get("E2", 0.0), 4),
+        efecto_e3_vs_e1=round(efectos.get("E3", 0.0), 4),
+        p_e2_vs_e1=pvals.get("E2"),
+        p_e3_vs_e1=pvals.get("E3"),
+        var_replica=var_replica,
+        var_residual=var_residual,
+        convergio=convergio,
+        motor=motor,
+        motivo=motivo,
+        efecto_e2r_vs_e1=round(efectos["E2R"], 4) if "E2R" in efectos else None,
+        p_e2r_vs_e1=pvals.get("E2R"),
+    )
 
 
 def ajustar_lmm_escenario(
@@ -362,19 +413,22 @@ def ajustar_lmm_escenario(
     series_por_estrategia: dict[EstrategiaId, Sequence[float]],
     indicador: str = "valor_recuperado_pct",
 ) -> ResultadoLMM:
-    """Ajusta un Modelo Lineal Mixto `valor ~ C(estrategia)` con `replica` como efecto aleatorio."""
-    e1 = [float(x) for x in series_por_estrategia["E1"]]
-    e2 = [float(x) for x in series_por_estrategia["E2"]]
-    e3 = [float(x) for x in series_por_estrategia["E3"]]
-    n = len(e1)
+    """Ajusta un Modelo Lineal Mixto `valor ~ C(estrategia)` con `replica` como efecto aleatorio.
+
+    Con E1, E2, E3 y, si está, E2R (T-56); los efectos son frente a E1.
+    """
+    presentes = estrategias_presentes(series_por_estrategia)
+    otras = [e for e in presentes if e != "E1"]
+    series = {e: [float(x) for x in series_por_estrategia[e]] for e in presentes}
+    n = len(series.get("E1", []))
 
     # FIX03: sin bloques estimables no hay ajuste, ni convergencia, ni p (CLAUDE.md §7)
     motivo_invalido: str | None = None
-    if len(e2) != n or len(e3) != n:
-        motivo_invalido = f"LMM requiere réplicas pareadas (n = {n}, {len(e2)}, {len(e3)})"
+    if "E1" not in series or any(len(v) != n for v in series.values()):
+        motivo_invalido = f"LMM requiere réplicas pareadas (n = {[len(v) for v in series.values()]})"
     elif n < 2:
         motivo_invalido = f"LMM requiere al menos 2 réplicas pareadas (n = {n})"
-    elif not all(math.isfinite(v) for v in (*e1, *e2, *e3)):
+    elif not all(math.isfinite(v) for vs in series.values() for v in vs):
         motivo_invalido = "LMM no se ajusta: hay valores no finitos"
     if motivo_invalido is not None:
         logger.warning("LMM %s: %s", escenario, motivo_invalido)
@@ -383,37 +437,31 @@ def ajustar_lmm_escenario(
             finitos = [x for x in xs if math.isfinite(x)]
             return sum(finitos) / len(finitos) if finitos else 0.0
 
-        return ResultadoLMM(
-            escenario=escenario,
-            indicador=indicador,
-            intercepto_e1=round(_media(e1), 4),
-            efecto_e2_vs_e1=round(_media(e2) - _media(e1), 4),
-            efecto_e3_vs_e1=round(_media(e3) - _media(e1), 4),
-            p_e2_vs_e1=None,
-            p_e3_vs_e1=None,
-            var_replica=0.0,
-            var_residual=0.0,
-            convergio=False,
-            motor="ninguno",
-            motivo=motivo_invalido,
+        m1 = _media(series.get("E1", []))
+        return _resultado_lmm(
+            escenario,
+            indicador,
+            m1,
+            {e: _media(series[e]) - m1 for e in otras},
+            dict.fromkeys(otras),
+            0.0,
+            0.0,
+            False,
+            "ninguno",
+            motivo_invalido,
         )
 
-    m1 = sum(e1) / n if n else 0.0
-    m2 = sum(e2) / n if n else 0.0
-    m3 = sum(e3) / n if n else 0.0
-
-    var_respuesta = _varianza_muestral([*e1, *e2, *e3])
+    medias = {e: sum(series[e]) / n for e in presentes}
+    var_respuesta = _varianza_muestral([v for e in presentes for v in series[e]])
     motivo_respaldo: str | None = None
     if n < 3:
         motivo_respaldo = f"statsmodels no se ajusta con n = {n} < 3 réplicas"
         logger.warning("LMM %s: %s", escenario, motivo_respaldo)
     else:
         try:
-            filas: list[dict[str, Any]] = []
-            for r in range(n):
-                filas.append({"replica": r, "estrategia": "E1", "valor": e1[r]})
-                filas.append({"replica": r, "estrategia": "E2", "valor": e2[r]})
-                filas.append({"replica": r, "estrategia": "E3", "valor": e3[r]})
+            filas: list[dict[str, Any]] = [
+                {"replica": r, "estrategia": e, "valor": series[e][r]} for r in range(n) for e in presentes
+            ]
             df = _pd.DataFrame(filas)
             modelo = _smf.mixedlm(
                 "valor ~ C(estrategia, Treatment(reference='E1'))", df, groups=df["replica"]
@@ -422,19 +470,19 @@ def ajustar_lmm_escenario(
                 warnings.simplefilter("always")
                 ajuste = modelo.fit(reml=True, disp=False)
             params = ajuste.fe_params
-            pvals = ajuste.pvalues
-            k_e2 = "C(estrategia, Treatment(reference='E1'))[T.E2]"
-            k_e3 = "C(estrategia, Treatment(reference='E1'))[T.E3]"
+            pvals_sm = ajuste.pvalues
             cov_re = float(ajuste.cov_re.iloc[0, 0]) if hasattr(ajuste.cov_re, "iloc") else math.nan
-            p_e2, p_e3, motivos = None, None, []
-            for clave, nombre in ((k_e2, "E2"), (k_e3, "E3")):
-                valor = float(pvals[clave]) if clave in pvals.index else math.nan
+            pvals: dict[EstrategiaId, float | None] = {}
+            efectos: dict[EstrategiaId, float] = {}
+            motivos: list[str] = []
+            for nombre in otras:
+                clave = f"C(estrategia, Treatment(reference='E1'))[T.{nombre}]"
+                efectos[nombre] = float(params.get(clave, medias[nombre] - medias["E1"]))
+                valor = float(pvals_sm[clave]) if clave in pvals_sm.index else math.nan
                 if math.isfinite(valor):
-                    if nombre == "E2":
-                        p_e2 = round(valor, 8)
-                    else:
-                        p_e3 = round(valor, 8)
+                    pvals[nombre] = round(valor, 8)
                 else:
+                    pvals[nombre] = None
                     motivos.append(f"p de {nombre} vs E1 no disponible en statsmodels ({valor})")
             # FIX12: nunca se publica un p de un ajuste no válido (CLAUDE.md §7)
             convergio = bool(getattr(ajuste, "converged", True))
@@ -447,23 +495,22 @@ def ajustar_lmm_escenario(
             if any(s in textos for s in ("singular", "positive definite", "hessian")):
                 invalidez.append("ajuste singular (Hessiana no definida positiva)")
             if invalidez:
-                p_e2, p_e3, motivos = None, None, [*motivos, *invalidez]
+                pvals = dict.fromkeys(otras)
+                motivos = [*motivos, *invalidez]
             motivo_lmm = "; ".join(motivos) or None
             if motivo_lmm:
                 logger.warning("LMM %s: %s", escenario, motivo_lmm)
-            return ResultadoLMM(
-                escenario=escenario,
-                indicador=indicador,
-                intercepto_e1=round(float(params.get("Intercept", m1)), 4),
-                efecto_e2_vs_e1=round(float(params.get(k_e2, m2 - m1)), 4),
-                efecto_e3_vs_e1=round(float(params.get(k_e3, m3 - m1)), 4),
-                p_e2_vs_e1=p_e2,
-                p_e3_vs_e1=p_e3,
-                var_replica=_publicar_varianza(cov_re),
-                var_residual=_publicar_varianza(escala),
-                convergio=convergio,
-                motor="statsmodels",
-                motivo=motivo_lmm,
+            return _resultado_lmm(
+                escenario,
+                indicador,
+                float(params.get("Intercept", medias["E1"])),
+                efectos,
+                pvals,
+                _publicar_varianza(cov_re),
+                _publicar_varianza(escala),
+                convergio,
+                "statsmodels",
+                motivo_lmm,
             )
         except _ERRORES_NUMERICOS as exc:
             motivo_respaldo = (
@@ -471,17 +518,14 @@ def ajustar_lmm_escenario(
             )
             logger.warning("LMM %s: %s", escenario, motivo_respaldo)
 
-    # Estimador REML analítico exacto para diseño balanceado de bloques aleatorios (3 estrategias x n réplicas)
-    k = 3
-    media_global = (m1 + m2 + m3) / 3.0
-    medias_rep = [(e1[r] + e2[r] + e3[r]) / 3.0 for r in range(n)]
+    # Estimador REML analítico exacto para diseño balanceado de bloques aleatorios (k estrategias x n réplicas)
+    k = len(presentes)
+    media_global = sum(medias.values()) / k
+    medias_rep = [sum(series[e][r] for e in presentes) / k for r in range(n)]
 
     ss_rep = k * sum((mr - media_global) ** 2 for mr in medias_rep)
     ss_err = sum(
-        (e1[r] - medias_rep[r] - (m1 - media_global)) ** 2
-        + (e2[r] - medias_rep[r] - (m2 - media_global)) ** 2
-        + (e3[r] - medias_rep[r] - (m3 - media_global)) ** 2
-        for r in range(n)
+        (series[e][r] - medias_rep[r] - (medias[e] - media_global)) ** 2 for r in range(n) for e in presentes
     )
     ms_rep = ss_rep / max(1, n - 1)
     ms_err = ss_err / max(1, (n - 1) * (k - 1))
@@ -489,8 +533,7 @@ def ajustar_lmm_escenario(
     var_residual = max(0.0, ms_err)
     var_replica = max(0.0, (ms_rep - ms_err) / k)
 
-    p_e2: float | None = None
-    p_e3: float | None = None
+    pvals_a: dict[EstrategiaId, float | None] = dict.fromkeys(otras)
     # FIX03/FIX12: mismo criterio relativo que la ruta de statsmodels; sin p si un componente es nulo
     # o no finito (no se inventa p = 0 o 1)
     no_validos = _componentes_no_validos(var_residual, var_replica, var_respuesta)
@@ -500,20 +543,18 @@ def ajustar_lmm_escenario(
         logger.warning("LMM %s: %s", escenario, motivo_p)
     else:
         se_diff = math.sqrt(2.0 * var_residual / n)
-        p_e2 = round(math.erfc(abs(m2 - m1) / se_diff / math.sqrt(2.0)), 8)
-        p_e3 = round(math.erfc(abs(m3 - m1) / se_diff / math.sqrt(2.0)), 8)
+        for e in otras:
+            pvals_a[e] = round(math.erfc(abs(medias[e] - medias["E1"]) / se_diff / math.sqrt(2.0)), 8)
 
-    return ResultadoLMM(
-        escenario=escenario,
-        indicador=indicador,
-        intercepto_e1=round(m1, 4),
-        efecto_e2_vs_e1=round(m2 - m1, 4),
-        efecto_e3_vs_e1=round(m3 - m1, 4),
-        p_e2_vs_e1=p_e2,
-        p_e3_vs_e1=p_e3,
-        var_replica=_publicar_varianza(var_replica),
-        var_residual=_publicar_varianza(var_residual),
-        convergio=True,
-        motor="reml_bloques_balanceados",
-        motivo=motivo_respaldo,
+    return _resultado_lmm(
+        escenario,
+        indicador,
+        medias["E1"],
+        {e: medias[e] - medias["E1"] for e in otras},
+        pvals_a,
+        _publicar_varianza(var_replica),
+        _publicar_varianza(var_residual),
+        True,
+        "reml_bloques_balanceados",
+        motivo_respaldo,
     )

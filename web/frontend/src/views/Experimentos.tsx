@@ -35,7 +35,7 @@ export function Experimentos({ productoInicial, navegar }: { productoInicial: Pr
     { etiqueta: 'Perdido', valor: media(seleccion.map(c => c.frac_perdido)), color: 'var(--perdido)' },
   ];
   return <div className="experimentos">
-    <Encabezado titulo="Resultados del experimento" subtitulo="Comparación factorial de E1–E3 en los escenarios D0–D4">
+    <Encabezado titulo="Resultados del experimento" subtitulo="Comparación factorial de E1, E2, E2R y E3 en los escenarios D0–D4">
       <label className="select-simple selector-producto"><Icono nombre={producto} className={producto} tamano={16} /><span className="sr">Producto del experimento</span>
         <select value={producto} onChange={e => { setProducto(e.target.value as ProductoId); setEscenario(undefined); }}>
           {PRODUCTOS.map(p => <option key={p} value={p}>{nombresProducto[p]}</option>)}</select><Icono nombre="chevron" tamano={13} /></label>
@@ -171,7 +171,8 @@ function PorProducto({ activo, elegir }: { activo: ProductoId; elegir: (p: Produ
 function Estadistica({ exp, escenario }: { exp: ResultadoExperimento; escenario?: EscenarioId }) {
   const prueba = (escenario ? exp.pruebas.find(p => p.escenario === escenario) : exp.pruebas[0]);
   const cientifico = (n: number | null) => n === null ? '—' : n < .001 ? n.toExponential(1).replace('.', ',') : formatear(n, 3);
-  const par = prueba?.pares.find(p => p.a === 'E3' && p.b === 'E2') ?? prueba?.pares[0];
+  // T-56: E3 frente a E2R aísla el aporte del humano; sin E2R (datos anteriores), E3 frente a E2
+  const par = prueba?.pares.find(p => p.a === 'E3' && p.b === 'E2R') ?? prueba?.pares.find(p => p.a === 'E3' && p.b === 'E2') ?? prueba?.pares[0];
   return <Tarjeta titulo="Estadística" accion={prueba && <span className="chip mono">{prueba.escenario}</span>}>
     {!prueba ? <Vacio titulo="Sin prueba disponible" detalle="Selecciona otro escenario para consultar las pruebas estadísticas." /> :
       <div className="estadistica"><div><b>Friedman</b><span className="mono" title={prueba.motivo_sin_p ?? undefined}>χ² {prueba.friedman_chi2 === null ? '—' : formatear(prueba.friedman_chi2)} · p {cientifico(prueba.friedman_p)}</span></div>

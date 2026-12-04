@@ -444,9 +444,9 @@ def test_simular_decidir_y_reanudar(cliente: TestClient) -> None:
 
 
 def test_precalentado_y_app_del_modulo() -> None:
-    """Precalentado: 4 productos × 5 escenarios × 3 estrategias en r000 más la referencia r007 (semilla 49)."""
+    """Precalentado: 4 productos × 5 escenarios × 4 estrategias en r000 más la referencia r007 (semilla 49)."""
     gestor = GestorSimulacionAPI()
-    assert len(gestor.corridas) == 4 * 5 * 3 + 1
+    assert len(gestor.corridas) == 4 * 5 * 4 + 1
     assert gestor.obtener_corrida("fresa-D3-E3-r007").config.semilla == 49
     import importlib
 

@@ -152,7 +152,7 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
       {tab === 'Agente IA' && (corrida.recomendaciones.length ? corrida.recomendaciones.map((r, i) =>
         <div className="actividad-lote" key={i}><Icono nombre="ia" /><div><h3>{destinoAccion(r.accion)}</h3><p>{r.justificacion}</p>
           <Enlace className="boton texto" ruta={`/sala?lote=${encodeURIComponent(corrida.run_id)}`} navegar={navegar}>Abrir Sala IA</Enlace></div></div>)
-        : <Vacio titulo="Sin recomendaciones" detalle="La recomendación se activa ante una alerta en la estrategia E3." />)}
+        : <Vacio titulo="Sin recomendaciones" detalle="La recomendación se activa ante una alerta en las estrategias E2R y E3." />)}
       {tab === 'Decisiones' && (corrida.decisiones.length ? corrida.decisiones.map((d, i) =>
         <div className="actividad-lote" key={i}><Icono nombre="verificar" /><div><h3>{destinoAccion(d.accion_tomada)}</h3>
           <p>{d.actor} · {horas(d.t_decision_h)} · Retardo {horas(d.retardo_h)}{d.escalado ? ' · Escalado' : ''}</p></div></div>)

@@ -3,6 +3,9 @@
 - E1 (Tradicional rígida): delta = 0 siempre.
 - E2 (Desvío automático por reglas, Industria 4.0): sin humano; delta <- 1 en el primer
   instante en que Q_est (7') < Q_d.
+- E2R (se muestra como E2+; regla automática con reporte de vía, CLAUDE.md §6, T-56): sin humano; con la
+  misma alerta que E3 consulta al agente sustituto (como máximo una vez por hora) y desvía en el instante
+  en que recomienda desviar. Es E3 sin operador: separa el valor de la información del valor del humano.
 - E3 (Colaborativo humano–IA, Industria 5.0): con alerta activa (Q_est < Q_d o cierre reportado),
   el agente IA emite recomendación (reinvocado como máximo una vez por hora simulada mientras la
   alerta siga activa y delta = 0, y reemplazando inmediatamente una recomendación pendiente si
@@ -17,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from sim_core.acierto import acierto_ex_ante
 from sim_core.agent_llm import ClienteLLM, recomendar_llm
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.contracts import (
@@ -50,6 +54,7 @@ from sim_core.params import (
     Q_MIN_E,
     V0_KMH,
     ModoRechazoOperador,
+    obtener_producto,
 )
 
 MotivoEscalamiento = Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"]
@@ -165,6 +170,9 @@ class ControladorEstrategia:
     # t12b (CLAUDE.md §6, modo interactivo): decisiones humanas, una por ciclo de decisión y en orden
     decisiones_forzadas: tuple[DecisionOperador, ...] = ()
     desvio_forzado_t_h: float | None = None  # Para evaluar rama contrafactual en cálculo de A_n
+    # T-56 (CLAUDE.md §3.6): k_ref de la cinética con que decide el agente, para juzgar A_n ex ante.
+    # None: la nominal del catálogo.
+    k_ref_decision_h: float | None = None
 
     # Estado interno durante la simulación
     alerta_registrada: bool = False
@@ -186,8 +194,13 @@ class ControladorEstrategia:
 
     recomendaciones: list[RecomendacionAgente] = field(default_factory=list)
     decisiones: list[DecisionOperador] = field(default_factory=list)
+    # A_n ex ante de cada recomendación, en el mismo orden que `recomendaciones` (T-56)
+    aciertos_ex_ante: list[bool] = field(default_factory=list)
+    _ultimo_estado: EstadoAgente | None = None
 
     def __post_init__(self) -> None:
+        if self.k_ref_decision_h is None:
+            self.k_ref_decision_h = obtener_producto(self.producto).k_ref_h
         if self.rechazo not in MODOS_RECHAZO_OPERADOR:
             raise ValueError(
                 f"Modo de rechazo inválido: {self.rechazo!r}; debe ser uno de {MODOS_RECHAZO_OPERADOR}"
@@ -224,7 +237,9 @@ class ControladorEstrategia:
             alpha=self.alpha,
             v0_kmh=self.v0_kmh,
         )
-        if self.usar_llm:
+        self._ultimo_estado = estado_ag
+        # E2R es una regla: usa siempre el sustituto, nunca el LLM (CLAUDE.md §6)
+        if self.usar_llm and self.estrategia == "E3":
             rec = recomendar_llm(
                 estado_ag,
                 semilla=self.semilla,
@@ -233,6 +248,14 @@ class ControladorEstrategia:
         else:
             rec = recomendar_sustituto(estado_ag)
         return rec, estado_ag.reporte_via
+
+    def _agregar_recomendacion(self, rec: RecomendacionAgente) -> None:
+        """Guarda la recomendación y su A_n ex ante, juzgado con el estado que vio el agente (T-56)."""
+        self.recomendaciones.append(rec)
+        if self._ultimo_estado is not None and self.k_ref_decision_h is not None:
+            self.aciertos_ex_ante.append(
+                acierto_ex_ante(self._ultimo_estado, rec.accion, self.k_ref_decision_h)
+            )
 
     def instantes_programados(self, tf_h: float) -> list[float]:
         """Devuelve instantes futuros conocidos donde debe resolverse una decisión o reevaluar alerta."""
@@ -244,7 +267,7 @@ class ControladorEstrategia:
         ):
             pts.append(self.t_resolucion_programada_h)
         elif (
-            self.estrategia == "E3"
+            self.estrategia in ("E3", "E2R")
             and self.alerta_registrada
             and not self.decision_pendiente
             and self.t_ultima_invocacion_h is not None
@@ -322,7 +345,7 @@ class ControladorEstrategia:
                 self.t_alerta_pendiente_h = t_h
                 self._programar_resolucion(t_h)
                 # t12b: el historial conserva todas las recomendaciones (se agregan, no se reemplazan)
-                self.recomendaciones.append(rec_actualizada)
+                self._agregar_recomendacion(rec_actualizada)
                 eventos.append(
                     Evento(
                         t_h=round(t_h, 6),
@@ -386,6 +409,20 @@ class ControladorEstrategia:
                 )
             return
 
+        if self.estrategia == "E2R":
+            if self._puede_invocar_agente(t_h):
+                self._evaluar_invocacion_e2r(
+                    t_h=t_h,
+                    x_km=x_km,
+                    q=q,
+                    q_est_actual=q_est_actual,
+                    k_h=k_h,
+                    perfil=perfil,
+                    latches=latches,
+                    eventos=eventos,
+                )
+            return
+
         if self.estrategia == "E3" and not self.decision_pendiente:
             if not self._puede_invocar_agente(t_h):
                 return
@@ -398,6 +435,72 @@ class ControladorEstrategia:
                 perfil=perfil,
                 latches=latches,
                 eventos=eventos,
+            )
+
+    def _evaluar_invocacion_e2r(
+        self,
+        t_h: float,
+        x_km: float,
+        q: float,
+        q_est_actual: float,
+        k_h: float,
+        perfil: PerfilDisrupcion,
+        latches: Latches,
+        eventos: list[Evento],
+    ) -> None:
+        """E2R: consulta al sustituto y desvía de inmediato si recomienda desviar (CLAUDE.md §6, T-56).
+
+        Registra la recomendación solo si es la primera, si cambió la acción o el reporte, o si es desviar.
+        """
+        rec, reporte_actual = self._consultar_agente(
+            t_h=t_h,
+            x_km=x_km,
+            q=q,
+            q_est_actual=q_est_actual,
+            k_h=k_h,
+            perfil=perfil,
+            latches=latches,
+        )
+        self.t_ultima_invocacion_h = t_h
+        nueva = (
+            not self.recomendaciones
+            or rec.accion != self.ultima_accion_recomendada
+            or reporte_actual != self.ultimo_reporte_decidido
+            or rec.accion == "desviar"
+        )
+        if not nueva:
+            return
+        self._agregar_recomendacion(rec)
+        self.ultima_accion_recomendada = rec.accion
+        self.ultimo_reporte_decidido = reporte_actual
+        eventos.append(
+            Evento(
+                t_h=round(t_h, 6),
+                tipo="recomendacion",
+                detalle=f"Regla E2+ ({rec.fuente}) recomienda '{rec.accion}': {rec.justificacion}",
+            )
+        )
+        if rec.accion == "desviar" and latches.activar_desvio(x_km):
+            self.decisiones.append(
+                DecisionOperador(
+                    lote_id=self.lote_id,
+                    t_alerta_h=round(t_h, 6),
+                    t_decision_h=round(t_h, 6),
+                    accion_recomendada="desviar",
+                    accion_tomada="desviar",
+                    actor="regla",
+                    retardo_h=0.0,
+                    escalado=False,
+                    motivo_escalamiento=None,
+                    confianza_operador=None,
+                )
+            )
+            eventos.append(
+                Evento(
+                    t_h=round(t_h, 6),
+                    tipo="decision",
+                    detalle=f"Desvío automático por regla E2+ en X={x_km:.1f} km (valor esperado mayor en Pamplona)",
+                )
             )
 
     def _evaluar_invocacion_e3(
@@ -440,7 +543,7 @@ class ControladorEstrategia:
             return
 
         self._observar_recomendacion(rec.accion)
-        self.recomendaciones.append(rec)
+        self._agregar_recomendacion(rec)
         self.recomendacion_pendiente = rec
         self.reporte_pendiente = reporte_actual
         self.t_alerta_pendiente_h = t_h

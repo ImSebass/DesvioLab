@@ -1,13 +1,15 @@
+// 1.7.0: estrategia 'E2R' (E2+), A_n ex ante y campos *_ex_post; EstadoAgente con costo_desvio y
+// fraccion_aceptada_pamplona (extensiones, CLAUDE.md §3.6, §5.1 y §6, T-56);
 // 1.6.0: DecisionOperador.aceptada (rechazo «statu quo» en la Sala, CLAUDE.md §6, T-48);
 // 1.5.0: PreguntaSala y RespuestaSala (asistente de la Sala IA, POST /api/sala/preguntar, CLAUDE.md §6);
 // 1.4.0: motivo_escalamiento admite 'segundo_rechazo' (re-consulta de E3, CLAUDE.md §6);
 // 1.3.0: p_ajustado_holm admite null y ComparacionPar/PruebaEscenario llevan motivo_sin_p (CLAUDE.md §7);
 // 1.2.0: run_id/lote_id con sufijos -s{semilla} y -x{hash8} en corridas no canónicas (CLAUDE.md §5);
 // 1.1.0: ResultadoCorrida.parametros lleva la cinética usada en la corrida. Sin cambios de forma.
-export const CONTRACT_VERSION = '1.6.0';
+export const CONTRACT_VERSION = '1.7.0';
 export type ProductoId = 'fresa' | 'lechuga' | 'res' | 'pollo';
 export type EscenarioId = 'D0' | 'D1' | 'D2' | 'D3' | 'D4';
-export type EstrategiaId = 'E1' | 'E2' | 'E3';
+export type EstrategiaId = 'E1' | 'E2' | 'E2R' | 'E3';
 export type Accion = 'continuar' | 'desviar';
 export type Actor = 'ninguno' | 'regla' | 'operador' | 'supervisor';
 export type FuenteAgente = 'llm' | 'sustituto';
@@ -19,7 +21,7 @@ export type TipoEvento = 'despacho' | 'inicio_disrupcion' | 'fin_disrupcion' | '
   | 'llegada_pamplona' | 'llegada_bucaramanga' | 'rechazo' | 'fin_simulacion';
 export const PRODUCTOS = ['fresa', 'lechuga', 'res', 'pollo'] as const;
 export const ESCENARIOS = ['D0', 'D1', 'D2', 'D3', 'D4'] as const;
-export const ESTRATEGIAS = ['E1', 'E2', 'E3'] as const;
+export const ESTRATEGIAS = ['E1', 'E2', 'E2R', 'E3'] as const;
 
 export interface ConfigCorrida {
   producto: ProductoId; escenario: EscenarioId; estrategia: EstrategiaId; semilla: number; replica: number;
@@ -44,7 +46,7 @@ export interface EstadoAgente {
   lote_id: string; t_h: number; producto: ProductoId; q: number; q_est: number; q_est_reporte: number | null;
   q_en_pamplona: number; x_km: number; distancia_a_pamplona_km: number; distancia_a_bucaramanga_km: number;
   c_actual: number; temp_c: number; k_h: number; reporte_via: ReporteVia; q_d: number; q_min_e: number;
-  q_min_d: number; alpha: number; v0_kmh: number;
+  q_min_d: number; alpha: number; v0_kmh: number; costo_desvio?: number; fraccion_aceptada_pamplona?: number;
 }
 export interface RecomendacionAgente {
   accion: Accion; valor_esperado_continuar: number; valor_esperado_desviar: number; justificacion: string;
@@ -60,6 +62,7 @@ export interface Indicadores {
   valor_recuperado_pct: number; desperdicio_pct: number; inventario_aprovechado_pct: number; perdida_calidad_pp: number;
   calidad_media: number | null; indice_resiliencia: number; destino_final: Destino; hubo_desvio: boolean;
   t_decision_h: number | null; desvio_innecesario: boolean | null; acierto_recomendacion: boolean | null;
+  acierto_recomendacion_ex_post?: boolean | null;
 }
 export interface ResultadoCorrida {
   run_id: string; config: ConfigCorrida; parametros: ParametrosProducto; q0: number;
@@ -92,7 +95,7 @@ export interface ResultadoExperimento {
 }
 export interface ViajeConfianza {
   n: number; escenario: EscenarioId; confianza: number; accion_recomendada: Accion | null;
-  aceptada: boolean | null; acierto: boolean | null;
+  aceptada: boolean | null; acierto: boolean | null; acierto_ex_post?: boolean | null;
 }
 export interface CampanaConfianza {
   producto: ProductoId; tau_c_viajes: number; confianza_inicial: number; viajes: ViajeConfianza[];
