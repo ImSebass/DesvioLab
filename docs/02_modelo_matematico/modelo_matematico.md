@@ -30,6 +30,29 @@ Hay dos retardos de información (‖). El primero va de la recomendación a la 
 
 ![Figura 2. Diagrama de Forrester](../../web/public/img/forrester.png)
 
+### 3.2 Diagrama de bloques (Simulink)
+
+![Figura 3. Diagrama de bloques del modelo](figuras/diagrama_bloques_esquema.png)
+
+La figura 3 muestra el modelo como diagrama de bloques, con la misma estructura del modelo de Simulink. Cada subsistema agrupa un bloque de ecuaciones:
+
+- perturbaciones c(t) y T(t);
+- Arrhenius (2) y calidad (1);
+- movimiento (9)–(10);
+- decisión δ, con Q_est (7′);
+- inventario y flujos (3)–(6), con el rechazo φ;
+- co-flujos (11);
+- indicadores (8).
+
+Las señales Q y δ, que llegan a varios bloques, se distribuyen con etiquetas Goto/From.
+
+**Estado (T-59).** La figura de Simulink se genera con `scripts/simulink/construir_diagrama_desviolab.m`, en un equipo con MATLAB y Simulink; el procedimiento está en `scripts/simulink/README.md`. Ese script se escribió sin acceso a MATLAB y **todavía no se ha ejecutado**. Mientras tanto, la figura 3 es el esquema equivalente que dibuja `scripts/simulink/esquema_bloques.py`. Cuando exista `figuras/diagrama_bloques_simulink.png`, reemplaza a la figura 3. El modelo de Simulink:
+- usa `ode4` (RK4) con paso de 0,25 h;
+- simula el caso nominal con E1 o E2, sin bisección de eventos;
+- no incluye E2R ni E3.
+
+La implementación de referencia sigue siendo `sim_core`.
+
 ### 3.1 Variables
 
 | Símbolo | Tipo | Unidad | Descripción | Código (`PuntoSerie`) |
@@ -87,6 +110,15 @@ Para el agente de E3 existe además una variante con el reporte de vía, $Q_{est
 
 $$C_{n+1}=C_n+\lambda(A_n-C_n),\qquad \lambda=1-e^{-1/\tau_C},\qquad p_{acep}=C_n \tag{12}$$
 
+**A_n ex ante (T-56; supuesto, `CLAUDE.md` §3.6).** $A_n = 1$ si la última recomendación del viaje era la mejor **con la información que tenía el agente al recomendar**: calidad actual, posición, cinética nominal y reporte de vía con $\hat D$. La incertidumbre de esa información se integra con una cuadratura determinista (`sim_core/acierto.py`):
+
+- duración real $D=\hat D/(1+\varepsilon)$, con $\varepsilon \sim N(0;0{,}2)$ truncada a ±0,5, en 41 cuantiles;
+- $k_{ref}$ y $E_a$ con una desviación de ±10 %, en 11 y 7 cuantiles ($E_a$ solo si $T\neq 4$ °C).
+
+$$A_n=\mathbb 1\left[\overline{VE}_{rec}\ \ge\ \overline{VE}_{alt}\right],\qquad \overline{VE}=\frac{1}{N}\sum_{\varepsilon, z_k, z_E} VE(\varepsilon, z_k, z_E)$$
+
+La definición anterior, **ex post**, juzga con la duración real. Se publica para comparar (`acierto_recomendacion_ex_post`), pero ya no actualiza $C$: el operador aprende de lo que puede observar.
+
 **Indicadores**
 
 | Indicador | Fórmula |
@@ -118,7 +150,9 @@ $$C_{n+1}=C_n+\lambda(A_n-C_n),\qquad \lambda=1-e^{-1/\tau_C},\qquad p_{acep}=C_
 
 ### 5.1 Consecuencia de escala (importante para interpretar resultados)
 
-Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200–720 h) es **un orden de magnitud mayor** que la de las disrupciones de la propuesta (8–45 h). En un bloqueo de 36 h a 4 °C, la fresa pierde ≈ 13 % de calidad y sigue por encima de Q_min,E. Esto explica que, en el experimento, la estrategia rígida no pierda producto (ver informe final §4).
+Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200–720 h) es **un orden de magnitud mayor** que la de las disrupciones de la propuesta (8–45 h). En un bloqueo de 36 h a 4 °C, la fresa pierde ≈ 13 % de su calidad (≈ 16 % en todo el viaje). Un lote recién cosechado (Q0 ≈ 1) sigue por encima de Q_min,E. En el caso principal (Q0 ~ U(0,80; 0,90), T-46), el lote llega justo alrededor de Q_min,E = 0,70. Por eso D3 es un dilema real entre esperar y desviar, y la frontera Q0 × duración del bloqueo es el resultado que mejor lo describe (informe final §4).
+
+**Vida útil remanente.** Con la temperatura del instante, el tiempo hasta un umbral es $t_{rem}=\ln(Q/Q_{umbral})/k(T)$. Por ejemplo, la fresa a 4 °C con Q = 0,85 tiene ≈ 48 h hasta Q_min,E y ≈ 133 h hasta Q_min,D. La web muestra esta cifra en Seguimiento y en la Sala IA (T-58).
 
 ## 6. Escenarios y estrategias
 
@@ -134,7 +168,20 @@ Con estos parámetros, la escala temporal de la degradación a 4 °C (1/k = 200�
 |---|---|
 | E1 Rígida | δ = 0 siempre. |
 | E2 Reglas (I4.0) | δ ← 1 en el primer instante en que Q_est (7′) < Q_d. |
+| E2R Reglas + reporte (T-56) | Sin humano. Con la alerta de E3, aplica la misma regla de valor esperado del agente sustituto (con $Q_{est,rep}$) como máximo una vez por hora; si recomienda desviar, δ ← 1 de inmediato. E2R − E2 mide el valor de la información y E3 − E2R, el del humano. |
 | E3 Humano–IA (I5.0) | Con alerta, el agente compara VE_continuar = Q_est,rep (si ≥ 0,70) frente a VE_desviar = α·Q_Pamplona (si ≥ 0,50). El agente se reinvoca como máximo una vez por hora mientras la alerta siga activa y δ = 0, y una recomendación pendiente se reemplaza si cambia el reporte de vía. Tras τ_H, el operador acepta con probabilidad C, con una sola tirada `u` por viaje común a todas sus decisiones (supuesto; `CLAUDE.md` §3.6). Si **rechaza**, mantiene el destino original (`rechazo="statu_quo"`, por defecto desde T-46) o ejecuta la acción contraria (`rechazo="contraria"`, sensibilidad). Es un supuesto; ver informe §4.6. Sin respuesta en 2 h o a < 10 km de Pamplona, se escala al supervisor, que aplica la recomendación. |
+
+### 6.1 Extensiones activables (T-57; supuestos para sensibilidad, apagadas por defecto)
+
+| Extensión | Regla | Sensibilidad |
+|---|---|---|
+| Inercia térmica (D4) | $dT/dt=(T_{amb}-T)/\tau_T$ en forma cerrada; con $\tau_T = 0$, escalón | $\tau_T$ = 3 h |
+| Costo del desvío | $c_{fijo}+c_{km}\max(X(t_\delta)-L_P,0)$, en fracción de $I_0$; se resta del valor recuperado y el agente lo conoce | 0,05 y 0,001/km |
+| Capacidad de Pamplona | el mayorista compra hasta 600 kg; el resto pasa a W | 600 kg |
+| Aceptación logística | $p_{acep}=\sigma(\mathrm{logit}\,C_n+\beta\,\Delta VE)$ | β = 10 |
+| Correlación cinética | $z_E \mid z_k \sim N(\rho z_k;\ \sigma\sqrt{1-\rho^2})$ | ρ = 0,8 |
+
+Además, el valor esperado se pondera por escenario con pesos uniformes y con pesos ilustrativos (D0 0,50; D1 0,20; D2 0,15; D3 0,05; D4 0,10). La regla completa está en `CLAUDE.md` §5.1.
 
 ## 7. Integración numérica
 
