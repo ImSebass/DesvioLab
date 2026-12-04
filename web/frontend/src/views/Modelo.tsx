@@ -6,10 +6,23 @@ import { Dialogo } from '../components/Shell';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Producto, Tarjeta, Vacio, useDatos } from '../components/ui';
 import { formatear } from '../dominio';
 
-const figuras = [
+type Figura = { titulo: string; archivo: string; texto: string; respaldo?: string; notaRespaldo?: string };
+
+const figuras: Figura[] = [
   { titulo: 'Diagrama causal', archivo: '/img/diagrama_causal.png', texto: 'Bucles de degradación, alerta y desvío del lote.' },
   { titulo: 'Diagrama de Forrester', archivo: '/img/forrester.png', texto: 'Niveles y flujos del inventario, la calidad y el movimiento.' },
+  { titulo: 'Diagrama de bloques', archivo: '/img/diagrama_bloques_simulink.png',
+    texto: 'Subsistemas del modelo en Simulink: perturbaciones, Arrhenius, calidad, movimiento, decisión, inventario, co-flujos e indicadores.',
+    respaldo: '/img/diagrama_bloques_esquema.png',
+    notaRespaldo: 'Esquema equivalente. La versión de Simulink se genera con scripts/simulink/construir_diagrama_desviolab.m.' },
 ];
+
+/** Imagen de una figura; si falta el archivo (p. ej., el PNG de Simulink aún no generado), usa su respaldo. */
+function ImagenFigura({ figura, alCambiar }: { figura: Figura; alCambiar?: (respaldo: boolean) => void }) {
+  const [respaldo, setRespaldo] = useState(false);
+  return <img src={respaldo && figura.respaldo ? figura.respaldo : figura.archivo} alt={figura.texto}
+    onError={() => { if (figura.respaldo && !respaldo) { setRespaldo(true); alCambiar?.(true); } }} />;
+}
 
 const ecuaciones = [
   { titulo: 'Calidad y temperatura', nota: 'Cinética de primer orden. La temperatura de Arrhenius se expresa en kelvin.', codigo: [
@@ -38,23 +51,25 @@ const ecuaciones = [
   { titulo: 'Calidad acumulada', nota: 'Cada salida aprovechada acumula su masa multiplicada por la calidad del lote.', codigo: [
     String.raw`\dot S_E=F_E Q,\qquad \dot S_R=F_D Q\tag{11}`,
   ] },
-  { titulo: 'Confianza del operador', nota: 'Aₙ representa el acierto de la recomendación en el viaje n. La confianza se usa como probabilidad de aceptación.', codigo: [
+  { titulo: 'Confianza del operador', nota: 'Aₙ = 1 si la recomendación del viaje n era la mejor con la información disponible al recomendar (reporte de vía y cinética nominal, con su incertidumbre). La confianza se usa como probabilidad de aceptación.', codigo: [
     String.raw`C_{n+1}=C_n+\lambda(A_n-C_n),\qquad \lambda=1-e^{-1/\tau_C},\qquad p_{\mathrm{acep}}=C_n\tag{12}`,
   ] },
 ];
 
 export default function Modelo() {
-  const [ampliada, setAmpliada] = useState<typeof figuras[number]>();
+  const [ampliada, setAmpliada] = useState<Figura>();
+  const [enRespaldo, setEnRespaldo] = useState<Record<string, boolean>>({});
   const { datos, error, reintentar, cargando } = useDatos(obtenerParametros, 'parametros');
   return <div className="modelo">
     <Encabezado titulo="Modelo de simulación" subtitulo="Dinámica de sistemas y decisiones de desvío para productos perecederos" />
     <div className="modelo-figuras">{figuras.map(figura => <Tarjeta key={figura.archivo} titulo={figura.titulo}
       accion={<BotonIcono icono="expandir" etiqueta={`Ampliar ${figura.titulo.toLowerCase()}`} onClick={() => setAmpliada(figura)} />}>
       <button className="figura-modelo" onClick={() => setAmpliada(figura)} aria-label={`Ver ${figura.titulo.toLowerCase()} en detalle`}>
-        <img src={figura.archivo} alt={figura.texto} /></button><p className="muted">{figura.texto}</p>
+        <ImagenFigura figura={figura} alCambiar={r => setEnRespaldo(e => ({ ...e, [figura.archivo]: r }))} /></button>
+      <p className="muted">{figura.texto}{enRespaldo[figura.archivo] && figura.notaRespaldo ? ` ${figura.notaRespaldo}` : ''}</p>
     </Tarjeta>)}</div>
     {ampliada && <Dialogo titulo={ampliada.titulo} cerrar={() => setAmpliada(undefined)} className="figura-dialogo">
-      <img src={ampliada.archivo} alt={ampliada.texto} /></Dialogo>}
+      <ImagenFigura figura={ampliada} /></Dialogo>}
     <Tarjeta titulo="Parámetros por producto" className="modelo-parametros">
       {cargando ? <Carga /> : error ? <ErrorDatos error={error} reintentar={reintentar} /> : !datos?.datos.length
         ? <Vacio titulo="Sin parámetros disponibles" detalle="Reintenta la consulta de productos." accion={<button className="boton" onClick={reintentar}>Reintentar</button>} /> :

@@ -13,3 +13,6 @@
 .ecuacion { overflow: auto; font-size: clamp(.79rem,1.25vw,.95rem); }
 .ecuacion .katex-display { margin: 9px 0; padding: 0 3px; }
 @media (max-width: 767px) { .modelo-figuras, .modelo-ecuaciones { grid-template-columns: 1fr; } }
+/* Diagrama de bloques (T-59): ancho completo, es más ancho que alto */
+.modelo-figuras > :nth-child(3) { grid-column: 1 / -1; }
+.modelo-figuras > :nth-child(3) .figura-modelo { height: clamp(240px,30vw,420px); }
