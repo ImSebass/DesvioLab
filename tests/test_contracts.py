@@ -1,8 +1,8 @@
-"""Verificación de contratos JSON y validación de todos los ejemplos de docs/TABLERO.md §3.3 (T9, CLAUDE.md §8).
+"""Verificación de contratos JSON y validación de todos los ejemplos de docs/gestion/TABLERO.md §3.3 (T9, CLAUDE.md §8).
 
 Criterio obligatorio:
 - Ida y vuelta JSON (`a_json` -> `desde_json`) de todos los contratos de `sim_core/contracts.py`.
-- Los fragmentos JSON de ejemplo de `docs/TABLERO.md` §3.3 validan sin error.
+- Los fragmentos JSON de ejemplo de `docs/gestion/TABLERO.md` §3.3 validan sin error.
 - `a_json` y `desde_json` rechazan `NaN`, `inf`, tipos incorrectos y campos extra.
 """
 
@@ -37,7 +37,7 @@ from sim_core.simulate import resumir_corrida, simular
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
 
-# Ejemplos JSON literales de docs/TABLERO.md §3.3
+# Ejemplos JSON literales de docs/gestion/TABLERO.md §3.3
 EJEMPLOS_TABLERO: list[tuple[type, str]] = [
     (
         ConfigCorrida,

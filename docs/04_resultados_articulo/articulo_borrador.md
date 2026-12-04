@@ -188,4 +188,4 @@ E3 queda algo por debajo de E2 por el tiempo de la decisión: la respuesta del o
 
 ## Referencias
 
-<!-- La lista se genera con scripts/generar_documentos.py a partir de docs/entregables/fuentes/referencias.md, con las obras citadas en este documento. -->
+<!-- La lista se genera con scripts/generar_documentos.py a partir de docs/05_entregables/fuentes/referencias.md, con las obras citadas en este documento. -->

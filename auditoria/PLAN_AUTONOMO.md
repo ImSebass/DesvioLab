@@ -70,7 +70,7 @@ Antes de este plan (historial nuevo): T-01 `6c18d97`, T-32 `aa17cba`, t18a `258b
 
 - Una rama por tarea desde `main` (`tNN-descripcion`), commits que empiezan con el ID (`T-02: …`), integración con `merge --no-ff` y borrado de la rama al integrar.
 - Definición de terminado (`CLAUDE.md` §9.2 regla 9): `python -m pytest -q` en verde, `ruff check` sin errores en los archivos tocados, `npm run build` si se toca `web/`, sin NaN/inf en los JSON y contrato validado. Con esto en verde se integra; la revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control (cada tarea queda "[x] revisión y E2E pendientes").
-- Antes de cada tarea, `[~]` en `docs/TABLERO.md`; al terminar, `[x]` y la entrada en `CLAUDE.md` §11.
+- Antes de cada tarea, `[~]` en `docs/gestion/TABLERO.md`; al terminar, `[x]` y la entrada en `CLAUDE.md` §11.
 - Los criterios de aceptación y las pruebas de cada tarea son los de `auditoria/BACKLOG_MEJORAS.md`. Se cumplen todos; si alguno resulta imposible o equivocado, se corrige en el backlog explicando por qué.
 - Sin LLM real (`usar_llm=false` en todo), sin remotos ni push, sin regenerar `web/public/data/` completo hasta la Fase 3 (excepto lo que pida t02b para r007).
 - Lo que aparezca fuera del plan va al backlog con prioridad baja, salvo que afecte a los resultados científicos: en ese caso, detenerse y preguntar.

@@ -293,7 +293,7 @@ def construir_estados_calibracion_estratificados(
     producto: ProductoId = "fresa",
     semilla_base: int = SEMILLA_BASE_DEFAULT,
 ) -> list[EstadoAgente]:
-    """Construye 15 estados de alerta estratificados según `docs/calibracion_agente.md` §4:
+    """Construye 15 estados de alerta estratificados según `docs/03_arquitectura_hitl/calibracion_agente.md` §4:
 
     - 5 casos donde 'continuar' es claramente mejor (D3 base, Q alta, bloqueo moderado).
     - 5 casos donde 'desviar' es claramente mejor (Q0 reducida o bloqueo prolongado -> Q_est_rep < Q_min,E).
@@ -407,7 +407,7 @@ def calibrar_llm_vs_sustituto(
 
     Acepta una lista explícita `estados` de `EstadoAgente`. Si `estados` es None,
     utiliza el conjunto estratificado de 15 casos (5 continuar, 5 desviar, 5 límite)
-    descrito en `docs/calibracion_agente.md` §4.
+    descrito en `docs/03_arquitectura_hitl/calibracion_agente.md` §4.
     """
     if estados is not None:
         lista_estados = list(estados)

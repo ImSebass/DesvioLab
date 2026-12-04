@@ -119,13 +119,13 @@ Reglas detectadas:
 
 **Orden interno `tNNa`/`tNNb`:** cuando una tarea cambia la spec y el código, primero se integra `tNNa` (spec: `CLAUDE.md`, `contracts.py`, documentación) y después `tNNb` (código). Las dos las hace Claude Code.
 
-**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero (solo en `auditoria/revisiones/`).
+**Archivo compartido `docs/gestion/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero (solo en `auditoria/revisiones/`).
 
 Flujo por tarea: **spec** → **implementación** → **integración** (Claude Code; la tarea queda `[x] revisión y E2E pendientes`) → **punto de control** por lotes (revisión de Codex en `auditoria/revisiones/` y E2E de Antigravity con reporte en `web/frontend/e2e/reportes/`) → **cierre** (`[x]`).
 
 Reglas que se mantienen:
-1. Cada agente escribe solo en lo suyo (§7). Codex deja sus solicitudes en su reporte de `auditoria/revisiones/`; Antigravity, en su línea de `docs/TABLERO.md` §5 o en su reporte. Claude Code las traslada al tablero o al backlog. **Los reportes de Codex y de Antigravity no los edita nadie más** (tampoco Claude Code): las resoluciones de cada hallazgo van en un archivo aparte, `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md`, con una tabla (reporte, hallazgo, commit de la corrección, nota) que remite a los reportes (FIX10).
-2. Antes de empezar, la tarea se marca `[~]` en `docs/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` con los archivos tocados; tras el punto de control, `[x]`. Una tarea a la vez.
+1. Cada agente escribe solo en lo suyo (§7). Codex deja sus solicitudes en su reporte de `auditoria/revisiones/`; Antigravity, en su línea de `docs/gestion/TABLERO.md` §5 o en su reporte. Claude Code las traslada al tablero o al backlog. **Los reportes de Codex y de Antigravity no los edita nadie más** (tampoco Claude Code): las resoluciones de cada hallazgo van en un archivo aparte, `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md`, con una tabla (reporte, hallazgo, commit de la corrección, nota) que remite a los reportes (FIX10).
+2. Antes de empezar, la tarea se marca `[~]` en `docs/gestion/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` con los archivos tocados; tras el punto de control, `[x]`. Una tarea a la vez.
 3. Las ecuaciones y los parámetros salen solo de `CLAUDE.md`; prohibido ajustar constantes "para que se vea mejor".
 4. Secretos solo en `.env` (ignorado), nunca en código, logs ni JSON.
 5. `web/public/data/` (salvo `mock/`) lo escribe solo `sim_core/export.py`.

@@ -1,7 +1,7 @@
 """Calibración del agente de decisión con un LLM real frente al sustituto (CLAUDE.md §6, T-47 y T-49).
 
 La primera calibración publicada (15/15) usó el cliente `determinista_local`, **sin LLM real**. Este script
-hace la calibración real con los mismos 15 estados estratificados (`docs/calibracion_agente.md` §2 y §4) y
+hace la calibración real con los mismos 15 estados estratificados (`docs/03_arquitectura_hitl/calibracion_agente.md` §2 y §4) y
 las mismas semillas (42 + i).
 
 Por defecto **solo estima el costo** y no llama a ningún proveedor. Para ejecutarla hacen falta, a la vez:

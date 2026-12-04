@@ -10,7 +10,7 @@ Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`),
 
 | Sección | Estado | Evidencia | Corrección propuesta | Cierre (2026-11-25) |
 |---|---|---|---|---|
-| §1 Qué se construye / árbol objetivo | 🕒 | El árbol muestra `web/` como raíz de Vite y omite `sim_core/simulate.py`, `scripts/`, `docs/calibracion_agente.md`, `docs/01_…04_`, `web/frontend/`, `web/backend/` y `tests/fixtures/` | Reemplazar el árbol por el real: `web/frontend/` (Vite) + `web/backend/` (alias) + `web/public/` (datos e imágenes). Agregar `simulate.py` ("API pública `simular`"), `scripts/` y `docs/01–04` | ✅ Resuelta en T-18a: árbol real en CLAUDE.md §1 (actualizado con `requirements.lock` en T-15). |
+| §1 Qué se construye / árbol objetivo | 🕒 | El árbol muestra `web/` como raíz de Vite y omite `sim_core/simulate.py`, `scripts/`, `docs/03_arquitectura_hitl/calibracion_agente.md`, `docs/01_…04_`, `web/frontend/`, `web/backend/` y `tests/fixtures/` | Reemplazar el árbol por el real: `web/frontend/` (Vite) + `web/backend/` (alias) + `web/public/` (datos e imágenes). Agregar `simulate.py` ("API pública `simular`"), `scripts/` y `docs/01–04` | ✅ Resuelta en T-18a: árbol real en CLAUDE.md §1 (actualizado con `requirements.lock` en T-15). |
 | §2 Constantes | ✅ | Coinciden con `sim_core/params.py` (supuestos marcados en las líneas 58-125) | — | ✅ Sin cambios; `tests/test_fixtures_web.py` verifica además las copias de la web (T-11, FIX07). |
 | §3.1–3.4 Ecuaciones | ✅ | `model.py` las implementa; pruebas §8 en verde | — | ✅ Sin cambios. |
 | §3.5 (7') y Q_est_rep | ✅ | `model.py` `tau_restante_miope` y `tau_restante_con_reporte`; `test_q_est.py` | — | ✅ Sin cambios. |
@@ -54,7 +54,7 @@ Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`),
 | Fixtures | ✅ | `python -B -m web.backend.generar_fixtures` | Añadir que duplica parámetros (ARQ-03) hasta corregirlo | ✅ Toman los parámetros de `sim_core.params` (T-11, FIX07); ya no duplican. |
 | (archivo) | ❌ | No está en git (ARQ-01) | Versionarlo | ✅ Versionado (T-01). |
 
-## 4. `docs/TABLERO.md`
+## 4. `docs/gestion/TABLERO.md`
 
 | Sección | Estado | Evidencia | Corrección propuesta | Cierre (2026-11-25) |
 |---|---|---|---|---|
@@ -67,9 +67,9 @@ Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`),
 | §4 Archivos de `export.py` | 🕒 | "60 archivos"; hay 61 (`ls web/public/data/corridas \| wc -l` → 61, incluye r007) | "60 + `fresa-D3-E3-r007`" | ✅ «60 archivos, más fresa-D3-E3-r007 = 61». |
 | §5 Solicitudes | ➕ | La 10 sigue pendiente; faltan solicitudes para los hallazgos de esta auditoría | Registrar las tareas del backlog como solicitudes | ✅ Solicitudes 10–12 cerradas; el resto de hallazgos está en el backlog. |
 | §6 Bitácora | ✅ (histórica) | La nota "109/109" del 19-nov es correcta para esa fecha | — | ✅ — |
-| Cambio sin confirmar | ➕ | `git diff docs/TABLERO.md`: W4, W8, W10, W13 y S7–S9 actualizados por Codex sin commit | Confirmarlo junto con `web/` | ✅ Confirmado (T-01). |
+| Cambio sin confirmar | ➕ | `git diff docs/gestion/TABLERO.md`: W4, W8, W10, W13 y S7–S9 actualizados por Codex sin commit | Confirmarlo junto con `web/` | ✅ Confirmado (T-01). |
 
-## 5. `docs/DISENO_UI.md`
+## 5. `docs/gestion/DISENO_UI.md`
 
 | Sección | Estado | Evidencia | Corrección propuesta | Cierre (2026-11-25) |
 |---|---|---|---|---|
@@ -80,7 +80,7 @@ Responsable de los cambios: **Claude Code** (dueño de `CLAUDE.md` y `docs/**`),
 | §8 Mapa (Leaflet + CARTO) | ❌ | Reemplazado por un esquema local (solicitud 8) | Describir el mapa esquemático, el zoom y la interpolación con `corredor.geojson` en su nueva ubicación | ✅ Esquema local en SVG (solicitud 8). |
 | §9 Accesibilidad | ✅ / NO VERIFICADO en navegador | — | Validar con `PLAN_QA_E2E.md` §6 | ✅ Verificada en el E2E completo (F-13 PASA: teclado, foco visible, nombres accesibles, contraste AA en ambos temas y 320–1440 px sin desbordes; `web/frontend/e2e/reportes/2026-11-25_completo_E2E.md`). |
 
-## 6. `docs/calibracion_agente.md`
+## 6. `docs/03_arquitectura_hitl/calibracion_agente.md`
 
 | Sección | Estado | Evidencia | Corrección propuesta | Cierre (2026-11-25) |
 |---|---|---|---|---|

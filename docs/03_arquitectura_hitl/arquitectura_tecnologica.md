@@ -90,7 +90,7 @@ flowchart LR
 | 5 | Decisión | Tablero (operador o supervisor) → API | por alerta | `DecisionOperador` |
 | 6 | Resultado del viaje y acierto A_n | API → registro y modelo de confianza | al cerrar el viaje | `Indicadores.acierto_recomendacion` |
 
-Los contratos están definidos en `sim_core/contracts.py` (v1.0.0) y documentados en `docs/TABLERO.md` §3.
+Los contratos están definidos en `sim_core/contracts.py` (v1.0.0) y documentados en `docs/gestion/TABLERO.md` §3.
 
 ## 5. Requisitos no funcionales
 

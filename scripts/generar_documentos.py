@@ -42,7 +42,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Inches, Pt, RGBColor
 
 RAIZ = Path(__file__).resolve().parents[1]
-ENTREGABLES = RAIZ / "docs" / "entregables"
+ENTREGABLES = RAIZ / "docs" / "05_entregables"
 FUENTES = ENTREGABLES / "fuentes"
 PLANTILLA = ENTREGABLES / "plantilla" / "referencia_apa7.docx"
 REFERENCIAS = FUENTES / "referencias.md"
@@ -131,14 +131,14 @@ DOCUMENTOS = [
         "03_documento_para_el_docente.docx",
         TITULO_PROYECTO,
         "Resumen ejecutivo para el docente",
-        [Parte(None, [Fuente("docs/entregables/fuentes/documento_docente.md")])],
+        [Parte(None, [Fuente("docs/05_entregables/fuentes/documento_docente.md")])],
     ),
     Documento(
         "adenda",
         "04_adenda_a_la_propuesta.docx",
         TITULO_PROYECTO,
         "Adenda a la propuesta aprobada",
-        [Parte(None, [Fuente("docs/entregables/fuentes/adenda_propuesta.md")])],
+        [Parte(None, [Fuente("docs/05_entregables/fuentes/adenda_propuesta.md")])],
     ),
     Documento(
         "anexos",
@@ -169,9 +169,13 @@ DOCUMENTOS = [
             _anexo(
                 "D", "Protocolo de interacción humano–IA", ["docs/03_arquitectura_hitl/protocolo_hitl.md"]
             ),
-            _anexo("E", "Calibración del agente de recomendación", ["docs/calibracion_agente.md"]),
+            _anexo(
+                "E",
+                "Calibración del agente de recomendación",
+                ["docs/03_arquitectura_hitl/calibracion_agente.md"],
+            ),
             _anexo("F", "Manual de instalación y uso", ["README.md", "web/README.md"]),
-            _anexo("G", "Verificación y validación", ["docs/entregables/fuentes/anexo_verificacion.md"]),
+            _anexo("G", "Verificación y validación", ["docs/05_entregables/fuentes/anexo_verificacion.md"]),
         ],
         indice=True,
     ),

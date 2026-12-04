@@ -6,20 +6,21 @@
 
 **Proyecto:** *Modelo de Simulación para la Resiliencia Operativa: Estrategias de Desvío Inteligente de Productos Perecederos bajo el Enfoque de la Industria 5.0.*
 Semillero GIDAC · Grupo A&C · Sede Villa del Rosario · Duración 12 semanas.
-Fuente: `Propuesta Final.docx`, **externa al repositorio** (contiene datos personales de los autores; retirada del historial en T-04). Hay una copia local, ignorada por `.gitignore`, en la raíz del árbol de trabajo, y otra fuera del repositorio en `..\DesvioLab-privado\`. Figuras de referencia del modelo: Fig. 1 (bucles causales) y Fig. 2 (Forrester) de la propuesta.
+Fuente: `Propuesta Final.docx`, **externa al repositorio** (contiene datos personales de los autores; retirada del historial en T-04). Hay una copia local, ignorada por `.gitignore`, en `material/propuesta/` (desde T-54), y otra fuera del repositorio en `..\DesvioLab-privado\`. Figuras de referencia del modelo: Fig. 1 (bucles causales) y Fig. 2 (Forrester) de la propuesta.
 
 ---
 
 ## 1. Qué se construye
 
 1. **`sim_core/`** — Simulador híbrido en Python: modelo continuo de dinámica de sistemas (RK4, dt = 0,25 h, eventos por bisección) + agentes de decisión (regla E2, agente IA/LLM y sustituto por reglas para E3, operador con confianza) + experimentos Monte Carlo + estadística.
-2. **`web/`** — Sitio web de simulación (tablero) que consume los contratos JSON de `sim_core/contracts.py`: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures) y `web/public/` (datos exportados e imágenes). Funciona con la API o, sin ella, con los JSON exportados. Diseño en `docs/DISENO_UI.md`.
+2. **`web/`** — Sitio web de simulación (tablero) que consume los contratos JSON de `sim_core/contracts.py`: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures) y `web/public/` (datos exportados e imágenes). Funciona con la API o, sin ella, con los JSON exportados. Diseño en `docs/gestion/DISENO_UI.md`.
 3. **`tests/`** — Pruebas de verificación y validación (Barlas, 1996; Sterman, 2000).
 4. **`scripts/`** — Experimentos completos (`correr_experimentos.py`) y exploración de la frontera de desvío en D3 (`explorar_frontera.py`).
-5. **`docs/`** — Diseño UI (`DISENO_UI.md`), tablero de tareas y contratos (`TABLERO.md`), calibración del agente y entregables de las fases (`01_…04_`).
-6. **`auditoria/`** — Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones y revisiones de tareas.
+5. **`docs/`** — Documentación del proyecto por fases (`01_…04_`), entregables en Word/PDF (`05_entregables/`) y gestión (`gestion/`: tablero de tareas y contratos, diseño UI y sus referencias visuales). Índice en `docs/README.md`.
+6. **`auditoria/`** — Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Índice en `auditoria/README.md`.
+7. **`material/`** — Material local **no versionado** (propuesta, guías de estudio, póster); solo se versiona su `README.md`.
 
-Árbol del repositorio (archivos versionados; actualizado el 2026-11-24):
+Árbol del repositorio (archivos versionados; actualizado el 2026-12-03, T-54):
 
 ```
 DesvioLab/
@@ -28,18 +29,19 @@ DesvioLab/
 ├── README.md                 # instalación y uso (dueño: Claude Code)
 ├── pyproject.toml            # paquete sim_core; extras api, llm, dev; configuración de pytest y ruff
 ├── requirements.lock         # versiones fijadas del entorno de referencia (T-15)
-├── Propuesta Final.docx      # fuente académica: copia local NO versionada (ignorada por .gitignore; fuera del historial desde T-04)
-├── Referencias/              # Referencia1..4.png — referencias visuales (solo lectura)
-├── auditoria/                # AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, PARA_EL_DOCENTE, revisiones/
+├── auditoria/                # README (índice), AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_AUTONOMO, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, PARA_EL_DOCENTE, revisiones/
 ├── docs/
-│   ├── DISENO_UI.md          # sistema de diseño del sitio
-│   ├── TABLERO.md            # checklist + contratos + bitácora (archivo compartido, ver §9.1)
-│   ├── calibracion_agente.md # calibración agente LLM vs. sustituto
+│   ├── README.md             # índice de la documentación
 │   ├── 01_revision_prisma/   # protocolo y matrices de la revisión sistemática
 │   ├── 02_modelo_matematico/ # modelo matemático y guía de contraste con Vensim
-│   ├── 03_arquitectura_hitl/ # arquitectura tecnológica propuesta y protocolo humano–IA
+│   ├── 03_arquitectura_hitl/ # arquitectura tecnológica, protocolo humano–IA y calibración del agente (calibracion_agente.md)
 │   ├── 04_resultados_articulo/  # informe final, artículo, datos/, figuras/, sensibilidad/ y evidencia/ (T-46)
-│   └── entregables/          # fuentes/ (adenda, resumen para el docente, anexo V&V, referencias APA 7) y plantilla/; los .docx/.pdf no se versionan (T-53)
+│   ├── 05_entregables/       # fuentes/ (adenda, resumen para el docente, anexo V&V, referencias APA 7) y plantilla/; los .docx/.pdf no se versionan (T-53)
+│   └── gestion/
+│       ├── TABLERO.md        # checklist + contratos + bitácora (archivo compartido, ver §9.1)
+│       ├── DISENO_UI.md      # sistema de diseño del sitio
+│       └── referencias_ui/   # Referencia1..4.png — referencias visuales (solo lectura)
+├── material/                 # NO versionado salvo README.md: propuesta/ (Propuesta Final .docx/.pdf, fuera del historial desde T-04), guias/, poster/
 ├── sim_core/
 │   ├── __init__.py
 │   ├── contracts.py          # contratos JSON compartidos (dueño: Claude Code)
@@ -73,7 +75,7 @@ DesvioLab/
     ├── backend/              # main.py (alias de sim_core.api) y generar_fixtures.py, mock.py, geografia.py
     └── public/               # publicDir de Vite: data/ (JSON de export.py; data/mock/ = fixtures) e img/ (Fig. 1 y 2)
 ```
-No versionados (ver `.gitignore`): `.env`, `.venv/`, `logs/` (registro JSONL del agente), `node_modules/`, `web/frontend/dist/` y cachés.
+No versionados (ver `.gitignore`): `.env`, `.venv/`, `logs/` (registro JSONL del agente), `material/` (salvo su README), `node_modules/`, `web/frontend/dist/`, los .docx/.pdf de `docs/05_entregables/` y cachés.
 
 ---
 
@@ -351,7 +353,7 @@ Ciclo de decisión E3 (Fase 4): **Detección → Alerta → Recomendación → D
 
 Agentes:
 - **LLM** (`agent_llm.py`): solo ante alertas, temperatura 0, semilla fija, caché por hash del `EstadoAgente` separada por cliente, identidad del cliente y modelo (FIX06 y FIX13: una respuesta en caché nunca se sirve ni se registra como de otro cliente u otro modelo; el cliente HTTP se identifica por su endpoint y un cliente inyectado por su `cliente_id` explícito, y **sin `cliente_id` (o con uno vacío o de solo espacios) un cliente inyectado no usa la caché**; cada línea del log lleva `cliente` y `cliente_id`, que para el cliente HTTP es `sanear_url(url)`: solo `esquema://host[:puerto]` con esquema http/https, host válido y puerto válido, o `<url inválida>`; la misma función sanea las URL de los mensajes de error y el cliente no conecta con una URL inválida (FIX13 definitivo). Nunca usuario, contraseña, ruta ni consulta: la URL completa solo se usa en la clave de la caché en memoria), registro JSON de cada interacción (`logs/agente/*.jsonl`). Variables de entorno (plantilla en `.env.example`, cargada desde `.env` si está python-dotenv): `DESVIOLAB_LLM_API_KEY` (u `OPENAI_API_KEY`), `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` (por defecto `gpt-4o-mini`) y `DESVIOLAB_PERMITIR_LLM` (`1` para que la API HTTP acepte `usar_llm=true`, T-07). `DESVIOLAB_LLM_TIMEOUT_S` (opcional, por defecto 15 s; T-51, para modelos con razonamiento). Con un modelo con razonamiento, la salida facturable se cuenta como `total_tokens − prompt_tokens`. La clave nunca va en el repo.
-- **Sustituto** (`agent_surrogate.py`): reglas de valor esperado con **el mismo contrato** (`EstadoAgente → RecomendacionAgente`). Las réplicas Monte Carlo usan el sustituto. Calibración: 15 corridas LLM vs. sustituto, **acuerdo ≥ 80 %**. **Resultado con LLM real (T-49, 2026-11-26): no superada.** Con `gemini-3.1-flash-lite`, el acuerdo fue 7/15 (47 %) y κ = 0: el LLM desvía en todos los casos porque no usa `q_est_reporte`. No se reajustó el sustituto. Los resultados de E3 son de la regla de valor esperado, y el sustituto no queda validado como sustituto de ese LLM (`docs/calibracion_agente.md` §6).
+- **Sustituto** (`agent_surrogate.py`): reglas de valor esperado con **el mismo contrato** (`EstadoAgente → RecomendacionAgente`). Las réplicas Monte Carlo usan el sustituto. Calibración: 15 corridas LLM vs. sustituto, **acuerdo ≥ 80 %**. **Resultado con LLM real (T-49, 2026-11-26): no superada.** Con `gemini-3.1-flash-lite`, el acuerdo fue 7/15 (47 %) y κ = 0: el LLM desvía en todos los casos porque no usa `q_est_reporte`. No se reajustó el sustituto. Los resultados de E3 son de la regla de valor esperado, y el sustituto no queda validado como sustituto de ese LLM (`docs/03_arquitectura_hitl/calibracion_agente.md` §6).
 - **Operador simulado**: acepta con `p = C_n` tras `τ_H`. Modo interactivo: un humano del semillero toma el rol desde la web (sesiones con consentimiento informado).
 
 **Asistente conversacional de la Sala IA — regla (t47a, 2026-11-26).** Es distinto del agente de decisión: **no recomienda ni decide** y no cambia ninguna corrida; explica la situación del lote al operador humano.
@@ -443,26 +445,26 @@ Estado al 2026-11-26 (tras T-13, T-36, FIX14, T-46, T-47, FIX19 y T-48): existen
 |---|---|---|---|
 | **Claude Code** | Hace todo el trabajo del proyecto: especificación, implementación (código y pruebas unitarias), documentación e integración en `main` | Todo el repositorio, salvo `web/frontend/e2e/**` y los reportes de Codex en `auditoria/revisiones/` | todo |
 | **Codex CLI** | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas; **no escribe código** | Solo sus reportes de revisión en `auditoria/revisiones/` | todo |
-| **Antigravity CLI** | QA funcional y pruebas E2E según `auditoria/PLAN_QA_E2E.md`. Reporta cada fallo con una línea en `docs/TABLERO.md` §5; **no modifica el código de producción** | `web/frontend/e2e/**` (pruebas E2E y reportes en `web/frontend/e2e/reportes/`) | todo |
+| **Antigravity CLI** | QA funcional y pruebas E2E según `auditoria/PLAN_QA_E2E.md`. Reporta cada fallo con una línea en `docs/gestion/TABLERO.md` §5; **no modifica el código de producción** | `web/frontend/e2e/**` (pruebas E2E y reportes en `web/frontend/e2e/reportes/`) | todo |
 
 **Divisiones `tNNa`/`tNNb`:** se mantienen solo como orden interno de una tarea: primero la spec (`CLAUDE.md`, `sim_core/contracts.py`, backlog) en `tNNa`, después el código en `tNNb`. Ambas las hace Claude Code; `tNNa` se integra antes que `tNNb`.
 
-**Archivo compartido `docs/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus hallazgos y peticiones van en su reporte de `auditoria/revisiones/` y Claude Code los traslada al tablero o al backlog.
+**Archivo compartido `docs/gestion/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus hallazgos y peticiones van en su reporte de `auditoria/revisiones/` y Claude Code los traslada al tablero o al backlog.
 
 #### Flujo de trabajo por tarea: spec → implementación → integración → (punto de control: revisión y E2E) → cierre
 
 1. **Spec (Claude Code).** La tarea está definida en `auditoria/BACKLOG_MEJORAS.md` (descripción, archivos, criterios de aceptación, pruebas y flujos E2E). Si cambia ecuaciones, supuestos o contratos, primero se actualiza `CLAUDE.md` o `sim_core/contracts.py`.
-2. **Implementación (Claude Code).** Rama `tNN-descripcion` desde `main` (o `tNNa-…`/`tNNb-…`); la tarea se marca `[~]` en `docs/TABLERO.md` antes de empezar. Solo lo especificado, con sus pruebas unitarias.
+2. **Implementación (Claude Code).** Rama `tNN-descripcion` desde `main` (o `tNNa-…`/`tNNb-…`); la tarea se marca `[~]` en `docs/gestion/TABLERO.md` antes de empezar. Solo lo especificado, con sus pruebas unitarias.
 3. **Integración (Claude Code).** Con la definición de terminado (§9.2 regla 9) en verde: `merge --no-ff` en `main`, borrado de la rama, tarea marcada `[x] revisión y E2E pendientes` y entrada en §11.
 4. **Punto de control (por lotes).** Codex revisa los diffs integrados desde el punto anterior y ejecuta las pruebas, y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E indicados en las tareas del lote. Los hallazgos vuelven como tareas o correcciones de Claude Code. Las tareas sin impacto funcional llevan "E2E: no aplica".
 5. **Cierre.** Cuando la revisión y el E2E del lote están en verde, la tarea pasa a `[x]` sin la marca de pendientes.
 
 ### 9.2 Reglas
 
-1. **Cada agente escribe solo en lo suyo** (§9.1). Codex pide cambios en su reporte de `auditoria/revisiones/`; Antigravity, con su línea por fallo en `docs/TABLERO.md` §5 o en su reporte de `web/frontend/e2e/reportes/`. Claude Code los traslada a *Solicitudes* o al backlog. **Los reportes de Codex y de Antigravity no los edita nadie más** (tampoco Claude Code): las resoluciones de cada hallazgo van en un archivo aparte, `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md`, con una tabla (reporte, hallazgo, commit de la corrección, nota) que remite a los reportes (FIX10).
+1. **Cada agente escribe solo en lo suyo** (§9.1). Codex pide cambios en su reporte de `auditoria/revisiones/`; Antigravity, con su línea por fallo en `docs/gestion/TABLERO.md` §5 o en su reporte de `web/frontend/e2e/reportes/`. Claude Code los traslada a *Solicitudes* o al backlog. **Los reportes de Codex y de Antigravity no los edita nadie más** (tampoco Claude Code): las resoluciones de cada hallazgo van en un archivo aparte, `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md`, con una tabla (reporte, hallazgo, commit de la corrección, nota) que remite a los reportes (FIX10).
 2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver), replicarlo en `web/frontend/src/types/contracts.ts` en la misma tarea (`tests/test_contracts_ts.py` falla si los dos lados no coinciden, T-13) y dejar nota en el tablero. El código no infiere campos que no estén en el contrato.
 3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido "ajustar" constantes para que una gráfica se vea mejor. Todo supuesto nuevo se marca `# SUPUESTO:` en código y se agrega a §2/§5 aquí.
-4. **Antes de empezar una tarea** se marca `[~]` en `docs/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` + archivo(s) tocados; tras el punto de control, `[x]`. Una tarea a la vez.
+4. **Antes de empezar una tarea** se marca `[~]` en `docs/gestion/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` + archivo(s) tocados; tras el punto de control, `[x]`. Una tarea a la vez.
 5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`. Ese directorio (salvo `mock/`) solo lo escribe `sim_core/export.py` (directamente o vía `scripts/correr_experimentos.py`); nadie lo edita a mano. `web/public/data/mock/` conserva los fixtures históricos que genera `web/backend/generar_fixtures.py`. La regeneración completa de los datos se hace una sola vez, en la fase prevista del plan; una tarea solo regenera lo que su spec pida expresamente.
 6. **Idioma:** identificadores de dominio en español sin tildes (`calidad`, `desvio`, `inventario`), código y comentarios en español; nombres de símbolos de la propuesta se respetan (`Q_est`, `k_ref`, `S_E`).
 7. **Reproducibilidad:** los datos se escriben siempre en UTF-8 con LF (`sim_core.export.escribir_texto` y `escribir_csv`, FIX14), idénticos byte a byte en Windows y en Linux; sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché; `tests/conftest.py` borra en cada prueba las claves y permisos que cargue un `.env` real y bloquea `urlopen`, FIX19); `usar_llm=false` en todo el trabajo automatizado.
@@ -566,3 +568,4 @@ Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 
 | 2026-11-26 | T-50 integrada: `web/public/data/mock/` regenerado con `python -m web.backend.generar_fixtures`. Por T-48: `version` 1.6.0 y `aceptada` en el ejemplo de `DecisionOperador`. Por T-46: el generador sortea `Q0 ~ U(0,80 ; 0,90)` en lugar de U(0,95 ; 1,00). Cambia la pérdida de calidad (media, mediana e IC95) en todas las celdas del experimento demostrativo de los 4 productos. En pollo/D3, la réplica 0 de E1 pasa de entregada (84,391 %) a perdida (0 %) y la de E3 pasa de entregada a rescatada (68,733 %), con sus estadísticos. La web no lee el mock; E2E: no aplica. Revisión pendiente. | Claude Code |
 | 2026-11-26 | T-51 cerrada (decisión del equipo): no se activa la facturación ni se hace un preregistro nuevo. La opción 1 (hallazgo) queda como está. La opción 2 queda preregistrada (`42516ab`, `docs/calibracion_agente.md` §7) y no ejecutada, y pasa a trabajo futuro como **T-52**. **Costo de T-49 corregido en todos los documentos:** USD 0 en el nivel gratuito (USD 0,0074 con precios de pago); incluida la entrada de T-49 de esta tabla, que decía «< USD 0,01». Nueva condición para las sesiones piloto (protocolo HITL §8, L11): facturación activa si el asistente usa un LLM con participantes, porque en el nivel gratuito el proveedor puede usar el contenido para mejorar sus productos. Sin llamadas a la API. | Claude Code |
 | 2026-11-27 | T-53 (solo documentación; pausa del desarrollo, sin cambios en `sim_core/` ni `web/`, sin regenerar datos ni llamar a ninguna API): `auditoria/PARA_LA_TUTORA.md` pasa a `PARA_EL_DOCENTE.md` (nota en la ruta antigua) y `pyproject.toml` nombra al semillero GIDAC; los nombres antiguos solo quedan en entradas históricas, reportes de Codex y Antigravity, `desviolab.egg-info` (generado) y la propuesta. Hallazgos de redacción del lote 5 de Codex (I8, I9, I10, M4–M7) resueltos en el informe, el artículo y el documento para el docente: reproducción byte a byte acotada a los archivos verificados, H2 «sostenida parcialmente», «no significativo» no se presenta como «igual», cifras y recuentos de pruebas (344: 343 aprobadas y 1 omitida) corregidos; resoluciones en `auditoria/revisiones/2026-11-26_resoluciones_lote5.md`. Los hallazgos de código (B1, B2, I1–I7, I11, M1–M3, M8) y el E2E S-01..S-07 siguen abiertos (limitación L12). Artículo con resumen y abstract de ≤ 250 palabras y ecuaciones numeradas. Nuevo `docs/entregables/`: fuentes (adenda a la propuesta, resumen ejecutivo para el docente, anexo de verificación y validación, `referencias.md` en APA 7 transcrito de la propuesta y `referencias_por_verificar.md`) y la plantilla; `scripts/generar_documentos.py` genera los cinco .docx y sus PDF en formato APA 7 de estudiante (los .docx/.pdf, en `.gitignore`). Dependencias de documentación instaladas solo en el entorno local: `pypandoc_binary`, `python-docx` y `pymupdf`. Revisión pendiente; E2E: no aplica. | Claude Code |
+| 2026-12-03 | T-54 (reorganización de carpetas, opción A; pedido del equipo): el código (`sim_core/`, `web/`, `scripts/`, `tests/`) no se mueve. `docs/TABLERO.md` y `docs/DISENO_UI.md` pasan a `docs/gestion/`, `Referencias/` a `docs/gestion/referencias_ui/`, `docs/calibracion_agente.md` a `docs/03_arquitectura_hitl/` y `docs/entregables/` a `docs/05_entregables/`. La propuesta, las guías de estudio y el póster salen de la raíz a `material/`, ignorada salvo su `README.md`. Se elimina la nota `auditoria/PARA_LA_TUTORA.md`. Índices nuevos en `docs/README.md` y `auditoria/README.md`. §1 actualizada. Las entradas históricas, los reportes de Codex y Antigravity y `auditoria/revisiones/` conservan las rutas antiguas, que se traducen con `auditoria/revisiones/T-54_mapa_rutas.md`. Revisión pendiente; E2E: no aplica. | Claude Code |

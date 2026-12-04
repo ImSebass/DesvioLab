@@ -39,8 +39,12 @@ npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# --- Office / SO ---
+# --- Material local no versionado (propuesta, guías, póster; T-54) ---
+material/*
+!material/README.md
 Propuesta Final.docx
+
+# --- Office / SO ---
 ~$*.docx
 ~$*.xlsx
 *.tmp
@@ -54,8 +58,8 @@ desktop.ini
 *.swp
 
 # --- Entregables Word/PDF: se regeneran con scripts/generar_documentos.py (T-53) ---
-docs/entregables/*.docx
-docs/entregables/*.pdf
+docs/05_entregables/*.docx
+docs/05_entregables/*.pdf
 ~$*.docx
 
 # --- Configuración local de agentes ---
