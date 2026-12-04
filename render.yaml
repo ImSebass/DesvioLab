@@ -1,0 +1,27 @@
+# T-60: API de DesvioLab (sim_core.api) en el plan gratuito de Render.
+# Se crea desde el panel de Render con «New → Blueprint» sobre este repositorio.
+# El plan gratuito se duerme tras 15 min sin uso y tarda hasta un minuto en despertar; mientras tanto
+# la web publicada usa los datos exportados (web/frontend/src/api/datos.ts).
+# Sin claves: usar_llm y el asistente con LLM quedan bloqueados (CLAUDE.md §6 y §9.2 regla 8).
+services:
+  - type: web
+    name: desviolab-api
+    runtime: python
+    plan: free
+    autoDeploy: true
+    buildCommand: pip install -r requirements.lock
+    startCommand: uvicorn sim_core.api:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      # Origen de la web publicada en GitHub Pages (esquema://host, sin ruta)
+      - key: DESVIOLAB_CORS_ORIGENES
+        value: https://USUARIO.github.io
+      # 512 MB de memoria en el plan gratuito: menos corridas guardadas que en local (500)
+      - key: DESVIOLAB_MAX_CORRIDAS
+        value: "200"
+      - key: DESVIOLAB_PERMITIR_LLM
+        value: "0"
+      - key: DESVIOLAB_PERMITIR_CHAT
+        value: "0"

@@ -1,5 +1,5 @@
 # T-14: integración continua. Corre en cada PR y en cada push a main.
-# El repositorio aún no tiene remoto (CLAUDE.md §9.2 regla 10): el flujo queda listo para cuando se publique.
+# Remoto privado en GitHub desde T-60 (CLAUDE.md §9.2 regla 10).
 name: CI
 
 on:

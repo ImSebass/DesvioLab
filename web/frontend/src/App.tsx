@@ -9,6 +9,7 @@ import { Experimentos } from './views/Experimentos';
 import { Panel } from './views/Panel';
 import { Sala } from './views/Sala';
 import { Seguimiento } from './views/Seguimiento';
+import { conBase, sinBase } from './rutas';
 
 const Modelo = lazy(() => import('./views/Modelo'));
 
@@ -23,7 +24,8 @@ export class LimiteError extends Component<{ children: ReactNode }, { error?: Er
       : this.props.children;
   }
 }
-const rutaActual = () => window.location.pathname + window.location.search;
+// T-60: la ruta lógica no incluye la subruta del sitio publicado (rutas.ts)
+const rutaActual = () => sinBase(window.location.pathname) + window.location.search;
 const mediaTema = window.matchMedia('(prefers-color-scheme: dark)');
 function leerTema(): Tema | null {
   try {
@@ -95,8 +97,8 @@ export default function App() {
   function navegar(siguiente: string) {
     setDialogo(undefined);
     if (siguiente === rutaActual()) return;
-    const cambiaVista = siguiente.split('?')[0] !== window.location.pathname;
-    history.pushState(null, '', siguiente);
+    const cambiaVista = siguiente.split('?')[0] !== sinBase(window.location.pathname);
+    history.pushState(null, '', conBase(siguiente));
     if (cambiaVista) window.scrollTo(0, 0);
     setRuta(siguiente);
   }

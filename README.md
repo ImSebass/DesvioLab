@@ -131,6 +131,15 @@ La Sala IA tiene un asistente conversacional (`sim_core/asistente.py`, `POST /ap
 
 Cada intercambio queda en `logs/sala/conversaciones.jsonl` (no versionado). El registro guarda la pregunta, la respuesta, el modelo, los tokens, la latencia y si vino de la caché, nunca la clave.
 
+### 7. Publicación en internet (T-60)
+
+El sitio y la API se publican gratis, cada uno por su lado:
+
+- **Web: GitHub Pages.** El repositorio es privado; Pages publica desde él gracias a GitHub Pro (Student Developer Pack). `.github/workflows/pages.yml` compila `web/frontend` en cada push a `main` con la subruta del repositorio (`--base=/DesvioLab/`) y copia `index.html` como `404.html` para que funcionen los enlaces directos (`/seguimiento/…`, `/sala`). Usa los datos ya exportados en `web/public/data/` (no los regenera).
+- **API: Render, plan gratuito** (`render.yaml`, «New → Blueprint» en el panel de Render). Se duerme tras 15 min sin uso y tarda hasta un minuto en despertar; mientras tanto la web muestra los datos exportados y reintenta sola. `DESVIOLAB_CORS_ORIGENES` admite el origen de GitHub Pages y `DESVIOLAB_MAX_CORRIDAS` = 200 ajusta la memoria a 512 MB.
+- **URL de la API en la web:** variable del repositorio `DESVIOLAB_API_URL` (Settings → Secrets and variables → Actions → Variables); sin ella, `https://desviolab-api.onrender.com`. En la web, `VITE_API_URL` (`web/frontend/src/rutas.ts`).
+- **Sin claves en el servidor publicado:** `usar_llm` y el asistente con LLM quedan bloqueados, así que la API pública no puede generar costos. Sigue sin autenticación: cualquiera puede lanzar simulaciones, con los límites de entrada de T-07. Ver el aviso de [`web/README.md`](web/README.md).
+
 ## Trabajo multiagente
 
 El proyecto lo construyen tres agentes (reparto vigente desde el 2026-11-24, T-37; detalle en `CLAUDE.md` §9.1):

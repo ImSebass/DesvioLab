@@ -456,3 +456,43 @@ def test_precalentado_y_app_del_modulo() -> None:
     assert modulo.app is app
     with pytest.raises(AttributeError):
         _ = modulo.no_existe
+
+
+# --- T-60: despliegue (web en GitHub Pages, API en un servidor gratuito) ---------------------------
+
+
+def test_corrida_e2r_bajo_demanda(cliente: TestClient) -> None:
+    """Un run_id canónico de E2R se simula bajo demanda, como los de E1–E3 (antes daba 404)."""
+    respuesta = cliente.get("/api/corridas/fresa-D3-E2R-r005")
+    assert respuesta.status_code == 200
+    assert respuesta.json()["config"]["estrategia"] == "E2R"
+    assert respuesta.json()["config"]["semilla"] == 47
+
+
+def test_cors_origenes_desde_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DESVIOLAB_CORS_ORIGENES añade orígenes exactos; los valores inválidos o «*» se descartan."""
+    monkeypatch.setenv(
+        "DESVIOLAB_CORS_ORIGENES",
+        " https://equipo.github.io/ ,*, ftp://x.org, https://a.test/ruta,http://b.test:8080",
+    )
+    origenes = api_mod.origenes_cors()
+    assert origenes[:4] == list(api_mod.ORIGENES_LOCALES)
+    assert origenes[4:] == ["https://equipo.github.io", "http://b.test:8080"]
+
+    cliente = TestClient(create_app(GestorSimulacionAPI(precalentar=False)))
+    permitido = cliente.get("/api/salud", headers={"Origin": "https://equipo.github.io"})
+    assert permitido.headers["access-control-allow-origin"] == "https://equipo.github.io"
+    assert "X-Contract-Version" in permitido.headers["access-control-expose-headers"]
+    ajeno = cliente.get("/api/salud", headers={"Origin": "https://otro.github.io"})
+    assert "access-control-allow-origin" not in ajeno.headers
+
+    monkeypatch.delenv("DESVIOLAB_CORS_ORIGENES")
+    assert api_mod.origenes_cors() == list(api_mod.ORIGENES_LOCALES)
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"), [("200", 200), ("100", 100), ("99", 500), ("501", 500), ("abc", 500), ("", 500)]
+)
+def test_max_corridas_desde_el_entorno(monkeypatch: pytest.MonkeyPatch, valor: str, esperado: int) -> None:
+    monkeypatch.setenv("DESVIOLAB_MAX_CORRIDAS", valor)
+    assert api_mod.max_corridas_entorno() == esperado
