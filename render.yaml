@@ -17,7 +17,7 @@ services:
         value: 3.11.9
       # Origen de la web publicada en GitHub Pages (esquema://host, sin ruta)
       - key: DESVIOLAB_CORS_ORIGENES
-        value: https://USUARIO.github.io
+        value: https://imsebass.github.io
       # 512 MB de memoria en el plan gratuito: menos corridas guardadas que en local (500)
       - key: DESVIOLAB_MAX_CORRIDAS
         value: "200"
