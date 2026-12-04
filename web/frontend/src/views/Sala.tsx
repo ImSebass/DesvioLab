@@ -3,7 +3,7 @@ import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, preguntarSala, 
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
-import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, textoRechazo, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn } from '../dominio';
+import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, textoRechazo, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn, textoVida, vidaRemanente } from '../dominio';
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
@@ -267,6 +267,10 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
       ['Desviar', rec.valor_esperado_desviar, 'var(--route-divert)'],
     ].map(([etiqueta, v, color]) => <div key={etiqueta} style={{ '--tono': color } as React.CSSProperties}><span>{etiqueta}</span><b>{fraccion(Number(v))}</b><Barra valor={Number(v)*100} /></div>)}</div>
     <p>{rec.justificacion}</p>
+    <p className="recomendacion-vida"><Icono nombre="reloj" tamano={15} />
+      {vidaRemanente(punto.q, punto.k_h) > 0
+        ? <>Vida útil remanente a la temperatura actual: <b>{textoVida(vidaRemanente(punto.q, punto.k_h))}</b> hasta {pctEntero(Q_MIN_E)} (Bucaramanga) y {textoVida(vidaRemanente(punto.q, punto.k_h, Q_MIN_D))} hasta {pctEntero(Q_MIN_D)} (Pamplona).</>
+        : <>La calidad ya está bajo el {pctEntero(Q_MIN_E)} de Bucaramanga; quedan {textoVida(vidaRemanente(punto.q, punto.k_h, Q_MIN_D))} hasta el {pctEntero(Q_MIN_D)} de Pamplona.</>}</p>
     <div className="confianza-agente"><span>Confianza del agente</span><Barra valor={rec.confianza_agente*100} /><b>{fraccion(rec.confianza_agente)}</b></div>
     {disponible && !decision && <div className="recomendacion-botones">
       <button className="boton primario" disabled={ocupado} onClick={aceptar}><Icono nombre="verificar" tamano={16} /> Aceptar</button>

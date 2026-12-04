@@ -4,10 +4,12 @@ Dueño: Claude Code (integración). Solo llama a la API pública de sim_core; no
 
 Qué hace:
   1. sim_core.export.exportar_datos_web()  -> web/public/data/ (contratos validados)
-  2. Factorial 3 estrategias x 5 escenarios x 30 réplicas con CRN para los 4 productos,
-     Friedman + Wilcoxon-Holm (valor recuperado, desperdicio, IR) y modelo lineal mixto.
-  3. Campaña de confianza de 40 viajes por producto (H3).
-  4. Sensibilidad OAT (sim_core.experiments.analisis_sensibilidad, 30 réplicas).
+  2. Factorial 4 estrategias (E1, E2, E2R, E3) x 5 escenarios x 30 réplicas con CRN para los 4 productos,
+     Friedman + Wilcoxon-Holm (valor recuperado, desperdicio, IR) y modelo lineal mixto; valor esperado
+     ponderado por escenario (pesos uniformes e ilustrativos, CLAUDE.md §5.1).
+  3. Campaña de confianza de 40 viajes por producto (H3), con A_n ex ante y ex post.
+  4. Sensibilidad OAT (sim_core.experiments.analisis_sensibilidad, 30 réplicas) y de las extensiones
+     activables de §5.1 (sim_core.experiments.sensibilidad_extensiones, 30 réplicas).
   5. Verificación de canal del agente LLM vs sustituto (15 corridas).
   6. Análisis secundario: E3 con confianza fija C en {0.5, 0.75, 0.9, 1.0}.
   7. Tablas CSV/JSON y figuras PNG en docs/04_resultados_articulo/.
@@ -24,7 +26,7 @@ sensibilidad/q0_095_100[_rechazo_<modo>]/{datos,figuras}/ los pasos 2, 3, 6 y 7.
 la sensibilidad OAT ni la calibración, que no dependen del rango de Q0 del factorial.
 
 --rechazo: semántica base del rechazo del operador en E3 (solo con --q0-recien-cosechado; por defecto, la de
-params.py). El paso 6 calcula siempre las dos semánticas, cada una con sus pruebas frente a E1 y E2.
+params.py). El paso 6 calcula siempre las dos semánticas, cada una con sus pruebas frente a E1, E2 y E2R.
 """
 
 from __future__ import annotations
@@ -53,6 +55,8 @@ from sim_core.experiments import (  # noqa: E402
     analisis_sensibilidad,
     calibrar_llm_vs_sustituto,
     ejecutar_experimento_producto,
+    sensibilidad_extensiones,
+    valor_esperado_ponderado,
 )
 from sim_core.export import escribir_csv, escribir_texto, exportar_datos_web, versiones_entorno  # noqa: E402
 from sim_core.params import (  # noqa: E402
@@ -60,6 +64,7 @@ from sim_core.params import (  # noqa: E402
     MODOS_RECHAZO_OPERADOR,
     N_REPLICAS_EXPERIMENTO,
     N_VIAJES_CAMPANA,
+    PESOS_ESCENARIOS,
     Q0_MAX,
     Q0_MIN,
     Q0_RECIEN_COSECHADO_MAX,
@@ -81,11 +86,17 @@ NIVELES_C = (0.5, 0.75, 0.9, 1.0)
 RANGO_Q0: tuple[float, float] | None = None  # None = caso principal (Q0_MIN, Q0_MAX)
 RECHAZO_BASE: ModoRechazoOperador = MODO_RECHAZO_OPERADOR_DEFAULT
 
-# Paleta validada (dataviz validate_palette.js, modo claro: 6/6 PASS) + tramado como 2.ª codificación
-COLOR = {"E1": "#C0793A", "E2": "#7B6CF0", "E3": "#1F95A8"}
-TRAMA = {"E1": "", "E2": "///", "E3": "..."}
-LINEA = {"E1": (0, (4, 3)), "E2": (0, (8, 3)), "E3": "solid"}
-NOMBRE_EST = {"E1": "E1 Rígida", "E2": "E2 Reglas (I4.0)", "E3": "E3 Humano–IA (I5.0)"}
+# Paleta de la web (tokens.css: E1 gris de línea base, E2 violeta, E2R ámbar, E3 turquesa) + tramado y tipo
+# de línea como 2.ª codificación (T-58)
+COLOR = {"E1": "#8A90A6", "E2": "#7B6CF0", "E2R": "#D97706", "E3": "#1F95A8"}
+TRAMA = {"E1": "", "E2": "///", "E2R": "xx", "E3": "..."}
+LINEA = {"E1": (0, (4, 3)), "E2": (0, (8, 3)), "E2R": (0, (2, 2)), "E3": "solid"}
+NOMBRE_EST = {
+    "E1": "E1 Rígida",
+    "E2": "E2 Reglas (I4.0)",
+    "E2R": "E2R Reglas + reporte",
+    "E3": "E3 Humano–IA (I5.0)",
+}
 NOMBRE_PROD = {"fresa": "Fresa", "lechuga": "Lechuga", "res": "Carne de res", "pollo": "Pollo"}
 TINTA, TINTA_2, GRILLA = "#1E2230", "#6B7186", "#E4E7EF"
 
@@ -191,14 +202,16 @@ def main(argv: list[str]) -> None:
         resumen_export = exportar_datos_web()
 
     # 2. Factorial + estadística --------------------------------------------------------
-    print("[2/7] Factorial 3x5x30 x 4 productos + estadística ...", flush=True)
+    print("[2/7] Factorial 4x5x30 x 4 productos + estadística ...", flush=True)
     filas_celdas, filas_pruebas, filas_lmm = [], [], []
+    todas_celdas = []
     corridas_por_prod: dict[str, list] = {}
     for prod in PRODUCTOS:
         exp, corridas = ejecutar_experimento_producto(
             producto=prod, replicas=REPLICAS, semilla_base=SEMILLA, rango_q0=RANGO_Q0, rechazo=RECHAZO_BASE
         )
         corridas_por_prod[prod] = corridas
+        todas_celdas.extend(exp.celdas)
         if principal:
             # Comprobación: lo analizado aquí es idéntico a lo exportado para la web
             exportado = json.loads(
@@ -271,6 +284,15 @@ def main(argv: list[str]) -> None:
     _csv(DATOS / "factorial_celdas.csv", filas_celdas)
     _csv(DATOS / "pruebas_friedman_wilcoxon.csv", filas_pruebas)
     _csv(DATOS / "lmm_valor_recuperado.csv", filas_lmm)
+    # Valor esperado ponderado por escenario (CLAUDE.md §5.1, T-57): resumen, no sustituye a los escenarios
+    _csv(
+        DATOS / "valor_ponderado_escenarios.csv",
+        [
+            {"pesos": nombre} | fila
+            for nombre, pesos in PESOS_ESCENARIOS.items()
+            for fila in valor_esperado_ponderado(todas_celdas, pesos)
+        ],
+    )
 
     # 3. Campañas de confianza (H3) -----------------------------------------------------
     print("[3/7] Campañas de confianza de 40 viajes ...", flush=True)
@@ -282,7 +304,9 @@ def main(argv: list[str]) -> None:
             "tau_c": c.tau_c_viajes,
             "c_final": c.confianza_final,
             "tasa_acierto": c.tasa_acierto_agente,
+            "tasa_acierto_ex_post": _tasa_ex_post(c),
             "viajes": len(c.viajes),
+            "viajes_con_recomendacion": sum(v.acierto is not None for v in c.viajes),
         }
         for p, c in campanas.items()
     ]
@@ -298,6 +322,8 @@ def main(argv: list[str]) -> None:
                     "semilla": SEMILLA + 1000 * s,
                     "c_final": c.confianza_final,
                     "tasa_acierto": c.tasa_acierto_agente,
+                    "tasa_acierto_ex_post": _tasa_ex_post(c),
+                    "viajes_con_recomendacion": sum(v.acierto is not None for v in c.viajes),
                 }
             )
     _csv(DATOS / "campanas_confianza_10semillas.csv", filas_conf_mc)
@@ -309,6 +335,15 @@ def main(argv: list[str]) -> None:
             p: analisis_sensibilidad(producto=p, semilla_base=SEMILLA, replicas=REPLICAS) for p in PRODUCTOS
         }
         _json(DATOS / "sensibilidad_oat.json", sens)
+        print("[4b/7] Sensibilidad de las extensiones activables de §5.1 (30 réplicas) ...", flush=True)
+        _csv(
+            DATOS / "sensibilidad_extensiones.csv",
+            [
+                fila
+                for p in PRODUCTOS
+                for fila in sensibilidad_extensiones(producto=p, replicas=REPLICAS, semilla_base=SEMILLA)
+            ],
+        )
 
         # 5. Calibración estratificada (5 continuar, 5 desviar, 5 límite) -----------------
         #    Sin clave de API: el cliente es el determinista local (verificación de canal, no LLM real).
@@ -320,7 +355,7 @@ def main(argv: list[str]) -> None:
     else:
         print("[4-5/7] Sensibilidad OAT y calibración: solo en el caso principal", flush=True)
 
-    # 6. Semántica del rechazo: E3 con las dos semánticas, cada una frente a E1 y E2 --------
+    # 6. Semántica del rechazo: E3 con las dos semánticas, cada una frente a E1, E2 y E2R ----
     alterno = _opuesto(RECHAZO_BASE)
     print(f"[6/7] E3 rechazo={alterno} (factorial) y E3 con confianza fija C (ambos modos) ...", flush=True)
     filas_rech = []
@@ -342,13 +377,14 @@ def main(argv: list[str]) -> None:
             }
             e1 = [por[(esc, "E1", r)].indicadores.valor_recuperado_pct for r in range(REPLICAS)]
             e2 = [por[(esc, "E2", r)].indicadores.valor_recuperado_pct for r in range(REPLICAS)]
+            e2r = [por[(esc, "E2R", r)].indicadores.valor_recuperado_pct for r in range(REPLICAS)]
             for modo in MODOS_RECHAZO_OPERADOR:
                 corr = corr_modo[modo]
                 vals = [x.indicadores.valor_recuperado_pct for x in corr]
                 pr = evaluar_escenario(
                     producto=p,
                     escenario=esc,
-                    series_por_estrategia={"E1": e1, "E2": e2, "E3": vals},
+                    series_por_estrategia={"E1": e1, "E2": e2, "E2R": e2r, "E3": vals},
                     indicador="valor_recuperado_pct",
                 )
                 pares = {f"{q.a}-{q.b}": q for q in pr.pares}
@@ -371,6 +407,8 @@ def main(argv: list[str]) -> None:
                         "pct_gana_vs_E1": pares["E3-E1"].pct_gana_a,
                         "p_holm_vs_E2": pares["E3-E2"].p_ajustado_holm,
                         "pct_gana_vs_E2": pares["E3-E2"].pct_gana_a,
+                        "p_holm_vs_E2R": pares["E3-E2R"].p_ajustado_holm,
+                        "pct_gana_vs_E2R": pares["E3-E2R"].pct_gana_a,
                     }
                 )
     _csv(DATOS / "e3_rechazo_contraria_vs_statu_quo.csv", filas_rech)
@@ -438,10 +476,16 @@ def main(argv: list[str]) -> None:
     print(f"Listo en {time.time() - t0:.1f} s")
 
 
+def _tasa_ex_post(campana) -> float | None:
+    """Tasa de acierto del agente con la definición ex post (duración real), solo para comparar (T-56)."""
+    juzgados = [v.acierto_ex_post for v in campana.viajes if v.acierto_ex_post is not None]
+    return round(sum(juzgados) / len(juzgados), 4) if juzgados else None
+
+
 def _fig_valor(filas: list[dict]) -> None:
-    fig, ejes = plt.subplots(2, 2, figsize=(9, 6), sharey=True)
+    fig, ejes = plt.subplots(2, 2, figsize=(10, 6), sharey=True)
     x = np.arange(len(ESCENARIOS))
-    ancho = 0.26
+    ancho = 0.8 / len(ESTRATEGIAS)
     for ax, prod in zip(ejes.flat, PRODUCTOS):
         for i, est in enumerate(ESTRATEGIAS):
             sel = [
@@ -460,7 +504,7 @@ def _fig_valor(filas: list[dict]) -> None:
                 ]
             )
             ax.bar(
-                x + (i - 1) * ancho,
+                x + (i - (len(ESTRATEGIAS) - 1) / 2) * ancho,
                 med,
                 ancho - 0.03,
                 color=COLOR[est],
@@ -478,7 +522,7 @@ def _fig_valor(filas: list[dict]) -> None:
     for ax in ejes[:, 0]:
         ax.set_ylabel("Valor recuperado (%)")
     manejadores, etiquetas = ejes[0, 0].get_legend_handles_labels()
-    fig.legend(manejadores, etiquetas, loc="upper left", ncol=3, fontsize=8, bbox_to_anchor=(0.005, 0.965))
+    fig.legend(manejadores, etiquetas, loc="upper left", ncol=4, fontsize=8, bbox_to_anchor=(0.005, 0.965))
     fig.suptitle(
         "Valor recuperado medio por escenario y estrategia (30 réplicas, IC 95 %)",
         x=0.01,
@@ -503,7 +547,8 @@ def _fig_calidad(corridas_por_prod: dict) -> None:
             color=COLOR[est],
             linestyle=LINEA[est],
             linewidth=5 if est == "E1" else 2,
-            zorder=2 if est == "E1" else 3,
+            # E2R coincide a menudo con E3: se dibuja encima, punteada, para que se vean las dos
+            zorder={"E1": 2, "E2R": 4}.get(est, 3),
             label=NOMBRE_EST[est],
         )
     c0 = sel[0]
@@ -521,7 +566,7 @@ def _fig_calidad(corridas_por_prod: dict) -> None:
     ax.set_xlabel("Tiempo (h)")
     ax.set_ylabel("Valor conservado (%)")
     ax.legend(loc="lower right", fontsize=8)
-    ax.text(71, 90, _nota_e3(sel), ha="right", fontsize=8, color=TINTA_2)
+    ax.text(71, 45, _nota_e3(sel), ha="right", fontsize=8, color=TINTA_2)
     ax.set_title("Fresa, D3 (réplica 0): valor comercial conservado P(t)/P0 — integrando del IR", loc="left")
     fig.savefig(FIGS / "fig4_valor_conservado_fresa_d3.png")
     plt.close(fig)

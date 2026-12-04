@@ -16,7 +16,7 @@
 .barras-grupos { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: clamp(4px,1.05vw,16px); }
 .barras-grupo { position: relative; display: grid; border-radius: 14px; min-width: 0; }
 .barras-activo { background: color-mix(in srgb,var(--brand-2) 13%,transparent); }
-.barras-columnas { height: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; align-items: end; padding-inline: 2px; }
+.barras-columnas { height: 100%; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; align-items: end; padding-inline: 2px; }
 .barra-pildora { position: relative; border: none; background: transparent; height: 100%; border-radius: 999px; padding: 0; min-width: 0; }
 .barra-pildora::before {
   content: ''; position: absolute; inset: auto 0 0; border-radius: 999px; height: max(2px,var(--altura));

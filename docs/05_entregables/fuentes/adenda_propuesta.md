@@ -17,16 +17,20 @@ Ningún cambio se hizo para mejorar un resultado. Los supuestos de calidad inici
 | N.º | Cambio | Tipo | Sección del informe final |
 |---|---|---|---|
 | 1 | Nombre del semillero y del docente | Corrección de datos | Portada |
-| 2 | Calidad inicial Q0 ~ U(0,80; 0,90) | Supuesto del modelo | 3.2, 4.7 y 4.9 |
+| 2 | Calidad inicial Q0 ~ U(0,80; 0,90) | Supuesto del modelo | 3.2 y 4.9 |
 | 3 | Rechazo «statu quo» en E3 y en la Sala IA | Supuesto del modelo | 3.3, 4.3 y 4.6 |
 | 4 | Ecuación (7) implementable, (7′), y variante con reporte de vía | Cambio de método | 3.1 |
 | 5 | Re-consulta y escalamiento por segundo rechazo | Supuesto del modelo | 3.3 y 6 (L10) |
 | 6 | Incertidumbre cinética y decisión con la cinética nominal | Supuesto del modelo | 3.2 y 4.4 |
 | 7 | Otros supuestos con valor no dado en la propuesta | Supuesto del modelo | 3.3 |
-| 8 | Exploración adicional y análisis de sensibilidad | Cambio de método | 3.2, 4.5 y 4.9 |
+| 8 | Frontera de desvío y análisis de sensibilidad | Cambio de método | 3.2, 4.5 y 4.9 |
 | 9 | Asistente conversacional de la Sala IA | Cambio de método | 6 (L11 y L12) |
 | 10 | Calibración del agente con un LLM real | Cambio de método | 6 (L1) |
-| 11 | Estado de las hipótesis H1–H3 | Resultado | 5 y 7 |
+| 11 | Cuarta estrategia, E2R (regla automática con reporte de vía) | Cambio de método | 3.2, 4.1 y 5 |
+| 12 | Acierto del agente A_n juzgado ex ante | Supuesto del modelo | 3.3, 4.2 y 4.8 |
+| 13 | Extensiones activables, valor ponderado y vida útil remanente | Supuesto del modelo | 3.1, 4.1 y 4.7 |
+| 14 | Diagrama de bloques (Simulink) | Cambio de método | 3.1 |
+| 15 | Estado de las hipótesis H1–H3 | Resultado | 5 y 7 |
 
 ## 1. Nombre del semillero y del docente
 
@@ -97,16 +101,16 @@ La propuesta no da estos valores. Están declarados como SUPUESTO en `CLAUDE.md`
 | Retardo del operador, τ_H | U(0,5; 3) h | Rango de la propuesta |
 | Límites de costo del asistente de la Sala | Temperatura 0,2, 400 tokens de salida y 20 preguntas por sesión | Presupuesto del semillero (160 000 COP) |
 
-## 8. Exploración adicional y análisis de sensibilidad
+## 8. Frontera de desvío y análisis de sensibilidad
 
-**Qué cambia.** Además del diseño factorial de la propuesta (3 estrategias × 5 escenarios × 30 réplicas × 4 productos), se hicieron:
+**Qué cambia.** Además del diseño factorial de la propuesta (ampliado a 4 estrategias, cambio 11), se hicieron:
 
-- una exploración de Q0 ∈ {1; 0,9; 0,8; 0,75} × duración del bloqueo ∈ {36, 72, 120} h, con horizonte de 200 h, **declarada como ajena al diseño de la propuesta**;
+- una **frontera de desvío**: Q0 ∈ {1; 0,90; 0,85; 0,80; 0,75} × duración del bloqueo ∈ {24, 36, 72, 120} h × 4 productos, con horizonte de 200 h. La propuesta no la prevé; desde T-58 se presenta como resultado principal junto al factorial, porque es la que muestra cuándo conviene desviar;
 - la sensibilidad «lote recién cosechado» (cambio 2);
 - la repetición de E3 con la semántica de rechazo «contraria» (cambio 3);
 - E3 con confianza fija C ∈ {0,5; 0,75; 0,9; 1,0}.
 
-**Por qué.** La exploración muestra dónde está la frontera entre continuar y desviar, y explica por qué el rango de Q0 del caso principal crea un dilema real. Ninguno de estos análisis modifica las hipótesis.
+**Por qué.** La frontera muestra dónde está el límite entre continuar y desviar, y explica por qué el rango de Q0 del caso principal crea un dilema real. Ninguno de estos análisis modifica las hipótesis.
 
 **Dónde se ve.** Informe final, 3.2, 4.3, 4.5, 4.6 y 4.9.
 
@@ -128,15 +132,47 @@ Una segunda calibración con el modelo más capaz del proveedor (`gemini-4-carbo
 
 **Dónde se ve.** Informe final, 6 (L1), y Anexo E (calibración del agente).
 
-## 11. Estado de las hipótesis
+## 11. Cuarta estrategia: E2R, regla automática con reporte de vía
 
-**Tabla 3.** Hipótesis de la propuesta y su estado con los resultados del 26 de noviembre de 2026.
+**Qué cambia.** La propuesta compara tres estrategias. Se añadió **E2R**: con la misma alerta que E3, aplica sin humano la regla de valor esperado del agente, con la calidad proyectada a partir de la duración reportada del cierre, y desvía en cuanto la regla lo recomienda. El diseño pasa a 4 estrategias × 5 escenarios × 30 réplicas × 4 productos (2 400 corridas); Friedman se calcula con k = 4 y Wilcoxon-Holm sobre 6 pares.
+
+**Por qué.** E3 se diferencia de E2 en dos cosas a la vez: usa el reporte de vía y tiene un humano en el circuito. Sin E2R no se puede saber cuál de las dos explica la diferencia. E2R − E2 mide el valor de la información y E3 − E2R, el del humano. Es la lectura que exige H2.
+
+**Dónde se ve.** Informe final, 3.2, 4.1 y 5.
+
+## 12. Acierto del agente A_n juzgado ex ante
+
+**Qué cambia.** La propuesta actualiza la confianza con el acierto A_n sin definir cómo se juzga. Hasta T-56 se juzgaba ex post, con la duración real del cierre. Ahora se juzga **ex ante**: la recomendación acierta si era la mejor con la información que tenía el agente al recomendar, promediando la incertidumbre del reporte y de la cinética con una cuadratura determinista. El acierto ex post se sigue publicando para comparar.
+
+**Por qué.** El operador solo puede aprender de lo que puede observar: ni él ni el agente conocían la duración real. Juzgar ex post castigaba recomendaciones razonables. Es un **supuesto**; resuelve la decisión pendiente T-43.
+
+**Dónde se ve.** Informe final, 3.3, 4.2 y 4.8.
+
+## 13. Extensiones activables, valor ponderado y vida útil remanente
+
+**Qué cambia.** Se añadieron cinco extensiones del modelo, **apagadas en el caso principal**, que solo se estudian como sensibilidad: inercia térmica de la carga en la falla de frío, costo del desvío, capacidad de compra del mayorista de Pamplona, aceptación del operador que depende de la diferencia de valor y correlación entre k_ref y Ea. Además, el valor esperado se resume con pesos por escenario (uniformes e ilustrativos, sin datos de frecuencia), y la web muestra la **vida útil remanente** del lote, t = ln(Q/Q_umbral)/k(T).
+
+**Por qué.** Responden a limitaciones del modelo de la propuesta (por ejemplo, la falta de costo del desvío, L5) sin cambiar el caso base. Todas son **supuestos** declarados en `CLAUDE.md` §5.1. Con sus valores por defecto, los resultados son idénticos a los del caso base.
+
+**Dónde se ve.** Informe final, 3.1, 4.1 (valor ponderado) y 4.7.
+
+## 14. Diagrama de bloques (Simulink)
+
+**Qué cambia.** Además de los diagramas causal y de Forrester de la propuesta, el modelo se documenta como diagrama de bloques, con un subsistema por grupo de ecuaciones. Se escribió un script de MATLAB que construye el modelo en Simulink (`scripts/simulink/construir_diagrama_desviolab.m`) y un esquema equivalente en Python. **El script de Simulink no se ha ejecutado**: se escribió sin acceso a MATLAB. Mientras tanto, la web y los documentos muestran el esquema.
+
+**Por qué.** El diagrama de bloques es la representación habitual en ingeniería de control y facilita el contraste con otras herramientas. La implementación de referencia sigue siendo `sim_core`.
+
+**Dónde se ve.** Informe final, 3.1, y Anexo B (modelo matemático, §3.2).
+
+## 15. Estado de las hipótesis
+
+**Tabla 3.** Hipótesis de la propuesta y su estado con los resultados del 3 de diciembre de 2026.
 
 | Hipótesis | Enunciado de la propuesta | Estado | Evidencia principal |
 |---|---|---|---|
-| H1 | Las estrategias adaptativas recuperan más valor y generan menos desperdicio que la rígida en disrupción severa | Apoyo parcial, solo en el bloqueo total (D3) | E3 supera a E1 en fresa y pollo de forma significativa; E2 solo en pollo; en res la diferencia no es significativa y en lechuga son iguales |
-| H2 | La colaborativa supera a la automática donde la regla desvía de más y queda por debajo donde el retardo humano cierra la ventana de desvío | Sostenida parcialmente | La primera parte se confirma (E3 gana en el 70–100 % de las réplicas de D3 en fresa, res y lechuga). De la segunda solo se observa el costo de esperar: E2 gana en 16 de 120 réplicas, pero la ventana nunca se cierra (E3 no desperdicia) |
-| H3 (exploratoria) | La confianza del operador converge a un nivel que depende de la tasa de acierto del agente | Apoyo descriptivo; contraste formal pendiente | En 11 de 40 campañas el agente se equivoca, y la confianza final sigue a la tasa de acierto (ρ = 0,49; p = 0,0015). Falta decidir cómo se juzga el acierto (T-43) |
+| H1 | Las estrategias adaptativas recuperan más valor y generan menos desperdicio que la rígida en disrupción severa | Apoyo parcial, solo en el bloqueo total (D3) | E2R y E3 superan a E1 en fresa y pollo de forma significativa; E2 solo en pollo; en res la diferencia no es significativa y en lechuga son iguales. En la frontera de desvío, E1 pierde el lote entero en 38 de 80 combinaciones de calidad inicial y duración del bloqueo. |
+| H2 | La colaborativa supera a la automática donde la regla desvía de más y queda por debajo donde el retardo humano cierra la ventana de desvío | Primera parte confirmada, pero explicada por la información; segunda parte observada como costo de tiempo | E3 gana a E2 en el 70–100 % de las réplicas de D3 en fresa, res y lechuga, pero E2R, sin humano, logra lo mismo. E3 nunca supera a E2R y queda 0–0,23 pp por debajo, por el tiempo de la decisión y los rechazos; la ventana de desvío no se cierra |
+| H3 (exploratoria) | La confianza del operador converge a un nivel que depende de la tasa de acierto del agente | No contrastable en este diseño | Juzgado ex ante, el agente acierta en 427 de 431 viajes con alerta; la confianza final depende del número de viajes con alerta (ρ = 0,95), no de la tasa de acierto (ρ = 0,17; p = 0,28) |
 
 ## Referencias
 

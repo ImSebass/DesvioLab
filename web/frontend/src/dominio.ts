@@ -60,6 +60,13 @@ export function puntoEn(serie: PuntoSerie[], t: number) {
     entregado_kg: interpolar(a.entregado_kg, b.entregado_kg), rescatado_kg: interpolar(a.rescatado_kg, b.rescatado_kg),
     perdido_kg: interpolar(a.perdido_kg, b.perdido_kg) };
 }
+/** Vida útil remanente (h) hasta `umbral` con la cinética del instante: ln(Q/umbral)/k (0 si ya está por debajo).
+ *  Supone que T no cambia (persistencia, CLAUDE.md §3.5), como la Q_est de las estrategias. */
+export function vidaRemanente(q: number, k_h: number, umbral = Q_MIN_E) {
+  if (q <= umbral) return 0;
+  return k_h > 0 ? Math.log(q / umbral) / k_h : Infinity;
+}
+export const textoVida = (h: number) => Number.isFinite(h) ? h >= 48 ? `${formatear(h / 24, 1)} d` : horas(Math.round(h * 10) / 10) : 'sin límite';
 export const kmActual = (p: PuntoSerie) => p.delta ? p.x_km + (p.x_km < L_P_KM ? p.y_km : -p.y_km) : p.x_km;
 export function estadoEn(c: ResultadoCorrida, p: PuntoSerie): EstadoLote {
   const llegada = c.eventos.find(e => e.tipo === 'llegada_pamplona' || e.tipo === 'llegada_bucaramanga');

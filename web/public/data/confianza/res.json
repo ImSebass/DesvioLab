@@ -9,7 +9,8 @@
       "confianza": 0.5,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 2,
@@ -17,7 +18,8 @@
       "confianza": 0.5,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 3,
@@ -25,7 +27,8 @@
       "confianza": 0.5,
       "accion_recomendada": "continuar",
       "aceptada": true,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 4,
@@ -33,7 +36,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 5,
@@ -41,7 +45,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 6,
@@ -49,7 +54,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 7,
@@ -57,7 +63,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 8,
@@ -65,7 +72,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 9,
@@ -73,7 +81,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 10,
@@ -81,7 +90,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 11,
@@ -89,7 +99,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 12,
@@ -97,7 +108,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 13,
@@ -105,7 +117,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 14,
@@ -113,7 +126,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 15,
@@ -121,7 +135,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 16,
@@ -129,7 +144,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 17,
@@ -137,7 +153,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 18,
@@ -145,7 +162,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 19,
@@ -153,7 +171,8 @@
       "confianza": 0.5906,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 20,
@@ -161,7 +180,8 @@
       "confianza": 0.5906,
       "accion_recomendada": "continuar",
       "aceptada": false,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 21,
@@ -169,7 +189,8 @@
       "confianza": 0.6648,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 22,
@@ -177,7 +198,8 @@
       "confianza": 0.6648,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 23,
@@ -185,7 +207,8 @@
       "confianza": 0.6648,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 24,
@@ -193,7 +216,8 @@
       "confianza": 0.6648,
       "accion_recomendada": "continuar",
       "aceptada": true,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 25,
@@ -201,7 +225,8 @@
       "confianza": 0.7256,
       "accion_recomendada": "desviar",
       "aceptada": true,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 26,
@@ -209,7 +234,8 @@
       "confianza": 0.7753,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 27,
@@ -217,7 +243,8 @@
       "confianza": 0.7753,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 28,
@@ -225,7 +252,8 @@
       "confianza": 0.7753,
       "accion_recomendada": "continuar",
       "aceptada": false,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 29,
@@ -233,7 +261,8 @@
       "confianza": 0.8161,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 30,
@@ -241,7 +270,8 @@
       "confianza": 0.8161,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 31,
@@ -249,7 +279,8 @@
       "confianza": 0.8161,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 32,
@@ -257,7 +288,8 @@
       "confianza": 0.8161,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 33,
@@ -265,7 +297,8 @@
       "confianza": 0.8161,
       "accion_recomendada": "continuar",
       "aceptada": true,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 34,
@@ -273,7 +306,8 @@
       "confianza": 0.8494,
       "accion_recomendada": "continuar",
       "aceptada": true,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 35,
@@ -281,7 +315,8 @@
       "confianza": 0.8767,
       "accion_recomendada": "continuar",
       "aceptada": true,
-      "acierto": true
+      "acierto": true,
+      "acierto_ex_post": true
     },
     {
       "n": 36,
@@ -289,7 +324,8 @@
       "confianza": 0.8991,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 37,
@@ -297,7 +333,8 @@
       "confianza": 0.8991,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 38,
@@ -305,7 +342,8 @@
       "confianza": 0.8991,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 39,
@@ -313,7 +351,8 @@
       "confianza": 0.8991,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     },
     {
       "n": 40,
@@ -321,10 +360,11 @@
       "confianza": 0.8991,
       "accion_recomendada": null,
       "aceptada": null,
-      "acierto": null
+      "acierto": null,
+      "acierto_ex_post": null
     }
   ],
   "confianza_final": 0.8991,
   "tasa_acierto_agente": 1.0,
-  "version": "1.6.0"
+  "version": "1.7.0"
 }

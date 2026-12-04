@@ -2,10 +2,11 @@
 
 Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0. Semillero GIDAC · Grupo A&C.
 
-Corredor Cúcuta → Pamplona → Bucaramanga (200 km). Un camión refrigerado lleva un lote perecedero (fresa, lechuga, carne de res o pollo). Durante el viaje puede ocurrir una disrupción vial o una falla de frío (D0–D4). El simulador compara tres estrategias de decisión:
+Corredor Cúcuta → Pamplona → Bucaramanga (200 km). Un camión refrigerado lleva un lote perecedero (fresa, lechuga, carne de res o pollo). Durante el viaje puede ocurrir una disrupción vial o una falla de frío (D0–D4). El simulador compara cuatro estrategias de decisión:
 
 - **E1, rígida:** nunca desvía.
 - **E2, reglas Industria 4.0:** desvía cuando la calidad estimada cae por debajo de 0,75.
+- **E2R, reglas con reporte de vía:** la misma automatización, pero con la duración reportada del cierre y la regla de valor esperado del agente, sin humano. Separa el valor de la información (E2R − E2) del valor del humano (E3 − E2R).
 - **E3, colaborativa humano–IA (Industria 5.0):** un agente recomienda y un operador decide, con un modelo de confianza.
 
 La especificación completa (ecuaciones, parámetros y supuestos) está en [`CLAUDE.md`](CLAUDE.md), que es la fuente única de verdad.
@@ -14,9 +15,9 @@ La especificación completa (ecuaciones, parámetros y supuestos) está en [`CLA
 
 | Carpeta | Contenido |
 |---|---|
-| `sim_core/` | Simulador en Python: dinámica de sistemas con RK4 y eventos, estrategias E1–E3, agentes, Monte Carlo, estadística, API FastAPI |
+| `sim_core/` | Simulador en Python: dinámica de sistemas con RK4 y eventos, estrategias E1, E2, E2R y E3, extensiones activables, agentes, Monte Carlo, estadística, API FastAPI |
 | `tests/` | Pruebas de verificación y validación (`python -m pytest -q`) |
-| `scripts/` | `correr_experimentos.py` (diseño factorial, estadística, figuras) y `explorar_frontera.py` (exploración adicional en D3) |
+| `scripts/` | `correr_experimentos.py` (diseño factorial, estadística, figuras) y `explorar_frontera.py` (frontera de desvío Q0 × duración del bloqueo en D3); `simulink/` (diagrama de bloques: script de MATLAB sin probar y esquema equivalente) |
 | `web/` | Sitio de simulación: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures históricos), `web/public/data/` (datos exportados por `sim_core`) |
 | `docs/` | Documentación por fases (PRISMA, modelo matemático, arquitectura HITL, resultados y artículo), entregables en Word/PDF y gestión (tablero, diseño de la interfaz). Índice: [`docs/README.md`](docs/README.md) |
 | `auditoria/` | Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Índice: [`auditoria/README.md`](auditoria/README.md) |
@@ -63,19 +64,20 @@ print(r.estado, r.indicadores.valor_recuperado_pct, r.indicadores.desperdicio_pc
 - `rechazo="statu_quo"` (por defecto desde T-46) o `"contraria"`: qué hace el operador de E3 cuando rechaza la recomendación;
 - `rango_q0=(a, b)`: rango de la calidad inicial de la réplica (por defecto U(0,80; 0,90); la sensibilidad «lote recién cosechado» usa `(0.95, 1.00)`). No es parte de `ConfigCorrida` ni del `run_id`;
 - `nominal=True`: corrida sin muestreo, útil para contrastar con Vensim;
+- `extensiones=Extensiones(...)`: inercia térmica, costo del desvío, capacidad de Pamplona, aceptación logística y correlación cinética (`CLAUDE.md` §5.1; apagadas por defecto, fuera del contrato);
 - parámetros como `q_d` o `alpha` para análisis de sensibilidad.
 
 ### 2. Reproducir los resultados del informe
 
 ```powershell
 $env:PYTHONIOENCODING = "utf-8"
-python scripts/correr_experimentos.py       # ~10–25 min: factorial 3×5×30×4, estadística, campañas, sensibilidad, figuras 3–6
-python scripts/explorar_frontera.py         # ~20 min: exploración Q0 × duración del bloqueo (figura 7)
+python scripts/correr_experimentos.py       # ~25 min: factorial 4×5×30×4, estadística, campañas, sensibilidad, extensiones, figuras 3–6
+python scripts/explorar_frontera.py         # 12 000 corridas, varias decenas de minutos: frontera Q0 × duración del bloqueo (figura 7)
 python scripts/correr_experimentos.py --q0-recien-cosechado                      # sensibilidad Q0 ~ U(0,95; 1,00)
-python scripts/correr_experimentos.py --q0-recien-cosechado --rechazo contraria  # reproduce la evidencia de T-36
+python scripts/correr_experimentos.py --q0-recien-cosechado --rechazo contraria  # sensibilidad con rechazo «contraria»
 ```
 
-Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. El caso principal (T-46) usa `Q0 ~ U(0,80; 0,90)` y el rechazo «statu quo»; con `--q0-recien-cosechado` el script escribe en `docs/04_resultados_articulo/sensibilidad/` y no toca la web. Los resultados de T-36 se conservan en `docs/04_resultados_articulo/evidencia/q0_095_100_rechazo_contraria/`. Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte con las versiones de `requirements.lock` (T-15); `docs/04_resultados_articulo/datos/metadatos.json` registra el commit, si el árbol estaba limpio y las versiones de Python, numpy, scipy, pandas, statsmodels y matplotlib usadas.
+Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. El caso principal (T-46) usa `Q0 ~ U(0,80; 0,90)` y el rechazo «statu quo»; con `--q0-recien-cosechado` el script escribe en `docs/04_resultados_articulo/sensibilidad/` y no toca la web. Los resultados de T-36 se conservan en `docs/04_resultados_articulo/evidencia/q0_095_100_rechazo_contraria/` (desde T-58 ya no se reproducen byte a byte, porque el diseño incluye E2R y A_n ex ante). Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte con las versiones de `requirements.lock` (T-15); `docs/04_resultados_articulo/datos/metadatos.json` registra el commit, si el árbol estaba limpio y las versiones de Python, numpy, scipy, pandas, statsmodels y matplotlib usadas.
 
 ### 3. Levantar la API y el sitio web
 
@@ -95,10 +97,10 @@ Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `w
 | Vista | Para qué sirve |
 |---|---|
 | **Panel** | Configurar una corrida (producto, escenario, estrategia, semilla, réplica) y ver sus indicadores, el mapa del corredor y la calidad Q(t) |
-| **Seguimiento** | Reproducir el viaje de un lote: telemetría, capacidad de la vía c(t), recomendaciones y decisiones |
-| **Experimentos** | Resultados del diseño factorial por producto: valor recuperado por escenario, destinos y pruebas de Friedman y Wilcoxon-Holm |
-| **Sala IA** | Rol del operador en E3: ver la recomendación del agente con sus dos valores esperados y aceptar o rechazar |
-| **Modelo** | Diagramas causal y de Forrester, parámetros por producto y ecuaciones |
+| **Seguimiento** | Reproducir el viaje de un lote: telemetría, capacidad de la vía c(t), vida útil remanente, recomendaciones y decisiones |
+| **Experimentos** | Resultados del diseño factorial por producto (E1, E2, E2R y E3): valor recuperado por escenario, destinos y pruebas de Friedman y Wilcoxon-Holm |
+| **Sala IA** | Rol del operador en E3: ver la recomendación del agente con sus dos valores esperados y la vida útil remanente, y aceptar o rechazar |
+| **Modelo** | Diagramas causal, de Forrester y de bloques (Simulink o su esquema), parámetros por producto y ecuaciones |
 
 ### 5. Agente LLM (opcional)
 

@@ -259,15 +259,22 @@ Datos: Q0 = 0,85; el cierre empieza a las 2 h y dura 36 h (hasta las 38 h); k = 
 |---|---|---|---|
 | E1 | nada | sigue | Llega a Pamplona a las 2,67 h, espera hasta las 38 h y recorre 120 km en 4 h. Llega a las 42 h con Q = 0,85·e^(−0,004·42) = 0,719 ≥ 0,70: **aceptado**. Valor recuperado ≈ 0,719/0,85 = 84,5 %. |
 | E2 | Q_est (7′) = 0, porque c = 0 | desvía | Recorre 20 km hasta Pamplona (0,67 h) y llega con Q ≈ 0,841. Valor recuperado ≈ 0,70·0,841/0,85 = 69,3 %. **Desvío innecesario.** |
+| E2R | Lo mismo que el agente de E3 (fila siguiente) | continúa, sin esperar a nadie | Igual que E1: ≈ 84,5 %. |
 | E3 | τ_rep = 0,67 + (38 − 2,67) + 4 = 40 h → Q_est,rep = 0,85·e^(−0,16) = 0,724 | recomienda continuar (0,724 > 0,70·0,848 = 0,593) | Igual que E1 si el operador acepta: ≈ 84,5 %. |
 
-**Por qué el agente puede fallar.** Si el reporte sobrestima el cierre, Q_est,rep baja. El umbral está en e^(−0,004·τ) = 0,70/0,85, es decir, τ ≈ 48,5 h, lo que ocurre con un error ε > +0,24 (D̂ > 44,6 h). En ese caso el agente recomienda desviar aunque esperar habría salvado el lote. Eso explica los pocos errores ex post registrados, todos con ε entre +0,37 y +0,43 (`CLAUDE.md` §10).
+**Por qué el agente puede fallar.** Si el reporte sobrestima el cierre, Q_est,rep baja. El umbral está en e^(−0,004·τ) = 0,70/0,85, es decir, τ ≈ 48,5 h, lo que ocurre con un error ε > +0,24 (D̂ > 44,6 h). En ese caso el agente recomienda desviar aunque esperar habría salvado el lote. Eso explica los pocos errores ex post registrados, todos con ε entre +0,37 y +0,43. Juzgados ex ante (sección 7), ya no son errores: con la información que tenía, desviar era lo que convenía.
 
 # 7. Confianza del operador — ecuación (12)
 
 $$C_{n+1} = C_n + \lambda\,(A_n - C_n), \qquad \lambda = 1 - e^{-1/\tau_C}, \qquad p_{acep} = C_n \qquad (12)$$
 
-**Qué dice.** Tras cada viaje n, la confianza se mueve una fracción λ hacia el resultado: A_n = 1 si la recomendación del agente fue la mejor con la duración real del cierre, y 0 si no. El operador acepta con probabilidad igual a su confianza.
+**Qué dice.** Tras cada viaje n, la confianza se mueve una fracción λ hacia el resultado: A_n = 1 si la recomendación del agente era la mejor **con la información que tenía al recomendar** (ex ante), y 0 si no. El operador acepta con probabilidad igual a su confianza.
+
+**Cómo se juzga A_n ex ante (T-56).** Nadie conoce la duración real del cierre al recomendar, así que el valor esperado de cada acción se promedia sobre lo que podría pasar:
+
+$$\overline{VE}_a=\frac{1}{N}\sum_{\varepsilon,\,z_k,\,z_E} VE_a(\varepsilon, z_k, z_E), \qquad A_n = \mathbb 1\left[\overline{VE}_{rec} \ge \overline{VE}_{alt}\right]$$
+
+con la duración D = D̂/(1 + ε) en 41 cuantiles de ε ~ N(0; 0,2) truncada a ±0,5, y k_ref y Ea en 11 y 7 cuantiles de su ±10 % (Ea solo si T ≠ 4 °C). Es una cuadratura determinista: no usa números aleatorios. El acierto con la duración real (ex post) se publica para comparar, pero ya no mueve la confianza.
 
 **Cómo se deduce λ.** Se piensa la confianza como un ajuste de primer orden hacia A, con constante τ_C medida en viajes: dC/dn = (A − C)/τ_C. Con A fijo durante un viaje, la solución en un intervalo de un viaje es:
 
@@ -325,7 +332,7 @@ Los interruptores (δ, φ, a_E, a_D) y los cambios de c(t) y T(t) hacen saltar e
 
 # 10. Incertidumbre y muestreo Monte Carlo
 
-Cada réplica r usa la semilla 42 + r. Así **las tres estrategias enfrentan exactamente el mismo viaje** (números aleatorios comunes) y las diferencias se deben solo a la forma de decidir.
+Cada réplica r usa la semilla 42 + r. Así **las cuatro estrategias enfrentan exactamente el mismo viaje** (números aleatorios comunes) y las diferencias se deben solo a la forma de decidir.
 
 | Variable | Distribución | Fórmula |
 |---|---|---|
@@ -338,27 +345,29 @@ Cada réplica r usa la semilla 42 + r. Así **las tres estrategias enfrentan exa
 
 **Normal truncada por rechazo.** Se sortea una normal y, si cae fuera del rango, se descarta y se vuelve a sortear. Así la forma de campana se conserva dentro del rango.
 
-**Por qué las estrategias usan la cinética nominal.** El lote se degrada con los valores sorteados (la «realidad»), pero E2 y E3 predicen con los valores de la tabla (lo que sabría una empresa). Es un supuesto realista que se pone a prueba en el análisis de sensibilidad.
+**Por qué las estrategias usan la cinética nominal.** El lote se degrada con los valores sorteados (la «realidad»), pero E2, E2R y E3 predicen con los valores de la tabla (lo que sabría una empresa). Es un supuesto realista que se pone a prueba en el análisis de sensibilidad.
 
 # 11. Estadística para comparar las estrategias
 
-Cada escenario tiene 30 réplicas pareadas con 3 estrategias. Como los datos no siguen una distribución normal (muchos valores repetidos en 0 % o cerca de 70 % y 85 %), se usan pruebas **no paramétricas**, basadas en rangos.
+Cada escenario tiene 30 réplicas pareadas con 4 estrategias (E1, E2, E2R y E3). Como los datos no siguen una distribución normal (muchos valores repetidos en 0 % o cerca de 70 % y 85 %), se usan pruebas **no paramétricas**, basadas en rangos.
 
 ## 11.1 Prueba de Friedman
 
-En cada réplica se ordenan las 3 estrategias de peor a mejor (rangos 1, 2 y 3) y se suman los rangos R_j de cada estrategia sobre las n = 30 réplicas:
+En cada réplica se ordenan las 4 estrategias de peor a mejor (rangos 1 a 4) y se suman los rangos R_j de cada estrategia sobre las n = 30 réplicas:
 
-$$\chi^2_F = \frac{12}{n\,k\,(k+1)}\sum_{j=1}^{k}R_j^2 - 3\,n\,(k+1), \qquad k = 3 \qquad (M)$$
+$$\chi^2_F = \frac{12}{n\,k\,(k+1)}\sum_{j=1}^{k}R_j^2 - 3\,n\,(k+1), \qquad k = 4 \qquad (M)$$
 
-**Por qué.** Si las estrategias fueran iguales, cada una sumaría en promedio n(k + 1)/2 = 60, y χ²_F sería cercano a 0. Cuanto más se alejan las sumas, mayor es χ²_F y menor el p-valor. Si p < 0,05, hay al menos una diferencia. El tamaño del efecto es la W de Kendall, W = χ²_F/(n(k − 1)), entre 0 (sin acuerdo) y 1 (el mismo orden en todas las réplicas).
+**Por qué.** Si las estrategias fueran iguales, cada una sumaría en promedio n(k + 1)/2 = 75, y χ²_F sería cercano a 0. Cuanto más se alejan las sumas, mayor es χ²_F y menor el p-valor. Si p < 0,05, hay al menos una diferencia. El tamaño del efecto es la W de Kendall, W = χ²_F/(n(k − 1)), entre 0 (sin acuerdo) y 1 (el mismo orden en todas las réplicas).
 
 ## 11.2 Wilcoxon de rangos con signo y corrección de Holm
 
 Para cada par de estrategias se calcula la diferencia por réplica, se ordenan los valores absolutos y se suman los rangos de las diferencias positivas y negativas. Si una estrategia es mejor, una de las dos sumas domina.
 
-**Corrección de Holm.** Hay tres comparaciones (E1–E2, E1–E3, E2–E3), y cuantas más se hacen, más fácil es encontrar una diferencia por azar. Holm ordena los p-valores de menor a mayor y multiplica el i-ésimo por (m − i + 1), con m = 3, conservando el orden:
+**Corrección de Holm.** Hay seis comparaciones (E2–E1, E2R–E1, E3–E1, E2R–E2, E3–E2 y E3–E2R), y cuantas más se hacen, más fácil es encontrar una diferencia por azar. Holm ordena los p-valores de menor a mayor y multiplica el i-ésimo por (m − i + 1), con m = 6, conservando el orden:
 
-$$p_{(1)}^{adj} = 3\,p_{(1)}, \qquad p_{(2)}^{adj} = \max\!\left(p_{(1)}^{adj},\,2\,p_{(2)}\right), \qquad p_{(3)}^{adj} = \max\!\left(p_{(2)}^{adj},\,p_{(3)}\right) \qquad (N)$$
+$$p_{(i)}^{adj} = \max_{j \le i}\left[(m - j + 1)\,p_{(j)}\right], \qquad m = 6 \qquad (N)$$
+
+Dos de las comparaciones separan los efectos que interesan a H2: **E2R − E2** es el valor de la información del reporte de vía y **E3 − E2R**, el del humano en el circuito.
 
 Cada p ajustado se limita a 1. El tamaño del efecto es la correlación biserial de rangos r, entre −1 y 1.
 
@@ -382,6 +391,8 @@ y_rs es el valor recuperado de la réplica r con la estrategia s; β_s, el efect
 | Una sola tirada de aceptación por viaje | — | Simplificación; queda como decisión abierta |
 | Rechazo «statu quo» | el lote mantiene su destino | Documento de ajustes metodológicos |
 | El supervisor aplica la recomendación | — | Conducta más simple; debe validarse con el docente |
+| A_n ex ante | Acierto con la información disponible al recomendar | El operador solo aprende de lo que puede observar (T-56) |
+| Extensiones activables | Apagadas en el caso base | Inercia térmica, costo del desvío, capacidad de Pamplona, aceptación logística y correlación cinética; solo como sensibilidad (`CLAUDE.md` §5.1) |
 
 # Referencias
 
