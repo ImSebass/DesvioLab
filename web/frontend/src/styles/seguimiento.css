@@ -19,7 +19,8 @@
 .seguimiento-banda .segmentado button[aria-pressed="true"] { color: #1d2751; }
 .seguimiento-grid { display: grid; grid-template-columns: minmax(270px,1fr) minmax(0,1.85fr); gap: 13px; align-items: start; padding: 0 10px; }
 .seguimiento-der { gap: 12px; }
-.seguimiento-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.seguimiento-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
+@media (max-width: 1190px) { .seguimiento-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .seguimiento-grid .tarjeta-lote, .seguimiento-kpis .kpi { background: var(--surface-2); }
 .mapa-seguimiento .mapa-lienzo { height: clamp(350px,30vw,480px); }
 .lote-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 13px; border-bottom: 1px solid var(--divider); }

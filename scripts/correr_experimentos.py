@@ -547,7 +547,8 @@ def _fig_calidad(corridas_por_prod: dict) -> None:
             color=COLOR[est],
             linestyle=LINEA[est],
             linewidth=5 if est == "E1" else 2,
-            zorder=2 if est == "E1" else 3,
+            # E2R coincide a menudo con E3: se dibuja encima, punteada, para que se vean las dos
+            zorder={"E1": 2, "E2R": 4}.get(est, 3),
             label=NOMBRE_EST[est],
         )
     c0 = sel[0]
@@ -565,7 +566,7 @@ def _fig_calidad(corridas_por_prod: dict) -> None:
     ax.set_xlabel("Tiempo (h)")
     ax.set_ylabel("Valor conservado (%)")
     ax.legend(loc="lower right", fontsize=8)
-    ax.text(71, 90, _nota_e3(sel), ha="right", fontsize=8, color=TINTA_2)
+    ax.text(71, 45, _nota_e3(sel), ha="right", fontsize=8, color=TINTA_2)
     ax.set_title("Fresa, D3 (réplica 0): valor comercial conservado P(t)/P0 — integrando del IR", loc="left")
     fig.savefig(FIGS / "fig4_valor_conservado_fresa_d3.png")
     plt.close(fig)

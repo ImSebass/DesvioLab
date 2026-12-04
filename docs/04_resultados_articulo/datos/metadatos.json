@@ -1,7 +1,7 @@
 {
-  "generado": "2026-11-27T00:09:07.297671+00:00",
-  "git_commit": "7fde0c8",
-  "contract_version": "1.4.0",
+  "generado": "2026-12-04T04:15:26.764722+00:00",
+  "git_commit": "d67cc1e",
+  "contract_version": "1.7.0",
   "git_arbol_limpio": true,
   "python": "3.11.9",
   "plataforma": "Windows-10-10.0.26300-SP0",
@@ -32,8 +32,8 @@
       "res",
       "pollo"
     ],
-    "corridas_exportadas": 61,
-    "version": "1.4.0"
+    "corridas_exportadas": 81,
+    "version": "1.7.0"
   },
-  "segundos": 561.6
+  "segundos": 1362.2
 }

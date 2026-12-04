@@ -5,7 +5,7 @@ import { MapaCorredor } from '../components/MapaCorredor';
 import { Enlace, type Navegar } from '../components/Shell';
 import { TablaCorridas } from '../components/TablaCorridas';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Estado, Icono, Kpi, Tarjeta, Vacio, useDatos } from '../components/ui';
-import { destinoAccion, estadoEn, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, L_P_KM } from '../dominio';
+import { destinoAccion, estadoEn, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type MensajeTelemetria, type PuntoSerie, type ResultadoCorrida } from '../types/contracts';
 
 const pestañas = ['General', 'Telemetría', 'Agente IA', 'Decisiones'] as const;
@@ -50,6 +50,8 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
   const saltar = (t: number) => { setActivo(false); cambiarTiempo(t); };
   const retroceso = punto.delta && punto.x_km > L_P_KM ? punto.y_km : 0;
   const perdida = Math.max(0, (corrida.q0 - punto.q) * 100);
+  const vidaE = vidaRemanente(punto.q, punto.k_h, Q_MIN_E), vidaD = vidaRemanente(punto.q, punto.k_h, Q_MIN_D);
+  const [vidaValor, vidaUnidad] = !Number.isFinite(vidaE) ? ['∞', ''] : vidaE >= 48 ? [formatear(vidaE / 24), 'd'] : [formatear(vidaE), 'h'];
   function filtro<K extends keyof Filtros>(campo: K, valor: Filtros[K]) {
     setFiltros(prev => ({ ...prev, [campo]: valor })); setVista('lista');
   }
@@ -83,6 +85,11 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
             detalle={perdida > 0 ? <span className="negativo">↓ {formatear(perdida)} pp desde el despacho</span> : 'Calidad inicial'} />
           <Kpi etiqueta="Valor esperado" valor={formatear(punto.valor_rel * 100)} unidad="%" icono="valor" tono="var(--brand-2)"
             detalle={punto.valor_rel < .999 ? `↓ ${formatear((1-punto.valor_rel) * 100)} pp desde el despacho` : 'Sin cambios'} />
+          <Kpi etiqueta="Vida útil remanente" valor={vidaValor} unidad={vidaUnidad} icono="reloj" tono="var(--d4)"
+            definicion="Horas hasta el mínimo de Bucaramanga con la temperatura del instante: ln(Q / Q_min,E) / k(T)."
+            detalle={vidaE > 0 ? `Hasta ${pctEntero(Q_MIN_E)}; ${textoVida(vidaD)} hasta ${pctEntero(Q_MIN_D)}`
+              : vidaD > 0 ? <span className="negativo">Bajo {pctEntero(Q_MIN_E)}: solo Pamplona ({textoVida(vidaD)})</span>
+              : <span className="negativo">Bajo {pctEntero(Q_MIN_D)}: sin mercado</span>} />
         </div>
         <Tarjeta className="tarjeta-mapa mapa-seguimiento" titulo="Ruta del lote" accion={<Estado estado={estadoEn(corrida, punto)} />}>
           <MapaCorredor corrida={corrida} punto={punto} seguimiento />

@@ -1,5 +1,5 @@
-producto,c0,tau_c,c_final,tasa_acierto,viajes
-fresa,0.5,5.0,0.8991,1.0,40
-lechuga,0.5,5.0,0.8991,1.0,40
-res,0.5,5.0,0.8991,1.0,40
-pollo,0.5,5.0,0.9174,1.0,40
+producto,c0,tau_c,c_final,tasa_acierto,tasa_acierto_ex_post,viajes,viajes_con_recomendacion
+fresa,0.5,5.0,0.8991,1.0,1.0,40,8
+lechuga,0.5,5.0,0.8991,1.0,1.0,40,8
+res,0.5,5.0,0.8991,1.0,1.0,40,8
+pollo,0.5,5.0,0.9174,1.0,1.0,40,9

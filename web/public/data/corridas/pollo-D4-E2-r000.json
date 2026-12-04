@@ -5973,8 +5973,9 @@
     "hubo_desvio": true,
     "t_decision_h": 5.015613,
     "desvio_innecesario": true,
-    "acierto_recomendacion": null
+    "acierto_recomendacion": null,
+    "acierto_recomendacion_ex_post": null
   },
   "estado": "rescatado",
-  "version": "1.6.0"
+  "version": "1.7.0"
 }

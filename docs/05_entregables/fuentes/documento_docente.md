@@ -2,55 +2,89 @@
 
 ## Qué se hizo
 
-Se simuló el transporte refrigerado de un lote perecedero por el corredor Cúcuta–Pamplona–Bucaramanga ante disrupciones viales, con tres estrategias: E1, rígida (nunca se desvía); E2, desvío automático por regla (Industria 4.0); y E3, desvío colaborativo humano–IA (Industria 5.0), en la que un agente recomienda y un operador decide. El diseño de la propuesta suma 1 800 corridas (4 productos × 5 escenarios × 3 estrategias × 30 réplicas). Además se hizo una exploración, fuera del diseño, con 48 combinaciones de calidad inicial y duración del bloqueo. Las corridas son reproducibles con semilla fija y versiones de librerías fijadas. El detalle está en el informe final; los cambios respecto a la propuesta, en la adenda.
+Se simuló el transporte refrigerado de un lote perecedero por el corredor Cúcuta–Pamplona–Bucaramanga ante disrupciones viales, con cuatro estrategias:
 
-Desde la versión del 25 de noviembre, el caso principal usa dos supuestos del documento de ajustes metodológicos del equipo (Semillero GIDAC, 2026), anterior al software y a cualquier resultado: el lote sale con una calidad de 80–90 % (antes, 95–100 %, un rango sin justificación documentada) y, si el operador rechaza la recomendación, el camión mantiene su destino («statu quo»). No se ajustaron parámetros para mejorar los resultados. Los resultados anteriores se conservan como evidencia y como análisis de sensibilidad.
+- **E1**, rígida: nunca se desvía;
+- **E2**, desvío automático por regla (Industria 4.0): desvía cuando la calidad estimada con la capacidad actual de la vía baja del umbral;
+- **E2R**, la misma automatización, pero con la duración reportada del cierre y la regla de valor esperado del agente, sin humano;
+- **E3**, desvío colaborativo humano–IA (Industria 5.0): un agente recomienda y un operador decide.
+
+E2R no estaba en la propuesta. Se añadió para separar dos efectos que E3 mezcla: el de la **información** del reporte de vía (E2R frente a E2) y el del **humano** en el circuito (E3 frente a E2R).
+
+El diseño suma 2 400 corridas (4 productos × 5 escenarios × 4 estrategias × 30 réplicas). Una **frontera de desvío** recorre además 80 combinaciones de producto, calidad inicial (0,75 a 1) y duración del bloqueo (24 a 120 h). Las corridas son reproducibles con semilla fija y versiones de librerías fijadas.
+
+El caso principal usa dos supuestos del documento de ajustes metodológicos del equipo (Semillero GIDAC, 2026), anterior al software y a cualquier resultado:
+
+- el lote sale con una calidad de 80–90 %;
+- si el operador rechaza la recomendación, el camión mantiene su destino («statu quo»).
+
+El acierto del agente, que actualiza la confianza del operador, se juzga con la información que el agente tenía al recomendar (ex ante). Cinco extensiones del modelo (inercia térmica, costo del desvío, capacidad del mayorista, aceptación logística y correlación cinética) se estudian solo como sensibilidad. No se ajustaron parámetros para mejorar los resultados.
+
+## Resultados principales
+
+**Tabla 1.** Bloqueo total (D3): valor recuperado medio (%) y desperdicio de E1.
+
+| Producto | E1 (desperdicio) | E2 | E2R | E3 |
+|---|---|---|---|---|
+| Fresa | 62,3 (26,7 %) | 68,9 | 78,3 | 78,1 |
+| Lechuga | 94,2 (0 %) | 69,6 | 94,2 | 94,2 |
+| Carne de res | 81,5 (6,7 %) | 69,1 | 85,8 | 85,8 |
+| Pollo | 24,6 (70,0 %) | 68,6 | 71,2 | 71,0 |
+
+*Nota.* Cifras de `docs/04_resultados_articulo/datos/factorial_celdas.csv`, 30 réplicas por celda. E2, E2R y E3 no desperdician en ninguna corrida.
+
+- **Solo el bloqueo total crea un dilema.** En los retrasos y la falla de frío, las estrategias empatan salvo E2, que en pollo y res desvía sin necesidad y pierde hasta 7,9 puntos.
+- **La regla automática desvía de más.** Con la vía cerrada, su calidad estimada vale 0 y desvía todos los lotes, aunque en lechuga y res casi ninguno lo necesitaba.
+- **La información resuelve el dilema.** Con la duración reportada del cierre, E2R y E3 desvían solo los lotes que no llegarían aceptados y recuperan el mayor valor medio en fresa, res y pollo.
+- **El humano no añade valor en este modelo.** E3 nunca supera a E2R en una réplica y queda entre 0 y 0,23 puntos por debajo en promedio, por el tiempo de la decisión y los rechazos del operador.
+- **La frontera de desvío lo confirma.** En 80 combinaciones de producto, calidad inicial y duración del bloqueo, E1 pierde el lote entero en 38 y E2 cede 4–26 puntos en las 38 donde continuar convenía. E2R y E3 quedan a 7,3 puntos o menos de la mejor estrategia en todas.
 
 ## Resultados por hipótesis
 
-**Tabla 1.** Estado de las hipótesis.
+**Tabla 2.** Estado de las hipótesis.
 
 | Hipótesis | Estado | Evidencia principal |
 |---|---|---|
-| H1: las estrategias adaptativas superan a la rígida en disrupción severa | Apoyo parcial, solo en el bloqueo total | E1 pierde el lote en el 27 % de las réplicas de fresa, el 7 % de res y el 70 % de pollo; E2 y E3 no desperdician |
-| H2: la colaborativa supera a la automática donde la regla desvía de más y queda por debajo donde el retardo humano cierra la ventana | Sostenida parcialmente | La primera parte se confirma; de la segunda solo se observa el costo de esperar |
-| H3: la confianza converge a un nivel que depende del acierto del agente | Apoyo descriptivo; contraste formal pendiente | Correlación entre acierto y confianza final ρ = 0,49 (p = 0,0015) |
+| H1: las estrategias adaptativas superan a la rígida en disrupción severa | Apoyo parcial, solo en el bloqueo total | E2R y E3 superan a E1 de forma significativa en fresa y pollo; E2 solo en pollo |
+| H2: la colaborativa supera a la automática donde la regla desvía de más y queda por debajo donde el retardo humano cierra la ventana | Primera parte confirmada, pero explicada por la información; segunda observada como costo de tiempo | E2R logra sin humano lo mismo que E3 frente a E2; E3 queda 0–0,23 puntos por debajo de E2R; la ventana no se cierra |
+| H3: la confianza converge a un nivel que depende del acierto del agente | No contrastable en este diseño | El agente acierta ex ante en 427 de 431 viajes; la confianza final depende del número de consultas (ρ = 0,95), no del acierto (ρ = 0,17) |
 
-*Nota.* Cifras de `docs/04_resultados_articulo/datos/` (caso principal del 26 de noviembre de 2026).
+*Nota.* Cifras de `docs/04_resultados_articulo/datos/` (caso principal del 3 de diciembre de 2026).
 
-**H1.** En el bloqueo total (D3), E3 recupera más valor que E1 en fresa (78,1 frente a 62,3 %) y en pollo (71,0 frente a 24,6 %), con diferencias significativas. En res (85,8 frente a 81,5 %) la diferencia no es significativa, y en lechuga son iguales (94,2 %). E2 supera a E1 solo en pollo: en lechuga y res pierde 12–25 puntos porque desvía lotes que habrían llegado. Desviar solo vale la pena cuando el lote no sería aceptado en destino.
+**H1.** En el bloqueo total, E2R y E3 recuperan más valor que E1 en fresa (78,3 y 78,1 frente a 62,3 %) y en pollo (71,2 y 71,0 frente a 24,6 %), con diferencias significativas. En res (85,8 frente a 81,5 %) la diferencia no es significativa, y en lechuga son iguales. E2 supera a E1 solo en pollo. Desviar solo vale la pena cuando el lote no sería aceptado en destino.
 
-**H2.** E3 supera a E2 en el 100 % de las réplicas de lechuga, el 93 % de res y el 70 % de fresa en el bloqueo total. E2 supera a E3 en 16 de las 120 réplicas de D3 porque la decisión tarda, el operador rechaza el desvío o el cierre dura más de lo reportado. Pero la ventana de desvío nunca llega a cerrarse, ya que E3 no desperdicia en ninguna corrida. Por eso el apoyo es parcial. En pollo, la diferencia entre E3 y E2 (71,0 frente a 68,6 %) no es significativa, lo que no prueba que sean iguales.
+**H2.** E3 supera a E2 en el 100 % de las réplicas de lechuga, el 93 % de res y el 70 % de fresa en el bloqueo total, pero E2R logra lo mismo sin operador: la ventaja la aporta el reporte de vía. El humano solo puede confirmar o retrasar la recomendación, porque el operador simulado no sabe más que el agente. Si los operadores reales aportan información propia, eso deben medirlo las sesiones.
 
-**H3.** El agente se equivoca, juzgado con la duración real del cierre, en 19 de 431 viajes con alerta de las campañas (12 en fresa y 7 en pollo), y la tasa de acierto es menor que 1 en 11 de las 40 campañas. Sus errores se deben a reportes de vía que sobrestimaron el cierre: con esa información, desviar era razonable. El contraste formal depende de cómo se juzgue el acierto (decisión T-43).
+**H3.** Juzgado con la información que tenía, el agente casi nunca se equivoca, así que la tasa de acierto apenas varía entre campañas. Para contrastar H3 haría falta un agente que se equivoque más a menudo, como el LLM real (que en la calibración recomendó desviar siempre) o un reporte de vía menos fiable.
+
+## Sensibilidad
+
+- **El error del reporte de vía es lo que más afecta a E2R y E3:** con un error de +40 % en la duración estimada, E3 pierde 8 puntos en fresa.
+- **La capacidad del mayorista es la extensión con más efecto:** si Pamplona solo compra 600 kg, E2 desperdicia el 40 % del lote en el bloqueo, y E2R y E3 hasta el 30,7 % en pollo, aunque siguen muy por encima de E1.
+- **La inercia térmica de la carga** (3 h) elimina las falsas alarmas de E2 en la falla de frío.
+- **Con un lote recién cosechado** (95–100 %), el diseño no tiene dilema: E1 no pierde ningún lote y la única diferencia relevante es que E2 desvía de más (12–25 puntos menos en el bloqueo total).
+- **Con pesos por escenario** (uniformes o ilustrativos), E2R y E3 son las mejores en los cuatro productos.
 
 ## Decisiones que necesitamos de usted
 
-**Tabla 2.** Decisiones pendientes.
+**Tabla 3.** Decisiones pendientes.
 
 | Tema | Decisión | Por qué importa |
 |---|---|---|
-| Acierto del agente (T-43) | Juzgarlo con lo que pasó realmente (regla actual) o con la información disponible al recomendar | Cambia cómo aprende la confianza y, por tanto, el contraste de H3 |
-| Campañas de confianza (T-44) | Mantener las actuales o hacerlas más largas o con margen más estrecho | Lechuga y res siguen sin errores del agente |
+| Acierto del agente | Confirmar el juicio ex ante (ya aplicado) | Cambia la lectura de H3 |
+| Campañas de confianza (T-44) | Repetirlas con un agente que se equivoque más | Es la única forma de contrastar H3 |
+| Extensiones | Decidir si alguna pasa al caso principal (sobre todo la capacidad de Pamplona) | Requieren datos reales: masa térmica, demanda del mayorista, costo por km |
 | Otros valores del documento de ajustes | Adoptar k_ref ±20 % uniforme, Ea de 32 a 70,6 kJ/mol, error de reporte log-normal (σ = 0,3) y C₀ = 0,7 | El rango de k_ref y el error del reporte son los que más mueven los resultados del bloqueo total |
 | Licencia (T-42) | Elegir la licencia del código y de los datos | Necesaria antes de publicar el repositorio |
 
-## Supuestos que conviene validar
-
-La propuesta no da estos valores. Están declarados como supuestos en el archivo maestro del proyecto y la adenda los resume. Los que más afectan a los resultados son:
-
-- **el error del reporte de vía** (ε ~ N(0; 0,2), truncado a ±0,5): con un error de ±40 %, E3 pierde hasta 8 puntos en fresa;
-- **la semántica del rechazo**: con «contraria», E3 pierde 1,3–4,8 puntos en el bloqueo total, y en fresa su ventaja sobre E1 deja de ser significativa;
-- **la conducta del supervisor**, que aplica la recomendación del agente y decide en el 77–90 % de los casos con alerta del bloqueo total;
-- **el umbral duro de aceptación** (Q ≥ 0,70 en Bucaramanga), que produce el «todo o nada» de E1;
-- **el costo del desvío**, que no se modela y sobrestima a E2 y E3 cuando desvían.
-
 ## Limitaciones y trabajo pendiente
 
-- **Calibración con un LLM real, hecha y no superada.** Con `gemini-3.1-flash-lite`, el acuerdo con el agente sustituto fue de 7 de 15 casos (47 %; κ = 0), por debajo del 80 % exigido. El modelo recomendó desviar siempre. Costo real: USD 0 (nivel gratuito). Los resultados de E3 son los de la regla de valor esperado, no los de un LLM. Hay una segunda calibración preregistrada con `gemini-4-carbon` que requiere activar la facturación (unos USD 0,46; trabajo futuro T-52).
-- **Hallazgos de código abiertos.** La revisión del lote 5 dejó abiertos los hallazgos B1, B2, I1–I7, I11, M1–M3 y M8, y siguen pendientes los flujos E2E S-01 a S-07. No cambian las cifras del diseño, pero B1 (el asistente de la Sala puede anticipar la decisión del supervisor simulado) y B2 (el freno de costo de la calibración puede llegar tarde) deben corregirse antes de las sesiones con personas y de cualquier calibración pagada.
-- **Sesiones con operadores.** La Sala IA ya permite hacerlas. Si los participantes usan el asistente con un LLM, la cuenta del proveedor debe tener la facturación activa, porque en el nivel gratuito el proveedor puede usar el contenido para mejorar sus productos.
-- **Revisión PRISMA y contraste con Vensim.** El protocolo de la revisión está listo y falta ejecutar la búsqueda. El contraste con Vensim espera el modelo de referencia.
+- **Calibración con un LLM real, hecha y no superada.** Con `gemini-3.1-flash-lite`, el acuerdo con el agente sustituto fue de 7 de 15 casos (47 %; κ = 0). Los resultados de E2R y E3 son los de la regla de valor esperado, no los de un LLM. Hay una segunda calibración preregistrada con `gemini-4-carbon` que requiere activar la facturación (unos USD 0,46; T-52).
+- **El operador simulado no tiene información propia.** Por eso el humano no puede añadir valor en el modelo; las sesiones con operadores deben medirlo.
+- **Diagrama de bloques en Simulink sin ejecutar.** El script que lo construye está escrito, pero no se ha corrido porque el equipo de desarrollo no tiene MATLAB. La web y los documentos muestran un esquema equivalente.
+- **Hallazgos de código abiertos.** De la revisión del lote 5, B1 está corregido; siguen abiertos B2 (el freno de costo de la calibración puede llegar tarde) y otros menores, y los flujos E2E S-01 a S-07. No cambian las cifras del diseño.
+- **Sesiones con operadores.** La Sala IA ya permite hacerlas. Si los participantes usan el asistente con un LLM, la cuenta del proveedor debe tener la facturación activa.
+- **Revisión PRISMA, contraste con Vensim y datos de frecuencia de cierres (INVÍAS).** Pendientes.
 
 ## Referencias
 

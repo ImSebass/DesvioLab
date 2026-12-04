@@ -38,3 +38,12 @@ describe('textoRechazo (T-48: rechazo «statu quo»)', () => {
     expect(textoRechazo('continuar', 'contraria')).toContain('desviar a pamplona');
   });
 });
+
+describe('vidaRemanente (T-58)', () => {
+  it('es ln(Q/umbral)/k y 0 bajo el umbral', async () => {
+    const { vidaRemanente, Q_MIN_E } = await import('./dominio');
+    expect(vidaRemanente(0.85, 0.004)).toBeCloseTo(Math.log(0.85 / Q_MIN_E) / 0.004, 9);
+    expect(vidaRemanente(0.69, 0.004)).toBe(0);
+    expect(vidaRemanente(0.8, 0)).toBe(Infinity);
+  });
+});
