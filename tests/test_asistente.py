@@ -145,11 +145,14 @@ def test_contexto_igual_aunque_cambie_el_futuro(corrida_d3: ResultadoCorrida) ->
     assert a == b
 
 
-def test_gestor_limita_el_contexto_al_ciclo_pendiente(corrida_d3: ResultadoCorrida) -> None:
+def test_gestor_limita_el_contexto_al_ciclo_pendiente(corrida_d3: ResultadoCorrida, tmp_path: Path) -> None:
     from sim_core.api import GestorSimulacionAPI
 
     falso = ClienteFalso()
-    gestor = GestorSimulacionAPI(precalentar=False, asistente=AsistenteSala(falso, permitir=True))
+    # M8 (Codex lote 5): registro en tmp_path, nunca en logs/sala/ operativo
+    gestor = GestorSimulacionAPI(
+        precalentar=False, asistente=AsistenteSala(falso, permitir=True, directorio_logs=tmp_path)
+    )
     gestor._guardar(corrida_d3)
     r = gestor.preguntar_sala(_pregunta(corrida_d3))  # la web pide tf_h = 72 h
     assert r.ciclo == 0
@@ -518,3 +521,146 @@ def test_script_de_calibracion_no_sobrescribe_ni_llama_sin_ejecutar(
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-de-prueba")
     assert cal.main(["--ejecutar", "--salida", str(existente)]) == 3
     assert existente.read_text(encoding="utf-8") == "{}"
+
+
+# --- DL-05/DL-07: hallazgos de código del lote 5 de Codex (I1, I3, I7, I11, M1) y privacidad (H-04) -------
+
+
+def _corrida(semilla: int, replica: int) -> ResultadoCorrida:
+    return simular(
+        ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=semilla, replica=replica)
+    )
+
+
+def test_i1_sin_recomendacion_futura_ni_run_id_al_proveedor() -> None:
+    """I1: a 0,1000425 h (antes del punto 0,100043) no hay recomendación ni reporte; el lote es opaco."""
+    corrida = _corrida(42, 0)
+    contexto = construir_contexto_sala(corrida, 0.1000425)
+    assert contexto["recomendaciones_agente"] == []
+    assert contexto["reporte_via"]["cierre_reportado"] is False
+    assert corrida.run_id not in json.dumps(contexto)
+    no_canonica = simular(
+        ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=99, replica=0)
+    )
+    assert "s99" not in construir_contexto_sala(no_canonica, 1.0)["lote"]
+
+
+def test_i11_reapertura_usa_el_regimen_observado() -> None:
+    """I11: en el punto del fin del cierre (vía observada en c = 1) el reporte ya no anuncia el cierre."""
+    corrida = _corrida(43, 1)
+    fin = next(e.t_h for e in corrida.eventos if e.tipo == "fin_disrupcion")
+    antes = construir_contexto_sala(corrida, fin - 0.05)
+    en_fin = construir_contexto_sala(corrida, fin)
+    assert antes["reporte_via"]["cierre_reportado"] is True and antes["estado_actual"]["capacidad_via"] == 0.0
+    assert en_fin["estado_actual"]["capacidad_via"] == 1.0
+    assert en_fin["reporte_via"]["cierre_reportado"] is False
+
+
+def test_i3_respuesta_inesperada_devuelve_el_cupo(corrida_d3: ResultadoCorrida, tmp_path: Path) -> None:
+    """I3: un cliente que devuelve algo que no es RespuestaProveedor no consume el cupo."""
+
+    def raro(*_a: object) -> object:
+        return ["lista", "inesperada"]
+
+    a = AsistenteSala(raro, directorio_logs=tmp_path, permitir=True, max_preguntas=1)  # type: ignore[arg-type]
+    r1 = a.responder(corrida_d3, _pregunta(corrida_d3), t_contexto=1.0, ciclo=None)
+    assert (r1.fuente, r1.motivo_plantilla, r1.preguntas_restantes) == ("plantilla", "error_proveedor", 1)
+
+    def explota(*_a: object) -> RespuestaProveedor:
+        raise KeyboardInterrupt
+
+    b = AsistenteSala(explota, directorio_logs=tmp_path, permitir=True, max_preguntas=1)
+    with pytest.raises(KeyboardInterrupt):
+        b.responder(corrida_d3, _pregunta(corrida_d3), t_contexto=1.0, ciclo=None)
+    assert b._restantes("s1") == 1
+
+
+def test_i3_http_lista_es_error_proveedor(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            self.close()
+
+    monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "clave-ficticia-123456")
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: Resp(b"[1]"))
+    with pytest.raises(ValueError):
+        asis.llamar_chat_openai_compatible([], "m", 0.2, 10)
+
+
+def test_i7_tokens_de_salida_incluyen_razonamiento(monkeypatch: pytest.MonkeyPatch) -> None:
+    import io
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            self.close()
+
+    cuerpo = {
+        "choices": [{"message": {"content": "hola"}, "finish_reason": "stop"}],
+        "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 160},
+    }
+    monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "clave-ficticia-123456")
+    monkeypatch.setattr(
+        urllib.request, "urlopen", lambda req, timeout=None: Resp(json.dumps(cuerpo).encode())
+    )
+    r = asis.llamar_chat_openai_compatible([], "m", 0.2, 10)
+    assert (r.tokens_entrada, r.tokens_salida) == (100, 60)
+
+
+def test_m1_recorte_local_se_avisa(corrida_d3: ResultadoCorrida, tmp_path: Path) -> None:
+    larga = ClienteFalso("x" * (asis.MAX_CARACTERES_RESPUESTA + 100))
+    r = AsistenteSala(larga, directorio_logs=tmp_path, permitir=True).responder(
+        corrida_d3, _pregunta(corrida_d3), t_contexto=1.0, ciclo=None
+    )
+    assert r.respuesta.endswith(asis.AVISO_RECORTE)
+
+
+def test_h04_registro_minimo_sin_texto_y_sesion_seudonimizada(
+    corrida_d3: ResultadoCorrida, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a = AsistenteSala(ClienteFalso(), directorio_logs=tmp_path, permitir=True)
+    a.responder(corrida_d3, _pregunta(corrida_d3, "mi nombre es Ana Pérez"), t_contexto=1.0, ciclo=None)
+    linea = json.loads((tmp_path / "conversaciones.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert linea["modo_registro"] == "minimo"
+    assert linea["pregunta"] is None and linea["respuesta"] is None
+    assert len(linea["pregunta_sha256"]) == 64 and linea["sesion_id"] != "s1"
+    assert "Ana" not in json.dumps(linea, ensure_ascii=False)
+
+    monkeypatch.setenv("DESVIOLAB_SALA_REGISTRO", "investigacion")
+    monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "AIzaSyFICTICIA_0123456789abcdefghij")
+    a.responder(
+        corrida_d3,
+        _pregunta(corrida_d3, "clave AIzaSyFICTICIA_0123456789abcdefghij"),
+        t_contexto=2.0,
+        ciclo=None,
+    )
+    linea = json.loads((tmp_path / "conversaciones.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert linea["modo_registro"] == "investigacion"
+    assert "AIzaSy" not in linea["pregunta"]
+
+
+def test_h02_tope_global_diario(
+    corrida_d3: ResultadoCorrida, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """H-02: sesiones nuevas no eluden el tope global de preguntas al proveedor."""
+    monkeypatch.setenv("DESVIOLAB_CHAT_MAX_DIA", "2")
+    falso = ClienteFalso()
+    a = AsistenteSala(falso, directorio_logs=tmp_path, permitir=True)
+    fuentes = [
+        a.responder(
+            corrida_d3,
+            PreguntaSala(corrida_d3.run_id, 1.0, f"sesion-{i}", f"pregunta {i}"),
+            t_contexto=1.0,
+            ciclo=None,
+        )
+        for i in range(4)
+    ]
+    assert [r.fuente for r in fuentes] == ["llm", "llm", "plantilla", "plantilla"]
+    assert fuentes[-1].motivo_plantilla == "limite_global"
+    assert len(falso.llamadas) == 2

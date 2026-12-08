@@ -6,6 +6,8 @@ podría llamar al proveedor. En cada prueba:
   fija con `monkeypatch.setenv`), y
 - `urllib.request.urlopen` falla: ninguna prueba sale a la red. Las que prueban el cliente HTTP lo
   sustituyen con `monkeypatch.setattr`, que tiene prioridad sobre esta barrera.
+- DL-06 (M8 del lote 5): los registros por defecto del agente y de la Sala se redirigen a un directorio
+  temporal, así que ninguna prueba escribe en `logs/` (la bitácora operativa).
 """
 
 from __future__ import annotations
@@ -26,11 +28,23 @@ VARIABLES_LLM = (
     "DESVIOLAB_CHAT_MODEL",
     "DESVIOLAB_PERMITIR_CHAT",
     "DESVIOLAB_CHAT_MAX_PREGUNTAS",
+    "DESVIOLAB_CHAT_MAX_DIA",
+    "DESVIOLAB_LLM_MAX_TOKENS",
+    "DESVIOLAB_LLM_MAX_LLAMADAS",
+    "DESVIOLAB_SALA_REGISTRO",
+    "DESVIOLAB_REGISTROS_RETENCION_DIAS",
+    "DESVIOLAB_SAL_SEUDONIMO",
+    "DESVIOLAB_CORS_ORIGENES",
+    "DESVIOLAB_MAX_CORRIDAS",
+    "DESVIOLAB_SESION_TTL_MIN",
+    "DESVIOLAB_MAX_SESIONES",
+    "DESVIOLAB_LIMITE_SOLICITUDES_MIN",
+    "DESVIOLAB_CONFIAR_PROXY",
 )
 
 
 @pytest.fixture(autouse=True)
-def _sin_llm_real(monkeypatch: pytest.MonkeyPatch) -> None:
+def _sin_llm_real(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
     for variable in VARIABLES_LLM:
         monkeypatch.delenv(variable, raising=False)
 
@@ -38,3 +52,9 @@ def _sin_llm_real(monkeypatch: pytest.MonkeyPatch) -> None:
         raise AssertionError("las pruebas no pueden llamar a la red (CLAUDE.md §9.2 regla 7)")
 
     monkeypatch.setattr(urllib.request, "urlopen", sin_red)
+
+    from sim_core import agent_llm, asistente
+
+    registros = tmp_path_factory.mktemp("logs")
+    monkeypatch.setattr(agent_llm, "RUTA_LOGS_DEFAULT", registros / "agente")
+    monkeypatch.setattr(asistente, "RUTA_LOGS_SALA", registros / "sala")
