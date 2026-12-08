@@ -2,9 +2,10 @@ import {
   CONTRACT_VERSION, type CampanaConfianza, type ConfigCorrida, type DecisionOperador,
   type EscenarioId, type EstrategiaId, type MensajeTelemetria, type ParametrosProducto,
   type PreguntaSala, type ProductoId, type RespuestaSala, type ResultadoCorrida, type ResultadoExperimento,
-  type ResumenCorrida,
+  type ResumenCorrida, type SesionSala,
 } from '../types/contracts';
 import { API_REMOTA, resolver } from '../rutas';
+import { DatosInvalidos, validarCorrida, validarLista, validarRespuestaSala, validarSesion } from './validar';
 
 const SEMILLA_BASE = 42; // CLAUDE.md §5 (params.SEMILLA_BASE_DEFAULT)
 
@@ -52,15 +53,32 @@ async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 }
 
 function lectura<T>(ruta: string) { return json<T>(ruta); }
-function envio<T>(ruta: string, cuerpo: object) {
-  return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+function envio<T>(ruta: string, cuerpo: object, cabeceras: Record<string, string> = {}) {
+  return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabeceras }, body: JSON.stringify(cuerpo) });
 }
+
+// DL-04 (H-01): la sesión interactiva la emite el servidor; las decisiones y preguntas de esta pestaña van
+// ligadas a ella, así que otra persona que abra el mismo lote no ve ni cambia lo que se decide aquí.
+export const CABECERA_SESION = 'X-Sesion-DesvioLab';
+let sesionActual: Promise<string> | null = null;
+let sesionConocida: string | null = null;
+export function sesionSala(renovar = false): Promise<string> {
+  if (renovar) { sesionActual = null; sesionConocida = null; }
+  sesionActual ??= envio<SesionSala>('/api/sesiones', {})
+    .then(s => { validarSesion(s); sesionConocida = s.sesion_id; return s.sesion_id; })
+    .catch(error => { sesionActual = null; throw error; });
+  return sesionActual;
+}
+/** Solo para pruebas: olvida la sesión de esta pestaña. */
+export function olvidarSesion() { sesionActual = null; sesionConocida = null; }
 // La API se considera ausente (y se usan los datos exportados) si no responde, si responde sin JSON,
 // con un 5xx que no viene del simulador (proxy de Vite sin backend) o con un 404/405 que no es un
 // mensaje del simulador (ruta inexistente en una API antigua). Un 5xx del simulador, aunque su cuerpo
 // esté truncado, y su 404 «No existe el recurso …» son errores reales y se muestran (T-17, FIX08).
 export function ausente(error: unknown) {
   if (error instanceof VersionIncompatible) return false;
+  // H-16: datos con forma inválida son un error visible, no una API ausente
+  if (error instanceof DatosInvalidos) return false;
   if (!(error instanceof ErrorHttp)) return true;
   if (error.codigo >= 500) return !error.desdeApi;
   if ([404, 405].includes(error.codigo)) return !(error.desdeApi && error.conMensaje);
@@ -99,9 +117,11 @@ function recurso<T>(ruta: string, archivo: string) {
 
 export const ID_INICIAL = 'fresa-D3-E3-r007';
 
-export function obtenerCorrida(id: string) {
+export async function obtenerCorrida(id: string) {
   const ruta = encodeURIComponent(id);
-  return recurso<ResultadoCorrida>(`/api/corridas/${ruta}`, `corridas/${ruta}`);
+  const fuente = await recurso<ResultadoCorrida>(`/api/corridas/${ruta}`, `corridas/${ruta}`);
+  validarCorrida(fuente.datos);
+  return fuente;
 }
 
 export function obtenerCorridas(filtros: Filtros = {}) {
@@ -109,8 +129,8 @@ export function obtenerCorridas(filtros: Filtros = {}) {
   for (const [clave, valor] of Object.entries(filtros)) if (valor) consulta.set(clave, valor);
   const cumple = (r: ResumenCorrida) => Object.entries(filtros).every(([clave, valor]) => !valor || r[clave as keyof Filtros] === valor);
   return disponibles<ResumenCorrida[]>(
-    () => lectura(`/api/corridas?${consulta}`),
-    async () => (await lectura<Indice>('/data/indice.json')).corridas.filter(cumple),
+    async () => validarLista(await lectura<ResumenCorrida[]>(`/api/corridas?${consulta}`), 'corridas'),
+    async () => validarLista((await lectura<Indice>('/data/indice.json')).corridas, 'indice.corridas').filter(cumple),
   );
 }
 
@@ -124,8 +144,10 @@ export async function obtenerTelemetria(id: string, origen: Fuente<unknown>['ori
   return { origen, datos: await lectura(archivo) };
 }
 
-export function simular(config: ConfigCorrida) {
-  return disponibles<ResultadoCorrida>(() => envio('/api/simular', config), async () => {
+export async function simular(config: ConfigCorrida) {
+  // Con una sesión abierta, volver a simular el lote reinicia solo las decisiones de esta sesión
+  const cabeceras: Record<string, string> = sesionConocida ? { [CABECERA_SESION]: sesionConocida } : {};
+  const fuente = await disponibles<ResultadoCorrida>(() => envio('/api/simular', config, cabeceras), async () => {
     // Solo se exportan corridas canónicas (semilla 42 + réplica, sin sobrescrituras; CLAUDE.md §5).
     // El sufijo -s{semilla} reproduce el run_id del núcleo; si hay sobrescrituras (-x{hash8}),
     // la comparación de config de abajo rechaza la corrida y se pide conectar el simulador.
@@ -141,12 +163,20 @@ export function simular(config: ConfigCorrida) {
     }
     return corrida;
   });
+  validarCorrida(fuente.datos);
+  return fuente;
 }
 
 export async function registrarDecision(decision: DecisionOperador) {
   try {
-    return await envio<ResultadoCorrida>('/api/decision', decision);
+    const sesion = await sesionSala();
+    return validarCorrida(await envio<ResultadoCorrida>('/api/decision', decision, { [CABECERA_SESION]: sesion }));
   } catch (error) {
+    if (error instanceof ErrorHttp && error.codigo === 401) {
+      // La sesión expiró (o el servidor se reinició): sus decisiones anteriores ya no existen en el servidor
+      olvidarSesion();
+      throw new Error('La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.');
+    }
     if (!ausente(error) || error instanceof ErrorHttp && error.codigo === 404) throw error;
     throw new Error('Conecta el backend de DesvioLab para registrar la decisión y reanudar la corrida.');
   }
@@ -154,11 +184,16 @@ export async function registrarDecision(decision: DecisionOperador) {
 
 // T-47: asistente conversacional de la Sala IA. null = sin simulador (la Sala usa sus respuestas
 // predefinidas, marcadas «Modo sin IA»); un error del simulador se muestra.
-export async function preguntarSala(pregunta: PreguntaSala): Promise<RespuestaSala | null> {
-  try {
-    return await envio<RespuestaSala>('/api/sala/preguntar', pregunta);
-  } catch (error) {
-    if (ausente(error)) return null;
-    throw error;
+export async function preguntarSala(pregunta: Omit<PreguntaSala, 'sesion_id'>): Promise<RespuestaSala | null> {
+  for (const renovar of [false, true]) {
+    try {
+      const sesion_id = await sesionSala(renovar);
+      return validarRespuestaSala(await envio<RespuestaSala>('/api/sala/preguntar', { ...pregunta, sesion_id }));
+    } catch (error) {
+      if (error instanceof ErrorHttp && error.codigo === 401 && !renovar) continue;
+      if (ausente(error)) return null;
+      throw error;
+    }
   }
+  return null;
 }

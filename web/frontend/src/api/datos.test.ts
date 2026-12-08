@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CONTRACT_VERSION } from '../types/contracts';
-import { ErrorHttp, ausente, obtenerParametros, preguntarSala } from './datos';
+import { ErrorHttp, ausente, obtenerParametros, olvidarSesion, preguntarSala, registrarDecision } from './datos';
+import { DatosInvalidos, validarCorrida } from './validar';
 
 const exportado = [{ producto: 'fresa', origen: 'exportado' }];
 const delApi = [{ producto: 'fresa', origen: 'api' }];
@@ -90,15 +91,38 @@ describe('errores del simulador (FIX08)', () => {
   });
 });
 
-describe('asistente de la Sala IA (T-47)', () => {
-  const pregunta = { run_id: 'fresa-D3-E3-r007', t_h: 72, sesion_id: 'p-1', pregunta: '¿Por qué continuar?' };
+describe('asistente de la Sala IA (T-47) con sesión del servidor (DL-04)', () => {
+  const pregunta = { run_id: 'fresa-D3-E3-r007', t_h: 72, pregunta: '¿Por qué continuar?' };
+  const sesion = { sesion_id: 'S'.repeat(43), expira_en_s: 7200, preguntas_por_sesion: 20, version: CONTRACT_VERSION };
+  const cabeceras = { 'X-Contract-Version': CONTRACT_VERSION };
+  afterEach(() => olvidarSesion());
 
-  it('devuelve la respuesta del simulador (IA o plantilla identificada)', async () => {
+  function porRuta(rutas: Record<string, () => Response>) {
+    const espia = vi.fn(async (ruta: string, opciones?: RequestInit) => {
+      void opciones;
+      return (rutas[ruta] ?? (() => { throw new TypeError('Failed to fetch'); }))();
+    });
+    vi.stubGlobal('fetch', espia);
+    return espia;
+  }
+
+  it('pide la sesión al servidor y la envía con la pregunta', async () => {
     const cuerpo = { run_id: pregunta.run_id, t_h: 1.65, ciclo: 0, respuesta: 'Modo sin IA…', fuente: 'plantilla',
       modelo: null, desde_cache: false, preguntas_restantes: 20, motivo_plantilla: 'chat_deshabilitado', version: CONTRACT_VERSION };
-    const espia = simularFetch(() => respuesta(cuerpo, 200, { 'X-Contract-Version': CONTRACT_VERSION }));
+    const espia = porRuta({ '/api/sesiones': () => respuesta(sesion, 200, cabeceras), '/api/sala/preguntar': () => respuesta(cuerpo, 200, cabeceras) });
     expect(await preguntarSala(pregunta)).toEqual(cuerpo);
-    expect(espia).toHaveBeenCalledWith('/api/sala/preguntar', expect.objectContaining({ method: 'POST' }));
+    const envio = espia.mock.calls.find(([ruta]) => ruta === '/api/sala/preguntar')!;
+    expect(JSON.parse((envio[1] as RequestInit).body as string).sesion_id).toBe(sesion.sesion_id);
+  });
+
+  it('con una sesión expirada (401) pide otra y reintenta una vez', async () => {
+    let intentos = 0;
+    const cuerpo = { run_id: pregunta.run_id, t_h: 1, ciclo: null, respuesta: 'ok', fuente: 'llm', modelo: 'm',
+      desde_cache: false, preguntas_restantes: 19, version: CONTRACT_VERSION };
+    const espia = porRuta({ '/api/sesiones': () => respuesta(sesion, 200, cabeceras),
+      '/api/sala/preguntar': () => ++intentos === 1 ? respuesta({ error: 'La sesión expiró' }, 401, cabeceras) : respuesta(cuerpo, 200, cabeceras) });
+    expect((await preguntarSala(pregunta))?.respuesta).toBe('ok');
+    expect(espia.mock.calls.filter(([r]) => r === '/api/sesiones')).toHaveLength(2);
   });
 
   it('sin simulador devuelve null (la Sala usa sus respuestas predefinidas)', async () => {
@@ -107,7 +131,34 @@ describe('asistente de la Sala IA (T-47)', () => {
   });
 
   it('un 422 del simulador se muestra como error', async () => {
-    simularFetch(() => respuesta({ error: 'pregunta: debe tener entre 1 y 500 caracteres' }, 422, { 'X-Contract-Version': CONTRACT_VERSION }));
+    porRuta({ '/api/sesiones': () => respuesta(sesion, 200, cabeceras),
+      '/api/sala/preguntar': () => respuesta({ error: 'pregunta: debe tener entre 1 y 500 caracteres' }, 422, cabeceras) });
     await expect(preguntarSala({ ...pregunta, pregunta: '' })).rejects.toThrow('500 caracteres');
+  });
+
+  it('una respuesta con forma inválida es un error, no una burbuja vacía (H-16)', async () => {
+    porRuta({ '/api/sesiones': () => respuesta(sesion, 200, cabeceras), '/api/sala/preguntar': () => respuesta({ fuente: 'otra' }, 200, cabeceras) });
+    await expect(preguntarSala(pregunta)).rejects.toThrow(DatosInvalidos);
+  });
+
+  it('la decisión viaja con la cabecera de sesión', async () => {
+    const espia = porRuta({ '/api/sesiones': () => respuesta(sesion, 200, cabeceras), '/api/decision': () => respuesta({ error: 'x' }, 422, cabeceras) });
+    await expect(registrarDecision({ lote_id: 'a', t_alerta_h: 1, t_decision_h: 1.5, accion_recomendada: 'continuar',
+      accion_tomada: 'continuar', actor: 'operador', retardo_h: 0.5, escalado: false, confianza_operador: null, motivo_escalamiento: null })).rejects.toThrow('x');
+    const envio = espia.mock.calls.find(([ruta]) => ruta === '/api/decision')!;
+    expect(((envio[1] as RequestInit).headers as Record<string, string>)['X-Sesion-DesvioLab']).toBe(sesion.sesion_id);
+  });
+});
+
+describe('validación de corridas en tiempo de ejecución (H-16)', () => {
+  it('rechaza números no finitos y listas ausentes', () => {
+    const punto = { t_h: 0, x_km: 0, q: 0.85, q_est: 0.8, c: 1, temp_c: 4 };
+    const buena = { run_id: 'r', config: { producto: 'fresa', escenario: 'D0', estrategia: 'E1', tf_h: 72 }, serie: [punto],
+      eventos: [], decisiones: [], recomendaciones: [],
+      indicadores: { valor_recuperado_pct: 90, desperdicio_pct: 0, inventario_aprovechado_pct: 100, indice_resiliencia: 0.9 } };
+    expect(validarCorrida(buena)).toBe(buena);
+    expect(() => validarCorrida({ ...buena, serie: [{ ...punto, q: null }] })).toThrow(DatosInvalidos);
+    expect(() => validarCorrida({ ...buena, decisiones: undefined })).toThrow(DatosInvalidos);
+    expect(() => validarCorrida({ ...buena, indicadores: { ...buena.indicadores, indice_resiliencia: Infinity } })).toThrow(DatosInvalidos);
   });
 });

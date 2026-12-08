@@ -28,8 +28,6 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
   const [error, setError] = useState('');
   const [reloj, setReloj] = useState(() => Date.now());
   const proxima = useRef(2);
-  // Identificador de esta pestaña para el límite de preguntas por sesión del asistente (T-47)
-  const navegador = useRef(Math.random().toString(36).slice(2, 10));
   const final = useRef<HTMLDivElement>(null);
   const { datos, cargando, error: errorLista, reintentar } = useDatos(() => obtenerCorridas({ estrategia: 'E3' }), `sala-${revision}`);
   const sesion = sesiones.find(s => s.id === activo)!;
@@ -46,10 +44,14 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
     : ultimaHumana ? recDe(ultimaHumana.t_alerta_h) : corrida.recomendaciones[0];
   const instante = ciclo?.t_alerta_h ?? rec?.t_h ?? null;
   const puedeDecidir = origen === 'api' && ciclo !== undefined && rec !== undefined;
-  const distancia = Math.abs(L_P_KM - puntoEn(corrida.serie, instante ?? 0).x_km);
+  // H-11: el escalamiento por cercanía solo aplica ANTES de llegar a Pamplona (X < L_P). La regla la
+  // aplica el servidor; aquí solo se muestra (DL-07: el navegador no es la autoridad del escalamiento).
+  const xActual = puntoEn(corrida.serie, instante ?? 0).x_km;
+  const distancia = Math.abs(L_P_KM - xActual);
+  const cercaPamplona = xActual < L_P_KM && L_P_KM - xActual <= 10;
   const minutos = sesion.iniciada === undefined ? 0 : Math.max(0, (reloj - sesion.iniciada)/1000);
   const restante = Math.max(0, Math.ceil(120 - minutos));
-  const motivos = distancia < 10 ? 'a_menos_de_10km_pamplona' : restante === 0 ? 'sin_respuesta_2h' : null;
+  const motivos = cercaPamplona ? 'a_menos_de_10km_pamplona' : restante === 0 ? 'sin_respuesta_2h' : null;
   const rol = motivos ? 'Supervisor' : 'Operador';
   const coincidencias = [...(datos?.datos ?? [])].sort((a,b) => Number(b.run_id === corrida.run_id) - Number(a.run_id === corrida.run_id) ||
     Number(b.escenario === 'D3') - Number(a.escenario === 'D3')).filter(r => buscarCorrida(r, busqueda));
@@ -101,9 +103,11 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       let recomendacion: RecomendacionAgente | undefined;
       const nuevaCorrida = /simular/.test(consulta) && /d[0-4]/.test(consulta);
       // T-47: con el simulador, el asistente responde con el contexto que el backend arma para el ciclo
-      // pendiente (t_h = tf_h: el backend lo limita a la alerta pendiente). Sin él, respuestas predefinidas.
+      // pendiente (el backend lo limita a la alerta pendiente). H-10: sin ciclo pendiente (todos cerrados)
+      // el contexto llega al final de la corrida, no se congela en la última alerta.
+      // Sin simulador, respuestas predefinidas. La sesión la emite el servidor (DL-04).
       const ia = !nuevaCorrida && fuente === 'api' ? await preguntarSala({
-        run_id: lote.run_id, t_h: instante ?? lote.config.tf_h, sesion_id: `${navegador.current}-${id}`, pregunta,
+        run_id: lote.run_id, t_h: ciclo ? ciclo.t_alerta_h : lote.config.tf_h, pregunta,
       }) : null;
       const modo: Mensaje['modo'] = nuevaCorrida ? undefined : ia?.fuente === 'llm' ? 'ia' : 'plantilla';
       if (nuevaCorrida) {
@@ -228,7 +232,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
               <p>{m.respuesta}</p></div></div>
         </div>)}
         {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
-          decision={ciclo ? undefined : ultimaHumana} minutos={restante} distancia={distancia}
+          decision={ciclo ? undefined : ultimaHumana} minutos={restante} distancia={distancia} cercaPamplona={cercaPamplona}
           ocupado={ocupado} aceptar={() => void decidir(true)} rechazar={() => void decidir(false)} />}
         <div ref={final} />
       </div>}
@@ -251,10 +255,10 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
   </div>;
 }
 
-function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minutos, distancia, ocupado, aceptar, rechazar }: {
+function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minutos, distancia, cercaPamplona, ocupado, aceptar, rechazar }: {
   rec: RecomendacionAgente; corrida: ResultadoCorrida; disponible: boolean; origen: Fuente<ResultadoCorrida>['origen'];
   decision?: DecisionOperador; minutos: number;
-  distancia: number; ocupado: boolean; aceptar: () => void; rechazar: () => void;
+  distancia: number; cercaPamplona: boolean; ocupado: boolean; aceptar: () => void; rechazar: () => void;
 }) {
   const [info, setInfo] = useState(false);
   const punto = puntoEn(corrida.serie, rec.t_h ?? 0);
@@ -282,7 +286,7 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
     <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
       {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
         origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :
-        !disponible ? 'La corrida no tiene una alerta pendiente.' : distancia < 10
+        !disponible ? 'La corrida no tiene una alerta pendiente.' : cercaPamplona
           ? `Escalado al supervisor · A ${formatear(distancia)} km de Pamplona`
           : minutos ? `Se escala en ${Math.floor(minutos/60)} h ${minutos % 60} min simulados` : 'Tiempo agotado · Se escala al supervisor'}</p>
     <details><summary>JSON para auditoría</summary><pre>{JSON.stringify(rec, null, 2)}</pre></details>
