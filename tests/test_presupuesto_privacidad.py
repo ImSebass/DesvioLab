@@ -101,7 +101,7 @@ def test_reserva_concurrente_no_supera_el_tope() -> None:
 
 
 class _RespuestaFalsa(io.BytesIO):
-    def __enter__(self):  # noqa: ANN204
+    def __enter__(self):
         return self
 
     def __exit__(self, *_a: object) -> None:
@@ -116,7 +116,7 @@ def test_cliente_http_envia_limite_y_cuenta_uso_por_llamada(
     monkeypatch.setenv("DESVIOLAB_LLM_MAX_TOKENS", "512")
     cuerpos: list[dict] = []
 
-    def urlopen_falso(req, timeout=None):  # noqa: ANN001, ANN202
+    def urlopen_falso(req, timeout=None):
         cuerpos.append(json.loads(req.data))
         datos = {
             "choices": [{"message": {"content": _respuesta_valida()}}],
@@ -196,7 +196,7 @@ def test_cota_verificada_solo_openai() -> None:
 
 
 @pytest.fixture()
-def calibrar():  # noqa: ANN201
+def calibrar():
     sys.path.insert(0, str(RAIZ / "scripts"))
     import calibrar_agente_llm
 
@@ -205,13 +205,13 @@ def calibrar():  # noqa: ANN201
 
 
 @pytest.mark.parametrize("valor", ["nan", "inf", "-0.1"])
-def test_script_rechaza_precios_no_finitos(calibrar, valor: str) -> None:  # noqa: ANN001
+def test_script_rechaza_precios_no_finitos(calibrar, valor: str) -> None:
     with pytest.raises(SystemExit) as exc:
         calibrar.main(["--precio-salida", valor])
     assert exc.value.code == 2
 
 
-def test_script_bloquea_proveedor_sin_cota(calibrar, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
+def test_script_bloquea_proveedor_sin_cota(calibrar, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(
         "DESVIOLAB_LLM_API_URL", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
     )
@@ -222,7 +222,7 @@ def test_script_bloquea_proveedor_sin_cota(calibrar, monkeypatch: pytest.MonkeyP
 
 def test_script_reserva_exclusiva_del_destino(
     calibrar, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:  # noqa: ANN001
+) -> None:
     """I6: con el destino reservado por otra ejecución, no se gasta ni se sobrescribe."""
     monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia-123456")
