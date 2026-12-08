@@ -173,7 +173,7 @@ export default function App() {
       {corrida && corrida.eventos.some(e => ['alerta','inicio_disrupcion','inicio_falla_frio','escalamiento'].includes(e.tipo))
         ? corrida.eventos.filter(e => ['alerta','inicio_disrupcion','inicio_falla_frio','escalamiento'].includes(e.tipo)).map((e,i) => <button key={i}
           className="resultado-busqueda" onClick={() => { cambiarTiempo(e.t_h); setDialogo(undefined); navegar(rutaLote(corrida.run_id)); }}>
-          <Icono nombre="alerta" /><span><b>{nombresEvento[e.tipo]} · {horas(e.t_h)}</b><small>{e.detalle}</small></span></button>)
+          <Icono nombre="alerta" /><span><b>{nombresEvento[e.tipo]}, {horas(e.t_h)}</b><small>{e.detalle}</small></span></button>)
         : <Vacio titulo="Sin notificaciones" detalle="Las alertas e incidentes del lote aparecerán aquí." />}
     </Dialogo>}
   </div>;

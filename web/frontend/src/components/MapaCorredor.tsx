@@ -176,19 +176,19 @@ function LienzoMapa({ geo, corrida, punto, seguimiento, expandir }: {
     })}
     {(rojo || frio) && <div className={`mapa-incidente ${frio ? 'frio' : ''}`} style={{ left: incidente[0], top: incidente[1] }}>
       <span><Icono nombre={frio ? 'termometro' : 'alerta'} tamano={15} /></span>
-      <strong>{frio ? 'Falla de frío' : punto.c === 0 ? 'Bloqueo vial' : 'Retraso vial'} · {frio ? '15 °C' : `c = ${formatear(punto.c, punto.c ? 1 : 0)}`}</strong>
+      <strong>{frio ? 'Falla de frío' : punto.c === 0 ? 'Bloqueo vial' : 'Retraso vial'}: {frio ? '15 °C' : `c = ${formatear(punto.c, punto.c ? 1 : 0)}`}</strong>
     </div>}
-    <div className="mapa-camion" title={`Camión · km ${formatear(km)}`} style={{ left: camion[0], top: camion[1] }}>
+    <div className="mapa-camion" title={`Camión en el km ${formatear(km)}`} style={{ left: camion[0], top: camion[1] }}>
       <Icono nombre={seguimiento ? 'norte' : 'camion'} tamano={18} />
     </div>
-    <div className="mapa-chip"><Icono nombre="camion" tamano={16} /><span>Lote en ruta · {nombresProducto[corrida.config.producto]} · {corrida.config.escenario}</span></div>
+    <div className="mapa-chip"><Icono nombre="camion" tamano={16} /><span>Lote de {nombresProducto[corrida.config.producto].toLowerCase()} en ruta, {corrida.config.escenario}</span></div>
     <div className="mapa-utilidades">
       {expandir && <BotonIcono icono="expandir" etiqueta="Expandir mapa" onClick={expandir} />}
       <BotonIcono icono="lugar" etiqueta="Centrar corredor" onClick={() => { setManual(null); setCentro(inicial); }} />
     </div>
     <div className="mapa-zoom"><BotonIcono icono="mas" etiqueta="Acercar mapa" disabled={z >= 13} onClick={() => zoom(1)} />
       <BotonIcono icono="menos" etiqueta="Alejar mapa" disabled={z <= 6} onClick={() => zoom(-1)} /></div>
-    <div className="mapa-atribucion">Mapa esquemático · Ruta aproximada</div>
+    <div className="mapa-atribucion">Mapa esquemático, ruta aproximada</div>
   </div>;
 }
 
@@ -212,7 +212,7 @@ export function MapaCorredor({ corrida, punto, seguimiento = false }: {
   if (!geo) return <Carga texto="Cargando corredor…" />;
   return <>
     <LienzoMapa geo={geo} corrida={corrida} punto={punto} seguimiento={seguimiento} expandir={() => setExpandido(true)} />
-    {expandido && <Dialogo titulo={`Corredor · ${nombresEscenario[corrida.config.escenario]}`} cerrar={() => setExpandido(false)} className="mapa-dialogo">
+    {expandido && <Dialogo titulo={`Corredor: ${nombresEscenario[corrida.config.escenario]}`} cerrar={() => setExpandido(false)} className="mapa-dialogo">
       <LienzoMapa geo={geo} corrida={corrida} punto={punto} seguimiento={seguimiento} />
     </Dialogo>}
   </>;

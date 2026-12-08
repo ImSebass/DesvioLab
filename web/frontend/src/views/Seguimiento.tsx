@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { obtenerTelemetria, type Filtros, type Fuente } from '../api/datos';
 import { GraficaLineas, TextoHora } from '../components/Graficas';
+import { Kilometraje } from '../components/Kilometraje';
 import { MapaCorredor } from '../components/MapaCorredor';
 import { Enlace, type Navegar } from '../components/Shell';
 import { TablaCorridas } from '../components/TablaCorridas';
@@ -62,8 +63,8 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
           aria-label="Buscar por ID, producto o escenario" onChange={e => { setBusqueda(e.target.value); setVista('lista'); }} /></label>
         <div className="lista-filtros">
           <Filtro campo="producto" etiqueta="Producto" opciones={PRODUCTOS} valor={filtros.producto} cambiar={filtro} rotulo={p => nombresProducto[p]} />
-          <Filtro campo="escenario" etiqueta="Escenario" opciones={ESCENARIOS} valor={filtros.escenario} cambiar={filtro} rotulo={d => `${d} · ${nombresEscenario[d]}`} />
-          <Filtro campo="estrategia" etiqueta="Estrategia" opciones={ESTRATEGIAS} valor={filtros.estrategia} cambiar={filtro} rotulo={e => `${e} · ${nombresEstrategia[e]}`} />
+          <Filtro campo="escenario" etiqueta="Escenario" opciones={ESCENARIOS} valor={filtros.escenario} cambiar={filtro} rotulo={d => `${d}: ${nombresEscenario[d]}`} />
+          <Filtro campo="estrategia" etiqueta="Estrategia" opciones={ESTRATEGIAS} valor={filtros.estrategia} cambiar={filtro} rotulo={e => `${e}: ${nombresEstrategia[e]}`} />
         </div>
       </div>
       <Encabezado titulo="Seguimiento del lote" subtitulo="Ruta, cadena de frío e hitos de decisión">
@@ -75,7 +76,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
       </Encabezado>
     </div>
     {vista === 'lista' ? <TablaCorridas navegar={ruta => { setVista('mapa'); navegar(ruta); }} actual={corrida.run_id} revision={revision}
-      filtros={filtros} busqueda={busqueda} soloTodas /> : <div className="seguimiento-grid">
+      filtros={filtros} busqueda={busqueda} soloTodas /> : <><Kilometraje corrida={corrida} punto={punto} /><div className="seguimiento-grid">
       <TarjetaLote corrida={corrida} punto={punto} origen={origen} saltar={saltar} navegar={navegar} revision={revision} />
       <div className="seguimiento-der">
         <div className="seguimiento-kpis">
@@ -106,7 +107,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
           </div>
         </Tarjeta>
       </div>
-    </div>}
+    </div></>}
   </div>;
 }
 
@@ -133,8 +134,8 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
       <Estado estado={estadoEn(corrida, punto)} />
     </div>
     <div className="lote-ruta">
-      <div><i /><strong>Cúcuta</strong><span>Despacho · 0 h</span></div>
-      <div><i /><strong>{punto.delta ? 'Pamplona' : 'Bucaramanga'}</strong><span>{llegada ? `${punto.t_h >= llegada.t_h ? 'Llegada' : 'ETA'} · ${horas(llegada.t_h)}` : 'ETA pendiente'}</span></div>
+      <div><i /><strong>Cúcuta</strong><span>Despacho, 0 h</span></div>
+      <div><i /><strong>{punto.delta ? 'Pamplona' : 'Bucaramanga'}</strong><span>{llegada ? `${punto.t_h >= llegada.t_h ? 'Llegada' : 'Llegada estimada'} ${horas(llegada.t_h)}` : 'Llegada por estimar'}</span></div>
     </div>
     <div className="segmentado lote-pestanas" role="tablist" aria-label="Detalles del lote">
       {pestañas.map((t, i) => <button key={t} id={`tab-${i}`} role="tab" type="button" aria-selected={tab === t}
@@ -162,11 +163,11 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
         : <Vacio titulo="Sin recomendaciones" detalle="La recomendación se activa ante una alerta en las estrategias E2R y E3." />)}
       {tab === 'Decisiones' && (corrida.decisiones.length ? corrida.decisiones.map((d, i) =>
         <div className="actividad-lote" key={i}><Icono nombre="verificar" /><div><h3>{destinoAccion(d.accion_tomada)}</h3>
-          <p>{d.actor} · {horas(d.t_decision_h)} · Retardo {horas(d.retardo_h)}{d.escalado ? ' · Escalado' : ''}</p></div></div>)
+          <p>{d.actor}, a las {horas(d.t_decision_h)}, con retardo de {horas(d.retardo_h)}{d.escalado ? '; escalado' : ''}</p></div></div>)
         : <Vacio titulo="Sin decisiones registradas" detalle="Las decisiones de desvío aparecerán aquí." />)}
     </div>
     <footer className="lote-pie"><span className="cuadro-icono"><Icono nombre="camion" /></span>
-      <div><strong>Camión refrigerado</strong><small>{formatear(corrida.serie[0].inventario_kg, 0)} kg · {nombresProducto[corrida.config.producto]}</small></div>
+      <div><strong>Camión refrigerado</strong><small>{formatear(corrida.serie[0].inventario_kg, 0)} kg de {nombresProducto[corrida.config.producto].toLowerCase()}</small></div>
       <b>{formatear(punto.x_km + punto.y_km)} km</b>
     </footer>
   </Tarjeta>;
@@ -181,15 +182,15 @@ function Capacidad({ corrida, t, saltar }: { corrida: ResultadoCorrida; t: numbe
     <h3>Capacidad de la vía <span className="mono">c(t)</span></h3>
     <div className="capacidad-hitos">
       {hitos.map((e, i) => <button key={i} type="button" className={e.tipo === 'decision' ? 'hito decision' : 'hito'}
-        title={`${nombresEvento[e.tipo]} · ${horas(e.t_h)}`} aria-label={`${nombresEvento[e.tipo]} · ${horas(e.t_h)}`}
+        title={`${nombresEvento[e.tipo]}, ${horas(e.t_h)}`} aria-label={`${nombresEvento[e.tipo]}, ${horas(e.t_h)}`}
         style={{ left: posicion(e.t_h) }} onClick={() => saltar(e.t_h)}><i /></button>)}
     </div>
     <div className="capacidad-barra" aria-label="Línea de tiempo de capacidad">
-      {segmentos.map((p, i) => <button type="button" key={p.t_h} title={`${horas(p.t_h)} · Capacidad ${fraccion(p.c)}`}
+      {segmentos.map((p, i) => <button type="button" key={p.t_h} title={`${horas(p.t_h)}, capacidad ${fraccion(p.c)}`}
         style={{ '--tono': p.delta ? 'var(--route-divert)' : p.c < 1 ? 'var(--route-disrupted)' : 'var(--route-normal)',
           opacity: p.c < 1 && !p.delta ? 1 - .6*p.c : 1,
           width: posicion((segmentos[i+1]?.t_h ?? tf_h) - p.t_h) } as CSSProperties}
-        onClick={() => saltar(p.t_h)} aria-label={`${horas(p.t_h)} · Capacidad ${fraccion(p.c)}`} />)}
+        onClick={() => saltar(p.t_h)} aria-label={`${horas(p.t_h)}, capacidad ${fraccion(p.c)}`} />)}
       <span className="capacidad-cursor" style={{ left: posicion(t) }} />
     </div>
     <div className="capacidad-eje">{Array.from({ length: 7 }, (_, i) => <span key={i}>{horas(tf_h * i / 6)}</span>)}</div>

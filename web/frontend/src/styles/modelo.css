@@ -1,15 +1,26 @@
 .modelo-figuras, .modelo-ecuaciones { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: var(--gutter); margin-bottom: var(--gutter); }
 .figura-modelo {
-  background: #fff; border: 1px solid var(--divider); border-radius: 12px; width: 100%; height: clamp(225px,23vw,330px);
+  background: #fff; border: 1px solid var(--divider); border-radius: 6px; width: 100%; height: clamp(225px,23vw,330px);
   display: grid; place-items: center; padding: 8px; overflow: hidden;
 }
 .figura-modelo img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
-.modelo-figuras p { font-size: .76rem; margin-top: 8px; }
+.modelo-figuras p { font-size: .875rem; margin-top: 6px; }
 .figura-dialogo { width: min(1160px,calc(100% - 30px)); }
-.figura-dialogo img { width: 100%; max-height: 79svh; object-fit: contain; border-radius: 12px; background: white; }
-.modelo-subtitulo { margin: 20px 0 12px; }
+.figura-dialogo img { width: 100%; max-height: 79svh; object-fit: contain; border-radius: 6px; background: #fff; }
+.modelo-subtitulo { margin: 28px 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.modelo-subtitulo h2 { font: 600 1.5rem var(--titulo); }
+.modelo-subtitulo p { flex-basis: 100%; max-width: 72ch; }
+/* Procedencia de cada figura o bloque: qué corre en el simulador y qué solo ilustra (DL-16) */
+.procedencia { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 3px; font: 600 .8125rem/1.5 var(--titulo); vertical-align: middle; }
+.procedencia::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: currentColor; }
+.procedencia--ejecutado { color: var(--ok-text); background: color-mix(in srgb,var(--ok) 14%,transparent); }
+.procedencia--propuesta { color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border); }
+.procedencia--ilustrativo { color: var(--senal-tinta); background: var(--senal); }
+.procedencia--ilustrativo::before { border-radius: 0; background: repeating-linear-gradient(45deg,currentColor 0 2px,transparent 2px 4px); }
+.modelo-figuras .procedencia { margin-top: 10px; }
+.tarjeta-titulo .procedencia { margin-left: 8px; }
 .modelo-ecuaciones { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.modelo-ecuaciones p { font-size: .8rem; }
+.modelo-ecuaciones p { font-size: .9375rem; }
 .ecuacion { overflow: auto; font-size: clamp(.79rem,1.25vw,.95rem); }
 .ecuacion .katex-display { margin: 9px 0; padding: 0 3px; }
 @media (max-width: 767px) { .modelo-figuras, .modelo-ecuaciones { grid-template-columns: 1fr; } }

@@ -7,15 +7,27 @@ import { BotonIcono, Carga, Encabezado, ErrorDatos, Producto, Tarjeta, Vacio, us
 import { formatear } from '../dominio';
 import { resolver } from '../rutas';
 
-type Figura = { titulo: string; archivo: string; texto: string; respaldo?: string; notaRespaldo?: string };
+// Qué es cada figura frente al simulador (DL-16): se distingue lo que corre de lo que solo ilustra.
+type Procedencia = 'propuesta' | 'ilustrativo';
+type Figura = { titulo: string; archivo: string; texto: string; procedencia: Procedencia; respaldo?: string; notaRespaldo?: string };
+
+const PROCEDENCIA: Record<Procedencia, { etiqueta: string; detalle: string }> = {
+  propuesta: { etiqueta: 'Figura conceptual de la propuesta', detalle: 'El simulador implementa sus relaciones en sim_core.' },
+  ilustrativo: { etiqueta: 'Esquema ilustrativo, no ejecutado', detalle: 'No produce resultados: los datos del sitio salen del simulador en Python.' },
+};
+
+function Procedencia({ tipo }: { tipo: Procedencia | 'ejecutado' }) {
+  const texto = tipo === 'ejecutado' ? 'Ejecutado en el simulador' : PROCEDENCIA[tipo].etiqueta;
+  return <span className={`procedencia procedencia--${tipo}`}>{texto}</span>;
+}
 
 const figuras: Figura[] = [
-  { titulo: 'Diagrama causal', archivo: '/img/diagrama_causal.png', texto: 'Bucles de degradación, alerta y desvío del lote.' },
-  { titulo: 'Diagrama de Forrester', archivo: '/img/forrester.png', texto: 'Niveles y flujos del inventario, la calidad y el movimiento.' },
+  { titulo: 'Diagrama causal', archivo: '/img/diagrama_causal.png', texto: 'Bucles de degradación, alerta y desvío del lote.', procedencia: 'propuesta' },
+  { titulo: 'Diagrama de Forrester', archivo: '/img/forrester.png', texto: 'Niveles y flujos del inventario, la calidad y el movimiento.', procedencia: 'propuesta' },
   { titulo: 'Diagrama de bloques', archivo: '/img/diagrama_bloques_simulink.png',
-    texto: 'Subsistemas del modelo en Simulink: perturbaciones, Arrhenius, calidad, movimiento, decisión, inventario, co-flujos e indicadores.',
+    texto: 'Subsistemas del modelo en Simulink: perturbaciones, Arrhenius, calidad, movimiento, decisión, inventario, co-flujos e indicadores.', procedencia: 'ilustrativo',
     respaldo: '/img/diagrama_bloques_esquema.png',
-    notaRespaldo: 'Esquema equivalente. La versión de Simulink se genera con scripts/simulink/construir_diagrama_desviolab.m.' },
+    notaRespaldo: 'Se muestra el esquema equivalente en PNG. El modelo de Simulink (scripts/simulink/construir_diagrama_desviolab.m) está escrito pero no se ha ejecutado en MATLAB.' },
 ];
 
 /** Imagen de una figura; si falta el archivo (p. ej., el PNG de Simulink aún no generado), usa su respaldo. */
@@ -67,11 +79,12 @@ export default function Modelo() {
       accion={<BotonIcono icono="expandir" etiqueta={`Ampliar ${figura.titulo.toLowerCase()}`} onClick={() => setAmpliada(figura)} />}>
       <button className="figura-modelo" onClick={() => setAmpliada(figura)} aria-label={`Ver ${figura.titulo.toLowerCase()} en detalle`}>
         <ImagenFigura figura={figura} alCambiar={r => setEnRespaldo(e => ({ ...e, [figura.archivo]: r }))} /></button>
-      <p className="muted">{figura.texto}{enRespaldo[figura.archivo] && figura.notaRespaldo ? ` ${figura.notaRespaldo}` : ''}</p>
+      <Procedencia tipo={figura.procedencia} />
+      <p className="muted">{figura.texto} {PROCEDENCIA[figura.procedencia].detalle}{enRespaldo[figura.archivo] && figura.notaRespaldo ? ` ${figura.notaRespaldo}` : ''}</p>
     </Tarjeta>)}</div>
     {ampliada && <Dialogo titulo={ampliada.titulo} cerrar={() => setAmpliada(undefined)} className="figura-dialogo">
       <ImagenFigura figura={ampliada} /></Dialogo>}
-    <Tarjeta titulo="Parámetros por producto" className="modelo-parametros">
+    <Tarjeta titulo={<>Parámetros por producto <Procedencia tipo="ejecutado" /></>} className="modelo-parametros">
       {cargando ? <Carga /> : error ? <ErrorDatos error={error} reintentar={reintentar} /> : !datos?.datos.length
         ? <Vacio titulo="Sin parámetros disponibles" detalle="Reintenta la consulta de productos." accion={<button className="boton" onClick={reintentar}>Reintentar</button>} /> :
         <table><thead><tr>{['Producto', 'Eₐ (kJ/mol)', 'k ref (h⁻¹)', 'Vida útil a 4 °C (días)', 'Fuente'].map(t => <th key={t} scope="col">{t}</th>)}</tr></thead>
@@ -79,7 +92,8 @@ export default function Modelo() {
             <td data-etiqueta="Eₐ (kJ/mol)">{formatear(p.ea_kj_mol)}</td><td data-etiqueta="k ref (h⁻¹)" className="mono">{formatear(p.k_ref_h,5)}</td>
             <td data-etiqueta="Vida útil (días)">{formatear(p.vida_util_4c_d)}</td><td data-etiqueta="Fuente">{p.fuente}</td></tr>)}</tbody></table>}
     </Tarjeta>
-    <h2 className="modelo-subtitulo">Ecuaciones del modelo</h2>
+    <div className="modelo-subtitulo"><h2>Ecuaciones del modelo</h2><Procedencia tipo="ejecutado" />
+      <p className="muted">Son las ecuaciones que integra sim_core (RK4, dt = 0,25 h, eventos por bisección), con la numeración de la propuesta. La (7') es la forma sin división por cero de la (7).</p></div>
     <div className="modelo-ecuaciones">{ecuaciones.map(eq => <Tarjeta titulo={eq.titulo} key={eq.titulo}>
       <p className="muted">{eq.nota}</p>{eq.codigo.map(codigo =>
         <div key={codigo} className="ecuacion" dangerouslySetInnerHTML={{ __html: katex.renderToString(codigo, { displayMode: true, throwOnError: true }) }} />)}

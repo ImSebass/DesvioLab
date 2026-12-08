@@ -67,12 +67,12 @@ export function Producto({ producto }: { producto: ProductoId }) {
 export function Escenario({ escenario, largo = false }: { escenario: EscenarioId; largo?: boolean }) {
   return <span className="chip escenario" style={{ '--tono': coloresEscenario(escenario) } as CSSProperties}>
     {escenario === 'D4' ? <Icono nombre="termometro" tamano={13} /> : <i />}
-    {escenario}{largo && ` · ${nombresEscenario[escenario]}`}
+    {escenario}{largo && `: ${nombresEscenario[escenario]}`}
   </span>;
 }
 export function Estrategia({ estrategia, largo = false }: { estrategia: EstrategiaId; largo?: boolean }) {
   return <span className="chip estrategia" style={{ '--tono': colorEstrategia(estrategia) } as CSSProperties}>
-    <i />{estrategia}{largo && ` · ${nombresEstrategia[estrategia]}`}
+    <i />{estrategia}{largo && `: ${nombresEstrategia[estrategia]}`}
   </span>;
 }
 export function Estado({ estado }: { estado: EstadoLote }) {
