@@ -25,6 +25,18 @@ services:
         value: "200"
       - key: DESVIOLAB_PERMITIR_LLM
         value: "0"
+      # DL-04: Render pone un proxy delante; sin esto todos los clientes comparten la misma cubeta
+      - key: DESVIOLAB_CONFIAR_PROXY
+        value: "1"
+      - key: DESVIOLAB_MAX_SESIONES
+        value: "200"
+      - key: DESVIOLAB_SESION_TTL_MIN
+        value: "120"
+      # DL-06: registro mínimo de la Sala (sin texto literal) y retención de 30 días
+      - key: DESVIOLAB_SALA_REGISTRO
+        value: minimo
+      - key: DESVIOLAB_REGISTROS_RETENCION_DIAS
+        value: "30"
       # T-61: asistente de la Sala IA con Gemini (capa compatible con OpenAI), nivel gratuito
       - key: DESVIOLAB_PERMITIR_CHAT
         value: "1"
@@ -34,5 +46,7 @@ services:
         value: gemini-3.1-flash-lite
       - key: DESVIOLAB_CHAT_MAX_PREGUNTAS
         value: "20"
+      - key: DESVIOLAB_CHAT_MAX_DIA
+        value: "300"
       - key: DESVIOLAB_CHAT_API_KEY
         sync: false
