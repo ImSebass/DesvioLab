@@ -44,9 +44,13 @@ def test_env_ignorado_y_plantilla_versionada() -> None:
         "DESVIOLAB_LLM_API_KEY=",
         "DESVIOLAB_LLM_API_URL=",
         "DESVIOLAB_LLM_MODEL=gpt-4o-mini",
-        "DESVIOLAB_PERMITIR_LLM=0",
     ):
         assert variable in plantilla
+    # Bloque C (DL-06): los permisos no se activan desde .env; la plantilla solo los documenta comentados
+    lineas = [linea.strip() for linea in plantilla.splitlines()]
+    assert not any(linea.startswith("DESVIOLAB_PERMITIR_") for linea in lineas)
+    assert "# DESVIOLAB_PERMITIR_LLM=1" in lineas
+    assert "DESVIOLAB_ENTORNO=" in lineas
 
 
 def _lineas(directorio: Path) -> list[dict[str, object]]:

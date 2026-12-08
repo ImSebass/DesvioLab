@@ -429,62 +429,20 @@ class GestorSimulacionAPI:
         )
 
 
-def create_app(
-    gestor: GestorSimulacionAPI | None = None, limitador: LimitadorSolicitudes | None = None
-) -> Any:
-    from fastapi import Body, FastAPI
+def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
+    """IP del cliente. Tras un proxy de confianza (DESVIOLAB_CONFIAR_PROXY=1), la última de
+    X-Forwarded-For, que es la que añade el proxy; sin él, todo el tráfico del proxy comparte cubeta."""
+    if confiar_proxy:
+        reenviada = request.headers.get("x-forwarded-for", "")
+        if reenviada.strip():
+            return reenviada.split(",")[-1].strip()[:64]
+    return request.client.host if request.client else "desconocido"
+
+
+def _registrar_manejadores_errores(app: Any) -> None:
+    """Traduce las excepciones del dominio a respuestas HTTP con cuerpo `{"error": …}`."""
     from fastapi.exceptions import RequestValidationError
-    from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import JSONResponse
-
-    datos = (
-        gestor
-        if gestor is not None
-        else GestorSimulacionAPI(precalentar=True, max_corridas=max_corridas_entorno())
-    )
-    app = FastAPI(title="DesvioLab API", version=c.CONTRACT_VERSION)
-
-    limitador = limitador or LimitadorSolicitudes()
-    confiar_proxy = os.environ.get("DESVIOLAB_CONFIAR_PROXY", "").strip() == "1"
-
-    def cliente_de(request: Request) -> str:
-        """IP del cliente. Tras un proxy de confianza (DESVIOLAB_CONFIAR_PROXY=1), la última de
-        X-Forwarded-For, que es la que añade el proxy; sin él, todo el tráfico del proxy comparte cubeta."""
-        if confiar_proxy:
-            reenviada = request.headers.get("x-forwarded-for", "")
-            if reenviada.strip():
-                return reenviada.split(",")[-1].strip()[:64]
-        return request.client.host if request.client else "desconocido"
-
-    @app.middleware("http")
-    async def limites_y_version(request: Request, call_next: Any) -> Any:
-        ruta = request.url.path
-        cabeceras = {"X-Contract-Version": c.CONTRACT_VERSION} if ruta.startswith("/api/") else {}
-        if ruta.startswith("/api/") and request.method != "OPTIONS":
-            largo = request.headers.get("content-length")
-            if largo is not None and (not largo.isdigit() or int(largo) > MAX_BYTES_CUERPO):
-                return JSONResponse(
-                    {"error": "Cuerpo de la solicitud demasiado grande"}, 413, headers=cabeceras
-                )
-            try:
-                limitador.consumir(cliente_de(request), COSTO_SOLICITUD.get(ruta, 1))
-            except LimiteExcedido as exc:
-                return JSONResponse(
-                    {"error": str(exc)}, 429, headers={**cabeceras, "Retry-After": str(exc.reintentar_s)}
-                )
-        response = await call_next(request)
-        for clave, valor in cabeceras.items():
-            response.headers[clave] = valor
-        return response
-
-    # CORS se añade después para que envuelva también las respuestas 413/429 del límite
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=origenes_cors(),
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", CABECERA_SESION],
-        expose_headers=["X-Contract-Version", "Retry-After"],
-    )
 
     @app.exception_handler(c.ContratoInvalido)
     async def manejar_contrato_invalido(_request: Request, exc: c.ContratoInvalido) -> JSONResponse:
@@ -533,6 +491,56 @@ def create_app(
     async def manejar_no_encontrado(_request: Request, exc: RecursoNoEncontrado) -> JSONResponse:
         return JSONResponse({"error": f"No existe el recurso {exc.recurso}"}, status_code=404)
 
+
+def create_app(
+    gestor: GestorSimulacionAPI | None = None, limitador: LimitadorSolicitudes | None = None
+) -> Any:
+    from fastapi import Body, FastAPI
+    from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import JSONResponse
+
+    datos = (
+        gestor
+        if gestor is not None
+        else GestorSimulacionAPI(precalentar=True, max_corridas=max_corridas_entorno())
+    )
+    app = FastAPI(title="DesvioLab API", version=c.CONTRACT_VERSION)
+
+    limitador = limitador or LimitadorSolicitudes()
+    confiar_proxy = os.environ.get("DESVIOLAB_CONFIAR_PROXY", "").strip() == "1"
+
+    @app.middleware("http")
+    async def limites_y_version(request: Request, call_next: Any) -> Any:
+        ruta = request.url.path
+        cabeceras = {"X-Contract-Version": c.CONTRACT_VERSION} if ruta.startswith("/api/") else {}
+        if ruta.startswith("/api/") and request.method != "OPTIONS":
+            largo = request.headers.get("content-length")
+            if largo is not None and (not largo.isdigit() or int(largo) > MAX_BYTES_CUERPO):
+                return JSONResponse(
+                    {"error": "Cuerpo de la solicitud demasiado grande"}, 413, headers=cabeceras
+                )
+            try:
+                limitador.consumir(cliente_de_solicitud(request, confiar_proxy), COSTO_SOLICITUD.get(ruta, 1))
+            except LimiteExcedido as exc:
+                return JSONResponse(
+                    {"error": str(exc)}, 429, headers={**cabeceras, "Retry-After": str(exc.reintentar_s)}
+                )
+        response = await call_next(request)
+        for clave, valor in cabeceras.items():
+            response.headers[clave] = valor
+        return response
+
+    # CORS se añade después para que envuelva también las respuestas 413/429 del límite
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origenes_cors(),
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", CABECERA_SESION],
+        expose_headers=["X-Contract-Version", "Retry-After"],
+    )
+
+    _registrar_manejadores_errores(app)
+
     @app.get("/api/salud")
     def salud() -> dict[str, Any]:
         return {"ok": True, "version": c.CONTRACT_VERSION}
@@ -543,7 +551,7 @@ def create_app(
 
     @app.post("/api/sesiones")
     def post_sesiones(request: Request) -> c.SesionSala:
-        return datos.crear_sesion(cliente_de(request))
+        return datos.crear_sesion(cliente_de_solicitud(request, confiar_proxy))
 
     @app.post("/api/simular")
     def post_simular(request: Request, cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008

@@ -59,7 +59,7 @@ from sim_core.params import (
     obtener_producto,
 )
 
-MotivoEscalamiento = Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona"]
+MotivoEscalamiento = Literal["sin_respuesta_2h", "a_menos_de_10km_pamplona", "segundo_rechazo"]
 
 
 def hay_alerta_activa(
@@ -401,18 +401,7 @@ class ControladorEstrategia:
         if self.estrategia == "E2":
             # E2: Regla automática (Industria 4.0) -> desvía de inmediato cuando Q_est < Q_d
             if q_est_actual < self.q_d and latches.activar_desvio(x_km):
-                dec = DecisionOperador(
-                    lote_id=self.lote_id,
-                    t_alerta_h=round(t_h, 6),
-                    t_decision_h=round(t_h, 6),
-                    accion_recomendada=None,
-                    accion_tomada="desviar",
-                    actor="regla",
-                    retardo_h=0.0,
-                    escalado=False,
-                    motivo_escalamiento=None,
-                    confianza_operador=None,
-                )
+                dec = self._decision_regla(t_h, None)
                 self.decisiones.append(dec)
                 eventos.append(
                     Evento(
@@ -495,20 +484,7 @@ class ControladorEstrategia:
             )
         )
         if rec.accion == "desviar" and latches.activar_desvio(x_km):
-            self.decisiones.append(
-                DecisionOperador(
-                    lote_id=self.lote_id,
-                    t_alerta_h=round(t_h, 6),
-                    t_decision_h=round(t_h, 6),
-                    accion_recomendada="desviar",
-                    accion_tomada="desviar",
-                    actor="regla",
-                    retardo_h=0.0,
-                    escalado=False,
-                    motivo_escalamiento=None,
-                    confianza_operador=None,
-                )
-            )
+            self.decisiones.append(self._decision_regla(t_h, "desviar"))
             eventos.append(
                 Evento(
                     t_h=round(t_h, 6),
@@ -599,6 +575,111 @@ class ControladorEstrategia:
         else:
             self.accion_rechazada, self.rechazos_consecutivos = accion_recomendada, 1
 
+    def _decision_regla(self, t_h: float, accion_recomendada: Accion | None) -> DecisionOperador:
+        """Desvío inmediato de una regla automática (E2 sin recomendación; E2R con «desviar»)."""
+        return DecisionOperador(
+            lote_id=self.lote_id,
+            t_alerta_h=round(t_h, 6),
+            t_decision_h=round(t_h, 6),
+            accion_recomendada=accion_recomendada,
+            accion_tomada="desviar",
+            actor="regla",
+            retardo_h=0.0,
+            escalado=False,
+            motivo_escalamiento=None,
+            confianza_operador=None,
+        )
+
+    def _decision_supervisor(
+        self,
+        t_alerta: float,
+        t_h: float,
+        rec: RecomendacionAgente,
+        retardo: float,
+        motivo: MotivoEscalamiento,
+    ) -> DecisionOperador:
+        """Escalamiento: el supervisor aplica la recomendación del agente (SUPUESTO, CLAUDE.md §6)."""
+        return DecisionOperador(
+            lote_id=self.lote_id,
+            t_alerta_h=round(t_alerta, 6),
+            t_decision_h=round(t_h, 6),
+            accion_recomendada=rec.accion,
+            accion_tomada=rec.accion,
+            actor="supervisor",
+            retardo_h=round(retardo, 6),
+            escalado=True,
+            motivo_escalamiento=motivo,
+            confianza_operador=round(self.confianza_operador, 4),
+            aceptada=True,
+        )
+
+    def _validar_decision_humana(
+        self, forzada: DecisionOperador, rec: RecomendacionAgente, t_alerta: float
+    ) -> None:
+        """Una decisión de la Sala debe responder a su ciclo (t12a) y ser coherente con el rechazo (t48a)."""
+        numero = self.indice_forzada + 1
+        if abs(float(forzada.t_alerta_h) - t_alerta) > _TOL_T_ALERTA_H:
+            raise ContratoInvalido(
+                f"La decisión interactiva {numero} tiene t_alerta_h={forzada.t_alerta_h}, pero su ciclo "
+                f"de decisión se abrió en t={t_alerta:.4f} h"
+            )
+        if forzada.accion_recomendada not in (None, rec.accion):
+            raise ContratoInvalido(
+                f"La decisión interactiva {numero} no coincide con la recomendación del agente ('{rec.accion}')"
+            )
+        if forzada.aceptada is not None and forzada.accion_tomada != accion_segun_respuesta(
+            rec.accion, forzada.aceptada, self.rechazo
+        ):
+            raise ContratoInvalido(
+                f"La decisión interactiva {numero} ({'acepta' if forzada.aceptada else 'rechaza'} "
+                f"'{rec.accion}') debe ejecutar "
+                f"'{accion_segun_respuesta(rec.accion, forzada.aceptada, self.rechazo)}' con el modo "
+                f"de rechazo '{self.rechazo}' (CLAUDE.md §6)"
+            )
+
+    def _resolver_decision_humana(
+        self,
+        t_h: float,
+        x_km: float,
+        rec: RecomendacionAgente,
+        t_alerta: float,
+        latches: Latches,
+        eventos: list[Evento],
+    ) -> None:
+        """Caso A: decisión interactiva inyectada desde la web (POST /api/decision)."""
+        forzada = self.decision_forzada
+        assert forzada is not None
+        if t_h < float(forzada.t_decision_h) - 1e-9:
+            return
+        self._validar_decision_humana(forzada, rec, t_alerta)
+        dec = DecisionOperador(
+            lote_id=self.lote_id,
+            t_alerta_h=round(t_alerta, 6),
+            t_decision_h=round(t_h, 6),
+            accion_recomendada=rec.accion,
+            accion_tomada=forzada.accion_tomada,
+            actor=forzada.actor,
+            retardo_h=round(max(0.0, t_h - t_alerta), 6),
+            escalado=forzada.escalado,
+            motivo_escalamiento=forzada.motivo_escalamiento,
+            confianza_operador=(
+                forzada.confianza_operador
+                if forzada.confianza_operador is not None
+                else round(self.confianza_operador, 4)
+            ),
+            aceptada=forzada.aceptada,
+        )
+        self.decision_forzada = None
+        self.indice_forzada += 1
+        if dec.actor == "operador":
+            # T-48: con `aceptada` el rechazo es explícito (con "statu_quo", rechazar "continuar"
+            # ejecuta "continuar"); sin ella se deduce de la acción, como antes.
+            rechazo = (
+                not dec.aceptada if dec.aceptada is not None else dec.accion_tomada != dec.accion_recomendada
+            )
+            self._registrar_respuesta_operador(dec.accion_recomendada, rechazo=rechazo)
+        self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+
     def _intentar_resolver_decision_e3(
         self,
         t_h: float,
@@ -617,58 +698,8 @@ class ControladorEstrategia:
         rec = self.recomendacion_pendiente
         t_alerta = self.t_alerta_pendiente_h
 
-        # Caso A: Decisión interactiva inyectada desde la web (POST /api/decision)
         if self.decision_forzada is not None:
-            if t_h >= float(self.decision_forzada.t_decision_h) - 1e-9:
-                forzada = self.decision_forzada
-                numero = self.indice_forzada + 1
-                if abs(float(forzada.t_alerta_h) - t_alerta) > _TOL_T_ALERTA_H:
-                    raise ContratoInvalido(
-                        f"La decisión interactiva {numero} tiene t_alerta_h={forzada.t_alerta_h}, pero su ciclo "
-                        f"de decisión se abrió en t={t_alerta:.4f} h"
-                    )
-                if forzada.accion_recomendada not in (None, rec.accion):
-                    raise ContratoInvalido(
-                        f"La decisión interactiva {numero} no coincide con la recomendación del agente ('{rec.accion}')"
-                    )
-                if forzada.aceptada is not None and forzada.accion_tomada != accion_segun_respuesta(
-                    rec.accion, forzada.aceptada, self.rechazo
-                ):
-                    raise ContratoInvalido(
-                        f"La decisión interactiva {numero} ({'acepta' if forzada.aceptada else 'rechaza'} "
-                        f"'{rec.accion}') debe ejecutar "
-                        f"'{accion_segun_respuesta(rec.accion, forzada.aceptada, self.rechazo)}' con el modo "
-                        f"de rechazo '{self.rechazo}' (CLAUDE.md §6)"
-                    )
-                dec = DecisionOperador(
-                    lote_id=self.lote_id,
-                    t_alerta_h=round(t_alerta, 6),
-                    t_decision_h=round(t_h, 6),
-                    accion_recomendada=rec.accion,
-                    accion_tomada=self.decision_forzada.accion_tomada,
-                    actor=self.decision_forzada.actor,
-                    retardo_h=round(max(0.0, t_h - t_alerta), 6),
-                    escalado=self.decision_forzada.escalado,
-                    motivo_escalamiento=self.decision_forzada.motivo_escalamiento,
-                    confianza_operador=(
-                        self.decision_forzada.confianza_operador
-                        if self.decision_forzada.confianza_operador is not None
-                        else round(self.confianza_operador, 4)
-                    ),
-                    aceptada=self.decision_forzada.aceptada,
-                )
-                self.decision_forzada = None
-                self.indice_forzada += 1
-                if dec.actor == "operador":
-                    # T-48: con `aceptada` el rechazo es explícito (con "statu_quo", rechazar "continuar"
-                    # ejecuta "continuar"); sin ella se deduce de la acción, como antes.
-                    rechazo = (
-                        not dec.aceptada
-                        if dec.aceptada is not None
-                        else dec.accion_tomada != dec.accion_recomendada
-                    )
-                    self._registrar_respuesta_operador(dec.accion_recomendada, rechazo=rechazo)
-                self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
+            self._resolver_decision_humana(t_h, x_km, rec, t_alerta, latches, eventos)
             return
 
         # Caso B: Escalamiento por cercanía a Pamplona (< 10 km antes de llegar a Pamplona sin decisión)
@@ -681,44 +712,19 @@ class ControladorEstrategia:
             return
 
         retardo_real = max(0.0, t_h - t_alerta)
-
+        motivo: MotivoEscalamiento | None = None
         if cerca_pamplona and (
             self.t_resolucion_programada_h is None
             or t_h < self.t_resolucion_programada_h - 1e-7
             or self.tau_h_operador > retardo_real + 1e-7
         ):
             # Escalamiento al supervisor por estar a < 10 km de Pamplona sin decisión
-            dec = DecisionOperador(
-                lote_id=self.lote_id,
-                t_alerta_h=round(t_alerta, 6),
-                t_decision_h=round(t_h, 6),
-                accion_recomendada=rec.accion,
-                accion_tomada=rec.accion,
-                actor="supervisor",
-                retardo_h=round(retardo_real, 6),
-                escalado=True,
-                motivo_escalamiento="a_menos_de_10km_pamplona",
-                confianza_operador=round(self.confianza_operador, 4),
-                aceptada=True,
-            )
-            self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
-            return
-
-        if self.tau_h_operador > ESCALAMIENTO_TIEMPO_MAX_H:
+            motivo = "a_menos_de_10km_pamplona"
+        elif self.tau_h_operador > ESCALAMIENTO_TIEMPO_MAX_H:
             # Escalamiento al supervisor tras 2 h sin respuesta del operador
-            dec = DecisionOperador(
-                lote_id=self.lote_id,
-                t_alerta_h=round(t_alerta, 6),
-                t_decision_h=round(t_h, 6),
-                accion_recomendada=rec.accion,
-                accion_tomada=rec.accion,
-                actor="supervisor",
-                retardo_h=round(retardo_real, 6),
-                escalado=True,
-                motivo_escalamiento="sin_respuesta_2h",
-                confianza_operador=round(self.confianza_operador, 4),
-                aceptada=True,
-            )
+            motivo = "sin_respuesta_2h"
+        if motivo is not None:
+            dec = self._decision_supervisor(t_alerta, t_h, rec, retardo_real, motivo)
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
 
@@ -734,30 +740,16 @@ class ControladorEstrategia:
         if not acepta and self.accion_rechazada == rec.accion and self.rechazos_consecutivos >= 1:
             # Segundo rechazo consecutivo de la misma recomendación: decide el supervisor (CLAUDE.md §6)
             self.accion_rechazada, self.rechazos_consecutivos = None, 0
-            dec = DecisionOperador(
-                lote_id=self.lote_id,
-                t_alerta_h=round(t_alerta, 6),
-                t_decision_h=round(t_h, 6),
-                accion_recomendada=rec.accion,
-                accion_tomada=rec.accion,
-                actor="supervisor",
-                retardo_h=round(retardo_real, 6),
-                escalado=True,
-                motivo_escalamiento="segundo_rechazo",
-                confianza_operador=round(self.confianza_operador, 4),
-                aceptada=True,
-            )
+            dec = self._decision_supervisor(t_alerta, t_h, rec, retardo_real, "segundo_rechazo")
             self._aplicar_decision_e3(dec, x_km=x_km, latches=latches, eventos=eventos)
             return
-
-        accion_tomada = accion_segun_respuesta(rec.accion, acepta, self.rechazo)
 
         dec = DecisionOperador(
             lote_id=self.lote_id,
             t_alerta_h=round(t_alerta, 6),
             t_decision_h=round(t_h, 6),
             accion_recomendada=rec.accion,
-            accion_tomada=accion_tomada,
+            accion_tomada=accion_segun_respuesta(rec.accion, acepta, self.rechazo),
             actor="operador",
             retardo_h=round(retardo_real, 6),
             escalado=False,
