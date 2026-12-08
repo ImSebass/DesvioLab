@@ -124,6 +124,7 @@ def test_cliente_http_envia_limite_y_cuenta_uso_por_llamada(
         }
         return _RespuestaFalsa(json.dumps(datos).encode())
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", urlopen_falso)
     presupuesto = PresupuestoLLM(1.0, 1.0, 1.0, 2_000, 512)
     detalle: dict = {}
@@ -140,6 +141,7 @@ def test_respuesta_http_que_no_es_objeto_cae_al_sustituto(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia-123456")
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(
         agent_llm.urllib.request, "urlopen", lambda req, timeout=None: _RespuestaFalsa(b"[1, 2]")
     )

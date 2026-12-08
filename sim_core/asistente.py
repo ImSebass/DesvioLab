@@ -34,6 +34,7 @@ from typing import Any
 from sim_core.agent_llm import HOST_GEMINI, URL_INVALIDA, sanear_url, tokens_facturables
 from sim_core.contracts import ContratoInvalido, PreguntaSala, RespuestaSala, ResultadoCorrida
 from sim_core.disruptions import muestrear_corrida
+from sim_core.entorno import exigir_salida_permitida
 from sim_core.model import calcular_k, q_est_reporte, q_estimada_en_pamplona
 from sim_core.params import ALPHA, L_KM, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, V0_KMH, obtener_producto
 from sim_core.privacidad import huella, modo_registro_sala, purgar_jsonl, redactar, retencion_dias, seudonimo
@@ -385,6 +386,7 @@ def llamar_chat_openai_compatible(
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {clave}"},
         method="POST",
     )
+    exigir_salida_permitida(sanear_url(url))
     with urllib.request.urlopen(req, timeout=TIMEOUT_CHAT_S) as resp:
         datos = json.loads(resp.read().decode("utf-8"))
     # I3 (Codex lote 5): validar la estructura antes de leerla; una forma inesperada es un ValueError

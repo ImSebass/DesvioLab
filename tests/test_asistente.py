@@ -37,6 +37,7 @@ def sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
     def prohibido(*_a: object, **_k: object) -> None:
         raise AssertionError("las pruebas del asistente no deben llamar a la red")
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(urllib.request, "urlopen", prohibido)
     for var in ("DESVIOLAB_CHAT_API_KEY", "DESVIOLAB_CHAT_API_URL", "DESVIOLAB_CHAT_MODEL"):
         monkeypatch.delenv(var, raising=False)
@@ -343,6 +344,7 @@ def test_cliente_http_formato_openai_y_gemini(monkeypatch: pytest.MonkeyPatch) -
         enviados.append(req)
         return Resp()
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(asis.urllib.request, "urlopen", falso_urlopen)
     monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "k")
     r = asis.llamar_chat_openai_compatible([{"role": "user", "content": "x"}], "gpt-4o-mini", 0.2, 400)
@@ -377,6 +379,7 @@ def test_agente_de_decision_con_gemini_omite_seed(monkeypatch: pytest.MonkeyPatc
         enviados.append(json.loads(req.data))  # type: ignore[arg-type]
         return Resp()
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", falso_urlopen)
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "k")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", URL_GEMINI_OPENAI)
@@ -472,6 +475,7 @@ def test_agente_registra_tokens_del_proveedor(monkeypatch: pytest.MonkeyPatch, t
                 }
             ).encode()
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", lambda *_a, **_k: Resp())
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "k")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", URL_GEMINI_OPENAI)
@@ -590,6 +594,7 @@ def test_i3_http_lista_es_error_proveedor(monkeypatch: pytest.MonkeyPatch) -> No
             self.close()
 
     monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "clave-ficticia-123456")
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: Resp(b"[1]"))
     with pytest.raises(ValueError):
         asis.llamar_chat_openai_compatible([], "m", 0.2, 10)
@@ -610,6 +615,7 @@ def test_i7_tokens_de_salida_incluyen_razonamiento(monkeypatch: pytest.MonkeyPat
         "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 160},
     }
     monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "clave-ficticia-123456")
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(
         urllib.request, "urlopen", lambda req, timeout=None: Resp(json.dumps(cuerpo).encode())
     )

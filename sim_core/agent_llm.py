@@ -35,6 +35,8 @@ from sim_core.contracts import (
     a_json,
     desde_dict,
 )
+from sim_core.entorno import cargar_env as _cargar_env_entorno
+from sim_core.entorno import exigir_salida_permitida
 from sim_core.presupuesto import PresupuestoAgotado, PresupuestoLLM
 from sim_core.privacidad import redactar
 
@@ -63,17 +65,8 @@ HOST_GEMINI = "generativelanguage.googleapis.com"
 
 
 def cargar_env() -> bool:
-    """Carga `.env` del directorio de trabajo (o de un padre) sin pisar variables ya definidas (T-05).
-
-    Requiere python-dotenv (extra `llm`); sin él no hace nada y las variables se leen del entorno.
-    Devuelve True si se cargó un archivo.
-    """
-    try:
-        from dotenv import find_dotenv, load_dotenv  # type: ignore[import-not-found]
-    except ImportError:
-        return False
-    ruta = find_dotenv(usecwd=True)
-    return bool(ruta) and load_dotenv(ruta, override=False)
+    """Carga `.env` sin pisar el entorno y sin permisos (`sim_core.entorno.cargar_env`, bloque C)."""
+    return _cargar_env_entorno()
 
 
 cargar_env()
@@ -279,6 +272,7 @@ def _llamar_api_openai_compatible(
         },
         method="POST",
     )
+    exigir_salida_permitida(sanear_url(url))
     with urllib.request.urlopen(req, timeout=_timeout_llm_s()) as resp:
         respuesta = json.loads(resp.read().decode("utf-8"))
     if not isinstance(respuesta, dict):

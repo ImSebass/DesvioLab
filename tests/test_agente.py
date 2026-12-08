@@ -255,6 +255,7 @@ def test_url_mal_formada_nunca_llega_completa_al_log(
 
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(
         agent_llm.urllib.request, "urlopen", lambda *a, **k: pytest.fail("no debe haber tráfico de red")
     )
@@ -358,6 +359,7 @@ def test_todos_los_puntos_de_log_usan_sanear_url(
         llamadas.append(str(getattr(req, "full_url", "")))
         raise agent_llm.urllib.error.URLError(f"no se pudo conectar con {url}")
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", transporte)
     agent_llm.limpiar_cache_llm()
     rec = agent_llm.recomendar_llm(estado, directorio_logs=tmp_path / "fallo", usar_cache=False)
