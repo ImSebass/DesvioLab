@@ -1,0 +1,16 @@
+# Bloqueos externos (estado al 2026-12-08)
+
+Lo que no puede resolverse desde el repositorio sin herramientas, personas, dinero o decisiones ajenas.
+
+| ID | Bloqueo | Qué lo destraba | Quién decide | Hallazgos |
+|---|---|---|---|---|
+| B-01 | Vensim y MATLAB/Simulink no están instalados | Instalar Vensim PLE y exportar el CSV nominal a `tests/fixtures/vensim/`; ejecutar `scripts/simulink/construir_diagrama_desviolab.m` en MATLAB | Equipo | H-06, H-07, DL-10 |
+| B-02 | PRISMA: bases con acceso institucional (Scopus, Web of Science) y cribado por dos revisores | Acceso de la biblioteca de la sede y dos personas del semillero | Equipo y docente | H-05, DL-11 |
+| B-03 | Calibración del agente con LLM de pago | Autorización económica expresa y un proveedor con cota de salida verificada (hoy solo `api.openai.com`); el preregistro T-52 está listo | Equipo | H-03, H-09, DL-13 |
+| B-04 | Sesiones con participantes | Consentimiento informado, aval ético institucional, facturación activa del proveedor del asistente (en el nivel gratuito el proveedor puede usar el contenido; L11) | Docente y comité | H-04, DL-14 |
+| B-05 | Licencia del código y de los datos | Decisión del equipo con el docente (ADR-05) | Equipo y docente | H-24 |
+| B-06 | Push, despliegue y publicación de esta rama | Autorización explícita: el programa prohibió push y despliegues. `render.yaml` cambió (proxy de confianza, registro mínimo) y solo tendrá efecto al desplegar | Equipo | DL-18 |
+| B-07 | Revisión de Codex y E2E de Antigravity del lote de consolidación | Punto de control; el script E2E necesita crear sesión (solicitud 15 del tablero) | Equipo | H-10, H-11, H-26 |
+
+**Riesgos residuales aceptados:** sesiones en memoria (un reinicio las cierra, H-20); tope diario del
+asistente agotable por un abuso distribuido (sin costo, H-02); los dos defectos numéricos menores de DL-09.
