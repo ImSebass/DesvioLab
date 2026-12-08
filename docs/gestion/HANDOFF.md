@@ -24,3 +24,4 @@ npm --prefix web run build
   sesión y la Sala usa las respuestas predefinidas; una web vieja contra la API nueva no puede registrar
   decisiones (401). Despliega las dos a la vez.
 - `DESVIOLAB_CONFIAR_PROXY=1` solo detrás de un proxy de confianza (Render lo es). En local, déjalo en 0.
+- La API local carga `.env`: con la clave del chat y `DESVIOLAB_PERMITIR_CHAT=1`, la Sala llama al proveedor real. Para probar sin llamadas externas, arranca con `DESVIOLAB_PERMITIR_CHAT=0`.
