@@ -1,0 +1,123 @@
+"""Privacidad de los registros (DL-06; hallazgos H-04 e I4 del lote 5 de Codex).
+
+- `redactar(texto)`: quita de un texto libre las credenciales configuradas en el entorno y las formas
+  habituales de clave (cabecera Bearer, `key=…`, prefijos `sk-` y `AIza`). Se aplica a todo texto que se
+  persiste, se muestra o se reutiliza (mensajes de error, respuestas del proveedor, resúmenes).
+- `seudonimo(valor)`: identificador estable dentro del proceso, no reversible, para los registros.
+- `modo_registro_sala()`: «minimo» (por defecto; sin texto literal) o «investigacion» (texto redactado).
+- `purgar_jsonl(ruta, dias)`: retención configurable de los registros JSONL.
+
+Nada de este módulo llama a la red.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+MARCA_REDACTADA = "[REDACTADO]"
+# Variables cuyo valor es una credencial (se redacta su valor literal donde aparezca)
+_SUFIJOS_SECRETOS = ("_API_KEY", "_KEY", "_TOKEN", "_SECRET", "_PASSWORD")
+_LARGO_MINIMO_SECRETO = 8
+_PATRONES = (
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}"),
+    re.compile(r"(?i)([?&](?:key|api_key|apikey|token|access_token)=)[^&\s\"']+"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{20,}"),
+)
+
+VAR_MODO_REGISTRO_SALA = "DESVIOLAB_SALA_REGISTRO"
+VAR_RETENCION_DIAS = "DESVIOLAB_REGISTROS_RETENCION_DIAS"
+VAR_SAL_SEUDONIMO = "DESVIOLAB_SAL_SEUDONIMO"
+MODOS_REGISTRO = ("minimo", "investigacion")
+
+# Sal por proceso si no se configura una: los seudónimos no se pueden enlazar entre reinicios.
+_SAL_PROCESO = secrets.token_bytes(32)
+
+
+def _secretos_configurados() -> list[str]:
+    valores = []
+    for nombre, valor in os.environ.items():
+        if (
+            nombre.upper().endswith(_SUFIJOS_SECRETOS)
+            and valor
+            and len(valor.strip()) >= _LARGO_MINIMO_SECRETO
+        ):
+            valores.append(valor.strip())
+    # Los más largos primero, para que un secreto que contiene a otro se redacte entero
+    return sorted(set(valores), key=len, reverse=True)
+
+
+def redactar(texto: str | None) -> str | None:
+    """Texto sin credenciales. Nunca lanza; None se devuelve tal cual."""
+    if texto is None:
+        return None
+    salida = str(texto)
+    for secreto in _secretos_configurados():
+        salida = salida.replace(secreto, MARCA_REDACTADA)
+    for patron in _PATRONES:
+        if patron.groups:
+            salida = patron.sub(lambda m: f"{m.group(1)}{MARCA_REDACTADA}", salida)
+        else:
+            salida = patron.sub(MARCA_REDACTADA, salida)
+    return salida
+
+
+def seudonimo(valor: str) -> str:
+    """HMAC-SHA256 truncado (16 hex) con la sal configurada o la del proceso."""
+    sal_env = os.environ.get(VAR_SAL_SEUDONIMO, "")
+    sal = sal_env.encode("utf-8") if len(sal_env) >= 16 else _SAL_PROCESO
+    return hmac.new(sal, valor.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+
+
+def huella(texto: str) -> str:
+    """SHA-256 del texto (permite deduplicar sin guardar el texto)."""
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def modo_registro_sala() -> str:
+    valor = os.environ.get(VAR_MODO_REGISTRO_SALA, "").strip().lower()
+    return valor if valor in MODOS_REGISTRO else "minimo"
+
+
+def retencion_dias() -> int | None:
+    try:
+        dias = int(os.environ.get(VAR_RETENCION_DIAS, "").strip())
+    except ValueError:
+        return None
+    return dias if dias > 0 else None
+
+
+def purgar_jsonl(ruta: Path, dias: int, ahora: datetime | None = None) -> int:
+    """Elimina las líneas con `timestamp` anterior a `dias`; devuelve cuántas quitó.
+
+    Las líneas sin `timestamp` legible se conservan (no se borra lo que no se puede fechar).
+    """
+    if not ruta.exists():
+        return 0
+    limite = (ahora or datetime.now(UTC)) - timedelta(days=dias)
+    conservadas: list[str] = []
+    quitadas = 0
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        try:
+            marca = datetime.fromisoformat(json.loads(linea)["timestamp"])
+            if marca.tzinfo is None:
+                marca = marca.replace(tzinfo=UTC)
+        except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+            conservadas.append(linea)
+            continue
+        if marca < limite:
+            quitadas += 1
+        else:
+            conservadas.append(linea)
+    if quitadas:
+        temporal = ruta.with_suffix(ruta.suffix + ".tmp")
+        temporal.write_text("".join(f"{x}\n" for x in conservadas), encoding="utf-8", newline="\n")
+        os.replace(temporal, ruta)
+    return quitadas
