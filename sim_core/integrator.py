@@ -65,6 +65,12 @@ class ResultadoIntegracion:
     latches: Latches
 
 
+# H-17 (DL-09): contador de recortes que cambian el valor más que la tolerancia (diagnóstico; no altera
+# el resultado). Lo lee tests/test_recortes.py.
+TOL_RECORTE = 1e-12
+RECORTES_ACTIVOS: dict[str, int] = {"q": 0}
+
+
 def paso_rk4(
     t_h: float,
     estado: Sequence[float],
@@ -140,7 +146,12 @@ def paso_rk4(
     for idx in (IDX_X, IDX_Y, IDX_I, IDX_Q, IDX_E, IDX_R, IDX_W, IDX_S_E, IDX_S_R):
         if nuevo[idx] < 0.0 and nuevo[idx] > -1e-12:
             nuevo[idx] = 0.0
-    nuevo[IDX_Q] = max(0.0, min(1.0, nuevo[IDX_Q]))
+    q_recortada = max(0.0, min(1.0, nuevo[IDX_Q]))
+    if abs(q_recortada - nuevo[IDX_Q]) > TOL_RECORTE:
+        # H-17: el recorte de Q no debería actuar nunca (dQ/dt = −k·Q mantiene Q en [0, 1]); se cuenta
+        # para que una prueba detecte si alguna vez oculta un error numérico.
+        RECORTES_ACTIVOS["q"] += 1
+    nuevo[IDX_Q] = q_recortada
     return nuevo
 
 
