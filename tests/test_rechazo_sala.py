@@ -106,16 +106,17 @@ def test_api_fija_la_accion_con_el_modo_por_defecto() -> None:
 
     gestor = GestorSimulacionAPI(precalentar=False)
     cliente = TestClient(create_app(gestor))
+    sesion = {"X-Sesion-DesvioLab": cliente.post("/api/sesiones").json()["sesion_id"]}
     for cfg, recomendada in ((CFG_CONTINUAR, "continuar"), (CFG_DESVIAR, "desviar")):
         base = gestor.ejecutar_simulacion(cfg)
         # La web envía la acción recomendada y aceptada = false; el servidor aplica «statu quo»
         cuerpo = a_dict(_humana(base, 0, aceptada=False, accion_tomada=recomendada))
-        r = cliente.post("/api/decision", json=cuerpo)
+        r = cliente.post("/api/decision", json=cuerpo, headers=sesion)
         assert r.status_code == 200, r.text
         d = r.json()["decisiones"][0]
         assert (d["accion_tomada"], d["aceptada"], d["actor"]) == ("continuar", False, "operador")
         # Repetir la misma decisión es idempotente
-        assert cliente.post("/api/decision", json=cuerpo).json()["decisiones"][0] == d
+        assert cliente.post("/api/decision", json=cuerpo, headers=sesion).json()["decisiones"][0] == d
 
 
 def test_operador_y_supervisor_simulados_registran_aceptada() -> None:

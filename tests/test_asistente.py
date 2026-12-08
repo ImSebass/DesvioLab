@@ -154,13 +154,14 @@ def test_gestor_limita_el_contexto_al_ciclo_pendiente(corrida_d3: ResultadoCorri
         precalentar=False, asistente=AsistenteSala(falso, permitir=True, directorio_logs=tmp_path)
     )
     gestor._guardar(corrida_d3)
-    r = gestor.preguntar_sala(_pregunta(corrida_d3))  # la web pide tf_h = 72 h
+    sesion = gestor.crear_sesion("prueba").sesion_id
+    r = gestor.preguntar_sala(_pregunta(corrida_d3, sesion=sesion))  # la web pide tf_h = 72 h
     assert r.ciclo == 0
     assert r.t_h == pytest.approx(_t_alerta(corrida_d3), abs=1e-3)
     usuario = falso.llamadas[0][0][1]["content"]
     assert '"tipo":"llegada_' not in usuario
     with pytest.raises(ContratoInvalido):
-        gestor.preguntar_sala(PreguntaSala(corrida_d3.run_id, -1.0, "s1", "hola"))
+        gestor.preguntar_sala(PreguntaSala(corrida_d3.run_id, -1.0, sesion, "hola"))
 
 
 @pytest.mark.parametrize("producto,accion", [("pollo", "desviar"), ("fresa", "continuar")])
@@ -400,6 +401,9 @@ def test_endpoint_sala_preguntar(corrida_d3: ResultadoCorrida, tmp_path: Path) -
     gestor._guardar(corrida_d3)
     cliente = TestClient(create_app(gestor))
     cuerpo = json.loads(a_json(_pregunta(corrida_d3)))
+    # DL-04 (H-02): una sesión inventada no tiene cupo; hay que pedirla al servidor
+    assert cliente.post("/api/sala/preguntar", json=cuerpo).status_code == 401
+    cuerpo["sesion_id"] = cliente.post("/api/sesiones").json()["sesion_id"]
     r = cliente.post("/api/sala/preguntar", json=cuerpo)
     assert r.status_code == 200 and r.headers["X-Contract-Version"] == CONTRACT_VERSION
     datos = r.json()

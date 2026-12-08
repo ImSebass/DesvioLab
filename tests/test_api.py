@@ -23,6 +23,13 @@ def cliente() -> TestClient:
     return TestClient(create_app(GestorSimulacionAPI(precalentar=False)))
 
 
+def _sesion(cliente: TestClient) -> dict[str, str]:
+    """DL-04: cabecera de una sesión interactiva emitida por el servidor."""
+    respuesta = cliente.post("/api/sesiones")
+    assert respuesta.status_code == 200
+    return {"X-Sesion-DesvioLab": respuesta.json()["sesion_id"]}
+
+
 def _config(**extra: object) -> dict[str, object]:
     base: dict[str, object] = {
         "producto": "fresa",
@@ -191,7 +198,9 @@ def test_recurso_inexistente_404(cliente: TestClient) -> None:
         "actor": "operador",
         "retardo_h": 1.0,
     }
-    assert cliente.post("/api/decision", json=decision).status_code == 404
+    # DL-04: sin sesión, 401; con sesión, la corrida inexistente es 404
+    assert cliente.post("/api/decision", json=decision).status_code == 401
+    assert cliente.post("/api/decision", json=decision, headers=_sesion(cliente)).status_code == 404
 
 
 def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -221,6 +230,7 @@ def test_decisiones_secuenciales(cliente: TestClient) -> None:
     )
     base = cliente.post("/api/simular", json=cuerpo).json()
     run_id = base["run_id"]
+    sesion = _sesion(cliente)
 
     def humana(ciclo: dict[str, object], accion: str) -> dict[str, object]:
         t_alerta = float(ciclo["t_alerta_h"])  # type: ignore[arg-type]
@@ -235,34 +245,32 @@ def test_decisiones_secuenciales(cliente: TestClient) -> None:
         }
 
     d1 = humana(base["decisiones"][0], "continuar")
-    paso1 = cliente.post("/api/decision", json=d1)
+    paso1 = cliente.post("/api/decision", json=d1, headers=sesion)
     assert paso1.status_code == 200
     # La web muestra la segunda recomendación tras la primera decisión
     ciclo2 = paso1.json()["decisiones"][1]
     assert any(r["t_h"] == ciclo2["t_alerta_h"] for r in paso1.json()["recomendaciones"])
 
     d2 = humana(ciclo2, "continuar")
-    paso2 = cliente.post("/api/decision", json=d2).json()
+    paso2 = cliente.post("/api/decision", json=d2, headers=sesion).json()
     assert paso2["decisiones"][1]["accion_tomada"] == "continuar"
     # Repetir una decisión ya registrada es idempotente: 200 exacto y la corrida no cambia
-    repetida = cliente.post("/api/decision", json=d2)
+    repetida = cliente.post("/api/decision", json=d2, headers=sesion)
     assert repetida.status_code == 200
     assert repetida.json() == paso2
-    assert cliente.get(f"/api/corridas/{paso2['run_id']}").json() == paso2
+    # DL-04 (H-01): la corrida global no cambia con las decisiones de una sesión
+    assert cliente.get(f"/api/corridas/{paso2['run_id']}").json() == base
 
     d3 = humana(paso2["decisiones"][2], "desviar")
-    final = cliente.post("/api/decision", json=d3).json()
+    final = cliente.post("/api/decision", json=d3, headers=sesion).json()
     assert final["estado"] == "rescatado"
-    assert cliente.get(f"/api/corridas/{run_id}").json() == final
     # Una decisión que no corresponde al siguiente ciclo → 422 y no se registra
-    assert (
-        cliente.post("/api/decision", json={**d3, "t_alerta_h": 150.0, "t_decision_h": 150.5}).status_code
-        == 422
-    )
-    assert cliente.get(f"/api/corridas/{run_id}").json() == final
-    # Re-simular la corrida reinicia la lista de decisiones
-    assert cliente.post("/api/simular", json=cuerpo).json() == base
-    assert cliente.post("/api/decision", json=d1).status_code == 200
+    otra = {**d3, "t_alerta_h": 150.0, "t_decision_h": 150.5}
+    assert cliente.post("/api/decision", json=otra, headers=sesion).status_code == 422
+    assert cliente.post("/api/decision", json=d3, headers=sesion).json() == final
+    # Re-simular la corrida con la sesión reinicia SOLO su lista de decisiones
+    assert cliente.post("/api/simular", json=cuerpo, headers=sesion).json() == base
+    assert cliente.post("/api/decision", json=d1, headers=sesion).status_code == 200
 
 
 def test_error_interno_lleva_cabecera_de_version(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -421,26 +429,27 @@ def test_simular_decidir_y_reanudar(cliente: TestClient) -> None:
         "t_decision_h": simulada["t_alerta_h"] + 0.5,
         "retardo_h": 0.5,
     }
-    primera = cliente.post("/api/decision", json=decision)
+    sesion = _sesion(cliente)
+    primera = cliente.post("/api/decision", json=decision, headers=sesion)
     assert primera.status_code == 200
     reanudada = primera.json()
     assert reanudada["run_id"] == corrida["run_id"]
     assert reanudada["decisiones"][0]["actor"] == "operador"
-    assert cliente.get(f"/api/corridas/{corrida['run_id']}").json() == reanudada
+    assert cliente.get(f"/api/corridas/{corrida['run_id']}").json() == corrida
     # Repetida: 200 exacto, misma corrida, sin re-simular (CLAUDE.md §6)
-    repetida = cliente.post("/api/decision", json=decision)
+    repetida = cliente.post("/api/decision", json=decision, headers=sesion)
     assert repetida.status_code == 200
     assert repetida.json() == reanudada
-    assert cliente.get(f"/api/corridas/{corrida['run_id']}").json() == reanudada
     # Decisión que no corresponde a ningún ciclo: 422
     otra = {
         **decision,
         "t_alerta_h": decision["t_alerta_h"] + 5.0,
         "t_decision_h": decision["t_alerta_h"] + 5.5,
     }
-    assert cliente.post("/api/decision", json=otra).status_code == 422
+    assert cliente.post("/api/decision", json=otra, headers=sesion).status_code == 422
     # Decisión para una corrida inexistente: 404
-    assert cliente.post("/api/decision", json={**decision, "lote_id": "no-existe"}).status_code == 404
+    inexistente = {**decision, "lote_id": "no-existe"}
+    assert cliente.post("/api/decision", json=inexistente, headers=sesion).status_code == 404
 
 
 def test_precalentado_y_app_del_modulo() -> None:

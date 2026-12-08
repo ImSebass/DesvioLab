@@ -9,8 +9,14 @@ Endpoints (base `/api`):
 - GET  `/api/experimentos/{producto}`-> `ResultadoExperimento`
 - GET  `/api/confianza/{producto}`   -> `CampanaConfianza`
 - POST `/api/agente/recomendar`      -> `RecomendacionAgente`
-- POST `/api/decision`               -> `ResultadoCorrida`
+- POST `/api/sesiones`               -> `SesionSala` (1.8.0)
+- POST `/api/decision`               -> `ResultadoCorrida` (cabecera X-Sesion-DesvioLab obligatoria)
+- POST `/api/sala/preguntar`         -> `RespuestaSala` (sesión emitida por el servidor)
 - GET  `/api/telemetria/{run_id}`    -> `MensajeTelemetria[]`
+
+DL-04 (H-01, H-12, H-20): las decisiones humanas viven en la sesión, nunca en la corrida global; el servidor
+fija la acción, el actor y el escalamiento (el navegador solo dice si aceptó); hay límite de solicitudes por
+cliente, de tamaño del cuerpo, de sesiones y de simulaciones simultáneas.
 """
 
 from __future__ import annotations
@@ -19,7 +25,7 @@ import dataclasses
 import os
 import re
 from collections import OrderedDict
-from threading import RLock
+from threading import BoundedSemaphore, RLock
 from typing import Any
 
 from sim_core import contracts as c
@@ -27,12 +33,31 @@ from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.asistente import AsistenteSala
 from sim_core.experiments import ejecutar_experimento
 from sim_core.export import RUTA_DATA_WEB_DEFAULT, config_corrida_referencia
-from sim_core.params import MODO_RECHAZO_OPERADOR_DEFAULT, REPLICA_MAX, SEMILLA_BASE_DEFAULT
+from sim_core.params import (
+    ESCALAMIENTO_DIST_PAMPLONA_KM,
+    ESCALAMIENTO_TIEMPO_MAX_H,
+    L_P_KM,
+    MODO_RECHAZO_OPERADOR_DEFAULT,
+    REPLICA_MAX,
+    SEMILLA_BASE_DEFAULT,
+)
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
+from sim_core.sesiones import (
+    GestorSesiones,
+    LimitadorSolicitudes,
+    LimiteExcedido,
+    ServidorOcupado,
+    SesionInvalida,
+)
 from sim_core.simulate import resumir_corrida, simular
 from sim_core.strategies import accion_segun_respuesta
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
+
+try:  # FastAPI resuelve las anotaciones de los endpoints en el ámbito del módulo
+    from fastapi import Request
+except ImportError:  # sin el extra `api`, el gestor sigue disponible
+    Request = Any  # type: ignore[assignment,misc]
 
 _PATRON_RUN_ID = re.compile(r"^(fresa|lechuga|res|pollo)-(D[0-4])-(E1|E2R|E2|E3)-r(\d+)$")
 
@@ -53,6 +78,14 @@ ORIGENES_LOCALES = (
 _PATRON_ORIGEN = re.compile(r"^https?://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::\d{1,5})?$")
 # Mínimo de corridas en memoria: las 81 del precalentado más margen para la Sala
 MIN_CORRIDAS_MEMORIA = 100
+# DL-04: cabecera de la sesión interactiva, tamaño máximo del cuerpo y simulaciones simultáneas
+CABECERA_SESION = "X-Sesion-DesvioLab"
+MAX_BYTES_CUERPO = 64 * 1024
+MAX_SIMULACIONES_SIMULTANEAS = 2
+ESPERA_SIMULACION_S = 30.0
+# Costo en fichas de cada solicitud (cubeta por cliente, sim_core/sesiones.py)
+COSTO_SOLICITUD = {"/api/simular": 10, "/api/decision": 10, "/api/sala/preguntar": 5, "/api/sesiones": 20}
+_TOL_IDEMPOTENCIA_H = 1e-6
 
 
 def origenes_cors() -> list[str]:
@@ -132,13 +165,16 @@ class GestorSimulacionAPI:
         precalentar: bool = True,
         max_corridas: int = MAX_CORRIDAS_MEMORIA,
         asistente: AsistenteSala | None = None,
+        sesiones: GestorSesiones | None = None,
+        max_simulaciones: int = MAX_SIMULACIONES_SIMULTANEAS,
     ) -> None:
         self.candado = RLock()
+        # DL-04 (H-01): las decisiones humanas viven en sesiones aisladas, no en la corrida global
+        self.sesiones = sesiones or GestorSesiones()
+        self._simulaciones = BoundedSemaphore(max(1, int(max_simulaciones)))
         self.parametros = dict(CATALOGO_PRODUCTOS)
         self.max_corridas = int(max_corridas)
         self.corridas: OrderedDict[str, c.ResultadoCorrida] = OrderedDict()
-        # t12b: decisiones humanas de cada corrida, en orden (CLAUDE.md §6, modo interactivo)
-        self.decisiones_registradas: dict[str, list[c.DecisionOperador]] = {}
         self.experimentos_cache: dict[c.ProductoId, c.ResultadoExperimento] = {}
         self.confianza_cache: dict[c.ProductoId, c.CampanaConfianza] = {}
         # T-47: asistente conversacional de la Sala IA (no decide ni cambia corridas)
@@ -163,6 +199,23 @@ class GestorSimulacionAPI:
         # Corrida de referencia fresa-D3-E3-r007 usada por las vistas de ejemplo (semilla 42 + 7)
         self._guardar(simular(config_corrida_referencia()))
 
+    def _simular(self, config: c.ConfigCorrida, **opciones: Any) -> c.ResultadoCorrida:
+        """H-12: como máximo `max_simulaciones` a la vez; si no hay hueco en 30 s, 503."""
+        if not self._simulaciones.acquire(timeout=ESPERA_SIMULACION_S):
+            raise ServidorOcupado("El simulador está ocupado; inténtalo de nuevo en unos segundos")
+        try:
+            return simular(config, **opciones)
+        finally:
+            self._simulaciones.release()
+
+    def crear_sesion(self, cliente: str) -> c.SesionSala:
+        sesion = self.sesiones.crear(cliente)
+        return c.SesionSala(
+            sesion_id=sesion.sesion_id,
+            expira_en_s=int(self.sesiones.ttl_s),
+            preguntas_por_sesion=self.asistente._limite(),
+        )
+
     def _verificar_sin_colision(self, corrida: c.ResultadoCorrida) -> None:
         """Una corrida nunca reemplaza a otra con distinta configuración (FIX02, CLAUDE.md §5)."""
         previa = self.corridas.get(corrida.run_id)
@@ -176,19 +229,24 @@ class GestorSimulacionAPI:
             self.corridas[corrida.run_id] = corrida
             self.corridas.move_to_end(corrida.run_id)
             while len(self.corridas) > self.max_corridas:
-                expulsada, _ = self.corridas.popitem(last=False)
-                self.decisiones_registradas.pop(expulsada, None)
+                self.corridas.popitem(last=False)
 
-    def ejecutar_simulacion(self, config: c.ConfigCorrida) -> c.ResultadoCorrida:
+    def ejecutar_simulacion(
+        self, config: c.ConfigCorrida, sesion_id: str | None = None
+    ) -> c.ResultadoCorrida:
         if config.usar_llm and not llm_permitido():
             raise c.ContratoInvalido(
                 f"usar_llm=true está deshabilitado en la API; se habilita con {VAR_PERMITIR_LLM}=1"
             )
-        corrida = simular(config)
+        sesion = self.sesiones.obtener(sesion_id) if sesion_id else None
+        corrida = self._simular(config)
         with self.candado:
             self._verificar_sin_colision(corrida)
-            self.decisiones_registradas.pop(corrida.run_id, None)
             self._guardar(corrida)
+        if sesion is not None:
+            # Simular de nuevo la misma corrida reinicia SOLO las decisiones de esta sesión (CLAUDE.md §6)
+            with sesion.candado:
+                sesion.reiniciar(corrida.run_id)
         return corrida
 
     def obtener_corrida(self, run_id: str) -> c.ResultadoCorrida:
@@ -211,7 +269,7 @@ class GestorSimulacionAPI:
                 semilla=SEMILLA_BASE_DEFAULT + rep,
                 replica=rep,
             )
-            corrida = simular(cfg)
+            corrida = self._simular(cfg)
             self._guardar(corrida)
             return corrida
 
@@ -232,42 +290,83 @@ class GestorSimulacionAPI:
                 and (estrategia is None or r.config.estrategia == estrategia)
             ]
 
-    def aplicar_decision(self, decision: c.DecisionOperador) -> c.ResultadoCorrida:
-        """Agrega la decisión humana al siguiente ciclo de decisión de la corrida y la re-simula.
+    def aplicar_decision(self, decision: c.DecisionOperador, sesion_id: str | None) -> c.ResultadoCorrida:
+        """Agrega la decisión humana al siguiente ciclo de la corrida **de esta sesión** y la re-simula.
 
-        Repetir una decisión ya registrada es idempotente. Si la decisión no corresponde al
-        siguiente ciclo, `simular` la rechaza (ContratoInvalido → 422) y no se registra.
+        DL-04: la corrida global (`run_id`) no cambia; dos sesiones del mismo lote no se afectan. Repetir
+        una decisión ya registrada devuelve la corrida confirmada (idempotente, también con
+        `accion_recomendada = null`; I5 del lote 5). Si la decisión no corresponde al siguiente ciclo,
+        `simular` la rechaza (ContratoInvalido → 422) y no se registra.
         """
-        with self.candado:
-            actual = self.obtener_corrida(decision.lote_id)
-            previas = self.decisiones_registradas.get(decision.lote_id, [])
-            decision = self._normalizar_respuesta(actual, decision, len(previas))
-            if decision in previas:
+        sesion = self.sesiones.obtener(sesion_id)
+        base = self.obtener_corrida(decision.lote_id)
+        with sesion.candado:
+            actual = sesion.corridas.get(decision.lote_id, base)
+            previas = sesion.decisiones.get(decision.lote_id, [])
+            if any(self._misma_decision(decision, previa) for previa in previas):
                 return actual
-
-            lista = [*previas, decision]
-            corrida_actualizada = simular(actual.config, decisiones_operador=lista)
-            self._guardar(corrida_actualizada)
-            self.decisiones_registradas[corrida_actualizada.run_id] = lista
+            normalizada = self._normalizar_respuesta(actual, decision, len(previas))
+            lista = [*previas, normalizada]
+            corrida_actualizada = self._simular(actual.config, decisiones_operador=lista)
+            sesion.guardar(corrida_actualizada, lista)
             return corrida_actualizada
+
+    @staticmethod
+    def _misma_decision(nueva: c.DecisionOperador, registrada: c.DecisionOperador) -> bool:
+        """I5: un reintento se reconoce por su ciclo y su respuesta, antes de inferir nada del ciclo siguiente."""
+        if abs(nueva.t_alerta_h - registrada.t_alerta_h) > _TOL_IDEMPOTENCIA_H:
+            return False
+        if abs(nueva.t_decision_h - registrada.t_decision_h) > _TOL_IDEMPOTENCIA_H:
+            return False
+        if nueva.accion_recomendada not in (None, registrada.accion_recomendada):
+            return False
+        if nueva.aceptada is not None:
+            return nueva.aceptada == registrada.aceptada
+        return nueva.accion_tomada == registrada.accion_tomada
 
     @staticmethod
     def _normalizar_respuesta(
         corrida: c.ResultadoCorrida, decision: c.DecisionOperador, k: int
     ) -> c.DecisionOperador:
-        """T-48 (CLAUDE.md §6): con `aceptada`, la acción la fija el servidor con el modo por defecto.
+        """El servidor es la autoridad de la acción, el actor y el escalamiento (DL-07, H-11).
 
-        La web solo dice si el humano aceptó o rechazó; no conoce el modo de rechazo.
+        - T-48 (CLAUDE.md §6): con `aceptada`, la acción la fija el servidor con el modo por defecto.
+        - Escalamiento: si el ciclo se abrió con el camión a menos de 10 km **antes** de Pamplona
+          (X < L_P), responde el supervisor; si la respuesta llega a las 2 h o más, el supervisor aplica la
+          recomendación (CLAUDE.md §6). Después de pasar Pamplona no hay escalamiento por cercanía.
+        - La confianza la pone el simulador (C_n de la corrida), nunca el navegador.
         """
-        if decision.aceptada is None:
-            return decision
         recomendada = decision.accion_recomendada
         if recomendada is None and k < len(corrida.decisiones):
             recomendada = corrida.decisiones[k].accion_recomendada
         if recomendada is None:
             raise c.ContratoInvalido("La decisión no tiene una recomendación a la que responder")
-        accion = accion_segun_respuesta(recomendada, decision.aceptada, MODO_RECHAZO_OPERADOR_DEFAULT)
-        return dataclasses.replace(decision, accion_recomendada=recomendada, accion_tomada=accion)
+        retardo = max(0.0, decision.t_decision_h - decision.t_alerta_h)
+        puntos = [p for p in corrida.serie if p.t_h <= decision.t_alerta_h + 1e-9] or corrida.serie[:1]
+        x_alerta = puntos[-1].x_km
+        cerca = x_alerta < L_P_KM and (L_P_KM - x_alerta) <= ESCALAMIENTO_DIST_PAMPLONA_KM + 1e-7
+        aceptada = decision.aceptada
+        if retardo >= ESCALAMIENTO_TIEMPO_MAX_H - 1e-9:
+            actor, motivo, aceptada = "supervisor", "sin_respuesta_2h", True
+        elif cerca:
+            actor, motivo = "supervisor", "a_menos_de_10km_pamplona"
+        else:
+            actor, motivo = "operador", None
+        if aceptada is None:
+            accion = decision.accion_tomada
+        else:
+            accion = accion_segun_respuesta(recomendada, aceptada, MODO_RECHAZO_OPERADOR_DEFAULT)
+        return dataclasses.replace(
+            decision,
+            accion_recomendada=recomendada,
+            accion_tomada=accion,
+            aceptada=aceptada,
+            actor=actor,  # type: ignore[arg-type]
+            escalado=actor == "supervisor",
+            motivo_escalamiento=motivo,  # type: ignore[arg-type]
+            retardo_h=round(retardo, 6),
+            confianza_operador=None,
+        )
 
     def obtener_experimento(self, producto: c.ProductoId) -> c.ResultadoExperimento:
         if producto not in CATALOGO_PRODUCTOS:
@@ -308,12 +407,15 @@ class GestorSimulacionAPI:
     def preguntar_sala(self, pregunta: c.PreguntaSala) -> c.RespuestaSala:
         """Responde en la Sala IA con el contexto del instante t (CLAUDE.md §6, T-47).
 
-        Si la corrida tiene un ciclo de decisión pendiente (el ciclo k tras k decisiones humanas), el
-        contexto no pasa de su t_alerta_h aunque la web pida un instante posterior.
+        Si la corrida de la sesión tiene un ciclo de decisión pendiente (el ciclo k tras k decisiones
+        humanas), el contexto no pasa de su t_alerta_h aunque la web pida un instante posterior. La sesión
+        debe ser una emitida por el servidor (H-02: el cupo no se renueva inventando identificadores).
         """
-        with self.candado:
-            corrida = self.obtener_corrida(pregunta.run_id)
-            humanas = len(self.decisiones_registradas.get(corrida.run_id, []))
+        sesion = self.sesiones.obtener(pregunta.sesion_id.strip())
+        base = self.obtener_corrida(pregunta.run_id)
+        with sesion.candado:
+            corrida = sesion.corridas.get(base.run_id, base)
+            humanas = len(sesion.decisiones.get(base.run_id, []))
         if not (0.0 <= pregunta.t_h <= corrida.config.tf_h):
             raise c.ContratoInvalido("t_h: debe estar dentro de [0, tf_h]")
         pendiente = (
@@ -327,8 +429,10 @@ class GestorSimulacionAPI:
         )
 
 
-def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
-    from fastapi import Body, FastAPI, Request
+def create_app(
+    gestor: GestorSimulacionAPI | None = None, limitador: LimitadorSolicitudes | None = None
+) -> Any:
+    from fastapi import Body, FastAPI
     from fastapi.exceptions import RequestValidationError
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import JSONResponse
@@ -340,20 +444,47 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
     )
     app = FastAPI(title="DesvioLab API", version=c.CONTRACT_VERSION)
 
+    limitador = limitador or LimitadorSolicitudes()
+    confiar_proxy = os.environ.get("DESVIOLAB_CONFIAR_PROXY", "").strip() == "1"
+
+    def cliente_de(request: Request) -> str:
+        """IP del cliente. Tras un proxy de confianza (DESVIOLAB_CONFIAR_PROXY=1), la última de
+        X-Forwarded-For, que es la que añade el proxy; sin él, todo el tráfico del proxy comparte cubeta."""
+        if confiar_proxy:
+            reenviada = request.headers.get("x-forwarded-for", "")
+            if reenviada.strip():
+                return reenviada.split(",")[-1].strip()[:64]
+        return request.client.host if request.client else "desconocido"
+
+    @app.middleware("http")
+    async def limites_y_version(request: Request, call_next: Any) -> Any:
+        ruta = request.url.path
+        cabeceras = {"X-Contract-Version": c.CONTRACT_VERSION} if ruta.startswith("/api/") else {}
+        if ruta.startswith("/api/") and request.method != "OPTIONS":
+            largo = request.headers.get("content-length")
+            if largo is not None and (not largo.isdigit() or int(largo) > MAX_BYTES_CUERPO):
+                return JSONResponse(
+                    {"error": "Cuerpo de la solicitud demasiado grande"}, 413, headers=cabeceras
+                )
+            try:
+                limitador.consumir(cliente_de(request), COSTO_SOLICITUD.get(ruta, 1))
+            except LimiteExcedido as exc:
+                return JSONResponse(
+                    {"error": str(exc)}, 429, headers={**cabeceras, "Retry-After": str(exc.reintentar_s)}
+                )
+        response = await call_next(request)
+        for clave, valor in cabeceras.items():
+            response.headers[clave] = valor
+        return response
+
+    # CORS se añade después para que envuelva también las respuestas 413/429 del límite
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origenes_cors(),
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type"],
-        expose_headers=["X-Contract-Version"],
+        allow_headers=["Content-Type", CABECERA_SESION],
+        expose_headers=["X-Contract-Version", "Retry-After"],
     )
-
-    @app.middleware("http")
-    async def agregar_cabecera_version(request: Request, call_next: Any) -> Any:
-        response = await call_next(request)
-        if request.url.path.startswith("/api/"):
-            response.headers["X-Contract-Version"] = c.CONTRACT_VERSION
-        return response
 
     @app.exception_handler(c.ContratoInvalido)
     async def manejar_contrato_invalido(_request: Request, exc: c.ContratoInvalido) -> JSONResponse:
@@ -384,6 +515,20 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
             status_code=409,
         )
 
+    @app.exception_handler(SesionInvalida)
+    async def manejar_sesion(_request: Request, exc: SesionInvalida) -> JSONResponse:
+        return JSONResponse({"error": f"{exc}. Abre una sesión nueva."}, status_code=401)
+
+    @app.exception_handler(LimiteExcedido)
+    async def manejar_limite(_request: Request, exc: LimiteExcedido) -> JSONResponse:
+        return JSONResponse(
+            {"error": str(exc)}, status_code=429, headers={"Retry-After": str(exc.reintentar_s)}
+        )
+
+    @app.exception_handler(ServidorOcupado)
+    async def manejar_ocupado(_request: Request, exc: ServidorOcupado) -> JSONResponse:
+        return JSONResponse({"error": str(exc)}, status_code=503, headers={"Retry-After": "10"})
+
     @app.exception_handler(RecursoNoEncontrado)
     async def manejar_no_encontrado(_request: Request, exc: RecursoNoEncontrado) -> JSONResponse:
         return JSONResponse({"error": f"No existe el recurso {exc.recurso}"}, status_code=404)
@@ -396,10 +541,14 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
     def parametros() -> list[c.ParametrosProducto]:
         return list(datos.parametros.values())
 
+    @app.post("/api/sesiones")
+    def post_sesiones(request: Request) -> c.SesionSala:
+        return datos.crear_sesion(cliente_de(request))
+
     @app.post("/api/simular")
-    def post_simular(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008 (patrón de FastAPI)
+    def post_simular(request: Request, cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008
         cfg = _validar_entrada(c.ConfigCorrida, cuerpo)
-        return datos.ejecutar_simulacion(cfg)
+        return datos.ejecutar_simulacion(cfg, sesion_id=request.headers.get(CABECERA_SESION))
 
     @app.get("/api/corridas")
     def get_corridas(
@@ -427,9 +576,9 @@ def create_app(gestor: GestorSimulacionAPI | None = None) -> Any:
         return datos.recomendar(estado)
 
     @app.post("/api/decision")
-    def post_decision(cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008 (patrón de FastAPI)
+    def post_decision(request: Request, cuerpo: Any = Body(...)) -> c.ResultadoCorrida:  # noqa: B008
         dec = _validar_entrada(c.DecisionOperador, cuerpo)
-        return datos.aplicar_decision(dec)
+        return datos.aplicar_decision(dec, request.headers.get(CABECERA_SESION))
 
     @app.post("/api/sala/preguntar")
     def post_sala_preguntar(cuerpo: Any = Body(...)) -> c.RespuestaSala:  # noqa: B008 (patrón de FastAPI)

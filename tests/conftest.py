@@ -38,14 +38,15 @@ VARIABLES_LLM = (
     "DESVIOLAB_MAX_CORRIDAS",
     "DESVIOLAB_SESION_TTL_MIN",
     "DESVIOLAB_MAX_SESIONES",
-    "DESVIOLAB_LIMITE_SOLICITUDES_MIN",
     "DESVIOLAB_CONFIAR_PROXY",
 )
+# Límites de la API que la barrera fija a un valor de prueba (no son claves ni permisos)
+VARIABLES_FIJADAS = ("DESVIOLAB_LIMITE_SOLICITUDES_MIN",)
 
 
 @pytest.fixture(autouse=True)
 def _sin_llm_real(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
-    for variable in VARIABLES_LLM:
+    for variable in VARIABLES_LLM + VARIABLES_FIJADAS:
         monkeypatch.delenv(variable, raising=False)
 
     def sin_red(*_a: object, **_k: object) -> None:
@@ -55,6 +56,8 @@ def _sin_llm_real(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.Temp
 
     from sim_core import agent_llm, asistente
 
+    # DL-04: límite de solicitudes holgado en las pruebas; las del limitador usan uno explícito
+    monkeypatch.setenv("DESVIOLAB_LIMITE_SOLICITUDES_MIN", "100000")
     registros = tmp_path_factory.mktemp("logs")
     monkeypatch.setattr(agent_llm, "RUTA_LOGS_DEFAULT", registros / "agente")
     monkeypatch.setattr(asistente, "RUTA_LOGS_SALA", registros / "sala")
