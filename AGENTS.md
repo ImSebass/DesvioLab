@@ -23,7 +23,7 @@ spec (en `auditoria/BACKLOG_MEJORAS.md`) → implementación → integración �
 
 ## Commits
 
-En español, en imperativo y empezando por el ID de la tarea (`T-02: incluir la semilla en run_id de corridas no canónicas`); el cuerpo explica el porqué y cita los hallazgos de la auditoría. El formateo masivo y los cambios de finales de línea van en commits aislados. Sin remotos ni `push` salvo decisión del equipo. Detalle en `auditoria/CONVENCIONES.md` §6.
+En español, en imperativo y empezando por el ID de la tarea (`T-02: incluir la semilla en run_id de corridas no canónicas`); el cuerpo explica el porqué y cita los hallazgos de la auditoría. El formateo masivo y los cambios de finales de línea van en commits aislados. Remoto: repositorio **privado** en GitHub (T-60); se hace `push` de `main` tras integrar, y de ninguna otra rama salvo decisión del equipo (`CLAUDE.md` §9.2 regla 10, que prevalece). Detalle en `auditoria/CONVENCIONES.md` §6.
 
 ## Definición de terminado (`CLAUDE.md` §9.2 regla 9)
 
