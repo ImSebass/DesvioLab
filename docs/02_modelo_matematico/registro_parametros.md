@@ -55,6 +55,20 @@ Valores de `k_ref` (h⁻¹, a 4 °C) y `Ea` (kJ/mol); vida útil = tiempo hasta 
 | Orden de la cinética | — | primer orden (ecuación 1) | — | Labuza (1984), 10.1021/ed061p348 (verificada) | Existe | Medio | Supuesto metodológico | Calidad como variable única; no distingue deterioro microbiano de sensorial |
 | Convención de vida útil | — | Q = 50 % | — | Propuesta / `CLAUDE.md` §3.1 | — | Medio | Supuesto metodológico | Convención del equipo para ajustar k_ref |
 
+### Actualización 2026-12-08: contraste con el texto de las fuentes
+
+Segunda pasada de verificación (`verificacion_referencias.md` §4 y §5). **No cambia ningún valor ni borra filas:** las columnas «Estado de la fuente» y «Evidencia» de arriba son las de la primera pasada (solo metadatos) y se leen junto con esta tabla, que prevalece.
+
+| Producto | Parámetro | Estado tras la segunda pasada | Detalle |
+|---|---|---|---|
+| Fresa | Ea 36,7 kJ/mol; k_ref 0,0040 h⁻¹; 7,2 d | **No confirmado** | Yan et al. (2015): el DOI está registrado en el sistema de handles (revista *Journal of Refrigeration*), pero no se obtuvo el artículo ni sus metadatos. Los valores del modelo son coherentes entre sí con 9 d a 0 °C y 3 d a 20 °C (Ea = 36,57 por regresión propia), pero esos datos no se pudieron verificar en la fuente |
+| Fresa | Contraste Benavides (2018): 32,14 kJ/mol | **Confirmado solo en el resumen; discrepa** | 32,14 es una Ea de pH, ≈ 12 % menor que 36,7 (mayor que el ±10 % muestreado). Las constantes del resumen no reproducen 32,14 tomadas en el orden 4–18–30 °C. Decisión pendiente del equipo |
+| Lechuga | Ea 59,5; k_ref 0,00139; 20,8 d | **Derivación reproducible** | El artículo (texto completo, acceso abierto) no da Ea ni k. Su Tabla 6 (5, 8, 12, 19 y 25 d a 20, 15, 10, 5 y 2 °C) da por regresión Ea = 59,47, k(4 °C) = 0,001386 y 20,83 d. Criterio de la fuente: aceptación sensorial, no Q = 50 % |
+| Res | Ea 87,9; k_ref 0,00325; 8,9 d | **Parcialmente consistente; Ea no confirmada** | Solo resumen: 9 d a 4,3 °C, 3–4 d a 8,1 °C, 2 d a 15,5 °C, Q10 3,6–4,0. El modelo coincide a 4,3 y 15,5 °C, pero predice 5,1 d a 8,1 °C; la regresión de los tiempos del resumen da 82,7–86,1 kJ/mol |
+| Pollo | Ea 81,7; k_ref 0,00499; 5,8 d | **Derivación reproducible** | El artículo (texto completo, acceso abierto) no da Ea: su modelo es de Baranyi–Roberts. Da vidas útiles de «aproximadamente 9, 6, 2,5 y 1,5 d» a 0, 5, 10 y 15 °C; su regresión da Ea = 81,74, k(4 °C) = 0,004988 y 5,79 d. La Ea es del equipo, a partir de valores aproximados |
+
+Conclusión: de las cinco fuentes, dos (lechuga y pollo) se leyeron completas y los valores del modelo se reproducen a partir de sus datos impresos, aunque ninguna publica la Ea; una (res) es consistente en lo que muestra su resumen; la de la fresa (Yan et al.) sigue sin poder leerse. Siguen siendo «derivados de literatura», con la salvedad de que el valor de Ea es una derivación del equipo y no un dato de las fuentes.
+
 ## 3. Calidad inicial y disrupciones (CLAUDE.md §2 y §5)
 
 | Parámetro | Símbolo | Unidad | Valor | Rango | Fuente | Justificación | Incertidumbre | Evidencia | Limitaciones |
@@ -119,4 +133,4 @@ Valores de `k_ref` (h⁻¹, a 4 °C) y `Ea` (kJ/mol); vida útil = tiempo hasta 
 
 ## 8. Resumen de evidencia
 
-La mayor parte de los parámetros que no son constantes físicas son **supuestos metodológicos o pendientes de validación**. Los únicos «derivados de literatura» son Ea y k_ref de los cuatro productos, y para todos queda pendiente comprobar el texto completo (la fuente de la fresa, Yan et al., ni siquiera se pudo localizar). Ningún parámetro está calibrado con datos propios de la ruta Cúcuta–Pamplona–Bucaramanga.
+La mayor parte de los parámetros que no son constantes físicas son **supuestos metodológicos o pendientes de validación**. Los únicos «derivados de literatura» son Ea y k_ref de los cuatro productos. Tras la pasada del 2026-12-08 (§2, actualización), lechuga y pollo se reproducen a partir de datos impresos en su texto completo, la res solo se contrastó con el resumen y la fresa (Yan et al.) sigue sin poder leerse; en ningún caso la fuente publica la Ea, que es una derivación del equipo. Ningún parámetro está calibrado con datos propios de la ruta Cúcuta–Pamplona–Bucaramanga.

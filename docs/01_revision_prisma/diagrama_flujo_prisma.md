@@ -1,5 +1,7 @@
 # Diagrama de flujo PRISMA 2020
 
+> **Nota 2026-12-08:** los únicos números reales hasta hoy (búsqueda piloto en OpenAlex y cribado preliminar de un solo revisor automatizado, no válido como cribado PRISMA) están en `cribado_preliminar.md` §4; esta plantilla se mantiene sin números hasta que los revisores humanos ejecuten el procedimiento (`procedimiento_revisores_humanos.md`).
+>
 > **Plantilla.** Los conteos se llenan desde `registro_busquedas.csv` y `registro_texto_completo.csv` al ejecutar el protocolo. Hasta entonces, **n = ‹pendiente›** en todas las cajas: no se reporta ningún número inventado.
 
 ```mermaid
