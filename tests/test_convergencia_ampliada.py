@@ -220,8 +220,7 @@ def test_convergencia_dt_en_todos_los_indicadores(producto: ProductoId, modo: st
 def test_el_error_no_crece_al_refinar_el_paso(modo: str | int) -> None:
     """El cambio 0,125 → 0,0625 no supera al de 0,25 → 0,125 (más la resolución del redondeo).
 
-    Se excluye el IR: su regla del trapecio suaviza el salto de P(t) en el instante de la decisión de
-    desvío, y ese error depende de dónde cae la decisión respecto de la malla (ver el siguiente test).
+    Incluye el IR desde la corrección del defecto B (límite izquierdo de P en t_δ, DL-09).
     """
     for producto, escenario, estrategia in malla_de_casos():
         if len(dts_de(modo)) < 3 or (
@@ -230,8 +229,6 @@ def test_el_error_no_crece_al_refinar_el_paso(modo: str | int) -> None:
             continue
         res = [correr(producto, escenario, estrategia, dt, modo) for dt in DTS]
         for j, (nombre, resolucion) in enumerate(INDICADORES):
-            if nombre == "indice_resiliencia":
-                continue
             d1 = abs(res[0].indicadores[j] - res[1].indicadores[j])
             d2 = abs(res[1].indicadores[j] - res[2].indicadores[j])
             assert d2 <= d1 + 2.0 * resolucion, (
@@ -242,11 +239,12 @@ def test_el_error_no_crece_al_refinar_el_paso(modo: str | int) -> None:
 
 @pytest.mark.parametrize("modo", MODOS, ids=lambda m: f"modo={m}")
 def test_error_del_ir_acotado_por_el_salto_del_desvio(modo: str | int) -> None:
-    """Hallazgo: el trapecio reparte el salto de P(t)/P0 del desvío entre dos puntos de la malla.
+    """Defecto B corregido (DL-09): el trapecio ya no reparte el salto de P(t)/P0 del desvío.
 
-    El salto vale como máximo 1 (en la práctica 1 − α = 0,3), así que el error del IR es
-    ≤ dt/(2 · tf) y de primer orden en dt, no de cuarto como RK4. Con la malla actual no se corrige;
-    se acota. Una malla con los límites izquierdo y derecho en t_decisión lo eliminaría.
+    Antes el error del IR era de primer orden (cota dt/(2·tf), cambio ≈ 1,3e-4 entre pasos finos). Ahora
+    cada subintervalo integra una función continua y el error es de segundo orden (la curvatura de P en
+    el descargue y el descarte, τ_u = τ_W = 1 h): al dividir dt entre 2 el cambio cae al menos ~3 veces
+    (orden observado ≥ 1,6), salvo que ya esté en la resolución del redondeo (1e-6).
     """
     tf = 72.0
     for producto, escenario, estrategia in malla_de_casos():
@@ -254,11 +252,11 @@ def test_error_del_ir_acotado_por_el_salto_del_desvio(modo: str | int) -> None:
             continue
         res = [correr(producto, escenario, estrategia, dt, modo) for dt in DTS]
         j = [n for n, _ in INDICADORES].index("indice_resiliencia")
-        for a in (0, 1):
-            cambio = abs(res[a].indicadores[j] - res[a + 1].indicadores[j])
-            assert cambio <= DTS[a] / (2.0 * tf) + 1e-6, (
-                f"{producto}-{escenario}-{estrategia} modo={modo}: ΔIR={cambio:.3e} con dt={DTS[a]}"
-            )
+        d1 = abs(res[0].indicadores[j] - res[1].indicadores[j])
+        d2 = abs(res[1].indicadores[j] - res[2].indicadores[j])
+        etiqueta = f"{producto}-{escenario}-{estrategia} modo={modo}"
+        assert d1 <= DTS[0] / (2.0 * tf) + 1e-6, f"{etiqueta}: ΔIR={d1:.3e} con dt={DTS[0]}"
+        assert d2 <= d1 / 3.0 + 2e-6, f"{etiqueta}: ΔIR {d1:.3e} → {d2:.3e}, orden < 1,6"
 
 
 def test_resultados_discretos_no_dependen_del_paso() -> None:
@@ -380,15 +378,6 @@ def test_llegada_en_retraso_parcial_cerca_de_la_analitica(dt: float) -> None:
     assert abs(llegada - _llegada_analitica_d1_nominal()) < 0.2 * dt
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason=(
-        "Defecto menor de sim_core/integrator.py: la derivada usa c_ef según X al inicio de cada etapa "
-        "RK4, así que en el paso que cruza L_P la bisección localiza el cruce con un X sesgado "
-        "(c(t) < 1 solo se aplica en las etapas posteriores). La llegada en D1/D2 se retrasa "
-        "~0,012 h con dt = 0,25 (error O(dt²), no la tolerancia de 1e-6 h de la bisección)."
-    ),
-)
 @pytest.mark.parametrize("dt", DTS)
 def test_llegada_en_retraso_parcial_con_la_tolerancia_de_biseccion(dt: float) -> None:
     llegada = correr("fresa", "D1", "E1", dt, "nominal").t_llegada_bga_h

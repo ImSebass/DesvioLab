@@ -298,20 +298,6 @@ def referencias() -> dict[tuple[str, str, str], Referencia]:
     return {caso: resolver_referencia(*caso) for caso in CASOS}
 
 
-def _casos_con_defecto_d1() -> list:
-    """Con dt = 0,25 h, D1 se desvía de la referencia ~1,1e-3 en la pérdida de calidad (ver el docstring)."""
-    xfail_d1 = pytest.mark.xfail(
-        strict=False,
-        reason=(
-            "Defecto menor de sim_core/integrator.py: en el paso que cruza L_P la bisección usa un X sesgado "
-            "por la discontinuidad de c_ef dentro de las etapas RK4; la llegada en D1 se retrasa 0,012 h con "
-            "dt = 0,25 y la pérdida de calidad queda 1,1e-3 (relativo) sobre la referencia. Con dt = 0,015625 "
-            "cumple (test_indicadores_con_paso_fino)."
-        ),
-    )
-    return [pytest.param(*caso, marks=xfail_d1) if caso[1] == "D1" else caso for caso in CASOS]
-
-
 def _comparar_indicadores(corrida, ref: dict[str, float], etiqueta: str) -> None:
     sim = _ind(corrida)
     for nombre, valor_ref in ref.items():
@@ -320,7 +306,7 @@ def _comparar_indicadores(corrida, ref: dict[str, float], etiqueta: str) -> None
         )
 
 
-@pytest.mark.parametrize(("producto", "escenario", "estrategia"), _casos_con_defecto_d1())
+@pytest.mark.parametrize(("producto", "escenario", "estrategia"), CASOS)
 def test_indicadores_finales_coinciden_con_la_referencia(
     referencias: dict, producto: ProductoId, escenario: EscenarioId, estrategia: EstrategiaId
 ) -> None:

@@ -131,7 +131,7 @@ indicadores. Las desviaciones residuales de Q(t) (≈ 1e-6) son el redondeo a 6 
 Limitación de la referencia: la regla de rechazo `Q < Q_min,D` solo se evalúa en tránsito, como en el simulador, no «en cualquier momento» tras la
 entrega; con el horizonte de 72 h de estos casos no hay diferencia.
 
-## 3. Casos fallidos y defectos encontrados en `sim_core` (no corregidos)
+## 3. Defectos encontrados en `sim_core` (corregidos el 2026-12-08; descripción original conservada)
 
 **A. El cruce de L_P se localiza con sesgo, y el instante de llegada en D1 y D2 depende de dt (menor).**
 Evidencia (fresa, D1, E1, nominal; la solución exacta de la llegada es 80/30 + 120/18 = 9,3333 h):
@@ -160,6 +160,41 @@ el IR de D3-E2 difiere 7,4e-4 (relativo) con dt = 0,25 y 9,2e-5 con dt = 0,03125
 
 No se encontró ningún caso que incumpla el criterio de CLAUDE.md §8 (dt vs dt/2 < 1 %), ningún NaN ni inf, ninguna violación de balance de masa, de no negatividad, de
 monotonía de Q ni de los latches en las corridas de estas baterías.
+
+## 3bis. Corrección de los defectos A y B (2026-12-08, cierre del programa)
+
+**A — causa raíz confirmada.** `model.derivadas` elegía `c_ef` con la X de **cada etapa** de RK4. En el paso
+que la bisección usa para localizar el cruce, las etapas 2–4 ya veían X ≥ L_P y avanzaban con c < 1, así que
+X(t) quedaba por debajo de la recta a v0 y el cruce se localizaba tarde. **Corrección:** el régimen de la vía
+(antes o después de L_P) es parte del régimen discreto del subintervalo, como c(t) y T(t): `paso_rk4` lo fija
+con la X inicial (`en_tramo_afectado`) y el cruce sigue siendo un evento que parte el paso. Ecuación (9) y
+§3.8 sin cambios de formulación; cambia solo dónde se evalúa la discontinuidad.
+
+**B — corrección.** `metrics.calcular_ir_trapecio` usa en el tramo que termina en t_δ el límite por la
+izquierda P(t_δ⁻) = P(t_δ⁺) + (1 − α)·I·Q. Sigue siendo la regla del trapecio sobre la malla de salida
+(§3.7); la serie publicada no cambia de forma.
+
+**Evidencia (dt = 0,25 h, error relativo máximo frente a `solve_ivp`;**
+`evidencia_dl09/referencia_antes.json` y `referencia_despues.json`):
+
+| Caso | Antes | Después |
+|---|---|---|
+| fresa D1 E1/E2 (A) | 1,11e-3 | 1,05e-5 |
+| fresa D3 E2, IR (B) | 7,40e-4 | 7,08e-7 |
+| resto (D0, D3 E1, D4) | ≤ 1,8e-5 | igual |
+
+**Convergencia tras la corrección** (`evidencia_dl09/informe_convergencia.txt`, malla completa con
+`DESVIOLAB_CONVERGENCIA_COMPLETA=1`: 123 aprobadas, 0 omitidas, 0 xfail en
+`evidencia_dl09/malla_completa.txt`): todos los indicadores salvo el IR son idénticos con dt, dt/2 y dt/4
+a la resolución del redondeo; la llegada a Bucaramanga en D1 es 9,333334 h con los tres pasos (analítica
+9,333333 h). El IR converge en **segundo orden** (pollo D3 E1 frente a la referencia: 5,96e-5, 1,46e-5,
+3,6e-6 y 5,6e-7 con dt = 0,25 … 0,03125; razón ≈ 4); el residuo es la curvatura de P durante el descargue
+y el descarte, no un defecto. Las 5 pruebas antes marcadas xfail pasan sin marca, y la prueba del IR se
+endureció: exige orden observado ≥ 1,6 además de la cota de primer orden anterior.
+
+**Impacto científico:** cambian ligeramente las trayectorias de D1–D3 (instante de cruce de L_P) y el IR de
+las corridas con desvío. La regeneración completa y la comparación con T-58 están en
+`docs/04_resultados_articulo/` (bloque F del cierre).
 
 ## 4. Limitaciones
 

@@ -384,8 +384,13 @@ def derivadas(
     l_p_km: float = L_P_KM,
     tau_u_h: float = TAU_U_H,
     tau_w_h: float = TAU_W_H,
+    en_tramo_afectado: bool | None = None,
 ) -> list[float]:
     """Calcula el vector de derivadas d/dt [X, Y, I, Q, E, R, W, S_E, S_R].
+
+    `en_tramo_afectado` fija el régimen de la ecuación (9) para todo un subintervalo suave (lo decide el
+    integrador con la X del inicio del subintervalo; corrección del defecto A, DL-09). Con `None` se usa la
+    X del propio estado (evaluación puntual).
 
     Ecuaciones implementadas (CLAUDE.md §3):
       (9)  dX/dt = (1 - delta) * (1 - a_E) * v0 * c_ef ; c_ef = 1 si X < L_P else c(t)
@@ -400,7 +405,8 @@ def derivadas(
     q = max(0.0, estado[IDX_Q])
 
     # Ecuación (9): movimiento en ruta principal
-    c_ef = 1.0 if x_km < l_p_km else float(c_tramo_afectado)
+    afectado = (x_km >= l_p_km) if en_tramo_afectado is None else en_tramo_afectado
+    c_ef = float(c_tramo_afectado) if afectado else 1.0
     dx_dt = (1 - latches.delta) * (1 - latches.a_e) * v0_kmh * c_ef
 
     # Ecuación (10): movimiento en desvío hacia Pamplona (siempre a v0, sin efecto de c(t))

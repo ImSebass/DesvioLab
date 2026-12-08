@@ -1,0 +1,19 @@
+modo | indicador | max |Δ| (0,25→0,125) | max híbrido | max rel | max |Δ| (0,125→0,0625) | max rel
+nominal | valor_recuperado_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+nominal | desperdicio_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+nominal | inventario_aprovechado_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+nominal | indice_resiliencia | 4.5000e-05 | 4.500e-05 | 8.372e-05 | 1.1000e-05 | 2.047e-05
+nominal | perdida_calidad_pp | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+0 | valor_recuperado_pct | 1.0000e-04 | 1.062e-06 | 1.062e-06 | 0.0000e+00 | 0.000e+00
+0 | desperdicio_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+0 | inventario_aprovechado_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+0 | indice_resiliencia | 1.0000e-06 | 1.000e-06 | 1.450e-06 | 1.0000e-06 | 1.032e-06
+0 | perdida_calidad_pp | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+1 | valor_recuperado_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+1 | desperdicio_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+1 | inventario_aprovechado_pct | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+1 | indice_resiliencia | 4.7000e-05 | 4.700e-05 | 9.788e-05 | 1.2000e-05 | 2.499e-05
+1 | perdida_calidad_pp | 0.0000e+00 | 0.000e+00 | 0.000e+00 | 0.0000e+00 | 0.000e+00
+órdenes observados (n=0): []
+llegada D1 nominal fresa E1: {0.25: 9.333334, 0.125: 9.333334, 0.0625: 9.333334}
+llegada analítica: 9.333333333333334

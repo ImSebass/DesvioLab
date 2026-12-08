@@ -95,6 +95,10 @@ def paso_rk4(
     temp_c = perfil.temperatura_c(t_eval)
     c_tramo = perfil.capacidad_tramo_afectado(t_eval)
     k_h = calcular_k(temp_c, producto)
+    # Defecto A (DL-09): el régimen de la vía (antes o después de L_P) es parte del régimen discreto del
+    # subintervalo, como c y T: se fija con la X inicial y no cambia entre etapas. El cruce de L_P es un
+    # evento que parte el paso (bisección), así que ninguna etapa lo atraviesa con c < 1.
+    afectado = estado[IDX_X] >= l_p_km - 1e-9
 
     k1 = derivadas(
         estado,
@@ -105,6 +109,7 @@ def paso_rk4(
         l_p_km=l_p_km,
         tau_u_h=tau_u_h,
         tau_w_h=tau_w_h,
+        en_tramo_afectado=afectado,
     )
     y2 = [estado[i] + 0.5 * h * k1[i] for i in range(DIM_ESTADO)]
     k2 = derivadas(
@@ -116,6 +121,7 @@ def paso_rk4(
         l_p_km=l_p_km,
         tau_u_h=tau_u_h,
         tau_w_h=tau_w_h,
+        en_tramo_afectado=afectado,
     )
     y3 = [estado[i] + 0.5 * h * k2[i] for i in range(DIM_ESTADO)]
     k3 = derivadas(
@@ -127,6 +133,7 @@ def paso_rk4(
         l_p_km=l_p_km,
         tau_u_h=tau_u_h,
         tau_w_h=tau_w_h,
+        en_tramo_afectado=afectado,
     )
     y4 = [estado[i] + h * k3[i] for i in range(DIM_ESTADO)]
     k4 = derivadas(
@@ -138,6 +145,7 @@ def paso_rk4(
         l_p_km=l_p_km,
         tau_u_h=tau_u_h,
         tau_w_h=tau_w_h,
+        en_tramo_afectado=afectado,
     )
 
     nuevo = [estado[i] + (h / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]) for i in range(DIM_ESTADO)]
