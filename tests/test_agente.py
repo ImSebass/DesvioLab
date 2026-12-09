@@ -38,7 +38,11 @@ def test_env_ignorado_y_plantilla_versionada() -> None:
     salida = subprocess.run(
         ["git", "check-ignore", ".env"], cwd=raiz, capture_output=True, text=True, check=False
     )
-    assert salida.stdout.strip() == ".env"
+    if (raiz / ".git").exists():
+        assert salida.stdout.strip() == ".env"
+    else:
+        # Copia sin historial (p. ej., el paquete de auditoría): la regla de .gitignore se comprueba directamente
+        assert ".env" in [linea.strip() for linea in (raiz / ".gitignore").read_text(encoding="utf-8").splitlines()]
     plantilla = (raiz / ".env.example").read_text(encoding="utf-8")
     for variable in (
         "DESVIOLAB_LLM_API_KEY=",
