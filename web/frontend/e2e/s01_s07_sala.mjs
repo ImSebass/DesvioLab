@@ -1,5 +1,5 @@
 /**
- * Suite E2E de DesvioLab (cierre DL, 2026-12-08): flujos S-01 a S-20.
+ * Suite E2E de DesvioLab (cierre DL, 2026-12-08): flujos S-01 a S-21.
  *
  * Historia: escrita para T-47/T-48 (S-01..S-07) y actualizada al rediseño «Kilómetro» (DL-16), a las
  * sesiones emitidas por el servidor (DL-04, contrato 1.8.0) y al bloqueo de proveedores (DL-06).
@@ -1302,6 +1302,52 @@ async function main() {
           atrasFunciona: atras === 'Modelo',
           modeloMuestraEsquemaDeRespaldo: respaldoSimulink.erroresConsola >= 1,
           enlaceDirecto: true,
+          consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
+        };
+      } finally {
+        await tab.close();
+      }
+    });
+
+    await flujo('S-21', 'Fuentes Barlow servidas por el propio sitio y con los caracteres del español', async (ctx) => {
+      const tab = await abrir('S-21');
+      try {
+        await tab.goto(`${W}/`);
+        await tab.waitFor(`!!document.querySelector('.panel-grid') && !document.querySelector('main .skeleton')`, 20000, 'Panel');
+        await tab.evalJS(`document.fonts.ready.then(() => true)`);
+        const variantes = [
+          ['normal', 400, 'Barlow'], ['italic', 400, 'Barlow'], ['normal', 500, 'Barlow'], ['normal', 600, 'Barlow'],
+          ['normal', 500, 'Barlow Semi Condensed'], ['normal', 600, 'Barlow Semi Condensed'], ['normal', 700, 'Barlow Semi Condensed'],
+        ];
+        // Fuerza la carga de las 7 variantes (el navegador solo descarga las que usa la vista)
+        const cargadas = await tab.evalJS(`Promise.all(${JSON.stringify(variantes)}.map(([e, p, f]) =>
+          document.fonts.load(e + ' ' + p + ' 16px "' + f + '"', 'Añoñúé').then((caras) => caras.length > 0)))`);
+        const caras = await tab.evalJS(`[...document.fonts].filter(f => f.family.includes('Barlow')).map(f => ({ familia: f.family.replace(/"/g, ''), estilo: f.style, peso: f.weight, estado: f.status }))`);
+        const familiaTitulo = await tab.evalJS(`getComputedStyle(document.querySelector('main h1')).fontFamily`);
+        // Cobertura: si Barlow tiene el glifo, el ancho no depende de la fuente de respaldo de la pila
+        const texto = 'áéíóúÁÉÍÓÚñÑüÜ¿¡–—·°%“”…';
+        const glifos = await tab.evalJS(`(() => {
+          const c = document.createElement('canvas').getContext('2d');
+          const ancho = (f, ch) => { c.font = f; return c.measureText(ch).width; };
+          const r = {};
+          for (const fam of ['Barlow', 'Barlow Semi Condensed']) {
+            r[fam] = [...${JSON.stringify(texto)}].filter((ch) => ancho('600 40px "' + fam + '", monospace', ch) !== ancho('600 40px "' + fam + '", serif', ch));
+          }
+          return r;
+        })()`);
+        await tab.evalJS(`(() => { const p = document.createElement('p'); p.id = 'muestra-fuentes'; p.style.cssText = 'font: 600 28px "Barlow Semi Condensed"; padding: 12px; background: #fff; color: #14273a; position: relative; z-index: 9999';
+          p.innerHTML = '¿Desvío en Pamplona? Ñandú, acción, señal, pingüino: Q_est ≤ 70&nbsp;% · 4&nbsp;°C – «réplica»<br><span style="font: italic 400 22px Barlow">Itálica: cosecha, acopio y decisión del operador</span>';
+          document.querySelector('main').prepend(p); return true; })()`);
+        await sleep(300);
+        ctx.capturas.push(await tab.screenshot('S-21_fuentes_locales_espanol.png'));
+        const redFuentes = RED_GLOBAL.filter((r) => r.flujo === 'S-21' && r.tipo === 'Font');
+        ctx.evidencia = { cargadas, caras, familiaTitulo, glifosSinCobertura: glifos, redFuentes: redFuentes.map((r) => ({ url: r.url, local: r.local })) };
+        return {
+          sieteVariantesCargadas: cargadas.length === 7 && cargadas.every(Boolean),
+          carasEnEstadoLoaded: caras.length === 7 && caras.every((c) => c.estado === 'loaded'),
+          tituloUsaBarlowSemiCondensed: familiaTitulo.startsWith('"Barlow Semi Condensed"'),
+          fuentesDescargadasDelPropioSitio: redFuentes.length >= 7 && redFuentes.every((r) => r.local && /\/assets\/Barlow/.test(r.url)),
+          caracteresDelEspanolCubiertos: glifos['Barlow'].length === 0 && glifos['Barlow Semi Condensed'].length === 0,
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
         };
       } finally {

@@ -153,7 +153,7 @@ Contraste: todo texto ≥ 4,5:1 sobre su superficie; en el tema claro con vidrio
 
 ## 2. Tipografía
 
-| Rol | Familia (Google Fonts) | Peso | Tamaño / interlínea | Referencia |
+| Rol | Familia (local, `src/assets/fuentes/barlow/`) | Peso | Tamaño / interlínea | Referencia |
 |---|---|---|---|---|
 | Display / saludo | **Urbanist** | 600 | 40/48 px | Ref 4 "Good Afternoon", Ref 2 "Shipment Tracking" |
 | Título de vista (h1) | Urbanist | 600 | 28/36 | Ref 2 |

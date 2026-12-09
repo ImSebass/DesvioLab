@@ -1,0 +1,53 @@
+/* S-19 (rc.3): Barlow servida desde el propio sitio, sin Google Fonts.
+   Origen, licencia (OFL 1.1) e integridad: src/assets/fuentes/barlow/LEEME.md.
+   Mismas variantes que se pedían a Google Fonts; las rutas relativas las resuelve Vite
+   (con hash y con la subruta de GitHub Pages). */
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/Barlow-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/Barlow-Italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/Barlow-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/Barlow-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/BarlowSemiCondensed-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/BarlowSemiCondensed-SemiBold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fuentes/barlow/BarlowSemiCondensed-Bold.woff2") format("woff2");
+}
