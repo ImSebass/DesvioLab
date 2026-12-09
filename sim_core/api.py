@@ -562,7 +562,11 @@ def _huella_ip(valor: str) -> str:
 
 
 def _diagnosticar_cabeceras_ip(request: Request, par: str | None) -> None:
-    """AS-01R, temporal: estructura de las cabeceras de IP en producción, sin IP en claro (solo huellas)."""
+    """AS-01R: estructura de las cabeceras de IP en producción (DESVIOLAB_DIAGNOSTICO_XFF=1; solo huellas).
+
+    Sirvió para hallar que Uvicorn reescribía el par con la entrada izquierda de X-Forwarded-For. Nunca
+    registra una IP en claro: solo los 8 primeros caracteres hexadecimales de su SHA-256.
+    """
     cabeceras = {}
     for nombre in ("x-forwarded-for", "cf-connecting-ip", "true-client-ip", "x-real-ip", "forwarded"):
         valor = request.headers.get(nombre)

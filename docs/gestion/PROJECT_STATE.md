@@ -48,7 +48,7 @@ Ninguna ecuación, ningún parámetro y ningún resultado. El manifiesto de 245 
 - **Seguridad:**
   - autoridad temporal del servidor sobre las decisiones (AI-06, mitigado);
   - tope diario persistente entre procesos (AI-09, mitigado);
-  - IP del cliente tras el proxy (AS-01, verificado solo en local).
+  - IP del cliente tras el proxy (AS-01): corregida y verificada en producción en AS-01R.
 - **Web y documentación:** catálogo científico de la web generado desde `params.py` (H-22). `CLAUDE.md` separado en especificación, reglas e historia (H-23).
 - **Auditoría interna de rc.3:** 9 hallazgos; 8 corregidos y 1 mitigado (`auditoria/final/auditoria_interna_rc3.md`).
 - **Recuentos verificados:**

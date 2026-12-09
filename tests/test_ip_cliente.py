@@ -93,3 +93,20 @@ def test_proxy_en_el_espacio_compartido_rfc6598() -> None:
     """Sospecha de la auditoría rc.3: un proxy interno en 100.64.0.0/10 también es de confianza."""
     r = _solicitud("100.70.1.2", x_forwarded_for="1.1.1.1, 198.51.100.20")
     assert cliente_de_solicitud(r, confiar_proxy=True) == "198.51.100.20"
+
+
+def test_diagnostico_solo_registra_huellas(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """AS-01R: el diagnóstico de cabeceras nunca escribe una IP en claro y está apagado por defecto."""
+    r = _solicitud("10.0.0.2", x_forwarded_for="203.0.113.7, 198.51.100.20", cf_connecting_ip="198.51.100.20")
+    with caplog.at_level("WARNING", logger="desviolab.diagnostico_ip"):
+        cliente_de_solicitud(r, confiar_proxy=True)
+    assert not caplog.records
+    monkeypatch.setenv("DESVIOLAB_DIAGNOSTICO_XFF", "1")
+    with caplog.at_level("WARNING", logger="desviolab.diagnostico_ip"):
+        cliente_de_solicitud(r, confiar_proxy=True)
+    texto = caplog.text
+    assert "par_interno=True" in texto and "cf-connecting-ip" in texto
+    for ip in ("10.0.0.2", "203.0.113.7", "198.51.100.20"):
+        assert ip not in texto

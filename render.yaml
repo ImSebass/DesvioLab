@@ -36,12 +36,14 @@ services:
         value: "1"
       # AS-01R (2026-12-09, comprobado en producción con un diagnóstico de huellas): Cloudflare, delante de
       # Render, fija cf-connecting-ip con la IP real aunque el cliente envíe una X-Forwarded-For falsa, y
-      # rechaza (403) las solicitudes que traen cf-connecting-ip. DESVIOLAB_XFF_POSICION ya no se usa.
+      # rechaza (403) las solicitudes que traen cf-connecting-ip. Verificado: 20 sesiones y después 429, también
+      # con X-Forwarded-For o True-Client-IP falsas. (DESVIOLAB_XFF_POSICION, de un intento anterior, no se usa.)
       - key: DESVIOLAB_CABECERA_IP_CLIENTE
         value: cf-connecting-ip
-      # AS-01R, temporal: registra la estructura de las cabeceras de IP con huellas SHA-256 (sin IP en claro).
+      # AS-01R: "1" registra la estructura de las cabeceras de IP con huellas SHA-256 (sin IP en claro).
+      # Apagado; la sincronización del Blueprint no borra variables, por eso queda declarado con "0".
       - key: DESVIOLAB_DIAGNOSTICO_XFF
-        value: "1"
+        value: "0"
       - key: DESVIOLAB_MAX_SESIONES
         value: "200"
       - key: DESVIOLAB_SESION_TTL_MIN
