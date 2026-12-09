@@ -60,7 +60,7 @@ pip-audit -r requisitos_auditoria.txt --no-deps --disable-pip --progress-spinner
 |---|---|---|
 | Lint de Python | `ruff check .` | sin errores |
 | Formato | `ruff format --check .` | 158 archivos ya formateados |
-| Pruebas | `python -m pytest -q` | **551: 542 aprobadas, 9 omitidas, 0 fallos** (`verificacion_final/pytest_tras_regeneracion.xml`) |
+| Pruebas | `python -m pytest -q` | **556: 547 aprobadas, 9 omitidas, 0 fallos** al cierre (`verificacion_final/pytest_cierre_rc2.xml`; antes de las correcciones de la auditoría interna, 551: 542, `pytest_tras_regeneracion.xml`) |
 | Tipos | `npm --prefix web run typecheck` | sin errores |
 | ESLint | `npm --prefix web run lint` | sin avisos (`--max-warnings 0`) |
 | Vitest | `npm --prefix web test` | 71 aprobadas en 4 archivos |

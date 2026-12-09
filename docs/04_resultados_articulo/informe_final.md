@@ -55,7 +55,7 @@ En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al
 | OE2 Modelo conceptual y matemático | `docs/02_modelo_matematico/` | Completo, con diagrama de bloques (esquema; **el modelo de Simulink no se ha ejecutado**, T-59); **contraste con Vensim pendiente** |
 | OE3 Arquitectura tecnológica | `docs/03_arquitectura_hitl/arquitectura_tecnologica.md` | Completo (propuesta y emulación) |
 | OE4 Esquema humano-máquina | `docs/03_arquitectura_hitl/protocolo_hitl.md` | Completo; **sesiones por realizar** |
-| OE5 Simulación híbrida | `sim_core/` (551 pruebas de Python: 542 aprobadas y 9 omitidas (8 casos de la malla completa de convergencia, que se activan aparte, y el contraste con Vensim); 71 de Vitest) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
+| OE5 Simulación híbrida | `sim_core/` (556 pruebas de Python: 547 aprobadas y 9 omitidas (8 casos de la malla completa de convergencia, que se activan aparte, y el contraste con Vensim); 71 de Vitest) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
 | OE6 Evaluación de la resiliencia | este informe | Completo para el diseño 4 × 5 × 30 × 4 y la frontera de desvío |
 
 ## 2. Estado del arte (preliminar)
@@ -457,7 +457,7 @@ L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re
 
 ## 7. Conclusiones
 
-1. El modelo es numéricamente sólido. Supera las 542 pruebas que se ejecutan por defecto (de 551; las omitidas son la malla completa de convergencia, que pasa aparte con 123 casos, y el contraste con Vensim, que espera su CSV): balance de masa, condiciones extremas, vida útil de la literatura, convergencia con dt, dt/2 y dt/4, referencia independiente con `solve_ivp` y reproducibilidad exacta. La ecuación (7′) elimina la división por cero. Dos defectos menores del integrador encontrados en la verificación ampliada se corrigieron antes de regenerar los resultados (§4.11).
+1. El modelo es numéricamente sólido. Supera las 547 pruebas que se ejecutan por defecto (de 556; las omitidas son la malla completa de convergencia, que pasa aparte con 123 casos, y el contraste con Vensim, que espera su CSV): balance de masa, condiciones extremas, vida útil de la literatura, convergencia con dt, dt/2 y dt/4, referencia independiente con `solve_ivp` y reproducibilidad exacta. La ecuación (7′) elimina la división por cero. Dos defectos menores del integrador encontrados en la verificación ampliada se corrigieron antes de regenerar los resultados (§4.11).
 2. Con un lote que sale con 80–90 % de calidad, **el bloqueo total del corredor (D3) amenaza la aceptación del lote** en fresa, res y pollo. Esperar (E1) lo pierde en el 7–70 % de las réplicas. Los retrasos y la falla de frío no lo amenazan, pero sí provocan falsas alarmas de la regla automática en pollo y res.
 3. La regla automática de Industria 4.0 (E2) **no pierde ningún lote, pero desvía de más**: todos los lotes en D3, aunque en lechuga y res casi ninguno lo necesitaba.
 4. **La información del reporte de vía es lo que mejora la decisión.** Con ella, la regla automática (E2R) y la colaboración humano–IA (E3) escogen por lote: recuperan el mayor valor medio en D3 en fresa, res y pollo, igualan a la mejor en lechuga y no desperdician. En la frontera de desvío (80 celdas) quedan a 7,3 pp o menos de la mejor estrategia en todas, mientras E1 pierde el lote entero en 38 y E2 cede 4–26 pp en las 38 donde continuar convenía.
@@ -493,7 +493,7 @@ L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re
 # Windows (PowerShell) o WSL con el Python de Windows
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock          # versiones fijadas (T-15)
-.venv\Scripts\python -m pytest -q                                 # 551 pruebas: 542 aprobadas y 9 omitidas (malla completa y Vensim)
+.venv\Scripts\python -m pytest -q                                 # 556 pruebas: 547 aprobadas y 9 omitidas (malla completa y Vensim)
 .venv\Scripts\python scripts\correr_experimentos.py              # ≈ 23 min: web/public/data + datos/ + figuras 3–6
 .venv\Scripts\python scripts\explorar_frontera.py                # 12 000 corridas; varias decenas de minutos: datos/frontera_*.csv + figura 7
 .venv\Scripts\python scripts\correr_experimentos.py --q0-recien-cosechado                      # sensibilidad/q0_095_100/

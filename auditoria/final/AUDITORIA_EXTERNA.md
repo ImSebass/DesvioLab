@@ -1,69 +1,80 @@
-# Paquete para la auditoría externa — DesvioLab v1.0.0-rc.1
+# Paquete para la auditoría externa: DesvioLab v1.0.0-rc.2
 
-Preparado el 2026-12-08 para un auditor externo (por ejemplo, Gemini u otra persona revisora). Este
-documento no contiene conclusiones de esa auditoría: es el material y las instrucciones para hacerla.
+Preparado el 2026-12-08 para un auditor externo, por ejemplo Gemini u otra persona revisora. Contiene el material y las instrucciones; no incluye conclusiones de esa auditoría. No contiene credenciales, datos personales ni rutas locales.
 
 ## 1. Alcance
-- **Qué se audita:** el diff `baseline/pre-consolidacion-5b66e52..v1.0.0-rc.1` de la rama
-  `chore/desviolab-v1-consolidacion` (seguridad de la API y de la Sala, presupuesto y privacidad de los LLM,
-  verificación numérica, trazabilidad y documentación).
-- **Qué no cambió:** los resultados científicos publicados (T-58, commit `d67cc1e`) y la calibración
-  histórica 7/15 (κ = 0).
-- **Fuente de verdad:** `CLAUDE.md` (ecuaciones, parámetros, reglas). Ante una contradicción, gana ese
-  archivo.
+
+- **Qué se audita:** el diff `baseline/pre-consolidacion-5b66e52..v1.0.0-rc.2` de la rama local `chore/desviolab-v1-consolidacion`. Cubre:
+  - seguridad de la API y de la Sala;
+  - presupuesto y privacidad de los LLM;
+  - bloqueo de salidas externas;
+  - correcciones numéricas A y B;
+  - regeneración de los resultados;
+  - refactorización;
+  - rediseño web;
+  - E2E, CI y documentación.
+- **Fuente de verdad:** `CLAUDE.md`, que fija ecuaciones, parámetros y reglas. Ante una contradicción, gana ese archivo.
+- **Lo que no se afirma:** el proyecto está verificado, pero **no está científicamente validado** (§5).
 
 ## 2. Material
+
 | Archivo | Contenido |
 |---|---|
-| `auditoria/final/linea_base/` | Salidas de las pruebas antes del programa (407 + 1 omitida) |
-| `auditoria/final/verificacion_final/` | Salidas al cierre: pytest (533 / 9 omitidas / 5 xfail), ruff, Vitest (27), ESLint, build, npm audit (0) |
-| `auditoria/final/manifiesto_resultados.json` | SHA-256 de cada archivo publicado, commit de generación y núcleo cambiado desde entonces |
-| `docs/gestion/TASK_QUEUE.md` | DL-01…DL-18 y H-01…H-26 con estado y evidencia |
-| `docs/gestion/MODEL_MATRIX.md`, `VALIDATION_MATRIX.md` | Ecuación → código → prueba; verificación frente a validación |
-| `docs/gestion/BLOCKERS.md`, `DECISIONS.md` | Bloqueos externos y ADR |
-| `docs/02_modelo_matematico/verificacion_numerica.md` | Convergencia y referencia independiente; defectos A y B |
-| `auditoria/revisiones/2026-12-08_resoluciones_lote5_codigo.md` | Resolución de los hallazgos de código del lote 5 de Codex |
+| `INFORME_CONSOLIDACION.md` | Informe del programa: actividades, arquitectura, seguridad, ciencia, IA, interfaz, pruebas y git |
+| `docs/gestion/TASK_QUEUE.md` | Estado y evidencia de DL-01 a DL-18 y de H-01 a H-26 |
+| `resultados_dl09.md`, `comparacion_t58_dl09*.md` y `.json` | Verificación de los resultados regenerados y comparación celda a celda con T-58 |
+| `manifiesto_resultados.json` | SHA-256 de 245 archivos publicados, commit de generación y de confirmación, y núcleo cambiado desde entonces |
+| `auditoria_interna.md`, `resoluciones_auditoria_interna.md` | Auditoría interna independiente (16 hallazgos y 3 sospechas) y qué se hizo con cada uno |
+| `verificacion_ci_local.md` | Equivalente local de la CI (GitHub Actions no se ejecutó) |
+| `verificacion_final/` | Salidas de pytest (también en JUnit), ruff, Vitest, ESLint, build y npm audit |
+| `linea_base/` | Salidas antes del programa (407 + 1 omitida) |
+| `DEPENDENCIAS_EXTERNAS.md` | Qué depende de herramientas, personas, dinero o decisiones externas |
+| `saneamiento_historial.md` | Reescritura autorizada del historial local para retirar rutas con el usuario |
+| `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` | E2E final: 21 flujos con la web y la API reales (20 pasan) |
+| `web/frontend/e2e/reportes/capturas_rediseno/despues/` | Capturas del rediseño: 5 vistas, 7 anchos, 2 temas |
+| `docs/02_modelo_matematico/verificacion_numerica.md` | Convergencia, referencia con `solve_ivp`, y los defectos A y B con su corrección |
+| `docs/gestion/MODEL_MATRIX.md`, `VALIDATION_MATRIX.md`, `BLOCKERS.md`, `DECISIONS.md` | Trazabilidad, verificación frente a validación, bloqueos y ADR |
+| `docs/04_resultados_articulo/informe_final.md` §4.11, `articulo_borrador.md` v0.9 | Resultados y su lectura |
 
 ## 3. Cómo reproducir
+
+Ejecutar en PowerShell, en Windows o Linux, con Python 3.11 y Node ≥ 22.12:
+
 ```powershell
 pip install -r requirements.lock
-python -m pytest
-$env:DESVIOLAB_CONVERGENCIA_COMPLETA = "1"; python -m pytest tests/test_convergencia_ampliada.py
+python -m pytest                                    # 556: 547 aprobadas, 9 omitidas
+$env:DESVIOLAB_CONVERGENCIA_COMPLETA = "1"; python -m pytest tests/test_convergencia_ampliada.py tests/test_referencia_independiente.py tests/test_convergence.py
 ruff check . ; ruff format --check .
+python scripts/huella_regresion.py                  # c3cce6f5… (269 casos)
+python scripts/huella_regresion.py --ampliada       # 366bfa29… (375 casos)
+python scripts/comparar_resultados.py               # comparación con T-58
+python scripts/manifiesto_resultados.py
 npm --prefix web/frontend ci
 npm --prefix web test ; npm --prefix web run lint ; npm --prefix web run build
-python scripts/manifiesto_resultados.py
+node web/frontend/e2e/s01_s07_sala.mjs              # E2E; levanta su propio servidor y la API en 8011–8016
 ```
-Las pruebas no llaman a la red ni a ningún LLM (`tests/conftest.py`).
 
-**Ojo al arrancar la API en local:** `sim_core.agent_llm` carga `.env`. Si ese archivo tiene la clave del
-chat y `DESVIOLAB_PERMITIR_CHAT=1`, cada pregunta en la Sala llama al proveedor real. Para auditar sin
-llamadas externas, arranca con `DESVIOLAB_PERMITIR_CHAT=0`. Durante la verificación manual de este
-programa se hizo **una** llamada real a Gemini (nivel gratuito) por esa razón: falló en el proveedor
-(`motivo_plantilla = error_proveedor`), la Sala respondió con la plantilla y el registro no guardó el texto
-(modo mínimo). El cuerpo de la solicitud es idéntico al de la línea base.
+Las pruebas y el E2E no llaman a ningún proveedor externo:
+
+- `tests/conftest.py` fija `DESVIOLAB_ENTORNO=pruebas`, que bloquea la salida antes de abrir la conexión.
+- `.env` no puede conceder permisos (`sim_core/entorno.py`).
+- El E2E bloquea en el navegador toda solicitud que no vaya a 127.0.0.1.
 
 ## 4. Preguntas para el auditor
-1. **Aislamiento (H-01):** ¿puede una sesión leer o alterar las decisiones de otra, o la corrida canónica de
-   un `run_id`? (`sim_core/sesiones.py`, `sim_core/api.py`, `tests/test_sesiones_api.py`)
-2. **Autoridad del servidor (H-11):** ¿puede un cliente declarar un supervisor, un escalamiento o una acción
-   incoherente con su aceptación? (`GestorSimulacionAPI._normalizar_respuesta`)
-3. **Límites (H-02, H-12):** ¿hay rutas costosas sin límite? ¿Es correcto confiar en `X-Forwarded-For` solo
-   con `DESVIOLAB_CONFIAR_PROXY=1`?
-4. **Costo (H-03):** ¿existe algún camino que envíe una solicitud al proveedor sin reserva previa o sin límite
-   de salida? (`sim_core/presupuesto.py`, `agent_llm.recomendar_llm`, `scripts/calibrar_agente_llm.py`)
-5. **Privacidad (H-04):** ¿llega texto literal, una credencial o el `run_id` a un registro o al proveedor en el
-   modo por defecto? (`sim_core/privacidad.py`, `sim_core/asistente.py`)
-6. **Fuga temporal (I1, I11, H-10):** ¿el contexto del asistente contiene información posterior al instante
-   del ciclo pendiente? (`construir_contexto_sala`, `tests/test_asistente.py`)
-7. **Numérica (H-17, H-18):** ¿son aceptables los defectos A y B? ¿Ocultan los recortes algún error fuera de
-   la muestra de `tests/test_recortes.py`?
-8. **Afirmaciones:** ¿algún documento presenta como validado algo que solo está verificado
-   (`VALIDATION_MATRIX.md`)?
+
+1. **Correcciones numéricas A y B.** ¿Son correctas frente a las ecuaciones (8)–(10) y §3.8? ¿Queda otra discontinuidad mal tratada? Ver `sim_core/integrator.py`, `metrics.calcular_ir_trapecio` y `verificacion_numerica.md` §3bis.
+2. **Resultados.** ¿Coinciden las afirmaciones del informe §4.11 y de `CLAUDE.md` §10 con los CSV? ¿Se modificó algún parámetro o resultado para favorecer las hipótesis? Ver `comparacion_t58_dl09.md`.
+3. **Refactorización.** ¿Cubren las dos muestras del oráculo, de 269 y 375 casos, las rutas cambiadas en la refactorización?
+4. **Aislamiento y autoridad del servidor (H-01, H-11).** ¿Puede una sesión alterar a otra o a la corrida canónica? ¿Puede el navegador evitar un escalamiento (AI-06, riesgo residual)?
+5. **Límites (H-12, AI-01, AI-02).** ¿Queda alguna ruta costosa sin límite? ¿Es seguro `X-Forwarded-For` detrás de Render (AS-01)?
+6. **Costo y salidas externas (H-03, bloque C).** ¿Hay algún camino que llegue a un proveedor sin permiso del entorno real, sin reserva previa o sin límite de salida?
+7. **Privacidad (H-04, AI-07, AI-08).** ¿Llega texto literal, una credencial o un identificador directo a un registro o al proveedor en el modo por defecto?
+8. **Fuga temporal (H-10).** ¿Contiene el contexto del asistente información posterior al ciclo pendiente?
+9. **Web.** Accesibilidad, desbordamiento y Google Fonts (S-19, abierto).
+10. **Afirmaciones.** ¿Algún documento presenta como validado algo que solo está verificado?
 
 ## 5. Limitaciones conocidas
-- Sin contraste con Vensim ni Simulink (no instalados), sin validación empírica, agente LLM no calibrado
-  (7/15) y sin datos de participantes. **El proyecto no está científicamente validado.**
-- El flujo de CI `validacion_cientifica.yml` está escrito pero no se ejecutó (no hubo push).
-- El E2E de Antigravity no se repitió tras el cambio a sesiones (solicitud 15 del tablero).
-- Sesiones solo en memoria (H-20).
+
+- **Validación pendiente:** sin contraste con Vensim ni Simulink (no instalados), sin validación empírica, agente LLM no calibrado (7/15, κ = 0), sin participantes y sin PRISMA humano. **El proyecto no está científicamente validado.** Ver `DEPENDENCIAS_EXTERNAS.md`.
+- **CI:** GitHub Actions no se ha ejecutado, porque no hubo push.
+- **Riesgos residuales:** sesiones en memoria (H-20), tope diario por proceso (AI-09), instante de la decisión propuesto por el navegador (AI-06) y Google Fonts (S-19).

@@ -11,14 +11,14 @@
 
 | Comprobación | Línea base | rc.1 | rc.2 |
 |---|---|---|---|
-| `pytest` | 407 aprobadas, 1 omitida | 533 aprobadas, 9 omitidas, 5 xfail | **542 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (551) |
+| `pytest` | 407 aprobadas, 1 omitida | 533 aprobadas, 9 omitidas, 5 xfail | **547 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (556) |
 | Malla completa de convergencia | — | con 5 xfail | 123 aprobadas, 0 omitidas, 0 xfail |
-| `ruff check`, `ruff format --check` | limpio | limpio | limpio (158 archivos) |
+| `ruff check`, `ruff format --check` | limpio | limpio | limpio (163 archivos) |
 | Vitest | 23 | 27 | 71 |
 | `npm run lint`, `typecheck`, `build` | verde | verde | verde |
 | `npm audit --omit=dev` | — | 0 vulnerabilidades altas | 0 |
 | `pip-audit` (lock) | — | — | sin vulnerabilidades conocidas |
-| E2E (Node + CDP, local) | — | sin ejecutar | `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` |
+| E2E (Node + CDP, local) | — | sin ejecutar | 20 de 21 flujos (S-19, Google Fonts, abierto): `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` |
 
 Hay 9 pruebas omitidas:
 

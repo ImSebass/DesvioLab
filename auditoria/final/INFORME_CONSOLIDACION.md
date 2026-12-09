@@ -1,4 +1,6 @@
-# Informe final del programa de consolidación — DesvioLab v1.0.0-rc.1 (2026-12-08)
+# Informe final del programa de consolidación — DesvioLab v1.0.0-rc.2 (2026-12-08)
+
+> Las secciones A–K describen el cierre de `v1.0.0-rc.1` y se conservan como estaban. La sección L describe lo que cambió hasta `v1.0.0-rc.2` y prevalece cuando las dos difieren.
 
 Índice de evidencias: `auditoria/final/AUDITORIA_EXTERNA.md` §2. Estado por hallazgo: `docs/gestion/TASK_QUEUE.md`.
 
@@ -138,3 +140,66 @@ Ver `docs/gestion/BLOCKERS.md`:
   - fugas temporales del contexto del asistente;
   - los defectos numéricos A y B;
   - afirmaciones de validación en los manuscritos.
+
+
+## L. Cierre de la versión candidata `v1.0.0-rc.2`
+
+### L.1 Qué se hizo después de rc.1
+
+| Bloque | Resultado | Evidencia |
+|---|---|---|
+| Correcciones numéricas A y B (DL-09) | **A:** el régimen de la vía se fija por subintervalo de RK4 y el cruce de L_P es un evento; el error en D1 frente a `solve_ivp` pasa de 1,1e-3 a 1,05e-5. **B:** el IR usa el límite izquierdo de P en t_δ; el error en D3-E2 pasa de 7,4e-4 a 7,1e-7. Las 5 xfail pasan sin marca | `0786d48`; `docs/02_modelo_matematico/verificacion_numerica.md` §3bis |
+| Malla completa de convergencia | 123 aprobadas, 0 omitidas, 0 xfail (dt, dt/2 y dt/4 en los 5 escenarios) | `docs/02_modelo_matematico/evidencia_dl09/` |
+| Refactorización (DL-15) | Integrador, estrategias, `simular`, API y sensibilidad. La huella base (269 casos) y la ampliada (375 casos: rechazos, segundo rechazo, decisiones humanas, Q0, cinética conocida, nominal) son idénticas antes y después | `c9ad981`; `scripts/huella_regresion.py` |
+| Bloqueo de salidas (DL-06, bloque C) | `.env` no concede permisos; `DESVIOLAB_ENTORNO=pruebas` bloquea antes de abrir la conexión | `87569aa`; `tests/test_aislamiento_entorno.py` |
+| Regeneración de resultados | Cada paso sale de un árbol limpio y queda en su commit; T-58 se conserva como evidencia | `79c3c53`–`7bb3874`; `resultados_dl09.md` |
+| Comparación con T-58 | Ver L.2 | `comparacion_t58_dl09*.md` |
+| Rediseño web (DL-16) | «Kilómetro»: tokens con contraste WCAG verificado (Vitest) y 5 vistas × 7 anchos × 2 temas sin desbordamiento | `18d5504`; `DISENO_UI.md` §R; `web/frontend/e2e/reportes/capturas_rediseno/despues/` |
+| E2E | 21 flujos con la web y la API reales: 20 pasan. Falla S-19 (Google Fonts), que queda abierto | `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` |
+| CI (DL-17) | `pip-audit` sobre el lock (sin vulnerabilidades conocidas) y marcador `slow`. **GitHub Actions no se ejecutó** | `verificacion_ci_local.md` |
+| Auditoría interna independiente | 16 hallazgos y 3 sospechas. Corregidos AI-01, 02, 04, 05, 07 y 08; los demás, aceptados o documentados como riesgo residual | `auditoria_interna.md`, `resoluciones_auditoria_interna.md` |
+| Saneamiento del historial | Se retiraron del historial local de la rama las rutas con el nombre de usuario. `main` y el remoto no se tocaron | `saneamiento_historial.md` |
+
+### L.2 Resultados científicos nuevos frente a la línea base T-58
+
+**Ninguna conclusión cambia.** Detalle de los cambios:
+
+- **Valor recuperado:** cambia de +0,001 a +0,008 pp, y solo en D1 y D2.
+- **IR:** cambia como mucho 0,0003.
+- **Desperdicio, destinos y desvíos:** no cambian en ninguna celda.
+- **Pruebas estadísticas:** ninguna de Holm ni del LMM cambia de significación.
+- **Pollo D2:** E1, E2R y E3 pasan a empatar exactamente (92,0324 %). Antes, E2R y E3 superaban a E1 en 0,0003 pp, un artefacto del defecto A. Con el empate, χ² de Friedman pasa de 13,9 a 15,0.
+
+Lectura de las estrategias, que se mantiene:
+
+- **E1:** pierde el lote cuando el bloqueo es largo.
+- **E2:** desvía de más en D3.
+- **E2R y E3:** obtienen el mayor valor medio en D3 en fresa, res y pollo.
+- **E3 frente a E2R:** E3 nunca supera a E2R. La ventaja sobre E2 viene de la información del reporte, no del humano.
+- **H3:** sigue sin poder contrastarse con este agente.
+
+### L.3 Pruebas al cierre
+
+| Comando | Resultado |
+|---|---|
+| `python -m pytest` | 556 casos: 547 aprobados, 9 omitidos, 0 xfail, 0 fallos (`verificacion_final/pytest_cierre_rc2.xml`) |
+| `ruff check`, `ruff format --check` | limpios |
+| Vitest, ESLint, `tsc`, build | 71 aprobadas, limpio, limpio, correcto |
+| `npm audit --omit=dev` | 0 vulnerabilidades |
+| `pip-audit` (lock) | sin vulnerabilidades conocidas |
+| E2E | 20 de 21 (S-19, Google Fonts, abierto) |
+
+### L.4 Riesgos residuales
+
+- Sesiones en memoria (H-20).
+- Tope diario del asistente por proceso (AI-09).
+- Instante de la decisión propuesto por el navegador (AI-06).
+- `X-Forwarded-For` en Render sin verificar (AS-01).
+- Google Fonts (S-19).
+- Validación científica pendiente: `DEPENDENCIAS_EXTERNAS.md`.
+
+### L.5 Estado de la entrega
+
+- **Rama y etiqueta:** rama local `chore/desviolab-v1-consolidacion`, etiqueta local `v1.0.0-rc.2`.
+- **Publicación:** sin integrar en `main`, sin push, sin despliegue y sin publicar.
+- **Auditoría externa:** pendiente, con Gemini (`AUDITORIA_EXTERNA.md`).
