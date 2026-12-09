@@ -1,0 +1,1 @@
+{"muestra": "base", "huella": "c3cce6f54d6b55c4738d385797cf18cca2f3ea3dcc23dd236bd111460e0680ba", "casos": 269, "segundos": 11.02, "cobertura": {"segundo_rechazo": 0, "sin_respuesta_2h": 15, "a_menos_de_10km_pamplona": 8, "rechazo_operador": 1, "supervisor": 23, "regla": 19}}

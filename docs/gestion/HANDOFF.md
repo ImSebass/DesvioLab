@@ -1,10 +1,11 @@
-# Traspaso — cierre técnico de v1.0.0-rc.3 (2026-12-09), previo a la auditoría externa
+# Traspaso — v1.0.0-rc.4 (2026-12-09): diseño visual original restaurado, previo a la auditoría externa
 
 ## Dónde está todo
 
-- **Rama y etiqueta.** La rama `chore/desviolab-v1-consolidacion` lleva la etiqueta local `v1.0.0-rc.3` (se conservan `v1.0.0-rc.1` y `v1.0.0-rc.2`). No está integrada en `main` ni subida.
-  - Diff completo: `git diff baseline/pre-consolidacion-5b66e52..v1.0.0-rc.2`.
-  - Cambios desde la candidata anterior: `git diff v1.0.0-rc.2..v1.0.0-rc.3`.
+- **Rama y etiqueta.** La rama `chore/desviolab-v1-consolidacion` lleva la etiqueta local `v1.0.0-rc.4` (se conservan `v1.0.0-rc.1`, `v1.0.0-rc.2` y `v1.0.0-rc.3`). No está integrada en `main` ni subida.
+  - Diff completo: `git diff baseline/pre-consolidacion-5b66e52..v1.0.0-rc.4`.
+  - Cambios desde la candidata anterior: `git diff v1.0.0-rc.3..v1.0.0-rc.4` (solo presentación de la web, fuentes, diagrama de bloques, pruebas de presentación y documentación).
+- **Diseño vigente:** el original anterior a DL-16 (`docs/gestion/DISENO_UI.md` §R.0). El rediseño «Kilómetro» está en la rama local `respaldo/diseno-dl16-antes-de-restaurar` y en la etiqueta `v1.0.0-rc.3`; no es la interfaz vigente.
 - **ZIP para la auditoría externa.** Se genera fuera del repositorio con `git archive` de la etiqueta. Su ubicación, tamaño y SHA-256 están en el informe final de la fase; su inventario va junto al ZIP.
 - **Estado y seguimiento:**
   - estado: `PROJECT_STATE.md`;

@@ -1,24 +1,24 @@
-# Estado del proyecto — 2026-12-09 (cierre técnico de `v1.0.0-rc.3`, previo a la auditoría externa)
+# Estado del proyecto — 2026-12-09 (`v1.0.0-rc.4`: restauración del diseño visual original)
 
 ## Referencias
 
 - **Rama:** `chore/desviolab-v1-consolidacion`. Es local y no se ha subido.
 - **Base:** `5b66e52`, con la etiqueta `baseline/pre-consolidacion-5b66e52`.
-- **Candidata:** etiqueta local `v1.0.0-rc.3`. Las anteriores, `v1.0.0-rc.1` y `v1.0.0-rc.2`, se conservan.
+- **Candidata:** etiqueta local `v1.0.0-rc.4`. Las anteriores, `v1.0.0-rc.1`, `v1.0.0-rc.2` y `v1.0.0-rc.3`, se conservan.
 - **Contrato:** 1.8.0.
 
 ## Calidad
 
-| Comprobación | Línea base | rc.1 | rc.2 | rc.3 |
-|---|---|---|---|---|
-| `pytest` | 407 aprobadas, 1 omitida | 533 aprobadas, 9 omitidas, 5 xfail | **547 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (556) | **592 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (601) |
-| Malla completa de convergencia | — | con 5 xfail | 123 aprobadas, 0 omitidas, 0 xfail | 123 aprobadas, 0 omitidas |
-| `ruff check`, `ruff format --check` | limpio | limpio | limpio (163 archivos) | limpio (175 archivos) |
-| Vitest | 23 | 27 | 71 | 73 |
-| `npm run lint`, `typecheck`, `build` | verde | verde | verde | verde |
-| `npm audit --omit=dev` | — | 0 vulnerabilidades altas | 0 | 0 |
-| `pip-audit` (lock) | — | — | sin vulnerabilidades conocidas | sin vulnerabilidades conocidas |
-| E2E (Node + CDP, local) | — | sin ejecutar | 20 de 21 flujos (S-19, Google Fonts, abierto): `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` | **23 de 23** (S-19 resuelto; S-21 y S-22 nuevos): `web/frontend/e2e/reportes/2026-12-09_rc3_E2E.md` |
+| Comprobación | Línea base | rc.1 | rc.2 | rc.3 | rc.4 |
+|---|---|---|---|---|---|
+| `pytest` | 407 aprobadas, 1 omitida | 533 aprobadas, 9 omitidas, 5 xfail | **547 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (556) | **592 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (601) | 592 aprobadas, 9 omitidas, 0 fallos |
+| Malla completa de convergencia | — | con 5 xfail | 123 aprobadas, 0 omitidas, 0 xfail | 123 aprobadas, 0 omitidas | sin cambios en el núcleo (huella igual) |
+| `ruff check`, `ruff format --check` | limpio | limpio | limpio (163 archivos) | limpio (175 archivos) | limpio (178 archivos; corrige el formato de `test_agente.py` de rc.3) |
+| Vitest | 23 | 27 | 71 | 73 | 69 (se retiran 4 casos de tokens del rediseño) |
+| `npm run lint`, `typecheck`, `build` | verde | verde | verde | verde | verde |
+| `npm audit --omit=dev` | — | 0 vulnerabilidades altas | 0 | 0 | 0 |
+| `pip-audit` (lock) | — | — | sin vulnerabilidades conocidas | sin vulnerabilidades conocidas | lock sin cambios |
+| E2E (Node + CDP, local) | — | sin ejecutar | 20 de 21 flujos (S-19, Google Fonts, abierto): `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` | **23 de 23** (S-19 resuelto; S-21 y S-22 nuevos): `web/frontend/e2e/reportes/2026-12-09_rc3_E2E.md` | **23 de 23** con el diseño original: `web/frontend/e2e/reportes/2026-12-09_rc4_restauracion_E2E.md` |
 
 Hay 9 pruebas omitidas:
 
@@ -26,6 +26,19 @@ Hay 9 pruebas omitidas:
 - el contraste con Vensim, que no tiene CSV de referencia.
 
 La CI de GitHub **no se ha ejecutado**, porque no hubo push. Su equivalente local está en `auditoria/final/verificacion_ci_local.md`.
+
+## Qué cambió en rc.4
+
+- **Restauración del diseño visual original (decisión expresa del propietario).** El rediseño «Kilómetro» de DL-16 se retira. La web vuelve al diseño anterior al rediseño (commit `59aa375`): estilos, paleta, tipografía, composición y presentación de las cinco vistas.
+- **Se conserva todo lo posterior:** sesiones del servidor, autoridad temporal, doble envío, validación de JSON, catálogo generado, medida del mapa y fuentes locales (S-19).
+- **Tipografía original local:** Urbanist, Inter y JetBrains Mono (OFL 1.1), sin Google Fonts.
+- **Contraste:** cinco tokens del tema claro se oscurecieron entre un 1 % y un 15 % para cumplir WCAG.
+- **Modelo:** el diagrama de bloques muestra solo su título y la figura. El PNG ya no lleva título interno ni pie, y no cita `CLAUDE.md`.
+- **Sin cambios científicos:** ecuaciones, parámetros, contrato (1.8.0) y resultados iguales; huella `c3cce6f5…` y manifiesto idénticos.
+- **Detalle:**
+  - diseño: `docs/gestion/DISENO_UI.md` §R.0;
+  - evidencia: `auditoria/final/verificacion_rc4/` y `web/frontend/e2e/reportes/capturas_restauracion/`;
+  - auditoría: `auditoria/final/auditoria_restauracion_visual_rc4.md`.
 
 ## Qué cambió en rc.3
 

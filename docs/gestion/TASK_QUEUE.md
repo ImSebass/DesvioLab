@@ -78,3 +78,11 @@ revisión de Codex o el E2E de Antigravity (punto de control, CLAUDE.md §9.1).
 | AI-10, 11, 14–16, AS-02, AS-03 | Aceptado | Sin cambios | ídem |
 | AI-12 | Pendiente de la publicación | Sin cambios (la CI no se ha ejecutado en GitHub) | ídem |
 | RC3-01 a RC3-09 | Auditoría interna de rc.3 | 8 corregidos, 1 mitigado (RC3-02) | `auditoria/final/auditoria_interna_rc3.md`, `resoluciones_auditoria_interna_rc3.md` |
+
+## 4. rc.4: restauración del diseño visual original (2026-12-09)
+
+| ID | Qué | Estado | Evidencia |
+|---|---|---|---|
+| DL-16R | El propietario rechaza el rediseño de DL-16 y pide volver al diseño original sin perder las mejoras técnicas | **Hecho** | `DISENO_UI.md` §R.0; `auditoria/final/verificacion_rc4/`; `web/frontend/e2e/reportes/2026-12-09_rc4_restauracion_E2E.md`; auditoría interna `auditoria/final/auditoria_restauracion_visual_rc4.md` |
+
+La fila de DL-16 de la §1 se conserva como historial. Su rediseño ya no es la interfaz vigente.

@@ -95,7 +95,7 @@ export function RunConfig({ config, actualizar, simular, ocupado }: {
     <label className="etiqueta">Escenario
       <span className="select-contenedor"><span className={`color-escenario ${config.escenario.toLowerCase()}`} /><select value={config.escenario}
         onChange={e => cambiar('escenario', e.target.value as ConfigCorrida['escenario'])}>
-        {ESCENARIOS.map(d => <option key={d} value={d}>{d}: {nombresEscenario[d]}</option>)}
+        {ESCENARIOS.map(d => <option key={d} value={d}>{d} · {nombresEscenario[d]}</option>)}
       </select><Icono nombre="chevron" tamano={14} /></span>
     </label>
     <fieldset><legend>Estrategia</legend><div className="segmentado config-estrategias">

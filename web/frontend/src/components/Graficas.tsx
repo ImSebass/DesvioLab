@@ -110,7 +110,7 @@ export function GraficaCalidad({ corrida, limite, tiempo, cambiar }: { corrida: 
     umbrales={[{ y: 75, texto: 'Qd' }, { y: 70, texto: 'Qmín,E' }, { y: 50, texto: 'Qmín,D' }]}
     banda={inicio === null || duracion === null ? undefined : { desde: inicio, hasta: inicio + duracion, color: `var(--${config.escenario.toLowerCase()})` }}
     lineas={[
-      { etiqueta: `Q(t), ${config.estrategia}`, color: colorEstrategia(config.estrategia), patron: patronEstrategia[config.estrategia],
+      { etiqueta: `Q(t) · ${config.estrategia}`, color: colorEstrategia(config.estrategia), patron: patronEstrategia[config.estrategia],
         datos: puntos.map(p => ({ x: p.t_h, y: p.q * 100 })), area: true },
       { etiqueta: 'Q estimada', color: 'var(--threshold)', patron: '4 4', datos: puntos.map(p => ({ x: p.t_h, y: p.q_est * 100 })) },
     ]} />;
@@ -126,7 +126,7 @@ export function Inventario({ punto }: { punto: PuntoSerie }) {
   const total = Math.max(1, valores.reduce((n, [, , v]) => n + v, 0));
   return <>
     <div className="barra-inventario" aria-label={valores.map(([, nombre, v]) => `${nombre} ${fraccion(v/total)}`).join(', ')}>
-      {valores.filter(([, , v]) => v > 0).map(([id, nombre, v]) => <span key={id} title={`${nombre}: ${formatear(v, 0)} kg`}
+      {valores.filter(([, , v]) => v > 0).map(([id, nombre, v]) => <span key={id} title={`${nombre} · ${formatear(v, 0)} kg`}
         style={{ width: fraccionCSS(v/total), background: `var(--${id})` }} />)}
     </div>
     <div className="leyenda leyenda-inventario">{valores.map(([id, nombre, v]) => <span key={id}>

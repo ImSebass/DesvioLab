@@ -136,7 +136,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         const dupla = (['E2', 'E3'] as const).map(e => exp.datos.celdas.find(c => c.escenario === escenario && c.estrategia === e));
         respuesta = `E2 desvía al caer la calidad estimada por debajo del ${pctEntero(Q_D)}. E3 usa el reporte de vía para estimar cuánto se recuperaría al esperar o desviar. El operador decide y puede escalar el caso al supervisor.`;
         if (dupla.every(c => c !== undefined)) {
-          respuesta += ` En ${nombresProducto[exp.datos.producto]} y ${escenario}, el valor medio es ${pct(dupla[0]!.valor_recuperado_pct.media)} para E2 y ${pct(dupla[1]!.valor_recuperado_pct.media)} para E3.`;
+          respuesta += ` En ${nombresProducto[exp.datos.producto]} · ${escenario}, el valor medio es ${pct(dupla[0]!.valor_recuperado_pct.media)} para E2 y ${pct(dupla[1]!.valor_recuperado_pct.media)} para E3.`;
         }
       } else if (lote.recomendaciones.length) {
         recomendacion = lote.recomendaciones[0];
@@ -221,26 +221,26 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         <h3>Corridas ({coincidencias.length})</h3>
         {cargando ? <Carga /> : errorLista ? <ErrorDatos error={errorLista} reintentar={reintentar} /> : coincidencias.length
           ? coincidencias.slice(0, busqueda ? 20 : 5).map(r => <button type="button" key={r.run_id} className={r.run_id === corrida.run_id ? 'sala-item activo' : 'sala-item'}
-            onClick={() => nueva(r.run_id)} disabled={ocupado}><Icono nombre="caja" tamano={15} /><span>{nombresProducto[r.producto]}, {r.escenario}
+            onClick={() => nueva(r.run_id)} disabled={ocupado}><Icono nombre="caja" tamano={15} /><span>{nombresProducto[r.producto]} · {r.escenario}
               <small className="mono">{r.run_id}</small></span></button>) : <p className="muted">Sin corridas E3 para esta búsqueda.</p>}
         <h3>Sesiones ({sesionVisible.length}) <BotonIcono icono="mas" etiqueta="Nueva sesión" disabled={ocupado} onClick={() => nueva()} /></h3>
         {sesionVisible.map(s => <button type="button" className={s.id === activo ? 'sala-item activo' : 'sala-item'} key={s.id}
           aria-pressed={s.id === activo} disabled={ocupado} onClick={() => seleccionar(s)}><Icono nombre="archivo" tamano={15} />
           <span>Sesión {s.id.toString().padStart(2,'0')}<small>{s.mensajes[0]?.usuario || 'Nueva consulta'}</small></span></button>)}
       </div>
-      <div className="sala-rol"><span className="rol">{rol === 'Supervisor' ? 'SV' : 'OP'}</span><div><b>{rol}</b><small>Sesión {activo.toString().padStart(2,'0')}</small></div></div>
+      <div className="sala-rol"><span className="rol">{rol === 'Supervisor' ? 'SV' : 'OP'}</span><div><b>{rol}</b><small className="mono">SESIÓN-{activo.toString().padStart(2,'0')}</small></div></div>
     </aside>
     <div className="sala-chat">
       {!tieneConversacion ? <div className="sala-bienvenida"><span className="sala-chispa"><Icono nombre="ia" tamano={27} /></span>
-        <h1>Decisión del lote en ruta</h1><p>Pregunta por la calidad, la vía o el destino. La recomendación aparece cuando el lote entra en alerta, y la decisión es tuya.</p></div> : <div className="sala-hilo">
+        <h1>Buenas tardes, operador</h1><p>¿Qué lote revisamos hoy?</p></div> : <div className="sala-hilo">
         <h1>Decisión del lote</h1>
         {sesion.mensajes.map((m,i) => <div className="sala-mensajes" key={i}>
           <div className="mensaje-usuario">{m.usuario}{m.telemetria && <details className="mensaje-telemetria">
-            <summary>Telemetría ({m.telemetria.length} mensajes)</summary><pre>{JSON.stringify(m.telemetria, null, 2)}</pre>
+            <summary>Telemetría · {m.telemetria.length} mensajes</summary><pre>{JSON.stringify(m.telemetria, null, 2)}</pre>
           </details>}</div>
           <div className="mensaje-agente"><span className="cuadro-icono"><Icono nombre="ia" tamano={16} /></span>
             <div><b>Asistente DesvíoLab</b>{m.modo === 'plantilla' ? <span className="chip modo-asistente" title="El asistente con IA no está disponible; esta respuesta es una plantilla calculada con los datos del lote.">Modo sin IA: respuestas predefinidas</span>
-              : m.modo === 'ia' && <span className="chip modo-asistente" title="Respuesta generada por un modelo de lenguaje con los datos del lote en el instante de la decisión. La decisión es suya.">IA{m.modelo ? `, ${m.modelo}` : ''}{m.cache ? ', en caché' : ''}</span>}
+              : m.modo === 'ia' && <span className="chip modo-asistente" title="Respuesta generada por un modelo de lenguaje con los datos del lote en el instante de la decisión. La decisión es suya.">IA{m.modelo ? ` · ${m.modelo}` : ''}{m.cache ? ' · caché' : ''}</span>}
               <p>{m.respuesta}</p></div></div>
         </div>)}
         {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
@@ -248,14 +248,14 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
           ocupado={ocupado} aceptar={() => void decidir(true)} rechazar={() => void decidir(false)} />}
         <div ref={final} />
       </div>}
-      {sesion.contexto && !tieneConversacion && <p className="sala-contexto"><Icono nombre="barras" tamano={16} /> Desde Experimentos: {nombresProducto[productoContexto]}{sesion.contexto !== 'experimentos' && `, ${sesion.contexto}`}</p>}
+      {sesion.contexto && !tieneConversacion && <p className="sala-contexto"><Icono nombre="barras" tamano={16} /> Experimentos · {nombresProducto[productoContexto]}{sesion.contexto !== 'experimentos' && ` · ${sesion.contexto}`}</p>}
       <form className="prompt" onSubmit={mandar}>
         <label className="sr" htmlFor="mensaje-sala">Mensaje al agente</label>
         <textarea id="mensaje-sala" rows={tieneConversacion ? 2 : 3} value={texto} onChange={e => setTexto(e.target.value)}
           placeholder="Pregunta por la calidad, la ruta o la decisión del lote…" onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(texto); }
           }} />
-        {adjunto && <span className="chip adjunto"><Icono nombre="archivo" tamano={15} />telemetría de {corrida.run_id}<BotonIcono icono="cerrar" etiqueta="Quitar telemetría" onClick={() => setAdjunto(false)} /></span>}
+        {adjunto && <span className="chip adjunto"><Icono nombre="archivo" tamano={15} />telemetría · {corrida.run_id}<BotonIcono icono="cerrar" etiqueta="Quitar telemetría" onClick={() => setAdjunto(false)} /></span>}
         <div className="prompt-pie"><button type="button" className="boton texto" onClick={() => setAdjunto(!adjunto)} aria-pressed={adjunto}><Icono nombre="mas" tamano={15} /> Telemetría del lote</button>
           <button type="submit" className="boton-icono enviar-prompt" title="Enviar mensaje" aria-label="Enviar mensaje" disabled={!texto.trim() || ocupado || cargandoLote}><Icono nombre="enviar" /></button></div>
       </form>
@@ -275,7 +275,7 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
   const [info, setInfo] = useState(false);
   const punto = puntoEn(corrida.serie, rec.t_h ?? 0);
   return <section className="recomendacion">
-    <div className="recomendacion-cabecera"><span className="chip incidente-chip"><Icono nombre="alerta" tamano={15} /> Alerta: {punto.c === 0 ? 'Cierre reportado' : `Q est. ${fraccion(punto.q_est)}`}</span>
+    <div className="recomendacion-cabecera"><span className="chip incidente-chip"><Icono nombre="alerta" tamano={15} /> Alerta · {punto.c === 0 ? 'Cierre reportado' : `Q est. ${fraccion(punto.q_est)}`}</span>
       <span className="chip">{rec.fuente === 'llm' ? 'LLM' : 'Agente sustituto'}</span></div>
     <h2 className={rec.accion === 'desviar' ? 'positivo' : 'accion-continuar'}>{destinoAccion(rec.accion)}</h2>
     <div className="valores-esperados">{[
@@ -296,11 +296,11 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
     {disponible && !decision && <p className="recomendacion-rechazo">{textoRechazo(rec.accion)}</p>}
     {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ {pctEntero(Q_MIN_E)}. Pamplona acepta Q ≥ {pctEntero(Q_MIN_D)} y paga el {pctEntero(ALPHA)} del precio inicial. La decisión es suya: aceptar ejecuta la recomendación del agente; rechazar no hace lo contrario, mantiene la ruta actual.</p>}
     <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
-      {decision ? `Decisión registrada: ${destinoAccion(decision.accion_tomada)}, por ${decision.actor === 'regla' ? 'la regla' : `el ${decision.actor}`}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
+      {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
         origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :
         !disponible ? 'La corrida no tiene una alerta pendiente.' : cercaPamplona
-          ? `Escalado al supervisor: a ${formatear(distancia)} km de Pamplona`
-          : minutos ? `Se escala en ${Math.floor(minutos/60)} h ${minutos % 60} min simulados` : 'Tiempo agotado: se escala al supervisor'}</p>
+          ? `Escalado al supervisor · A ${formatear(distancia)} km de Pamplona`
+          : minutos ? `Se escala en ${Math.floor(minutos/60)} h ${minutos % 60} min simulados` : 'Tiempo agotado · Se escala al supervisor'}</p>
     <details><summary>JSON para auditoría</summary><pre>{JSON.stringify(rec, null, 2)}</pre></details>
   </section>;
 }
@@ -311,14 +311,14 @@ function Reporte({ corrida, navegar, oculto }: { corrida: ResultadoCorrida; nave
   return <aside className="sala-reporte">
     <span className="chip reporte-chip">Reporte del lote</span>
     <h2>{nombresProducto[corrida.config.producto]}</h2><p className="mono">{corrida.run_id}</p>
-    <p>{corrida.config.escenario}: {nombresEscenario[corrida.config.escenario]}</p>
+    <p>{corrida.config.escenario} · {nombresEscenario[corrida.config.escenario]}</p>
     {oculto ? <p className="muted">Los indicadores finales se muestran cuando se cierra el ciclo de decisión.</p> :
     <div className="reporte-kpis">{[
       ['Valor recuperado', pct(i.valor_recuperado_pct)], ['Desperdicio', pct(i.desperdicio_pct)],
       ['Resiliencia', formatear(i.indice_resiliencia, 2)], ['Calidad media', i.calidad_media === null ? '—' : fraccion(i.calidad_media)],
     ].map(([etiqueta,v]) => <div key={etiqueta}><span>{etiqueta}</span><strong>{v}</strong></div>)}</div>}
     <h3>Análisis de situación</h3>
-    {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{alerta.detalle} ({horas(alerta.t_h)})</p></div> :
+    {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{alerta.detalle} · {horas(alerta.t_h)}</p></div> :
       <Vacio titulo="Sin alertas" detalle="La corrida está disponible para inspección." />}
     <Enlace ruta={`/seguimiento/${encodeURIComponent(corrida.run_id)}`} navegar={navegar} className="boton">Ver seguimiento</Enlace>
   </aside>;

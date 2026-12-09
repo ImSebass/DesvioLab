@@ -249,3 +249,19 @@ Evidencia: `auditoria/final/verificacion_rc3/`.
 - Rama local `chore/desviolab-v1-consolidacion` con la etiqueta local `v1.0.0-rc.3`. Se conservan `rc.1` y `rc.2`.
 - Sin integrar en `main`, sin push, sin despliegue y sin publicación.
 - La auditoría externa con Gemini sigue pendiente.
+
+## N. Restauración del diseño visual original, `v1.0.0-rc.4` (2026-12-09)
+
+- **Decisión del propietario:** retirar el rediseño «Kilómetro» de DL-16 y recuperar el diseño anterior, sin perder ninguna mejora técnica.
+- **Referencia visual:** commit `59aa375`, padre inmediato del rediseño (`895de5a`, `edbeaa9`, integrado en `832ac13`), y las capturas `capturas_rediseno/antes/` (`39011c6`).
+- **Método:** recuperación selectiva, sin revertir el proyecto ni la carpeta `web`.
+  - Los CSS se tomaron de `59aa375`.
+  - Al TSX se le aplicó el diff inverso del rediseño, conservando el `useLayoutEffect` del mapa.
+  - Se retiró `Kilometraje.tsx`.
+  - Los cambios posteriores al rediseño (sesiones, reloj, catálogo, validación) quedaron intactos; el auditor interno comprobó que el diff de `Sala.tsx` frente a `59aa375` es idéntico al de `edbeaa9..rc.3`.
+- **Fuentes:** las originales (Urbanist, Inter, JetBrains Mono), locales, con OFL 1.1 y hash de blob verificado contra cada repositorio oficial.
+- **Accesibilidad:** cinco tokens del tema claro, ligeramente oscurecidos. Limitación declarada: en Experimentos las estrategias se distinguen solo por color, orden, leyenda y `aria-label`, como en el diseño original.
+- **Diagrama de bloques:** solo título y figura, a petición del propietario.
+- **Pruebas:** pytest 592/9/0, Vitest 69, E2E 23/23, 70 combinaciones de captura sin desbordamiento, ruff, tsc, ESLint, build y npm audit limpios. Huella y manifiesto idénticos.
+- **Hallazgo propio:** la etiqueta rc.3 no pasaba `ruff format --check` por `tests/test_agente.py`; se corrigió en rc.4.
+- **Estado:** etiqueta local `v1.0.0-rc.4`; sin push, merge ni despliegue.

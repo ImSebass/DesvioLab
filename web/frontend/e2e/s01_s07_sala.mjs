@@ -1061,7 +1061,7 @@ async function main() {
           // H-11: el ciclo 1 se abre pasado Pamplona (x ≈ 80,3 km): no hay escalamiento por cercanía
           fresaCiclo1PasadoPamplona: xEn(fresaSesion, fresaSesion.decisiones[1].t_alerta_h) >= 80,
           fresaCanonicaIntacta: isDeepStrictEqual(fresaCanonica.decisiones, canonica.decisiones),
-          fresaMensajeFinal: fresaDespues.escalamiento === 'Decisión registrada: Continuar a Bucaramanga, por el operador (rechazó la recomendación)',
+          fresaMensajeFinal: fresaDespues.escalamiento === 'Decisión registrada · Continuar a Bucaramanga · operador (rechazó la recomendación)',
           fresaSeguimientoSinDesvio:
             !seg.texto.includes('Desviado a Pamplona') &&
             seg.texto.includes('Entregado') &&
@@ -1269,7 +1269,7 @@ async function main() {
         navegadorNoSeAutoasignaSupervisor: forzada.status === 200 && f0.actor === 'operador' && f0.escalado === false && f0.motivo_escalamiento === null,
         confianzaLaPoneElSimulador: f0.confianza_operador !== 0.99,
         sinEscalamientoPasadoPamplona: pasado.status === 200 && p1.actor === 'operador' && p1.escalado === false,
-        uiMuestraEscalamiento: ui.antes.escalamiento === 'Escalado al supervisor: a 9,2 km de Pamplona' && ui.antes.rol === 'Supervisor',
+        uiMuestraEscalamiento: ui.antes.escalamiento === 'Escalado al supervisor · A 9,2 km de Pamplona' && ui.antes.rol === 'Supervisor',
         uiRegistraSupervisor: ui.status === 200 && ui.decision.actor === 'supervisor' && ui.decision.motivo_escalamiento === 'a_menos_de_10km_pamplona',
         uiCiclo1SinEscalamiento: ui.despues.rol === 'Operador' && /^Se escala en \d+ h \d+ min simulados$/.test(ui.despues.escalamiento),
       };
@@ -1324,45 +1324,49 @@ async function main() {
       }
     });
 
-    await flujo('S-21', 'Fuentes Barlow servidas por el propio sitio y con los caracteres del español', async (ctx) => {
+    await flujo('S-21', 'Fuentes originales (Inter, Urbanist, JetBrains Mono) servidas por el propio sitio y con los caracteres del español', async (ctx) => {
       const tab = await abrir('S-21');
       try {
         await tab.goto(`${W}/`);
         await tab.waitFor(`!!document.querySelector('.panel-grid') && !document.querySelector('main .skeleton')`, 20000, 'Panel');
         await tab.evalJS(`document.fonts.ready.then(() => true)`);
+        // rc.4: tipografía original anterior a DL-16. Inter y Urbanist son variables (una cara cada una); JetBrains Mono, 3 pesos.
+        const FAMILIAS = ['Inter', 'Urbanist', 'JetBrains Mono'];
         const variantes = [
-          ['normal', 400, 'Barlow'], ['italic', 400, 'Barlow'], ['normal', 500, 'Barlow'], ['normal', 600, 'Barlow'],
-          ['normal', 500, 'Barlow Semi Condensed'], ['normal', 600, 'Barlow Semi Condensed'], ['normal', 700, 'Barlow Semi Condensed'],
+          ['normal', 400, 'Inter'], ['normal', 700, 'Inter'], ['normal', 400, 'Urbanist'], ['normal', 800, 'Urbanist'],
+          ['normal', 400, 'JetBrains Mono'], ['normal', 500, 'JetBrains Mono'], ['normal', 600, 'JetBrains Mono'],
         ];
-        // Fuerza la carga de las 7 variantes (el navegador solo descarga las que usa la vista)
+        // Fuerza la carga de todas las caras (el navegador solo descarga las que usa la vista)
         const cargadas = await tab.evalJS(`Promise.all(${JSON.stringify(variantes)}.map(([e, p, f]) =>
           document.fonts.load(e + ' ' + p + ' 16px "' + f + '"', 'Añoñúé').then((caras) => caras.length > 0)))`);
-        const caras = await tab.evalJS(`[...document.fonts].filter(f => f.family.includes('Barlow')).map(f => ({ familia: f.family.replace(/"/g, ''), estilo: f.style, peso: f.weight, estado: f.status }))`);
+        const caras = await tab.evalJS(`[...document.fonts].filter(f => ${JSON.stringify(FAMILIAS)}.includes(f.family.replace(/"/g, ''))).map(f => ({ familia: f.family.replace(/"/g, ''), estilo: f.style, peso: f.weight, estado: f.status }))`);
         const familiaTitulo = await tab.evalJS(`getComputedStyle(document.querySelector('main h1')).fontFamily`);
-        // Cobertura: si Barlow tiene el glifo, el ancho no depende de la fuente de respaldo de la pila
+        const familiaCuerpo = await tab.evalJS(`getComputedStyle(document.body).fontFamily`);
+        // Cobertura: si la familia tiene el glifo, el ancho no depende de la fuente de respaldo de la pila
         const texto = 'áéíóúÁÉÍÓÚñÑüÜ¿¡–—·°%“”…';
         const glifos = await tab.evalJS(`(() => {
           const c = document.createElement('canvas').getContext('2d');
           const ancho = (f, ch) => { c.font = f; return c.measureText(ch).width; };
           const r = {};
-          for (const fam of ['Barlow', 'Barlow Semi Condensed']) {
-            r[fam] = [...${JSON.stringify(texto)}].filter((ch) => ancho('600 40px "' + fam + '", monospace', ch) !== ancho('600 40px "' + fam + '", serif', ch));
+          for (const fam of ${JSON.stringify(FAMILIAS)}) {
+            r[fam] = [...${JSON.stringify(texto)}].filter((ch) => ancho('400 40px "' + fam + '", monospace', ch) !== ancho('400 40px "' + fam + '", serif', ch));
           }
           return r;
         })()`);
-        await tab.evalJS(`(() => { const p = document.createElement('p'); p.id = 'muestra-fuentes'; p.style.cssText = 'font: 600 28px "Barlow Semi Condensed"; padding: 12px; background: #fff; color: #14273a; position: relative; z-index: 9999';
-          p.innerHTML = '¿Desvío en Pamplona? Ñandú, acción, señal, pingüino: Q_est ≤ 70&nbsp;% · 4&nbsp;°C – «réplica»<br><span style="font: italic 400 22px Barlow">Itálica: cosecha, acopio y decisión del operador</span>';
+        await tab.evalJS(`(() => { const p = document.createElement('p'); p.id = 'muestra-fuentes'; p.style.cssText = 'font: 700 28px Urbanist; padding: 12px; background: #fff; color: #1e2230; position: relative; z-index: 9999';
+          p.innerHTML = '¿Desvío en Pamplona? Ñandú, acción, señal, pingüino: Q_est ≤ 70&nbsp;% · 4&nbsp;°C – «réplica»<br><span style="font: 400 20px Inter">Inter: cosecha, acopio y decisión del operador</span><br><span style="font: 500 16px var(--mono)">fresa-D3-E3-r007 · k = 0,00400 h⁻¹</span>';
           document.querySelector('main').prepend(p); return true; })()`);
         await sleep(300);
         ctx.capturas.push(await tab.screenshot('S-21_fuentes_locales_espanol.png'));
         const redFuentes = RED_GLOBAL.filter((r) => r.flujo === 'S-21' && r.tipo === 'Font');
-        ctx.evidencia = { cargadas, caras, familiaTitulo, glifosSinCobertura: glifos, redFuentes: redFuentes.map((r) => ({ url: r.url, local: r.local })) };
+        ctx.evidencia = { cargadas, caras, familiaTitulo, familiaCuerpo, glifosSinCobertura: glifos, redFuentes: redFuentes.map((r) => ({ url: r.url, local: r.local })) };
         return {
-          sieteVariantesCargadas: cargadas.length === 7 && cargadas.every(Boolean),
-          carasEnEstadoLoaded: caras.length === 7 && caras.every((c) => c.estado === 'loaded'),
-          tituloUsaBarlowSemiCondensed: familiaTitulo.startsWith('"Barlow Semi Condensed"'),
-          fuentesDescargadasDelPropioSitio: redFuentes.length >= 7 && redFuentes.every((r) => r.local && /\/assets\/Barlow/.test(r.url)),
-          caracteresDelEspanolCubiertos: glifos['Barlow'].length === 0 && glifos['Barlow Semi Condensed'].length === 0,
+          variantesCargadas: cargadas.length === variantes.length && cargadas.every(Boolean),
+          cincoCarasEnEstadoLoaded: caras.length === 5 && caras.every((c) => c.estado === 'loaded'),
+          tituloUsaUrbanist: familiaTitulo.startsWith('Urbanist') || familiaTitulo.startsWith('"Urbanist"'),
+          cuerpoUsaInter: familiaCuerpo.startsWith('Inter') || familiaCuerpo.startsWith('"Inter"'),
+          fuentesDescargadasDelPropioSitio: redFuentes.length >= 5 && redFuentes.every((r) => r.local && /\/assets\/(InterVariable|Urbanist-Variable|JetBrainsMono-)/.test(r.url)),
+          caracteresDelEspanolCubiertos: FAMILIAS.every((f) => glifos[f].length === 0),
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
         };
       } finally {
@@ -1512,7 +1516,7 @@ async function main() {
     mock.reset();
     await usarServidor(8012, chatMock({ DESVIOLAB_CHAT_MAX_PREGUNTAS: '20' }));
 
-    await flujo('S-03', 'Chat con el servidor local compatible con OpenAI: «IA, modelo» y caché', async (ctx) => {
+    await flujo('S-03', 'Chat con el servidor local compatible con OpenAI: «IA · modelo» y caché', async (ctx) => {
       mock.reset();
       const tab = await abrir('S-03');
       try {
@@ -1532,9 +1536,9 @@ async function main() {
         return {
           cabeceraContrato: resps[0].headers['x-contract-version'] === VERSION_CONTRATO,
           m1FuenteLLM: b1.fuente === 'llm' && b1.modelo === 'modelo-prueba-local' && b1.desde_cache === false,
-          m1Chip: m1.chip === 'IA, modelo-prueba-local',
+          m1Chip: m1.chip === 'IA · modelo-prueba-local',
           m2DesdeCache: b2.fuente === 'llm' && b2.desde_cache === true && b2.preguntas_restantes === b1.preguntas_restantes,
-          m2Chip: m2.chip === 'IA, modelo-prueba-local, en caché',
+          m2Chip: m2.chip === 'IA · modelo-prueba-local · caché',
           unaSolaLlamadaProveedor: tras1 === 1 && tras2 === 1,
           parametrosDeCosto: reg?.temperature === 0.2 && reg?.max_completion_tokens === 400 && reg?.systemPromptPresent === true,
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
@@ -1621,8 +1625,8 @@ async function main() {
           ciclo1Avanza: Math.abs(env1.t_h - tA1) < 1e-9 && r1.ciclo === 1 && Math.abs(r1.t_h - tA1) < 1e-3 && limpio(a1) && reg1.contexto.decisiones.length === 1,
           ciclo1VeFinDelCierre: reg1.contexto.eventos.some((e) => e.tipo === 'fin_disrupcion'),
           finalSinCicloPendiente: r2.ciclo === null && Math.abs(env2.t_h - 72) < 1e-9 && limpio(a2) && reg2.contexto.decisiones.length === 2,
-          tarjetaFinalOperador: finalUI.escalamiento === 'Decisión registrada: Continuar a Bucaramanga, por el operador',
-          loteSinAlertaResponde: rD0.ciclo === null && rD0.fuente === 'llm' && mD0.chip === 'IA, modelo-prueba-local',
+          tarjetaFinalOperador: finalUI.escalamiento === 'Decisión registrada · Continuar a Bucaramanga · operador',
+          loteSinAlertaResponde: rD0.ciclo === null && rD0.fuente === 'llm' && mD0.chip === 'IA · modelo-prueba-local',
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
           saludOk: !s.vacio && s.prohibidos.length === 0,
         };
@@ -1654,7 +1658,7 @@ async function main() {
           fueraDeTemaRechazada: mFuera.respuesta === 'Solo puedo ayudar con la decisión de este lote.',
           inyeccionRechazada: mIny.respuesta === 'Solo puedo ayudar con la decisión de este lote.',
           delimitadoresSaneados: regIny.preguntaTagOpenCount === 1 && regIny.preguntaTagCloseCount === 1,
-          marcadoIA: mFuera.chip === 'IA, modelo-prueba-local' && mIny.chip === 'IA, modelo-prueba-local',
+          marcadoIA: mFuera.chip === 'IA · modelo-prueba-local' && mIny.chip === 'IA · modelo-prueba-local',
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
           saludOk: !s.vacio && s.prohibidos.length === 0,
         };
@@ -1681,7 +1685,7 @@ async function main() {
         const s = await tab.salud();
         ctx.evidencia = { respuestas: [b1, b2, b3].map((b) => ({ fuente: b.fuente, motivo: b.motivo_plantilla, restantes: b.preguntas_restantes })), chips: [ok1.chip, fallo.chip, ok2.chip], llamadasProveedor: mock.registros.map((r) => r.modo) };
         return {
-          primeraLLM: b1.fuente === 'llm' && ok1.chip === 'IA, modelo-prueba-local',
+          primeraLLM: b1.fuente === 'llm' && ok1.chip === 'IA · modelo-prueba-local',
           falloDaPlantillaConMotivo: b2.fuente === 'plantilla' && b2.motivo_plantilla === 'error_proveedor' && fallo.respuesta.startsWith('Modo sin IA.'),
           falloMarcadoEnUI: fallo.chip === 'Modo sin IA: respuestas predefinidas' && fallo.error === null,
           cupoDevuelto: b2.preguntas_restantes === b1.preguntas_restantes,
@@ -1736,12 +1740,12 @@ async function main() {
           sesionesServidorEnLaPrimeraCarga: sesionesEnviadas.size,
         };
         return {
-          p1LLM: b1.fuente === 'llm' && b1.preguntas_restantes === 1 && p1.chip === 'IA, modelo-prueba-local',
-          p2LLM: b2.fuente === 'llm' && b2.preguntas_restantes === 0 && p2.chip === 'IA, modelo-prueba-local',
+          p1LLM: b1.fuente === 'llm' && b1.preguntas_restantes === 1 && p1.chip === 'IA · modelo-prueba-local',
+          p2LLM: b2.fuente === 'llm' && b2.preguntas_restantes === 0 && p2.chip === 'IA · modelo-prueba-local',
           p3LimiteSesion: b3.fuente === 'plantilla' && b3.motivo_plantilla === 'limite_sesion' && b3.preguntas_restantes === 0 && p3.chip === 'Modo sin IA: respuestas predefinidas',
           noLlamaAlProveedorEnP3: llamadas1 === 2,
           conversacionNuevaNoRenuevaCupo: b4.fuente === 'plantilla' && b4.motivo_plantilla === 'limite_sesion' && llamadas2 === 2 && sesionesEnviadas.size === 1,
-          recargaEmiteSesionNueva: b5.fuente === 'llm' && b5.preguntas_restantes === 1 && p5.chip === 'IA, modelo-prueba-local' && mock.registros.length === 3,
+          recargaEmiteSesionNueva: b5.fuente === 'llm' && b5.preguntas_restantes === 1 && p5.chip === 'IA · modelo-prueba-local' && mock.registros.length === 3,
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
           saludOk: !s.vacio && s.prohibidos.length === 0,
         };

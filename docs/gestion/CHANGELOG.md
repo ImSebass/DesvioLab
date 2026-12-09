@@ -2,6 +2,23 @@
 
 El registro detallado y normativo es `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md` (el antiguo `CLAUDE.md` §11, H-23); este archivo resume por versión.
 
+## v1.0.0-rc.4 — 2026-12-09 (restauración del diseño visual original; local, sin publicar)
+
+Por decisión expresa del propietario, se retira el rediseño «Kilómetro» (DL-16) y la web vuelve al diseño anterior (commit `59aa375`). Sin cambios en ecuaciones, parámetros, contrato (1.8.0) ni resultados: la huella de regresión y el manifiesto son idénticos.
+
+### Web
+- Estilos de `src/styles/` y presentación de las vistas restaurados desde `59aa375`. Se retira `components/Kilometraje.tsx`.
+- Se conservan las mejoras funcionales posteriores: sesiones, reloj de la Sala, doble envío, validación de JSON, catálogo generado y medida del mapa al montarse.
+- Tipografía original local: Urbanist, Inter y JetBrains Mono (OFL 1.1, repositorios oficiales, sin modificar), sin Google Fonts.
+- Ajuste mínimo de contraste en cinco tokens del tema claro (WCAG 1.4.3 y 1.4.11).
+- Modelo: el diagrama de bloques muestra solo su título y la figura. `esquema_bloques.py` deja de dibujar el título que citaba `CLAUDE.md` y el pie; la leyenda de colores pasa a `modelo_matematico.md`.
+
+### Pruebas
+- E2E 23/23. S-21 comprueba las fuentes originales; los textos esperados vuelven al separador «·».
+- `tokens.test.ts` evalúa el peor caso sobre el degradado y las superficies translúcidas.
+- `test_web_estatica.py` comprueba las tres familias.
+- Corrige el formato de `tests/test_agente.py` (fallo de `ruff format` en la etiqueta rc.3).
+
 ## v1.0.0-rc.3 — 2026-12-09 (cierre técnico previo a la auditoría externa; local, sin publicar)
 
 Sin cambios en ecuaciones, parámetros, contrato (1.8.0) ni resultados: manifiesto SHA-256 de 245 archivos

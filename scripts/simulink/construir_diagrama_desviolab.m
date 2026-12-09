@@ -203,8 +203,7 @@ linea(modelo, [INV '/7'], 'fin phi/1');
 linea(modelo, [COF '/1'], [IND '/1']);  linea(modelo, [COF '/2'], [IND '/2']);
 linea(modelo, [IND '/1'], 'Valor recuperado (%)/1');  linea(modelo, [IND '/2'], 'Desperdicio (%)/1');
 linea(modelo, [IND '/3'], 'IR/1');
-anotar(modelo, sprintf(['DesvioLab — diagrama de bloques del modelo (CLAUDE.md §3). Fresa, D3 nominal, ' ...
-    'E2 (usar_regla = 1). Referencia: sim_core (Python).']), [130 20]);
+% Sin anotaciones en el lienzo: la figura exportada muestra solo el diagrama (el título lo pone quien la usa).
 
 %% Ordenar, guardar y exportar
 ordenar(modelo);

@@ -44,7 +44,7 @@ La figura 3 muestra el modelo como diagrama de bloques, con la misma estructura 
 - co-flujos (11);
 - indicadores (8).
 
-Las señales Q y δ, que llegan a varios bloques, se distribuyen con etiquetas Goto/From.
+Las señales Q y δ, que llegan a varios bloques, se distribuyen con etiquetas Goto/From. Colores: azul, dinámica física; ámbar, decisión de desvío; gris, entradas; verde, indicadores. Las estrategias E2R y E3 (agente y operador) están en `sim_core`, que integra con RK4, dt = 0,25 h y eventos por bisección.
 
 **Estado (T-59).** La figura de Simulink se genera con `scripts/simulink/construir_diagrama_desviolab.m`, en un equipo con MATLAB y Simulink; el procedimiento está en `scripts/simulink/README.md`. Ese script se escribió sin acceso a MATLAB y **todavía no se ha ejecutado**. Mientras tanto, la figura 3 es el esquema equivalente que dibuja `scripts/simulink/esquema_bloques.py`. Cuando exista `figuras/diagrama_bloques_simulink.png`, reemplaza a la figura 3. El modelo de Simulink:
 - usa `ode4` (RK4) con paso de 0,25 h;

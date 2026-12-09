@@ -131,7 +131,7 @@ def _etiqueta(ax, x: float, y: float, texto: str, es_goto: bool) -> None:
 def dibujar(salida: Path) -> None:
     fig, ax = plt.subplots(figsize=(15.5, 5.4))
     ax.set_xlim(0, 20.0)
-    ax.set_ylim(-0.4, 6.6)
+    ax.set_ylim(-0.1, 6.2)
     ax.axis("off")
     for nombre in BLOQUES:
         _caja(ax, nombre)
@@ -141,22 +141,7 @@ def dibujar(salida: Path) -> None:
         ax.plot([x], [y], "o", color=TINTA, ms=3.5)
     for x, y, texto, es_goto in ETIQUETAS:
         _etiqueta(ax, x, y, texto, es_goto)
-    ax.text(
-        0.3,
-        6.35,
-        "DesvioLab — esquema de bloques del modelo (misma estructura que el diagrama de Simulink, CLAUDE.md §3)",
-        fontsize=11,
-        color=TINTA,
-        weight="bold",
-    )
-    ax.text(
-        0.3,
-        -0.3,
-        "Azul: dinámica física. Ámbar: decisión de desvío. Gris: entradas. Verde: indicadores. [Q] y [δ]: etiquetas "
-        "Goto/From. E2R y E3 (agente y operador) están en sim_core; RK4, dt = 0,25 h, eventos por bisección.",
-        fontsize=7.5,
-        color=TINTA_2,
-    )
+    # Solo el diagrama: el título y la leyenda los da quien muestra la figura (vista Modelo y modelo_matematico.md)
     fig.savefig(salida, dpi=180, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
