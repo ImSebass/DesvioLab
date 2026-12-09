@@ -1,5 +1,5 @@
 /**
- * Suite E2E de DesvioLab (cierre DL, 2026-12-08): flujos S-01 a S-21.
+ * Suite E2E de DesvioLab (cierre DL, 2026-12-08): flujos S-01 a S-22.
  *
  * Historia: escrita para T-47/T-48 (S-01..S-07) y actualizada al rediseño «Kilómetro» (DL-16), a las
  * sesiones emitidas por el servidor (DL-04, contrato 1.8.0) y al bloqueo de proveedores (DL-06).
@@ -704,6 +704,12 @@ async function api(base, ruta, { method = 'GET', body, headers = {} } = {}) {
   return { status: r.status, headers: Object.fromEntries(r.headers.entries()), json, texto };
 }
 const crearSesion = async (base) => (await api(base, '/api/sesiones', { method: 'POST', body: {} })).json.sesion_id;
+// rc.3 (AI-06): el servidor mide el retardo de cada decisión desde que entregó el ciclo a la sesión.
+// `entregar` carga la corrida con la sesión (entrega el ciclo 0); `esperarHorasSim` deja pasar el tiempo
+// real equivalente al retardo que se va a declarar (Sala: 1 s real = 1 min simulado).
+const entregar = async (base, sesion, corrida) =>
+  (await api(base, '/api/simular', { method: 'POST', body: corrida.config, headers: { 'X-Sesion-DesvioLab': sesion } })).json;
+const esperarHorasSim = (h, segundosPorHora = 60) => sleep(h * segundosPorHora * 1000);
 function decisionPara(corrida, k, { aceptada = true, retardo = 0.1, actor = 'operador', recomendada } = {}) {
   const d = corrida.decisiones[k];
   return {
@@ -1130,16 +1136,23 @@ async function main() {
       const corrida = (await api(B.base, `/api/corridas/${ID_REF}`)).json;
       // a) 3 envíos simultáneos de la misma decisión en una sesión
       const s1 = await crearSesion(B.base);
+      await entregar(B.base, s1, corrida);
+      await esperarHorasSim(0.1);
       const d = decisionPara(corrida, 0, { aceptada: true });
       const simultaneas = await Promise.all([0, 1, 2].map(() => api(B.base, '/api/decision', { method: 'POST', body: d, headers: { 'X-Sesion-DesvioLab': s1 } })));
+      const entregaCiclo1 = Date.now(); // la respuesta entrega el ciclo 1 a la sesión 1
       // b) dos sesiones distintas decidiendo a la vez sobre el mismo lote
       const [sa, sb] = await Promise.all([crearSesion(B.base), crearSesion(B.base)]);
+      await Promise.all([entregar(B.base, sa, corrida), entregar(B.base, sb, corrida)]);
+      await esperarHorasSim(0.25); // 15 s: dentro de la tolerancia de 5 s para 0,2 h (12 s) y 0,3 h (18 s)
       const [ra, rb] = await Promise.all([
         api(B.base, '/api/decision', { method: 'POST', body: decisionPara(corrida, 0, { aceptada: true, retardo: 0.2 }), headers: { 'X-Sesion-DesvioLab': sa } }),
         api(B.base, '/api/decision', { method: 'POST', body: decisionPara(corrida, 0, { aceptada: false, retardo: 0.3 }), headers: { 'X-Sesion-DesvioLab': sb } }),
       ]);
       // c) la siguiente decisión de la sesión 1 va al ciclo 1 (solo quedó UNA decisión registrada)
-      const siguiente = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(simultaneas[0].json, 1, { aceptada: true }), headers: { 'X-Sesion-DesvioLab': s1 } });
+      // declara el retardo que de verdad pasó desde la entrega (el servidor lo mide: rc.3)
+      const retardoCiclo1 = (Date.now() - entregaCiclo1) / 60000;
+      const siguiente = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(simultaneas[0].json, 1, { aceptada: true, retardo: retardoCiclo1 }), headers: { 'X-Sesion-DesvioLab': s1 } });
       // d) doble clic síncrono en «Aceptar» en la Sala
       const tab = await abrir('S-09');
       let ui;
@@ -1179,6 +1192,7 @@ async function main() {
         sesionesParalelasIndependientes: ra.status === 200 && rb.status === 200 && ra.json.decisiones[0].aceptada === true && rb.json.decisiones[0].aceptada === false,
         dobleClicSinError: ui.estados.every((s) => s === 200) && ui.error === null,
         dobleClicCoherente: ui.mismasDecisiones && ui.avanzo,
+        dobleClicUnSoloEnvio: ui.envios === 1,
       };
     });
 
@@ -1186,6 +1200,8 @@ async function main() {
       const corrida = (await api(B.base, `/api/corridas/${ID_REF}`)).json;
       const s = await crearSesion(B.base);
       const h = { 'X-Sesion-DesvioLab': s };
+      await entregar(B.base, s, corrida);
+      await esperarHorasSim(0.25);
       const d = decisionPara(corrida, 0, { aceptada: false, retardo: 0.25 });
       const r1 = await api(B.base, '/api/decision', { method: 'POST', body: d, headers: h });
       const r2 = await api(B.base, '/api/decision', { method: 'POST', body: d, headers: h });
@@ -1208,23 +1224,24 @@ async function main() {
       };
     });
 
-    await flujo('S-12', 'Escalamiento decidido por el servidor (2 h sin respuesta, a < 10 km antes de Pamplona)', async (ctx) => {
+    await flujo('S-12', 'Escalamiento decidido por el servidor (a < 10 km antes de Pamplona; las 2 h, en S-22)', async (ctx) => {
       const ref = (await api(B.base, `/api/corridas/${ID_REF}`)).json;
       const cerca = (await api(B.base, `/api/corridas/${ID_CERCA}`)).json;
-      // a) retardo ≥ 2 h: aunque el navegador diga «operador rechaza», responde el supervisor aplicando la recomendación
-      const s1 = await crearSesion(B.base);
-      const tarde = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { aceptada: false, retardo: 2.5 }), headers: { 'X-Sesion-DesvioLab': s1 } });
+      // a) el escalamiento por 2 h sin respuesta lo mide ahora el reloj del servidor: ver S-22 (rc.3)
       // b) ciclo abierto a 9,24 km antes de Pamplona: supervisor por cercanía
       const s2 = await crearSesion(B.base);
+      const s3 = await crearSesion(B.base);
+      await Promise.all([entregar(B.base, s2, cerca), entregar(B.base, s3, ref)]);
+      await esperarHorasSim(0.1);
       const cercana = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(cerca, 0, { aceptada: true }), headers: { 'X-Sesion-DesvioLab': s2 } });
       // c) el navegador no puede autoasignarse «supervisor» lejos de Pamplona y a tiempo
-      const s3 = await crearSesion(B.base);
       const forzada = await api(B.base, '/api/decision', {
         method: 'POST',
         body: { ...decisionPara(ref, 0, { aceptada: true, actor: 'supervisor' }), escalado: true, motivo_escalamiento: 'sin_respuesta_2h', confianza_operador: 0.99 },
         headers: { 'X-Sesion-DesvioLab': s3 },
       });
       // d) ciclo 1 de r007 (x ≈ 80,3 km, ya pasó Pamplona): sin escalamiento por cercanía (H-11)
+      await esperarHorasSim(0.1);
       const pasado = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(forzada.json, 1, { aceptada: true }), headers: { 'X-Sesion-DesvioLab': s3 } });
 
       // e) la Sala muestra el escalamiento por cercanía y lo registra como supervisor
@@ -1243,13 +1260,11 @@ async function main() {
       } finally {
         await tab.close();
       }
-      const t0 = tarde.json?.decisiones?.[0];
       const c0 = cercana.json?.decisiones?.[0];
       const f0 = forzada.json?.decisiones?.[0];
       const p1 = pasado.json?.decisiones?.[1];
-      ctx.evidencia = { sinRespuesta2h: t0, cercania: c0, forzada: f0, pasadoPamplona: p1, ui: { escalamientoAntes: ui.antes.escalamiento, rolAntes: ui.antes.rol, decision: ui.decision, escalamientoDespues: ui.despues.escalamiento, rolDespues: ui.despues.rol } };
+      ctx.evidencia = { cercania: c0, forzada: f0, pasadoPamplona: p1, ui: { escalamientoAntes: ui.antes.escalamiento, rolAntes: ui.antes.rol, decision: ui.decision, escalamientoDespues: ui.despues.escalamiento, rolDespues: ui.despues.rol } };
       return {
-        sinRespuesta2h: tarde.status === 200 && t0.actor === 'supervisor' && t0.escalado === true && t0.motivo_escalamiento === 'sin_respuesta_2h' && t0.aceptada === true && t0.accion_tomada === t0.accion_recomendada,
         cercaniaAntesDePamplona: cercana.status === 200 && c0.actor === 'supervisor' && c0.motivo_escalamiento === 'a_menos_de_10km_pamplona' && c0.escalado === true,
         navegadorNoSeAutoasignaSupervisor: forzada.status === 200 && f0.actor === 'operador' && f0.escalado === false && f0.motivo_escalamiento === null,
         confianzaLaPoneElSimulador: f0.confianza_operador !== 0.99,
@@ -1452,8 +1467,11 @@ async function main() {
         const dec = await tab.decidir('Aceptar');
         const errorTrasReinicio = await tab.evalJS(`document.querySelector('.sala-error')?.textContent?.trim() || null`);
         ctx.capturas.push(await tab.screenshot('S-11b_decision_sesion_expirada.png'));
-        // 3) La web olvidó la sesión: la siguiente decisión emite una nueva y se registra
+        // 3) La web olvidó la sesión y detuvo el reloj (rc.3: una sesión nueva no recibió el ciclo). Volver a
+        //    cargar el lote (una pregunta) emite la sesión nueva y le entrega el ciclo; la decisión se registra.
         const sesionesAntes2 = tab.llamadas('/api/sesiones').length;
+        const botonesTrasExpirar = await tab.evalJS(`document.querySelectorAll('.recomendacion-botones button').length`);
+        await tab.enviarPreguntaSala('Revisar estado del lote');
         const dec2 = await tab.decidir('Aceptar');
         ctx.capturas.push(await tab.screenshot('S-11c_decision_con_sesion_nueva.png'));
         ui = {
@@ -1464,6 +1482,7 @@ async function main() {
           errorTrasReinicio,
           sesionesTrasDecision: tab.llamadas('/api/sesiones').length - sesionesAntes2,
           decisionConSesionNueva: dec2.status,
+          botonesTrasExpirar,
           decision: dec2.cuerpo.decisiones?.[0],
         };
       } finally {
@@ -1483,6 +1502,7 @@ async function main() {
         uiAvisaSesionExpirada: ui.decisionTrasReinicio === 401 && ui.errorTrasReinicio === 'La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.',
         uiRenuevaSesionAlPreguntar: ui.preguntasTrasReinicio.join(',') === '401,200' && ui.sesionesTrasPregunta === 1 && ui.chip === 'Modo sin IA: respuestas predefinidas',
         uiDecideConSesionNueva: ui.sesionesTrasDecision === 1 && ui.decisionConSesionNueva === 200 && ui.decision?.aceptada === true,
+        uiDetieneElRelojAlExpirar: ui.botonesTrasExpirar === 0,
       };
     });
 
@@ -1796,6 +1816,53 @@ async function main() {
         salaMuestra429: m.error === 'Demasiadas solicitudes; espera un momento' && m.totalMensajes === 0,
         cuerpoGrande413: grande.status === 413 && grande.json?.error === 'Cuerpo de la solicitud demasiado grande' && grande.headers['x-contract-version'] === VERSION_CONTRATO,
         limite429ConRetryAfter: !!r429 && Number(r429.headers['retry-after']) >= 1 && r429.headers['x-contract-version'] === VERSION_CONTRATO,
+      };
+    });
+
+    // ==================================================================================
+    // S-22 (rc.3, AI-06): autoridad temporal del servidor. Escala acelerada solo en este servidor
+    // (1 s real = 1 h simulada) para comprobar el plazo de 2 h sin esperar 2 minutos.
+    // ==================================================================================
+    const G = await usarServidor(8017, { DESVIOLAB_ENTORNO: 'pruebas', DESVIOLAB_PERMITIR_CHAT: '0', DESVIOLAB_SALA_SEGUNDOS_POR_HORA: '1', DESVIOLAB_SALA_TOLERANCIA_RELOJ_S: '1' });
+    await flujo('S-22', 'Autoridad temporal: el servidor acota el instante de la decisión con su propio reloj', async (ctx) => {
+      const ref = (await api(G.base, `/api/corridas/${ID_REF}`)).json;
+      const h = (s) => ({ 'X-Sesion-DesvioLab': s });
+      // a) ciclo no entregado en la sesión
+      const s0 = await crearSesion(G.base);
+      const noEntregado = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { retardo: 0 }), headers: h(s0) });
+      // b) instante futuro: declara 1,5 h cuando pasó ~0
+      const s1 = await crearSesion(G.base);
+      await entregar(G.base, s1, ref);
+      const futuro = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { retardo: 1.5 }), headers: h(s1) });
+      // c) instante retroactivo: pasan ~1,6 h y declara 0,1 h
+      const s2 = await crearSesion(G.base);
+      await entregar(G.base, s2, ref);
+      await esperarHorasSim(1.6, 1);
+      const retro = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { retardo: 0.1 }), headers: h(s2) });
+      // d) plazo vencido en el reloj del servidor: aunque el navegador diga «operador rechaza a las 0,2 h»,
+      //    el supervisor aplica la recomendación a las 2 h
+      const s3 = await crearSesion(G.base);
+      await entregar(G.base, s3, ref);
+      await esperarHorasSim(2.6, 1);
+      const tarde = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { aceptada: false, retardo: 0.2 }), headers: h(s3) });
+      // e) una decisión honesta (retardo medido ≈ declarado) se acepta
+      const s4 = await crearSesion(G.base);
+      await entregar(G.base, s4, ref);
+      await esperarHorasSim(0.5, 1);
+      const honesta = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { retardo: 0.5 }), headers: h(s4) });
+      const t0 = tarde.json?.decisiones?.[0];
+      ctx.evidencia = {
+        estados: { noEntregado: noEntregado.status, futuro: futuro.status, retro: retro.status, tarde: tarde.status, honesta: honesta.status },
+        errores: { noEntregado: noEntregado.json?.error, futuro: futuro.json?.error, retro: retro.json?.error },
+        tarde: t0,
+      };
+      return {
+        cicloNoEntregado422: noEntregado.status === 422 && /no se entregó/.test(noEntregado.json?.error ?? ''),
+        instanteFuturo422: futuro.status === 422 && /futuro/.test(futuro.json?.error ?? ''),
+        instanteRetroactivo422: retro.status === 422 && /retroactivo/.test(retro.json?.error ?? ''),
+        plazoVencidoLoResuelveElSupervisor: tarde.status === 200 && t0.actor === 'supervisor' && t0.motivo_escalamiento === 'sin_respuesta_2h' && t0.aceptada === true && Math.abs(t0.t_decision_h - t0.t_alerta_h - 2) < 1e-6,
+        decisionHonestaAceptada: honesta.status === 200 && honesta.json.decisiones[0].actor === 'operador',
+        corridaCanonicaIntacta: isDeepStrictEqual((await api(G.base, `/api/corridas/${ID_REF}`)).json.decisiones, canonica.decisiones),
       };
     });
   } finally {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, preguntarSala, registrarDecision, type Fuente } from '../api/datos';
+import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, preguntarSala, registrarDecision, SesionExpirada, sesionVigente, type Fuente } from '../api/datos';
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
@@ -108,6 +108,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       // el contexto llega al final de la corrida, no se congela en la última alerta.
       // Sin simulador, respuestas predefinidas. La sesión la emite el servidor (DL-04).
       const pendiente = ciclo ?? (lote.run_id === corrida.run_id ? corrida.decisiones[k] : undefined);
+      const sesionAntes = sesionVigente();
       const ia = !nuevaCorrida && fuente === 'api' ? await preguntarSala({
         // Antes de la primera respuesta el ciclo aún no está activo: se usa igualmente el pendiente (E2E)
         run_id: lote.run_id, t_h: pendiente ? pendiente.t_alerta_h : lote.config.tf_h, pregunta,
@@ -154,9 +155,13 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         if (muestras[indice]) respuesta += ` Telemetría a las ${horas(muestras[indice].t_h)}: ${formatear(muestras[indice].x_km)} km y ${formatear(muestras[indice].temp_c)} °C.`;
       }
       const inicio = Date.now();
+      const sesionRenovada = ia !== null && sesionVigente() !== sesionAntes;
       actualizar(id, s => ({ ...s, lote: lote.run_id,
         mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria, modo, modelo: ia?.modelo, cache: ia?.desde_cache }],
-        iniciada: nuevaCorrida ? (recomendacion ? inicio : undefined) : s.iniciada ?? (recomendacion ? inicio : undefined),
+        // rc.3: el servidor mide el retardo desde que entrega el ciclo a SU sesión; con una sesión nueva
+        // (p. ej., tras reiniciarse el servidor) el reloj de respuesta vuelve a empezar aquí.
+        iniciada: nuevaCorrida || (sesionRenovada && recomendacion) ? (recomendacion ? inicio : undefined)
+          : s.iniciada ?? (recomendacion ? inicio : undefined),
       }));
       setReloj(inicio);
     } catch (e) {
@@ -191,6 +196,8 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       const ahora = Date.now();
       actualizar(activo, s => ({ ...s, iniciada: ahora })); setReloj(ahora);
     } catch (e) {
+      // rc.3: una sesión nueva no recibió este ciclo; el reloj se detiene hasta volver a cargar el lote
+      if (e instanceof SesionExpirada) actualizar(activo, s => ({ ...s, iniciada: undefined }));
       setError((automatico ? 'Escalamiento pendiente. ' : '') + (e instanceof Error ? e.message : 'No se pudo registrar la decisión.'));
     } finally { decidiendo.current = false; setOcupado(false); }
   }

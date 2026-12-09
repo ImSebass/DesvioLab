@@ -39,6 +39,12 @@ VARIABLES_LLM = (
     "DESVIOLAB_SESION_TTL_MIN",
     "DESVIOLAB_MAX_SESIONES",
     "DESVIOLAB_CONFIAR_PROXY",
+    "DESVIOLAB_RELOJ_DECISIONES",
+    "DESVIOLAB_CONTADORES_DIR",
+    "DESVIOLAB_PROXIES_DE_CONFIANZA",
+    "DESVIOLAB_CABECERA_IP_CLIENTE",
+    "DESVIOLAB_SALA_SEGUNDOS_POR_HORA",
+    "DESVIOLAB_SALA_TOLERANCIA_RELOJ_S",
 )
 # Límites de la API que la barrera fija a un valor de prueba (no son claves ni permisos)
 VARIABLES_FIJADAS = ("DESVIOLAB_LIMITE_SOLICITUDES_MIN", "DESVIOLAB_ENTORNO")
@@ -65,3 +71,16 @@ def _sin_llm_real(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.Temp
     registros = tmp_path_factory.mktemp("logs")
     monkeypatch.setattr(agent_llm, "RUTA_LOGS_DEFAULT", registros / "agente")
     monkeypatch.setattr(asistente, "RUTA_LOGS_SALA", registros / "sala")
+    # rc.3: el contador diario persistente del asistente escribe en un directorio temporal por prueba
+    monkeypatch.setenv("DESVIOLAB_CONTADORES_DIR", str(registros / "contadores"))
+
+
+@pytest.fixture()
+def reloj_decisiones_cliente(monkeypatch: pytest.MonkeyPatch) -> None:
+    """rc.3 (AI-06): sin el control temporal del servidor sobre las decisiones.
+
+    Solo para las pruebas que verifican las reglas de decisión (ciclos, rechazo, escalamiento por los
+    instantes declarados), escritas antes de que el servidor midiera el tiempo. El control temporal, que
+    es el modo por defecto, lo prueban `tests/test_reloj_decisiones.py` y `test_sesiones_api.py`.
+    """
+    monkeypatch.setenv("DESVIOLAB_RELOJ_DECISIONES", "cliente")

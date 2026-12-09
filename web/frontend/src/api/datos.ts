@@ -69,6 +69,8 @@ export function sesionSala(renovar = false): Promise<string> {
     .catch(error => { sesionActual = null; throw error; });
   return sesionActual;
 }
+/** Sesión vigente de la pestaña (null si aún no hay). La Sala reinicia su reloj si cambia (rc.3). */
+export const sesionVigente = () => sesionConocida;
 /** Solo para pruebas: olvida la sesión de esta pestaña. */
 export function olvidarSesion() { sesionActual = null; sesionConocida = null; }
 // La API se considera ausente (y se usan los datos exportados) si no responde, si responde sin JSON,
@@ -145,8 +147,11 @@ export async function obtenerTelemetria(id: string, origen: Fuente<unknown>['ori
 }
 
 export async function simular(config: ConfigCorrida) {
-  // Con una sesión abierta, volver a simular el lote reinicia solo las decisiones de esta sesión
-  const cabeceras: Record<string, string> = sesionConocida ? { [CABECERA_SESION]: sesionConocida } : {};
+  // Con una sesión, volver a simular el lote reinicia solo las decisiones de esta sesión, y el servidor
+  // anota desde cuándo corre el primer ciclo (rc.3: mide el retardo de la decisión con su propio reloj).
+  // Sin API la sesión no se obtiene y se usan los datos exportados.
+  const sesion = sesionConocida ?? await sesionSala().catch(() => null);
+  const cabeceras: Record<string, string> = sesion ? { [CABECERA_SESION]: sesion } : {};
   const fuente = await disponibles<ResultadoCorrida>(() => envio('/api/simular', config, cabeceras), async () => {
     // Solo se exportan corridas canónicas (semilla 42 + réplica, sin sobrescrituras; CLAUDE.md §5).
     // El sufijo -s{semilla} reproduce el run_id del núcleo; si hay sobrescrituras (-x{hash8}),
@@ -167,6 +172,9 @@ export async function simular(config: ConfigCorrida) {
   return fuente;
 }
 
+/** La sesión de la Sala ya no existe en el servidor (expiró o el servidor se reinició). */
+export class SesionExpirada extends Error {}
+
 export async function registrarDecision(decision: DecisionOperador) {
   try {
     const sesion = await sesionSala();
@@ -175,7 +183,7 @@ export async function registrarDecision(decision: DecisionOperador) {
     if (error instanceof ErrorHttp && error.codigo === 401) {
       // La sesión expiró (o el servidor se reinició): sus decisiones anteriores ya no existen en el servidor
       olvidarSesion();
-      throw new Error('La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.');
+      throw new SesionExpirada('La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.');
     }
     if (!ausente(error) || error instanceof ErrorHttp && error.codigo === 404) throw error;
     throw new Error('Conecta el backend de DesvioLab para registrar la decisión y reanudar la corrida.');

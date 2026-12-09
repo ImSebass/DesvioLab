@@ -17,6 +17,9 @@ from sim_core import api as api_mod
 from sim_core.api import GestorSimulacionAPI, create_app
 from sim_core.contracts import CONTRACT_VERSION
 
+# Reglas de decisión con los instantes declarados; el control temporal (rc.3) está en test_reloj_decisiones.py
+pytestmark = pytest.mark.usefixtures("reloj_decisiones_cliente")
+
 
 @pytest.fixture()
 def cliente() -> TestClient:

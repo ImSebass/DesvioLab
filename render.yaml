@@ -28,6 +28,13 @@ services:
       # DL-04: Render pone un proxy delante; sin esto todos los clientes comparten la misma cubeta
       - key: DESVIOLAB_CONFIAR_PROXY
         value: "1"
+      # rc.3 (AS-01): IP del cliente escrita por el borde (Cloudflare) y no fijable por el cliente.
+      # SIN VERIFICAR en Render: comprobar en el primer despliegue (HANDOFF.md). Sin la cabecera se usa
+      # la entrada de X-Forwarded-For que añade el proxy más externo (DESVIOLAB_PROXIES_DE_CONFIANZA).
+      - key: DESVIOLAB_CABECERA_IP_CLIENTE
+        value: cf-connecting-ip
+      - key: DESVIOLAB_PROXIES_DE_CONFIANZA
+        value: "1"
       - key: DESVIOLAB_MAX_SESIONES
         value: "200"
       - key: DESVIOLAB_SESION_TTL_MIN

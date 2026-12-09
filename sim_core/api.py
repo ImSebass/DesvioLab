@@ -22,6 +22,7 @@ cliente, de tamaño del cuerpo, de sesiones y de simulaciones simultáneas.
 from __future__ import annotations
 
 import dataclasses
+import ipaddress
 import os
 import re
 from collections import OrderedDict
@@ -47,7 +48,11 @@ from sim_core.sesiones import (
     LimitadorSolicitudes,
     LimiteExcedido,
     ServidorOcupado,
+    SesionInteractiva,
     SesionInvalida,
+    modo_reloj_decisiones,
+    segundos_reales_por_hora_sim,
+    tolerancia_reloj_s,
 )
 from sim_core.simulate import resumir_corrida, simular
 from sim_core.strategies import accion_segun_respuesta
@@ -260,6 +265,8 @@ class GestorSimulacionAPI:
             # Simular de nuevo la misma corrida reinicia SOLO las decisiones de esta sesión (CLAUDE.md §6)
             with sesion.candado:
                 sesion.reiniciar(corrida.run_id)
+                # rc.3 (AI-06): la sesión recibe ahora el primer ciclo de esta corrida
+                sesion.presentar(corrida.run_id, 0, self.sesiones.reloj())
         return corrida
 
     def obtener_corrida(self, run_id: str) -> c.ResultadoCorrida:
@@ -312,17 +319,74 @@ class GestorSimulacionAPI:
         `simular` la rechaza (ContratoInvalido → 422) y no se registra.
         """
         sesion = self.sesiones.obtener(sesion_id)
+        ahora = self.sesiones.reloj()  # antes de esperar turno en el simulador (la espera no es del operador)
         base = self.obtener_corrida(decision.lote_id)
         with sesion.candado:
             actual = sesion.corridas.get(decision.lote_id, base)
             previas = sesion.decisiones.get(decision.lote_id, [])
             if any(self._misma_decision(decision, previa) for previa in previas):
                 return actual
-            normalizada = self._normalizar_respuesta(actual, decision, len(previas))
+            k = len(previas)
+            acotada = self._acotar_instante(sesion, actual, decision, k, ahora)
+            normalizada = self._normalizar_respuesta(actual, acotada, k)
             lista = [*previas, normalizada]
             corrida_actualizada = self._simular(actual.config, decisiones_operador=lista)
             sesion.guardar(corrida_actualizada, lista)
+            # rc.3 (AI-06): el ciclo siguiente se entrega con esta respuesta
+            sesion.presentar(corrida_actualizada.run_id, k + 1, self.sesiones.reloj())
             return corrida_actualizada
+
+    @staticmethod
+    def _acotar_instante(
+        sesion: SesionInteractiva,
+        corrida: c.ResultadoCorrida,
+        decision: c.DecisionOperador,
+        k: int,
+        ahora: float,
+    ) -> c.DecisionOperador:
+        """Autoridad temporal del servidor sobre el instante de la decisión (rc.3, AI-06; CLAUDE.md §6).
+
+        El reloj de la Sala es del navegador (1 s real = 1 min simulado). El servidor anota cuándo entregó
+        el ciclo k a la sesión (al simular con sesión, al responder una pregunta o al aplicar la decisión
+        k − 1) y mide con su propio reloj el retardo transcurrido r_srv:
+
+        - el ciclo debe haberse entregado en esta sesión;
+        - el retardo declarado no puede superar r_srv más la tolerancia de red (instante futuro);
+        - ni quedar por debajo de r_srv menos la tolerancia (instante retroactivo);
+        - si en el reloj del servidor ya pasaron 2 h simuladas, el supervisor aplica la recomendación a
+          las 2 h, diga lo que diga el navegador.
+
+        El ciclo y su t_alerta_h los valida `simular` (±0,01 h). Con DESVIOLAB_RELOJ_DECISIONES=cliente
+        (protocolos guiados por un moderador, solo en local) no se aplica este control.
+        """
+        if modo_reloj_decisiones() == "cliente":
+            return decision
+        presentado = sesion.presentado_en(corrida.run_id, k)
+        if presentado is None:
+            raise c.ContratoInvalido(
+                f"El ciclo de decisión {k} no se entregó en esta sesión: carga la corrida en la Sala "
+                "(o consulta al asistente) antes de decidir"
+            )
+        escala = segundos_reales_por_hora_sim()
+        tolerancia_h = tolerancia_reloj_s() / escala
+        maximo_h = max(0.0, corrida.config.tf_h - decision.t_alerta_h)
+        r_srv = min(max(0.0, ahora - presentado) / escala, maximo_h)
+        r_cli = decision.t_decision_h - decision.t_alerta_h
+        if r_cli > r_srv + tolerancia_h + 1e-9:
+            raise c.ContratoInvalido(
+                f"Instante de decisión futuro: declara {r_cli:.3f} h de respuesta y el servidor midió {r_srv:.3f} h"
+            )
+        plazo_h = min(ESCALAMIENTO_TIEMPO_MAX_H, maximo_h)
+        if r_srv >= ESCALAMIENTO_TIEMPO_MAX_H - 1e-9:
+            if r_cli >= ESCALAMIENTO_TIEMPO_MAX_H - 1e-9:
+                return decision
+            t = decision.t_alerta_h + plazo_h
+            return dataclasses.replace(decision, t_decision_h=t, retardo_h=round(plazo_h, 6))
+        if r_cli < r_srv - tolerancia_h - 1e-9:
+            raise c.ContratoInvalido(
+                f"Instante de decisión retroactivo: declara {r_cli:.3f} h de respuesta y el servidor midió {r_srv:.3f} h"
+            )
+        return decision
 
     @staticmethod
     def _misma_decision(nueva: c.DecisionOperador, registrada: c.DecisionOperador) -> bool:
@@ -437,19 +501,78 @@ class GestorSimulacionAPI:
             else None
         )
         t_contexto = min(pregunta.t_h, pendiente.t_alerta_h) if pendiente is not None else pregunta.t_h
-        return self.asistente.responder(
+        respuesta = self.asistente.responder(
             corrida, pregunta, t_contexto=t_contexto, ciclo=humanas if pendiente is not None else None
         )
+        if pendiente is not None:
+            # rc.3 (AI-06): la sesión ve el ciclo pendiente desde esta respuesta
+            with sesion.candado:
+                sesion.presentar(base.run_id, humanas, self.sesiones.reloj())
+        return respuesta
+
+
+def _ip_valida(texto: str) -> str | None:
+    """Normaliza una IP (v4 o v6, sin puerto ni zona); None si no lo es."""
+    valor = texto.strip().strip('"')
+    if valor.startswith("[") and "]" in valor:  # [v6]:puerto
+        valor = valor[1 : valor.index("]")]
+    elif valor.count(":") == 1:  # v4:puerto
+        valor = valor.split(":", 1)[0]
+    try:
+        return str(ipaddress.ip_address(valor.split("%", 1)[0]))
+    except ValueError:
+        return None
+
+
+def _par_es_proxy_interno(par: str | None) -> bool:
+    """El par de la conexión es de una red privada o local: el proxy de la plataforma, no un cliente."""
+    ip = _ip_valida(par or "")
+    if ip is None:
+        return False
+    direccion = ipaddress.ip_address(ip)
+    return direccion.is_private or direccion.is_loopback
+
+
+def proxies_de_confianza() -> int:
+    """Saltos de proxy de confianza que AÑADEN su entrada a X-Forwarded-For (DESVIOLAB_PROXIES_DE_CONFIANZA, 1–5)."""
+    try:
+        valor = int(os.environ.get("DESVIOLAB_PROXIES_DE_CONFIANZA", "1").strip())
+    except ValueError:
+        return 1
+    return valor if 1 <= valor <= 5 else 1
 
 
 def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
-    """IP del cliente. Tras un proxy de confianza (DESVIOLAB_CONFIAR_PROXY=1), la última de
-    X-Forwarded-For, que es la que añade el proxy; sin él, todo el tráfico del proxy comparte cubeta."""
-    if confiar_proxy:
-        reenviada = request.headers.get("x-forwarded-for", "")
-        if reenviada.strip():
-            return reenviada.split(",")[-1].strip()[:64]
-    return request.client.host if request.client else "desconocido"
+    """IP del cliente para los límites de uso y las sesiones (DL-04; auditado en rc.3, AS-01).
+
+    - Por defecto (`DESVIOLAB_CONFIAR_PROXY` distinto de 1): la dirección del par de la conexión. Las
+      cabeceras se ignoran, así que un cliente no puede suplantar a otro.
+    - Con `DESVIOLAB_CONFIAR_PROXY=1`, las cabeceras solo se leen si el par es una dirección privada o
+      local (el proxy de la plataforma). Una conexión directa desde Internet con cabeceras falsas cuenta
+      por su propia dirección.
+    - `DESVIOLAB_CABECERA_IP_CLIENTE` (por ejemplo `cf-connecting-ip`): cabecera que escribe el borde de la
+      plataforma y que el cliente no puede fijar. Tiene prioridad si trae una IP válida.
+    - Si no, `X-Forwarded-For`: cada proxy **añade** a la derecha la dirección de quien le habló, así que
+      la entrada de la izquierda la controla el cliente y nunca se usa. Se toma la entrada número
+      `DESVIOLAB_PROXIES_DE_CONFIANZA` contando desde la derecha (por defecto 1), la que añadió el proxy
+      de confianza más externo.
+    - Un valor que no es una IP, o una cadena más corta que los saltos declarados, no se usa como
+      identidad: cuenta el par (el proxy), que es la opción conservadora (comparten cubeta).
+    """
+    par = request.client.host if request.client else None
+    respaldo = (par or "desconocido")[:64]
+    if not confiar_proxy or not _par_es_proxy_interno(par):
+        return respaldo
+    cabecera = os.environ.get("DESVIOLAB_CABECERA_IP_CLIENTE", "").strip().lower()
+    if cabecera and cabecera != "x-forwarded-for":
+        ip = _ip_valida(request.headers.get(cabecera, ""))
+        if ip is not None:
+            return ip
+    entradas = [e for e in request.headers.get("x-forwarded-for", "").split(",") if e.strip()]
+    saltos = proxies_de_confianza()
+    if len(entradas) < saltos:
+        return respaldo
+    return _ip_valida(entradas[-saltos]) or respaldo
 
 
 def _registrar_manejadores_errores(app: Any) -> None:

@@ -32,6 +32,7 @@ from threading import RLock
 from typing import Any
 
 from sim_core.agent_llm import HOST_GEMINI, URL_INVALIDA, sanear_url, tokens_facturables
+from sim_core.contador_diario import ContadorDiario, ContadorNoDisponible
 from sim_core.contracts import ContratoInvalido, PreguntaSala, RespuestaSala, ResultadoCorrida
 from sim_core.disruptions import muestrear_corrida
 from sim_core.entorno import exigir_salida_permitida
@@ -423,6 +424,7 @@ class AsistenteSala:
         permitir: bool | None = None,
         modelo: str | None = None,
         max_preguntas: int | None = None,
+        contador_dia: ContadorDiario | None = None,
     ) -> None:
         self._cliente = cliente
         self._cliente_id = cliente_id.strip() if cliente_id and cliente_id.strip() else None
@@ -433,7 +435,8 @@ class AsistenteSala:
         self._candado = RLock()
         self._cache: OrderedDict[str, tuple[str, str]] = OrderedDict()
         self._usadas: OrderedDict[str, int] = OrderedDict()
-        self._dia: tuple[str, int] = ("", 0)  # (fecha UTC, preguntas al proveedor ese día)
+        # rc.3 (AI-09): tope diario persistente y compartido entre procesos (falla cerrada)
+        self._contador_dia = contador_dia or ContadorDiario("chat_sala")
         dias = retencion_dias()
         if dias is not None:
             with contextlib.suppress(OSError):
@@ -529,20 +532,21 @@ class AsistenteSala:
                 )
 
         # Reserva del cupo antes de llamar (se devuelve si el proveedor falla)
-        hoy = datetime.now(UTC).date().isoformat()
         with self._candado:
-            usadas_hoy = self._dia[1] if self._dia[0] == hoy else 0
-            if usadas_hoy >= max_preguntas_dia():
-                motivo_reserva: str | None = "limite_global"
-            elif self._usadas.get(sesion, 0) >= self._limite():
+            motivo_reserva: str | None = None
+            if self._usadas.get(sesion, 0) >= self._limite():
                 motivo_reserva = "limite_sesion"
             else:
+                try:
+                    if not self._contador_dia.reservar(max_preguntas_dia()):
+                        motivo_reserva = "limite_global"
+                except ContadorNoDisponible:
+                    motivo_reserva = "contador_no_disponible"
+            if motivo_reserva is None:
                 self._usadas[sesion] = self._usadas.get(sesion, 0) + 1
                 self._usadas.move_to_end(sesion)
                 while len(self._usadas) > MAX_SESIONES:
                     self._usadas.popitem(last=False)
-                self._dia = (hoy, usadas_hoy + 1)
-                motivo_reserva = None
         if motivo_reserva is not None:
             return plantilla(motivo_reserva, cliente_log)
 

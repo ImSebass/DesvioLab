@@ -31,9 +31,27 @@ from sim_core.simulate import simular
 CABECERA = "X-Sesion-DesvioLab"
 
 
+class RelojFalso:
+    """Reloj del servidor controlado por la prueba (rc.3: el servidor mide el retardo de cada decisión)."""
+
+    def __init__(self) -> None:
+        self.t = 1000.0
+
+    def __call__(self) -> float:
+        return self.t
+
+    def avanzar_horas_sim(self, horas: float) -> None:
+        self.t += horas * 60.0  # Sala: 1 s real = 1 min simulado
+
+
 @pytest.fixture()
-def gestor() -> GestorSimulacionAPI:
-    return GestorSimulacionAPI(precalentar=False)
+def reloj() -> RelojFalso:
+    return RelojFalso()
+
+
+@pytest.fixture()
+def gestor(reloj: RelojFalso) -> GestorSimulacionAPI:
+    return GestorSimulacionAPI(precalentar=False, sesiones=GestorSesiones(reloj=reloj))
 
 
 @pytest.fixture()
@@ -49,6 +67,13 @@ def _sesion(cliente: TestClient) -> dict[str, str]:
         len(datos["sesion_id"]) >= 43 and datos["expira_en_s"] > 0 and datos["version"] == c.CONTRACT_VERSION
     )
     return {CABECERA: datos["sesion_id"]}
+
+
+def _abrir(cliente: TestClient, sesion: dict[str, str], cfg: dict | None = None) -> dict:
+    """La sesión carga la corrida (el servidor anota que le entregó el ciclo 0)."""
+    r = cliente.post("/api/simular", json=cfg or CFG_POLLO, headers=sesion)
+    assert r.status_code == 200
+    return r.json()
 
 
 def _respuesta(corrida: dict, k: int, aceptada: bool, retardo: float = 0.5, **extra: object) -> dict:
@@ -69,9 +94,12 @@ def _respuesta(corrida: dict, k: int, aceptada: bool, retardo: float = 0.5, **ex
 CFG_POLLO = {"producto": "pollo", "escenario": "D3", "estrategia": "E3", "semilla": 43, "replica": 1}
 
 
-def test_h01_dos_sesiones_deciden_de_forma_independiente(cliente: TestClient) -> None:
+def test_h01_dos_sesiones_deciden_de_forma_independiente(cliente: TestClient, reloj: RelojFalso) -> None:
     base = cliente.post("/api/simular", json=CFG_POLLO).json()
     ana, beto = _sesion(cliente), _sesion(cliente)
+    _abrir(cliente, ana)
+    _abrir(cliente, beto)
+    reloj.avanzar_horas_sim(0.5)
     acepta = cliente.post("/api/decision", json=_respuesta(base, 0, True), headers=ana).json()
     rechaza = cliente.post("/api/decision", json=_respuesta(base, 0, False), headers=beto).json()
     assert acepta["decisiones"][0]["aceptada"] is True
@@ -92,10 +120,11 @@ def test_h01_sesion_inventada_o_ausente_es_401(cliente: TestClient) -> None:
         )
 
 
-def test_i5_reintento_con_recomendacion_nula_es_idempotente(cliente: TestClient) -> None:
+def test_i5_reintento_con_recomendacion_nula_es_idempotente(cliente: TestClient, reloj: RelojFalso) -> None:
     """I5 (Codex lote 5): pollo/D3/r001, accion_recomendada = null y retardo de 0,5 h, enviada dos veces."""
-    base = cliente.post("/api/simular", json=CFG_POLLO).json()
     sesion = _sesion(cliente)
+    base = _abrir(cliente, sesion)
+    reloj.avanzar_horas_sim(0.5)
     cuerpo = _respuesta(base, 0, True, accion_recomendada=None)
     primera = cliente.post("/api/decision", json=cuerpo, headers=sesion)
     segunda = cliente.post("/api/decision", json=cuerpo, headers=sesion)
@@ -103,13 +132,15 @@ def test_i5_reintento_con_recomendacion_nula_es_idempotente(cliente: TestClient)
     assert segunda.json() == primera.json()
 
 
-def test_h11_el_servidor_fija_actor_y_escalamiento(cliente: TestClient) -> None:
+def test_h11_el_servidor_fija_actor_y_escalamiento(cliente: TestClient, reloj: RelojFalso) -> None:
     """El navegador no decide quién respondió: un «supervisor» declarado lejos de Pamplona es el operador."""
-    base = cliente.post("/api/simular", json=CFG_POLLO).json()
+    sesion = _sesion(cliente)
+    base = _abrir(cliente, sesion)
+    reloj.avanzar_horas_sim(0.5)
     falso = _respuesta(
         base, 0, False, actor="supervisor", escalado=True, motivo_escalamiento="sin_respuesta_2h"
     )
-    d = cliente.post("/api/decision", json=falso, headers=_sesion(cliente)).json()["decisiones"][0]
+    d = cliente.post("/api/decision", json=falso, headers=sesion).json()["decisiones"][0]
     assert (d["actor"], d["escalado"], d["motivo_escalamiento"], d["aceptada"]) == (
         "operador",
         False,
@@ -117,8 +148,11 @@ def test_h11_el_servidor_fija_actor_y_escalamiento(cliente: TestClient) -> None:
         False,
     )
     # Una respuesta que llega a las 2 h la resuelve el supervisor aplicando la recomendación
+    otra = _sesion(cliente)
+    _abrir(cliente, otra)
+    reloj.avanzar_horas_sim(2.0)
     tarde = _respuesta(base, 0, False, retardo=2.0)
-    d = cliente.post("/api/decision", json=tarde, headers=_sesion(cliente)).json()["decisiones"][0]
+    d = cliente.post("/api/decision", json=tarde, headers=otra).json()["decisiones"][0]
     assert (d["actor"], d["motivo_escalamiento"], d["aceptada"]) == ("supervisor", "sin_respuesta_2h", True)
 
 

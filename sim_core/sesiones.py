@@ -56,6 +56,32 @@ def limite_solicitudes_min() -> int:
     return _entero_entorno("DESVIOLAB_LIMITE_SOLICITUDES_MIN", LIMITE_SOLICITUDES_MIN_DEFAULT, 10, 100_000)
 
 
+# Reloj de la Sala (rc.3, AI-06): protocolo de la web, 1 s real = 1 min simulado (Sala.tsx: minutos/60).
+SEGUNDOS_REALES_POR_HORA_SIM_DEFAULT = 60
+TOLERANCIA_RELOJ_S_DEFAULT = 5
+MODOS_RELOJ_DECISIONES = ("servidor", "cliente")
+
+
+def segundos_reales_por_hora_sim() -> float:
+    """SUPUESTO de operación: escala del reloj de la Sala (DESVIOLAB_SALA_SEGUNDOS_POR_HORA, 1–3600)."""
+    return float(
+        _entero_entorno("DESVIOLAB_SALA_SEGUNDOS_POR_HORA", SEGUNDOS_REALES_POR_HORA_SIM_DEFAULT, 1, 3600)
+    )
+
+
+def tolerancia_reloj_s() -> float:
+    """Latencia de red admitida entre el reloj del servidor y el de la Sala (DESVIOLAB_SALA_TOLERANCIA_RELOJ_S)."""
+    return float(_entero_entorno("DESVIOLAB_SALA_TOLERANCIA_RELOJ_S", TOLERANCIA_RELOJ_S_DEFAULT, 1, 60))
+
+
+def modo_reloj_decisiones() -> str:
+    """`servidor` (por defecto): el servidor acota el instante de cada decisión con su propio reloj.
+    `cliente`: sin control temporal, solo para protocolos guiados por un moderador en local (nunca publicado).
+    Un valor desconocido cuenta como `servidor` (configuración segura por defecto)."""
+    valor = os.environ.get("DESVIOLAB_RELOJ_DECISIONES", "servidor").strip().lower()
+    return valor if valor in MODOS_RELOJ_DECISIONES else "servidor"
+
+
 class SesionInvalida(Exception):
     """El identificador no es de una sesión viva emitida por este servidor (→ 401)."""
 
@@ -80,7 +106,16 @@ class SesionInteractiva:
     ultima_actividad: float
     decisiones: dict[str, list[DecisionOperador]] = field(default_factory=dict)
     corridas: OrderedDict[str, ResultadoCorrida] = field(default_factory=OrderedDict)
+    # rc.3 (AI-06): instante del servidor en que esta sesión recibió cada ciclo pendiente (run_id → k → t)
+    presentados: dict[str, dict[int, float]] = field(default_factory=dict)
     candado: RLock = field(default_factory=RLock, repr=False)
+
+    def presentar(self, run_id: str, k: int, ahora: float) -> None:
+        """Anota (solo la primera vez) cuándo el servidor entregó el ciclo k de la corrida a la sesión."""
+        self.presentados.setdefault(run_id, {}).setdefault(k, ahora)
+
+    def presentado_en(self, run_id: str, k: int) -> float | None:
+        return self.presentados.get(run_id, {}).get(k)
 
     def guardar(self, corrida: ResultadoCorrida, decisiones: list[DecisionOperador]) -> None:
         self.corridas[corrida.run_id] = corrida
@@ -89,10 +124,12 @@ class SesionInteractiva:
         while len(self.corridas) > MAX_CORRIDAS_POR_SESION:
             expulsada, _ = self.corridas.popitem(last=False)
             self.decisiones.pop(expulsada, None)
+            self.presentados.pop(expulsada, None)
 
     def reiniciar(self, run_id: str) -> None:
         self.corridas.pop(run_id, None)
         self.decisiones.pop(run_id, None)
+        self.presentados.pop(run_id, None)
 
 
 class GestorSesiones:
@@ -108,6 +145,7 @@ class GestorSesiones:
         self.maximo = max_sesiones() if maximo is None else int(maximo)
         self.maximo_por_cliente = int(maximo_por_cliente)
         self._reloj = reloj
+        self.reloj = reloj  # también lo usa el control temporal de las decisiones (rc.3)
         self._sesiones: dict[str, SesionInteractiva] = {}
         self._candado = Lock()
 

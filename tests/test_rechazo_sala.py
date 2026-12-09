@@ -13,6 +13,9 @@ from sim_core.simulate import simular
 from sim_core.strategies import accion_segun_respuesta
 from sim_core.trust import simular_campana_confianza
 
+# Reglas de decisión con los instantes declarados; el control temporal (rc.3) está en test_reloj_decisiones.py
+pytestmark = pytest.mark.usefixtures("reloj_decisiones_cliente")
+
 RAIZ = Path(__file__).resolve().parents[1]
 # fresa-D3-E3-r007: el primer ciclo recomienda continuar. pollo-D3-E3-r002: recomienda desviar.
 CFG_CONTINUAR = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7)
