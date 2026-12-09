@@ -8,10 +8,10 @@
 
 | Paso | Comando | Commit de las salidas | `metadatos.json` |
 |---|---|---|---|
-| 1. Factorial, campañas, sensibilidad y exportación web | `scripts/correr_experimentos.py` | `79c3c53` | generado en `804cb6c`, árbol limpio |
-| 2. Sensibilidad «lote recién cosechado» | `--q0-recien-cosechado` | `c1dcaa3` | `79c3c53`, árbol limpio |
-| 3. Ídem con rechazo «contraria» | `--q0-recien-cosechado --rechazo contraria` | `0a697f1` | `c1dcaa3`, árbol limpio |
-| 4. Frontera Q0 × duración | `scripts/explorar_frontera.py` | `7bb3874` | (escribe en `datos/`) |
+| 1. Factorial, campañas, sensibilidad y exportación web | `scripts/correr_experimentos.py` | `e61dee8` | generado en `59aa375`, árbol limpio |
+| 2. Sensibilidad «lote recién cosechado» | `--q0-recien-cosechado` | `fdf3efd` | `e61dee8`, árbol limpio |
+| 3. Ídem con rechazo «contraria» | `--q0-recien-cosechado --rechazo contraria` | `f424b4a` | `fdf3efd`, árbol limpio |
+| 4. Frontera Q0 × duración | `scripts/explorar_frontera.py` | `9ad7020` | (escribe en `datos/`) |
 
 Parámetros de la regeneración:
 
@@ -23,7 +23,7 @@ Parámetros de la regeneración:
 - Python 3.11.9;
 - duración del paso 1: 1 866 s.
 
-**La línea base T-58** (commit `d67cc1e`) se copió antes de regenerar en `docs/04_resultados_articulo/evidencia/t58_antes_dl09/` (commit `039abda`). Los JSON web anteriores se recuperan con git.
+**La línea base T-58** (commit `d67cc1e`) se copió antes de regenerar en `docs/04_resultados_articulo/evidencia/t58_antes_dl09/` (commit `2e3356a`). Los JSON web anteriores se recuperan con git.
 
 ## 2. Integridad
 

@@ -1,12 +1,13 @@
 {
-  "generado": "2026-12-09T04:36:57+00:00",
+  "generado": "2026-12-09T04:49:33+00:00",
   "contrato_actual": "1.8.0",
   "huella_nucleo_actual": "8347a5f5db62a252",
   "directorios": [
     {
       "directorio": "docs/04_resultados_articulo/datos",
       "metadatos": "docs/04_resultados_articulo/datos/metadatos.json",
-      "generado_en_commit": "804cb6c",
+      "generado_en_commit": "59aa375",
+      "commit_en_metadatos": "804cb6c",
       "arbol_limpio_al_generar": true,
       "contrato_al_generar": "1.8.0",
       "cambios_nucleo_desde_generacion": [],
@@ -27,7 +28,7 @@
         "sensibilidad_oat.json": "f252327e61f9a91288bd2a84ed73c8047714fd0d4bd40ffdcca7428149518e54",
         "valor_ponderado_escenarios.csv": "81212af2424f4a525116b1296b733ac66708328ae0ec9711ba99a7a41174a29d"
       },
-      "confirmado_en_commit": "7bb3874",
+      "confirmado_en_commit": "9ad7020",
       "otra_ejecucion": {
         "script": "scripts/explorar_frontera.py",
         "archivos": [
@@ -35,13 +36,14 @@
           "frontera_resumen.csv"
         ],
         "nota": "No escribe metadatos.json: su commit de generación es el de confirmación de esos archivos.",
-        "confirmado_en_commit": "7bb3874"
+        "confirmado_en_commit": "9ad7020"
       }
     },
     {
       "directorio": "docs/04_resultados_articulo/figuras",
       "metadatos": "docs/04_resultados_articulo/datos/metadatos.json",
-      "generado_en_commit": "804cb6c",
+      "generado_en_commit": "59aa375",
+      "commit_en_metadatos": "804cb6c",
       "arbol_limpio_al_generar": true,
       "contrato_al_generar": "1.8.0",
       "cambios_nucleo_desde_generacion": [],
@@ -52,12 +54,13 @@
         "fig6_e3_vs_confianza.png": "59d7a8ff071bf4a5f8659c45fc94e49f1c24f50fcd6f58ed55666cb37de7b9f9",
         "fig7_frontera_desvio.png": "72a2201680aad72f8b5356c8f31ff3e7686832cac3b4e6902d78657d286ac7fa"
       },
-      "confirmado_en_commit": "79c3c53"
+      "confirmado_en_commit": "e61dee8"
     },
     {
       "directorio": "docs/04_resultados_articulo/sensibilidad/q0_095_100",
       "metadatos": "docs/04_resultados_articulo/sensibilidad/q0_095_100/datos/metadatos.json",
-      "generado_en_commit": "79c3c53",
+      "generado_en_commit": "e61dee8",
+      "commit_en_metadatos": "79c3c53",
       "arbol_limpio_al_generar": true,
       "contrato_al_generar": "1.8.0",
       "cambios_nucleo_desde_generacion": [],
@@ -76,12 +79,13 @@
         "figuras/fig5_confianza.png": "e1dfc2d00f6ba39b2f185dd53c5c73342af1a1cf34b70c5b1d52501c50945adf",
         "figuras/fig6_e3_vs_confianza.png": "babd3478e4223e7584634b17b821762c79193a35189acf05ef329a31a66dd2ab"
       },
-      "confirmado_en_commit": "c1dcaa3"
+      "confirmado_en_commit": "fdf3efd"
     },
     {
       "directorio": "docs/04_resultados_articulo/sensibilidad/q0_095_100_rechazo_contraria",
       "metadatos": "docs/04_resultados_articulo/sensibilidad/q0_095_100_rechazo_contraria/datos/metadatos.json",
-      "generado_en_commit": "c1dcaa3",
+      "generado_en_commit": "fdf3efd",
+      "commit_en_metadatos": "c1dcaa3",
       "arbol_limpio_al_generar": true,
       "contrato_al_generar": "1.8.0",
       "cambios_nucleo_desde_generacion": [],
@@ -100,12 +104,13 @@
         "figuras/fig5_confianza.png": "e1dfc2d00f6ba39b2f185dd53c5c73342af1a1cf34b70c5b1d52501c50945adf",
         "figuras/fig6_e3_vs_confianza.png": "34a6568042795fa9488fda0b3f8415b80356ebb200509e8a2d7e93aa42a2e953"
       },
-      "confirmado_en_commit": "0a697f1"
+      "confirmado_en_commit": "f424b4a"
     },
     {
       "directorio": "web/public/data",
       "metadatos": "docs/04_resultados_articulo/datos/metadatos.json",
-      "generado_en_commit": "804cb6c",
+      "generado_en_commit": "59aa375",
+      "commit_en_metadatos": "804cb6c",
       "arbol_limpio_al_generar": true,
       "contrato_al_generar": "1.8.0",
       "cambios_nucleo_desde_generacion": [],
@@ -310,7 +315,7 @@
         "telemetria/res-D4-E2R-r000.json": "ef15261819b11a4eb6c61c5d2e563aa7e1ecdb72e12cb9c37f9e060e0a75f47c",
         "telemetria/res-D4-E3-r000.json": "83701c096993f5b8035fac959c692fc2335dc0e245ffd2b24eedd7170d383e4d"
       },
-      "confirmado_en_commit": "79c3c53"
+      "confirmado_en_commit": "e61dee8"
     }
   ]
 }

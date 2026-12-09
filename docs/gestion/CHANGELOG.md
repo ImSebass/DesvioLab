@@ -36,6 +36,17 @@ El registro detallado y normativo es `CLAUDE.md` §11; este archivo resume por v
 ### CI (DL-17)
 - `pip-audit` audita los pines del lock (no las herramientas del runner); marcador `slow` registrado.
 
+### Auditoría interna y E2E
+- Auditoría independiente (`auditoria/final/auditoria_interna.md`): corregidos AI-01 (tope del cuerpo por
+  trozos), AI-02 (costo de las lecturas que simulan), AI-04 (procedencia del manifiesto), AI-05 (muestra
+  ampliada del oráculo, 375 casos, idéntica antes y después del refactor), AI-07 y AI-08 (retención y
+  huellas con sal). Resoluciones en `resoluciones_auditoria_interna.md`.
+- E2E: 21 flujos con la web y la API reales, 20 pasan; S-19 (Google Fonts) abierto.
+
+### Historial
+- Historial local de la rama saneado de rutas con el nombre de usuario (`auditoria/final/saneamiento_historial.md`);
+  `main` y el remoto sin cambios; mapa de hashes en `auditoria/final/mapa_hashes_saneamiento.txt`.
+
 ### Documentación
 - Verificación de referencias ampliada, cribado preliminar asistido (no válido para PRISMA),
   procedimientos para revisores humanos y para sesiones con participantes (DL-11, DL-12, DL-14).

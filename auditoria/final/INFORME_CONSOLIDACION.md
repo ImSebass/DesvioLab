@@ -20,24 +20,24 @@
 ## B. Actividades
 | ID | Estado | Implementación | Pruebas | Commit | Riesgo residual |
 |---|---|---|---|---|---|
-| DL-01 | Hecho | línea base | 407 + 1 | `8a423a4` | — |
-| DL-02 | Hecho | `docs/gestion/*` | — | `798c60b` | — |
+| DL-01 | Hecho | línea base | 407 + 1 | `01db201` | — |
+| DL-02 | Hecho | `docs/gestion/*` | — | `997f27b` | — |
 | DL-03 | Hecho antes (T-15) | `requirements.lock` | — | — | Linux sin verificar |
-| DL-04 | Hecho | `sesiones.py`, `api.py` | `test_sesiones_api.py` | `dda4c16` | sesiones en memoria |
-| DL-05 | Hecho | `presupuesto.py`, `agent_llm.py`, script | `test_presupuesto_privacidad.py` | `4829a2b` | cota solo verificada en OpenAI |
-| DL-06 | Hecho | `privacidad.py` | ídem, `test_asistente.py` | `4829a2b`, `03775a0` | modo investigación con texto |
-| DL-07 | Hecho | `asistente.py`, `Sala.tsx` | `test_asistente.py` | `03775a0`, `59a6ca0` | E2E pendiente |
-| DL-08 | Hecho | `MODEL_MATRIX.md` | — | `798c60b` | — |
-| DL-09 | Hecho | convergencia, `solve_ivp`, recortes | 3 archivos nuevos | `253227b`, `9622b8e` | defectos A y B |
+| DL-04 | Hecho | `sesiones.py`, `api.py` | `test_sesiones_api.py` | `ae4adb2` | sesiones en memoria |
+| DL-05 | Hecho | `presupuesto.py`, `agent_llm.py`, script | `test_presupuesto_privacidad.py` | `c2b4719` | cota solo verificada en OpenAI |
+| DL-06 | Hecho | `privacidad.py` | ídem, `test_asistente.py` | `c2b4719`, `cd53efc` | modo investigación con texto |
+| DL-07 | Hecho | `asistente.py`, `Sala.tsx` | `test_asistente.py` | `cd53efc`, `5118d5b` | E2E pendiente |
+| DL-08 | Hecho | `MODEL_MATRIX.md` | — | `997f27b` | — |
+| DL-09 | Hecho | convergencia, `solve_ivp`, recortes | 3 archivos nuevos | `6befd24`, `54cd259` | defectos A y B |
 | DL-10 | **Bloqueado** | — | — | — | sin Vensim ni MATLAB |
-| DL-11 | Parcial | búsqueda real en OpenAlex | — | `ef5b8c6` | faltan bases y cribado doble |
-| DL-12 | Hecho | referencias y 67 parámetros | — | `ef5b8c6` | 11 referencias sin consultar |
-| DL-13 | Diseño | `evaluacion_agente_llm.md` | — | `798c60b` | sin ejecutar (costo) |
+| DL-11 | Parcial | búsqueda real en OpenAlex | — | `5a91c10` | faltan bases y cribado doble |
+| DL-12 | Hecho | referencias y 67 parámetros | — | `5a91c10` | 11 referencias sin consultar |
+| DL-13 | Diseño | `evaluacion_agente_llm.md` | — | `997f27b` | sin ejecutar (costo) |
 | DL-14 | **Bloqueado** | protocolo existente | — | — | participantes y ética |
-| DL-15 | Parcial | `identidad.py`, manifiesto | `test_identidad.py` | `9622b8e` | sin refactor (H-14, H-15) |
-| DL-16 | Parcial | validación de JSON y correcciones | Vitest 27 | `59a6ca0` | sin rediseño visual |
-| DL-17 | Hecho | CI manual, docs | — | `0b7fde4`, `2321b89` | CI sin ejecutar |
-| DL-18 | Hecho | paquete y etiqueta | — | `20ebc58` y siguientes | sin publicar |
+| DL-15 | Parcial | `identidad.py`, manifiesto | `test_identidad.py` | `54cd259` | sin refactor (H-14, H-15) |
+| DL-16 | Parcial | validación de JSON y correcciones | Vitest 27 | `5118d5b` | sin rediseño visual |
+| DL-17 | Hecho | CI manual, docs | — | `5a35c98`, `5d107e4` | CI sin ejecutar |
+| DL-18 | Hecho | paquete y etiqueta | — | `4e2a87b` y siguientes | sin publicar |
 
 ## C. Arquitectura
 - **Inicial:** API sin estado de usuario: las decisiones humanas se guardaban por `run_id` y la corrida
@@ -113,7 +113,7 @@
   2. `git switch main`, después `git merge --no-ff chore/desviolab-v1-consolidacion`.
   3. `git push origin main` (y, si se quiere, la etiqueta).
   4. Redesplegar Render y Pages juntos (HANDOFF).
-- **Nota de privacidad:** el commit `8a423a4` del historial local contiene salidas con la ruta del usuario
+- **Nota de privacidad:** el commit `01db201` del historial local contiene salidas con la ruta del usuario
   de Windows. En la punta están saneadas. Quitarlas del historial exigiría reescribirlo, cosa que no se
   hizo (operación destructiva); decidir antes del push.
 
@@ -148,13 +148,13 @@ Ver `docs/gestion/BLOCKERS.md`:
 
 | Bloque | Resultado | Evidencia |
 |---|---|---|
-| Correcciones numéricas A y B (DL-09) | **A:** el régimen de la vía se fija por subintervalo de RK4 y el cruce de L_P es un evento; el error en D1 frente a `solve_ivp` pasa de 1,1e-3 a 1,05e-5. **B:** el IR usa el límite izquierdo de P en t_δ; el error en D3-E2 pasa de 7,4e-4 a 7,1e-7. Las 5 xfail pasan sin marca | `0786d48`; `docs/02_modelo_matematico/verificacion_numerica.md` §3bis |
+| Correcciones numéricas A y B (DL-09) | **A:** el régimen de la vía se fija por subintervalo de RK4 y el cruce de L_P es un evento; el error en D1 frente a `solve_ivp` pasa de 1,1e-3 a 1,05e-5. **B:** el IR usa el límite izquierdo de P en t_δ; el error en D3-E2 pasa de 7,4e-4 a 7,1e-7. Las 5 xfail pasan sin marca | `b17ccfc`; `docs/02_modelo_matematico/verificacion_numerica.md` §3bis |
 | Malla completa de convergencia | 123 aprobadas, 0 omitidas, 0 xfail (dt, dt/2 y dt/4 en los 5 escenarios) | `docs/02_modelo_matematico/evidencia_dl09/` |
-| Refactorización (DL-15) | Integrador, estrategias, `simular`, API y sensibilidad. La huella base (269 casos) y la ampliada (375 casos: rechazos, segundo rechazo, decisiones humanas, Q0, cinética conocida, nominal) son idénticas antes y después | `c9ad981`; `scripts/huella_regresion.py` |
-| Bloqueo de salidas (DL-06, bloque C) | `.env` no concede permisos; `DESVIOLAB_ENTORNO=pruebas` bloquea antes de abrir la conexión | `87569aa`; `tests/test_aislamiento_entorno.py` |
-| Regeneración de resultados | Cada paso sale de un árbol limpio y queda en su commit; T-58 se conserva como evidencia | `79c3c53`–`7bb3874`; `resultados_dl09.md` |
+| Refactorización (DL-15) | Integrador, estrategias, `simular`, API y sensibilidad. La huella base (269 casos) y la ampliada (375 casos: rechazos, segundo rechazo, decisiones humanas, Q0, cinética conocida, nominal) son idénticas antes y después | `304153f`; `scripts/huella_regresion.py` |
+| Bloqueo de salidas (DL-06, bloque C) | `.env` no concede permisos; `DESVIOLAB_ENTORNO=pruebas` bloquea antes de abrir la conexión | `6c755d3`; `tests/test_aislamiento_entorno.py` |
+| Regeneración de resultados | Cada paso sale de un árbol limpio y queda en su commit; T-58 se conserva como evidencia | `e61dee8`–`9ad7020`; `resultados_dl09.md` |
 | Comparación con T-58 | Ver L.2 | `comparacion_t58_dl09*.md` |
-| Rediseño web (DL-16) | «Kilómetro»: tokens con contraste WCAG verificado (Vitest) y 5 vistas × 7 anchos × 2 temas sin desbordamiento | `18d5504`; `DISENO_UI.md` §R; `web/frontend/e2e/reportes/capturas_rediseno/despues/` |
+| Rediseño web (DL-16) | «Kilómetro»: tokens con contraste WCAG verificado (Vitest) y 5 vistas × 7 anchos × 2 temas sin desbordamiento | `832ac13`; `DISENO_UI.md` §R; `web/frontend/e2e/reportes/capturas_rediseno/despues/` |
 | E2E | 21 flujos con la web y la API reales: 20 pasan. Falla S-19 (Google Fonts), que queda abierto | `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` |
 | CI (DL-17) | `pip-audit` sobre el lock (sin vulnerabilidades conocidas) y marcador `slow`. **GitHub Actions no se ejecutó** | `verificacion_ci_local.md` |
 | Auditoría interna independiente | 16 hallazgos y 3 sospechas. Corregidos AI-01, 02, 04, 05, 07 y 08; los demás, aceptados o documentados como riesgo residual | `auditoria_interna.md`, `resoluciones_auditoria_interna.md` |

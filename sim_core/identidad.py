@@ -105,6 +105,24 @@ def cambios_nucleo_desde(commit: str, raiz: Path = RAIZ) -> list[str] | None:
     return sorted(linea for linea in salida.splitlines() if linea.strip())
 
 
+def traducir_commit(commit: str | None, raiz: Path = RAIZ) -> str | None:
+    """Hash vigente de un commit citado en un metadatos.json anterior al saneamiento del historial.
+
+    El saneamiento de 2026-12-08 reescribió la rama de consolidación; los metadatos.json conservan el hash
+    con el que se generaron (solo export.py los escribe). `auditoria/final/mapa_hashes_saneamiento.txt`
+    traduce los hashes cortos antiguos a los nuevos.
+    """
+    if not commit:
+        return commit
+    mapa = raiz / "auditoria" / "final" / "mapa_hashes_saneamiento.txt"
+    if mapa.exists():
+        for linea in mapa.read_text(encoding="utf-8").splitlines():
+            partes = linea.split()
+            if len(partes) == 2 and commit.startswith(partes[0]) and partes[1] != "0000000":
+                return partes[1]
+    return commit
+
+
 def manifiesto_directorio(
     directorio: Path, raiz: Path = RAIZ, metadatos: Path | None = None
 ) -> dict[str, Any]:
@@ -119,11 +137,13 @@ def manifiesto_directorio(
         metadatos = next((m for m in candidatos if m.exists()), candidatos[0])
     meta_ruta = metadatos
     meta = json.loads(meta_ruta.read_text(encoding="utf-8")) if meta_ruta.exists() else {}
-    commit = meta.get("git_commit")
+    commit_registrado = meta.get("git_commit")
+    commit = traducir_commit(commit_registrado, raiz)
     return {
         "directorio": directorio.relative_to(raiz).as_posix(),
         "metadatos": meta_ruta.relative_to(raiz).as_posix() if meta_ruta.exists() else None,
         "generado_en_commit": commit,
+        "commit_en_metadatos": commit_registrado,
         "arbol_limpio_al_generar": meta.get("git_arbol_limpio"),
         "contrato_al_generar": meta.get("contract_version"),
         "cambios_nucleo_desde_generacion": cambios_nucleo_desde(commit, raiz) if commit else None,
