@@ -33,6 +33,9 @@ sim_core = ["datos/*.geojson"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "slow: pruebas largas; la CI de cada push las excluye con -m \"not slow\"",
+]
 
 [tool.ruff]
 line-length = 110

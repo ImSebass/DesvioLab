@@ -43,9 +43,15 @@ jobs:
         with:
           python-version: "3.11"
       - name: pip-audit sobre las versiones fijadas
+        # Se auditan las dependencias del proyecto fijadas en el lock, no las herramientas de empaquetado del
+        # runner (pip, setuptools), que no se instalan con DesvioLab. El lock empieza con «-e .[…]» (el propio
+        # paquete, que no está en PyPI): esa línea se excluye. Cualquier vulnerabilidad conocida en un pin
+        # del lock hace fallar el paso.
         run: |
-          pip install -r requirements.lock pip-audit
-          pip-audit --progress-spinner off
+          python -m pip install --upgrade pip
+          pip install pip-audit
+          grep -v '^-e' requirements.lock > requisitos_auditoria.txt
+          pip-audit -r requisitos_auditoria.txt --no-deps --disable-pip --progress-spinner off
       - uses: actions/setup-node@v4
         with:
           node-version: "22.12"
