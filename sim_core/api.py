@@ -564,6 +564,24 @@ def xff_desde_la_izquierda() -> bool:
     return os.environ.get("DESVIOLAB_XFF_POSICION", "derecha").strip().lower() == "izquierda"
 
 
+def _huella_ip(valor: str) -> str:
+    import hashlib
+
+    return hashlib.sha256(valor.strip().encode("utf-8")).hexdigest()[:8]
+
+
+def _diagnosticar_cabeceras_ip(request: Request, par: str | None) -> None:
+    """AS-01R, temporal: estructura de las cabeceras de IP en producción, sin IP en claro (solo huellas)."""
+    cabeceras = {}
+    for nombre in ("x-forwarded-for", "cf-connecting-ip", "true-client-ip", "x-real-ip", "forwarded"):
+        valor = request.headers.get(nombre)
+        if valor is not None:
+            cabeceras[nombre] = [_huella_ip(e) for e in valor.split(",")]
+    logging.getLogger("desviolab.diagnostico_ip").warning(
+        "diagnostico_ip par=%s cabeceras=%s", _huella_ip(par or ""), cabeceras
+    )
+
+
 def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
     """IP del cliente para los límites de uso y las sesiones (DL-04; auditado en rc.3, AS-01).
 
@@ -586,6 +604,8 @@ def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
     """
     par = request.client.host if request.client else None
     respaldo = (par or "desconocido")[:64]
+    if os.environ.get("DESVIOLAB_DIAGNOSTICO_XFF", "") == "1":
+        _diagnosticar_cabeceras_ip(request, par)
     if not confiar_proxy or not _par_es_proxy_interno(par):
         return respaldo
     cabecera = os.environ.get("DESVIOLAB_CABECERA_IP_CLIENTE", "").strip().lower()
