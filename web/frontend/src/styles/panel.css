@@ -60,7 +60,8 @@
 @media (max-width: 767px) {
   .kilometraje { padding: 14px; }
   .km-hito strong { font-size: 2.75rem; }
-  .km-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .km-cifras { flex-basis: 100%; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .km-cifras dd { overflow-wrap: anywhere; }
   .km-lienzo { min-width: 0; }
   .km-pie .muted { margin-left: 0; }
 }

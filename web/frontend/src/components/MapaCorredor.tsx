@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, useLayoutEffect } from 'react';
 import { L_KM, L_P_KM, formatear, kmActual, nombresEscenario, nombresProducto } from '../dominio';
 import type { PuntoSerie, ResultadoCorrida } from '../types/contracts';
 import { Dialogo } from './Shell';
@@ -91,6 +91,12 @@ function LienzoMapa({ geo, corrida, punto, seguimiento, expandir }: {
   const [centro, setCentro] = useState<Coord>(inicial);
   const arrastre = useRef<{ x: number; y: number; centro: Punto } | null>(null);
   const tramos = useMemo(() => geo.features.map(medir), [geo]);
+  // Medida síncrona al montar: el ResizeObserver puede no notificar en pestañas en segundo plano o
+  // sin interfaz, y el mapa quedaba proyectado con el tamaño por defecto (720 px) en pantallas estrechas.
+  useLayoutEffect(() => {
+    const r = ref.current?.getBoundingClientRect();
+    if (r && r.width > 0 && r.height > 0) setTam({ w: r.width, h: r.height });
+  }, []);
   useEffect(() => {
     const ele = ref.current;
     if (!ele) return;

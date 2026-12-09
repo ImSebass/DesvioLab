@@ -30,7 +30,7 @@
 .lote-pestanas { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 13px; }
 .lote-pestanas button { padding-inline: 2px; font-size: .875rem; }
 .lote-general-titulo { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; margin-bottom: 7px; }
-.incidente-chip { color: var(--bad-text); background: color-mix(in srgb,var(--bad) 12%,var(--surface-2)); border-color: transparent; }
+.incidente-chip { white-space: normal; max-width: 100%; text-align: left; color: var(--bad-text); background: color-mix(in srgb,var(--bad) 12%,var(--surface-2)); border-color: transparent; }
 
 .capacidad { margin-top: 13px; }
 .capacidad h3 .mono { font-size: .875rem; color: var(--text-muted); }
