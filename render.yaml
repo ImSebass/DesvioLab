@@ -43,6 +43,9 @@ services:
       # con cf-connecting-ip quedó definida en el servicio. «x-forwarded-for» equivale a no usar cabecera.
       - key: DESVIOLAB_CABECERA_IP_CLIENTE
         value: x-forwarded-for
+      # AS-01R, temporal: registra la estructura de las cabeceras de IP con huellas SHA-256 (sin IP en claro).
+      - key: DESVIOLAB_DIAGNOSTICO_XFF
+        value: "1"
       - key: DESVIOLAB_MAX_SESIONES
         value: "200"
       - key: DESVIOLAB_SESION_TTL_MIN
