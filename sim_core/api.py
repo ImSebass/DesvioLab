@@ -86,6 +86,19 @@ ESPERA_SIMULACION_S = 30.0
 # Costo en fichas de cada solicitud (cubeta por cliente, sim_core/sesiones.py)
 COSTO_SOLICITUD = {"/api/simular": 10, "/api/decision": 10, "/api/sala/preguntar": 5, "/api/sesiones": 20}
 _TOL_IDEMPOTENCIA_H = 1e-6
+# AI-02: leer una corrida o su telemetría que no está en memoria la simula, así que cuesta como simular
+_RUTAS_SIMULACION_BAJO_DEMANDA = ("/api/corridas/", "/api/telemetria/")
+
+
+def costo_solicitud(ruta: str, gestor: GestorSimulacionAPI) -> int:
+    """Fichas que consume una solicitud: las de COSTO_SOLICITUD, o las de simular si una lectura simulará."""
+    for prefijo in _RUTAS_SIMULACION_BAJO_DEMANDA:
+        if ruta.startswith(prefijo):
+            run_id = ruta[len(prefijo) :]
+            with gestor.candado:
+                en_memoria = run_id in gestor.corridas
+            return 1 if en_memoria else COSTO_SOLICITUD["/api/simular"]
+    return COSTO_SOLICITUD.get(ruta, 1)
 
 
 def origenes_cors() -> list[str]:
@@ -519,8 +532,18 @@ def create_app(
                 return JSONResponse(
                     {"error": "Cuerpo de la solicitud demasiado grande"}, 413, headers=cabeceras
                 )
+            if largo is None and request.method in ("POST", "PUT", "PATCH"):
+                # AI-01: un cuerpo sin Content-Length (por trozos) se lee con tope; nunca se analiza entero
+                cuerpo = bytearray()
+                async for trozo in request.stream():
+                    cuerpo.extend(trozo)
+                    if len(cuerpo) > MAX_BYTES_CUERPO:
+                        return JSONResponse(
+                            {"error": "Cuerpo de la solicitud demasiado grande"}, 413, headers=cabeceras
+                        )
+                request._body = bytes(cuerpo)  # lo que ya se leyó llega intacto a la ruta
             try:
-                limitador.consumir(cliente_de_solicitud(request, confiar_proxy), COSTO_SOLICITUD.get(ruta, 1))
+                limitador.consumir(cliente_de_solicitud(request, confiar_proxy), costo_solicitud(ruta, datos))
             except LimiteExcedido as exc:
                 return JSONResponse(
                     {"error": str(exc)}, 429, headers={**cabeceras, "Retry-After": str(exc.reintentar_s)}

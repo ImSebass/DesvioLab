@@ -105,14 +105,24 @@ def cambios_nucleo_desde(commit: str, raiz: Path = RAIZ) -> list[str] | None:
     return sorted(linea for linea in salida.splitlines() if linea.strip())
 
 
-def manifiesto_directorio(directorio: Path, raiz: Path = RAIZ) -> dict[str, Any]:
-    """Huella de cada archivo de un directorio de resultados, con el commit que lo generó (metadatos.json)."""
+def manifiesto_directorio(
+    directorio: Path, raiz: Path = RAIZ, metadatos: Path | None = None
+) -> dict[str, Any]:
+    """Huella de cada archivo de un directorio de resultados, con el commit que lo generó (metadatos.json).
+
+    `metadatos` es el `metadatos.json` de la ejecución que escribió el directorio; por defecto se busca en el
+    propio directorio y en su subcarpeta `datos/` (AI-04).
+    """
     archivos = sorted(p for p in directorio.rglob("*") if p.is_file())
-    meta_ruta = directorio / "metadatos.json"
+    if metadatos is None:
+        candidatos = (directorio / "metadatos.json", directorio / "datos" / "metadatos.json")
+        metadatos = next((m for m in candidatos if m.exists()), candidatos[0])
+    meta_ruta = metadatos
     meta = json.loads(meta_ruta.read_text(encoding="utf-8")) if meta_ruta.exists() else {}
     commit = meta.get("git_commit")
     return {
         "directorio": directorio.relative_to(raiz).as_posix(),
+        "metadatos": meta_ruta.relative_to(raiz).as_posix() if meta_ruta.exists() else None,
         "generado_en_commit": commit,
         "arbol_limpio_al_generar": meta.get("git_arbol_limpio"),
         "contrato_al_generar": meta.get("contract_version"),

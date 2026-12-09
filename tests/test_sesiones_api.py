@@ -178,6 +178,50 @@ def test_h12_cuerpo_demasiado_grande_413(cliente: TestClient) -> None:
     assert r.status_code == 413
 
 
+def test_ai01_cuerpo_por_trozos_demasiado_grande_413(cliente: TestClient) -> None:
+    """AI-01: sin Content-Length (transferencia por trozos) el tope también se aplica, sin analizar el cuerpo."""
+
+    def trozos():
+        yield b"{"
+        for _ in range(20):
+            yield b" " * 10_000
+        yield b"}"
+
+    r = cliente.post("/api/simular", content=trozos(), headers={"Content-Type": "application/json"})
+    assert "content-length" not in {k.lower() for k in r.request.headers}
+    assert r.status_code == 413
+
+
+def test_ai01_cuerpo_por_trozos_pequeno_llega_intacto(cliente: TestClient) -> None:
+    """Un cuerpo por trozos dentro del tope se procesa igual que con Content-Length."""
+    import json as _json
+
+    cuerpo = _json.dumps(CFG_POLLO).encode()
+
+    def trozos():
+        yield cuerpo[:10]
+        yield cuerpo[10:]
+
+    r = cliente.post("/api/simular", content=trozos(), headers={"Content-Type": "application/json"})
+    assert r.status_code == 200, r.text
+    assert r.json()["config"]["producto"] == CFG_POLLO["producto"]
+
+
+def test_ai02_lectura_que_simula_cuesta_como_simular() -> None:
+    """AI-02: GET de una corrida que no está en memoria la simula y consume las fichas de una simulación."""
+    from sim_core.api import COSTO_SOLICITUD, costo_solicitud
+
+    gestor = GestorSimulacionAPI(precalentar=False)
+    ruta = "/api/corridas/fresa-D0-E1-r123"
+    assert costo_solicitud(ruta, gestor) == COSTO_SOLICITUD["/api/simular"]
+    assert costo_solicitud("/api/telemetria/fresa-D0-E1-r123", gestor) == COSTO_SOLICITUD["/api/simular"]
+    app = create_app(gestor, limitador=LimitadorSolicitudes(15))
+    cl = TestClient(app)
+    assert cl.get(ruta).status_code == 200
+    assert costo_solicitud(ruta, gestor) == 1  # ya en memoria
+    assert cl.get("/api/corridas/fresa-D0-E1-r124").status_code == 429
+
+
 def test_h12_simulaciones_simultaneas_acotadas(monkeypatch: pytest.MonkeyPatch) -> None:
     """Con el único hueco ocupado, la siguiente simulación espera y, al vencer la espera, responde 503."""
     from sim_core import api as api_mod

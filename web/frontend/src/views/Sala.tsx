@@ -25,6 +25,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
   const [texto, setTexto] = useState('');
   const [adjunto, setAdjunto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const decidiendo = useRef(false);
   const [error, setError] = useState('');
   const [reloj, setReloj] = useState(() => Date.now());
   const proxima = useRef(2);
@@ -106,8 +107,10 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       // pendiente (el backend lo limita a la alerta pendiente). H-10: sin ciclo pendiente (todos cerrados)
       // el contexto llega al final de la corrida, no se congela en la última alerta.
       // Sin simulador, respuestas predefinidas. La sesión la emite el servidor (DL-04).
+      const pendiente = ciclo ?? (lote.run_id === corrida.run_id ? corrida.decisiones[k] : undefined);
       const ia = !nuevaCorrida && fuente === 'api' ? await preguntarSala({
-        run_id: lote.run_id, t_h: ciclo ? ciclo.t_alerta_h : lote.config.tf_h, pregunta,
+        // Antes de la primera respuesta el ciclo aún no está activo: se usa igualmente el pendiente (E2E)
+        run_id: lote.run_id, t_h: pendiente ? pendiente.t_alerta_h : lote.config.tf_h, pregunta,
       }) : null;
       const modo: Mensaje['modo'] = nuevaCorrida ? undefined : ia?.fuente === 'llm' ? 'ia' : 'plantilla';
       if (nuevaCorrida) {
@@ -163,7 +166,9 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
   }
 
   async function decidir(aceptar: boolean, automatico = false) {
-    if (!rec || instante === null || !puedeDecidir || ocupado) return;
+    // Un doble clic llega antes de que React aplique «ocupado»: la marca síncrona lo descarta (E2E)
+    if (!rec || instante === null || !puedeDecidir || ocupado || decidiendo.current) return;
+    decidiendo.current = true;
     const tDecision = Math.min(corrida.config.tf_h, instante + Math.min(2, minutos / 60));
     const recomendada = ciclo?.accion_recomendada ?? rec.accion;
     const decision: DecisionOperador = {
@@ -187,7 +192,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       actualizar(activo, s => ({ ...s, iniciada: ahora })); setReloj(ahora);
     } catch (e) {
       setError((automatico ? 'Escalamiento pendiente. ' : '') + (e instanceof Error ? e.message : 'No se pudo registrar la decisión.'));
-    } finally { setOcupado(false); }
+    } finally { decidiendo.current = false; setOcupado(false); }
   }
   const intentoEscala = useRef('');
   useEffect(() => {

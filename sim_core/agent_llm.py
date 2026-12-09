@@ -38,7 +38,7 @@ from sim_core.contracts import (
 from sim_core.entorno import cargar_env as _cargar_env_entorno
 from sim_core.entorno import exigir_salida_permitida
 from sim_core.presupuesto import PresupuestoAgotado, PresupuestoLLM
-from sim_core.privacidad import redactar
+from sim_core.privacidad import purgar_jsonl, redactar, retencion_dias
 
 PROMPT_SISTEMA_AGENTE: str = """Eres el agente de inteligencia artificial de soporte a la decisión logística (enfoque Industria 5.0) del sistema DesvioLab para el transporte refrigerado de productos perecederos en el corredor Cúcuta → Pamplona (km 80) → Bucaramanga (km 200).
 
@@ -352,6 +352,9 @@ def _acumular_uso(uso: Any) -> tuple[int, int] | None:
     return (entrada, salida) if entrada is not None and salida is not None else None
 
 
+_ARCHIVOS_PURGADOS: set[Path] = set()
+
+
 def _registrar_log_jsonl(
     directorio_logs: Path,
     registro: dict[str, Any],
@@ -360,6 +363,13 @@ def _registrar_log_jsonl(
     try:
         directorio_logs.mkdir(parents=True, exist_ok=True)
         archivo = directorio_logs / "interacciones.jsonl"
+        # AI-07: la retención (DESVIOLAB_REGISTROS_RETENCION_DIAS) también purga el registro del agente,
+        # la primera vez que se escribe en cada archivo durante el proceso
+        dias = retencion_dias()
+        if dias is not None and archivo not in _ARCHIVOS_PURGADOS:
+            _ARCHIVOS_PURGADOS.add(archivo)
+            if archivo.exists():
+                purgar_jsonl(archivo, dias)
         with archivo.open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(registro, ensure_ascii=False) + "\n")
     except OSError:

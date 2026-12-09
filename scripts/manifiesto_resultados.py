@@ -27,6 +27,20 @@ DIRECTORIOS = (
     "docs/04_resultados_articulo/sensibilidad/q0_095_100_rechazo_contraria",
     "web/public/data",
 )
+# Las figuras y la exportación web las escribe el mismo paso que datos/ (correr_experimentos.py); sus
+# metadatos de ejecución son los de datos/ (AI-04)
+METADATOS_DE = {
+    "docs/04_resultados_articulo/figuras": "docs/04_resultados_articulo/datos/metadatos.json",
+    "web/public/data": "docs/04_resultados_articulo/datos/metadatos.json",
+}
+# Archivos de datos/ que escribe otro script, después del paso que registra metadatos.json
+OTRA_EJECUCION = {
+    "docs/04_resultados_articulo/datos": {
+        "script": "scripts/explorar_frontera.py",
+        "archivos": ["frontera_q0_duracion.csv", "frontera_resumen.csv"],
+        "nota": "No escribe metadatos.json: su commit de generación es el de confirmación de esos archivos.",
+    }
+}
 
 
 def ultimo_commit(directorio: str) -> str | None:
@@ -47,7 +61,22 @@ def main() -> int:
         "contrato_actual": CONTRACT_VERSION,
         "huella_nucleo_actual": huella_nucleo(),
         "directorios": [
-            {**manifiesto_directorio(RAIZ / d), "confirmado_en_commit": ultimo_commit(d)}
+            {
+                **manifiesto_directorio(
+                    RAIZ / d, metadatos=RAIZ / METADATOS_DE[d] if d in METADATOS_DE else None
+                ),
+                "confirmado_en_commit": ultimo_commit(d),
+                **(
+                    {
+                        "otra_ejecucion": {
+                            **OTRA_EJECUCION[d],
+                            "confirmado_en_commit": ultimo_commit(f"{d}/{OTRA_EJECUCION[d]['archivos'][0]}"),
+                        }
+                    }
+                    if d in OTRA_EJECUCION
+                    else {}
+                ),
+            }
             for d in DIRECTORIOS
             if (RAIZ / d).exists()
         ],

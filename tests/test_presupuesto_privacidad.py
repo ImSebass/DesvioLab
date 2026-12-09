@@ -235,3 +235,30 @@ def test_script_reserva_exclusiva_del_destino(
     assert calibrar._publicar_sin_sustituir(destino, "uno") is True
     assert calibrar._publicar_sin_sustituir(destino, "dos") is False
     assert destino.read_text(encoding="utf-8") == "uno"
+
+
+def test_ai08_huella_con_sal_no_es_sha256_plano(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AI-08: la huella del registro mínimo lleva sal; una pregunta corta no se recupera con un diccionario."""
+    import hashlib
+
+    from sim_core.privacidad import huella
+
+    monkeypatch.setenv("DESVIOLAB_SAL_SEUDONIMO", "sal-de-prueba-de-16-caracteres")
+    h = huella("¿esperar?")
+    assert len(h) == 64 and h == huella("¿esperar?")
+    assert h != hashlib.sha256("¿esperar?".encode()).hexdigest()
+    monkeypatch.setenv("DESVIOLAB_SAL_SEUDONIMO", "otra-sal-de-prueba-de-16-caract")
+    assert huella("¿esperar?") != h
+
+
+def test_ai07_retencion_purga_el_registro_del_agente(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """AI-07: DESVIOLAB_REGISTROS_RETENCION_DIAS purga también logs/agente al escribir la primera línea."""
+    archivo = tmp_path / "interacciones.jsonl"
+    archivo.write_text(
+        json.dumps({"timestamp": "2020-01-01T00:00:00+00:00", "viejo": True}) + "\n", encoding="utf-8"
+    )
+    monkeypatch.setenv("DESVIOLAB_REGISTROS_RETENCION_DIAS", "30")
+    monkeypatch.setattr(agent_llm, "_ARCHIVOS_PURGADOS", set())
+    agent_llm._registrar_log_jsonl(tmp_path, {"timestamp": "2099-01-01T00:00:00+00:00", "nuevo": True})
+    lineas = [json.loads(x) for x in archivo.read_text(encoding="utf-8").splitlines()]
+    assert lineas == [{"timestamp": "2099-01-01T00:00:00+00:00", "nuevo": True}]

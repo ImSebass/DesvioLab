@@ -56,5 +56,5 @@ npm --prefix web run build
 - **Desplegar la web y la API juntas.** La web nueva necesita la API nueva:
   - una web nueva contra una API vieja no obtiene sesión, y la Sala usa las respuestas predefinidas;
   - una web vieja contra la API nueva no puede registrar decisiones (401).
-- **`DESVIOLAB_CONFIAR_PROXY=1` solo detrás de un proxy de confianza.** Render lo es. En local, déjalo en 0.
+- **`DESVIOLAB_CONFIAR_PROXY=1` solo detrás de un proxy de confianza.** En local, déjalo en 0. Antes de activarlo en Render, comprueba con sus cabeceras reales que la **última** IP de `X-Forwarded-For` es la del cliente (sospecha AS-01 de la auditoría interna); si no, todos los clientes compartirían una cubeta de límites.
 - **Permisos de los proveedores.** El `.env` ya no puede activar `DESVIOLAB_PERMITIR_*`. Para usar un proveedor real hay que fijar el permiso en el entorno del proceso, a propósito. Las pruebas fijan `DESVIOLAB_ENTORNO=pruebas`, que bloquea cualquier salida.

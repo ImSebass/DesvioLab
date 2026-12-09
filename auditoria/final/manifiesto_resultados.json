@@ -1,10 +1,11 @@
 {
-  "generado": "2026-12-09T00:06:12+00:00",
+  "generado": "2026-12-09T04:36:57+00:00",
   "contrato_actual": "1.8.0",
   "huella_nucleo_actual": "8347a5f5db62a252",
   "directorios": [
     {
       "directorio": "docs/04_resultados_articulo/datos",
+      "metadatos": "docs/04_resultados_articulo/datos/metadatos.json",
       "generado_en_commit": "804cb6c",
       "arbol_limpio_al_generar": true,
       "contrato_al_generar": "1.8.0",
@@ -26,14 +27,24 @@
         "sensibilidad_oat.json": "f252327e61f9a91288bd2a84ed73c8047714fd0d4bd40ffdcca7428149518e54",
         "valor_ponderado_escenarios.csv": "81212af2424f4a525116b1296b733ac66708328ae0ec9711ba99a7a41174a29d"
       },
-      "confirmado_en_commit": "7bb3874"
+      "confirmado_en_commit": "7bb3874",
+      "otra_ejecucion": {
+        "script": "scripts/explorar_frontera.py",
+        "archivos": [
+          "frontera_q0_duracion.csv",
+          "frontera_resumen.csv"
+        ],
+        "nota": "No escribe metadatos.json: su commit de generación es el de confirmación de esos archivos.",
+        "confirmado_en_commit": "7bb3874"
+      }
     },
     {
       "directorio": "docs/04_resultados_articulo/figuras",
-      "generado_en_commit": null,
-      "arbol_limpio_al_generar": null,
-      "contrato_al_generar": null,
-      "cambios_nucleo_desde_generacion": null,
+      "metadatos": "docs/04_resultados_articulo/datos/metadatos.json",
+      "generado_en_commit": "804cb6c",
+      "arbol_limpio_al_generar": true,
+      "contrato_al_generar": "1.8.0",
+      "cambios_nucleo_desde_generacion": [],
       "archivos": {
         "fig3_valor_recuperado.png": "d4aa3005f02a7020cd4448b3daa5fd9aee9c5bf41df795c1aa1f0fbdfea9724e",
         "fig4_valor_conservado_fresa_d3.png": "946d07ef4f966adabfda0f562eaf74b8e072ab7f549db4737729a582549f08c5",
@@ -45,10 +56,11 @@
     },
     {
       "directorio": "docs/04_resultados_articulo/sensibilidad/q0_095_100",
-      "generado_en_commit": null,
-      "arbol_limpio_al_generar": null,
-      "contrato_al_generar": null,
-      "cambios_nucleo_desde_generacion": null,
+      "metadatos": "docs/04_resultados_articulo/sensibilidad/q0_095_100/datos/metadatos.json",
+      "generado_en_commit": "79c3c53",
+      "arbol_limpio_al_generar": true,
+      "contrato_al_generar": "1.8.0",
+      "cambios_nucleo_desde_generacion": [],
       "archivos": {
         "datos/campanas_confianza.csv": "baf7abc12f38dc25e33636aeb3472b88f59392718b55927ab21e056e46c2fe09",
         "datos/campanas_confianza_10semillas.csv": "8b123d4180b63ebe92a7ed566610ce6fc64a51246369812bcc848adb005aac87",
@@ -68,10 +80,11 @@
     },
     {
       "directorio": "docs/04_resultados_articulo/sensibilidad/q0_095_100_rechazo_contraria",
-      "generado_en_commit": null,
-      "arbol_limpio_al_generar": null,
-      "contrato_al_generar": null,
-      "cambios_nucleo_desde_generacion": null,
+      "metadatos": "docs/04_resultados_articulo/sensibilidad/q0_095_100_rechazo_contraria/datos/metadatos.json",
+      "generado_en_commit": "c1dcaa3",
+      "arbol_limpio_al_generar": true,
+      "contrato_al_generar": "1.8.0",
+      "cambios_nucleo_desde_generacion": [],
       "archivos": {
         "datos/campanas_confianza.csv": "baf7abc12f38dc25e33636aeb3472b88f59392718b55927ab21e056e46c2fe09",
         "datos/campanas_confianza_10semillas.csv": "8b123d4180b63ebe92a7ed566610ce6fc64a51246369812bcc848adb005aac87",
@@ -91,10 +104,11 @@
     },
     {
       "directorio": "web/public/data",
-      "generado_en_commit": null,
-      "arbol_limpio_al_generar": null,
-      "contrato_al_generar": null,
-      "cambios_nucleo_desde_generacion": null,
+      "metadatos": "docs/04_resultados_articulo/datos/metadatos.json",
+      "generado_en_commit": "804cb6c",
+      "arbol_limpio_al_generar": true,
+      "contrato_al_generar": "1.8.0",
+      "cambios_nucleo_desde_generacion": [],
       "archivos": {
         "confianza/fresa.json": "0dd4cfb0559ea897e7215d71e338f657ef8c2a75b3490eab6fb344a8f303c4a9",
         "confianza/lechuga.json": "188ccb2210798d86610c343b3c5ddc0097e016ed4dabe3aa6545ed9dcab0fd50",

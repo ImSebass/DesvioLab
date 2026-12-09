@@ -77,8 +77,15 @@ def seudonimo(valor: str) -> str:
 
 
 def huella(texto: str) -> str:
-    """SHA-256 del texto (permite deduplicar sin guardar el texto)."""
-    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+    """HMAC-SHA256 del texto con la sal de los seudónimos (64 hex).
+
+    Permite deduplicar sin guardar el texto. Con sal, una pregunta corta no se recupera probando un
+    diccionario contra la huella (AI-08). Para comparar huellas entre procesos hay que fijar
+    DESVIOLAB_SAL_SEUDONIMO; sin ella, la sal es aleatoria por proceso.
+    """
+    sal_env = os.environ.get(VAR_SAL_SEUDONIMO, "")
+    sal = sal_env.encode("utf-8") if len(sal_env) >= 16 else _SAL_PROCESO
+    return hmac.new(sal, texto.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def modo_registro_sala() -> str:
