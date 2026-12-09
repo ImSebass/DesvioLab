@@ -506,6 +506,8 @@ Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v
 
 **Estado al 2026-12-08 (cierre de `v1.0.0-rc.2`):** corregidos los defectos A y B (`b17ccfc`); los 5 xfail pasan sin marca. Además, `test_aislamiento_entorno.py` y las pruebas de las correcciones de la auditoría interna (AI-01, AI-02, AI-07, AI-08) (bloque C: `.env` no habilita proveedores y el modo de pruebas bloquea la salida). Total: **556 casos: 547 aprobados, 9 omitidos, 0 xfail, 0 fallos**; la malla completa (`DESVIOLAB_CONVERGENCIA_COMPLETA=1`) da 123 aprobadas sin omisiones. `test_export_de_r007_identico_byte_a_byte_al_publicado` pasa con los datos regenerados. Vitest: 71 (incluye el contraste WCAG de los tokens, `styles/tokens.test.ts`). E2E local (Node + CDP, servidor y API reales): `web/frontend/e2e/s01_s07_sala.mjs` y su reporte `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md`.
 
+**Estado al 2026-12-09 (cierre de `v1.0.0-rc.3`):** además, `test_reloj_decisiones.py` (AI-06), `test_contador_diario.py` (AI-09) y `test_ip_cliente.py` (AS-01). Total: **601 casos: 592 aprobados, 9 omitidos, 0 xfail, 0 fallos**; malla completa 123 aprobadas. Vitest: 73. E2E local: 23 de 23 (`web/frontend/e2e/reportes/2026-12-09_rc3_E2E.md`). Evidencia en `auditoria/final/verificacion_rc3/`.
+
 ---
 
 ## 9. Reglas de división de trabajo (multi-agente)

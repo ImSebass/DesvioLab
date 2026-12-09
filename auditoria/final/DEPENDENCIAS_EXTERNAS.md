@@ -1,6 +1,6 @@
 # Dependencias externas: lo que el repositorio no puede resolver por sí solo
 
-**Fecha:** 2026-12-08 (`v1.0.0-rc.2`).
+**Fecha:** 2026-12-09 (`v1.0.0-rc.3`).
 
 Ninguna de estas tareas se ha ejecutado y no se presenta ningún resultado de ellas. Cada fila indica qué falta, qué hay ya preparado y quién decide. Los bloqueos con identificador están en `docs/gestion/BLOCKERS.md`.
 
@@ -15,6 +15,9 @@ Ninguna de estas tareas se ha ejecutado y no se presenta ningún resultado de el
 | **Licencia** del código y de los datos | Sin decidir; **no se otorgó ninguna** | Opciones en `docs/gestion/DECISIONS.md` (ADR-05) | Decisión del equipo con el docente | B-05 |
 | **Publicación** (push, CI remota, Pages y Render) | Sin autorización | Workflows verificados en local (`verificacion_ci_local.md`) | Autorización del propietario. Desplegar la web y la API a la vez | B-06 |
 | **Auditoría externa** | Pendiente | Este paquete (`AUDITORIA_EXTERNA.md`) | Revisión con Gemini o con otra persona revisora | B-07 |
+| **Comprobación de las cabeceras de Render** (IP del cliente, AS-01) | Verificado solo en local con cabeceras simuladas (`tests/test_ip_cliente.py`) | Configuración en `render.yaml` (`cf-connecting-ip`, un salto de proxy) | Desplegar y comprobar con cabeceras reales que cada cliente obtiene su propia identidad | B-06 |
+| **Persistencia del tope diario en Render** | El disco del plan gratuito es efímero: el tope se reinicia con cada despliegue | `sim_core/contador_diario.py` (persistente en un disco estable) | Un disco persistente (de pago) o aceptar el riesgo; no se contrata nada | B-06 |
+| **Fuentes tipográficas** | **Resuelto en rc.3**: servidas desde el sitio (OFL 1.1); ya no se depende de Google Fonts | — | — | — |
 | **Datos de frecuencia de cierres viales** (INVÍAS) | Sin datos | Pesos de escenarios ilustrativos (`params.PESOS_ESCENARIOS`), declarados como supuesto | Datos reales de frecuencia y duración de cierres | — |
 | **Costo real del transporte** | Sin datos | Extensión de costo del desvío, apagada por defecto (`CLAUDE.md` §5.1) | Tarifas reales para fijar el costo | — |
 

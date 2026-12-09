@@ -57,10 +57,10 @@ Si la API responde con un error del propio simulador, la web lo muestra y no rec
 La fuente de los parámetros es `sim_core/params.py`. La web los obtiene así:
 
 - **Fichas de producto:** `/api/parametros` (o `parametros.json`) entrega solo `ParametrosProducto` (Eₐ, k_ref, vida útil y fuente). La vista Modelo construye su tabla con ellas.
-- **Ruta, umbrales y precio relativo:** no viajan por la API. Hay una copia en `src/dominio.ts` (`L_P_KM`, `L_KM`, `Q_D`, `Q_MIN_E`, `Q_MIN_D`, `ALPHA`), y los textos de la Sala IA se forman con esas constantes.
-- **Escenarios:** su descripción está escrita en `detalleEscenario` (`src/dominio.ts`), y hay notas con valores en la vista Modelo (km 80 y 200, α).
+- **Ruta, umbrales, precio relativo, modo de rechazo, escenarios y nombres del catálogo (H-22, rc.3):** no viajan por la API. Están en `src/catalogo.generado.ts`, que escribe `python -m web.backend.generar_catalogo` desde `sim_core/params.py` (no se edita a mano). `src/dominio.ts` los re-exporta y construye con ellos las descripciones de los escenarios y los textos de la Sala; las etiquetas cortas de la interfaz (p. ej. «Humano–IA») son presentación y viven en `dominio.ts`.
+- **Vista Modelo:** quedan notas en texto con valores (km 80 y 200, α).
 
-`tests/test_fixtures_web.py` compara todas esas copias con `sim_core/params.py` y falla si alguna se desalinea.
+`tests/test_fixtures_web.py` falla si el catálogo generado no coincide con `params.py`, si `dominio.ts` vuelve a definir sus propias copias o si las notas de la vista Modelo se desalinean.
 
 Los fixtures de `web/backend/` (`generar_fixtures.py`, `mock.py`) importan de `sim_core.params` los productos, la ruta, la cinética, los umbrales, α, I0, τ_u, C_0, τ_C, la capacidad y duración de los escenarios y los rangos de muestreo (T-11, FIX07). Solo quedan literales la conversión de kJ a J y los instantes fijos del viaje ilustrativo `fresa-D3-E3-r007` (inicio a las 2 h, alerta a las 2,5 h, 36 h de bloqueo).
 
@@ -70,11 +70,15 @@ Los ejemplos históricos del contrato siguen en `web/public/data/mock/`. El gene
 
 La API está pensada para uso local o en una red de confianza del semillero:
 
-- `/api/*` no tiene autenticación, ni límite de tasa, ni cuotas por usuario. Cualquiera que llegue al puerto puede lanzar simulaciones y registrar decisiones. CORS admite los orígenes locales de Vite y los de `DESVIOLAB_CORS_ORIGENES` (orígenes exactos; «*» y los valores mal formados se descartan, T-60).
+- `/api/*` no tiene autenticación de usuarios. Desde DL-04 tiene límites de tasa por cliente (429), de tamaño (413) y de concurrencia (503), y las decisiones exigen una sesión emitida por el servidor, cuyo reloj acota los instantes (AI-06, rc.3). Cualquiera que llegue al puerto puede, aun así, abrir sesiones y lanzar simulaciones dentro de esos límites. CORS admite los orígenes locales de Vite y los de `DESVIOLAB_CORS_ORIGENES` (orígenes exactos; «*» y los valores mal formados se descartan, T-60).
 - `usar_llm=true` está bloqueado (HTTP 422) salvo que el servidor se arranque con `DESVIOLAB_PERMITIR_LLM=1` (T-07). Si se habilita, cada corrida puede llamar al proveedor con la clave del servidor y generar costos.
-- El asistente de la Sala está bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1` (T-47). Su límite de preguntas es **por sesión** y la sesión la declara el navegador, así que no frena a un cliente malicioso que cambie de sesión. En un despliegue abierto hace falta autenticación y un límite de tasa por usuario.
+- El asistente de la Sala está bloqueado salvo `DESVIOLAB_PERMITIR_CHAT=1` (T-47). Tiene un límite por sesión (las sesiones las emite el servidor, 20 por cliente) y un tope diario global persistente en disco (AI-09, rc.3). Un cliente con muchas IP puede agotar ese tope; en Render gratuito, además, se reinicia con cada despliegue.
 - Las entradas tienen límites (réplica ≤ 9999, `tf_h` ≤ 720 h, como máximo 20 000 pasos, `error_reporte` ∈ [−0,5; 0,5]) y la memoria está acotada a 500 corridas, pero eso no sustituye la autenticación.
 
 Para exponerla en internet, ponla detrás de un proxy con autenticación y límite de tasa, sirve el sitio y la API en el mismo origen y deja `DESVIOLAB_PERMITIR_LLM` desactivado.
 
-**Excepción decidida por el equipo (T-60, T-61):** la demostración pública en Render corre sin autenticación y con `DESVIOLAB_PERMITIR_LLM=0`. Desde T-61 el asistente de la Sala está activo con una clave de Gemini **del nivel gratuito, en un proyecto sin facturación**: no puede generar costos, pero cualquiera puede agotar la cuota diaria (el límite por sesión lo declara el navegador), y entonces la Sala vuelve a las respuestas predefinidas. Lo demás que puede hacer un abuso es ocupar la CPU del plan gratuito. Antes de habilitar el agente de decisión con LLM, o una clave con facturación, hace falta autenticación y límite de tasa. En el nivel gratuito Google puede usar las conversaciones para mejorar sus productos: no sirve para sesiones con participantes (protocolo HITL §8, L11).
+**Excepción decidida por el equipo (T-60, T-61):** la demostración pública en Render corre sin autenticación y con `DESVIOLAB_PERMITIR_LLM=0`. Desde T-61 el asistente de la Sala está activo con una clave de Gemini **del nivel gratuito, en un proyecto sin facturación**: no puede generar costos, pero cualquiera puede agotar la cuota diaria (hay un tope diario y límites por sesión y por cliente, pero no autenticación), y entonces la Sala vuelve a las respuestas predefinidas. Lo demás que puede hacer un abuso es ocupar la CPU del plan gratuito. Antes de habilitar el agente de decisión con LLM, o una clave con facturación, hace falta autenticación y límite de tasa. En el nivel gratuito Google puede usar las conversaciones para mejorar sus productos: no sirve para sesiones con participantes (protocolo HITL §8, L11).
+
+## Fuentes tipográficas
+
+Las fuentes Barlow y Barlow Semi Condensed (SIL Open Font License 1.1) se sirven desde el propio sitio: `src/assets/fuentes/barlow/` contiene los siete WOFF2 que usa la web, sin modificar, del repositorio oficial `jpt/barlow` (commit `dc2940e`), con `OFL.txt`, `AUTHORS.txt`, `SHA256SUMS` y `LEEME.md`. `src/styles/fuentes.css` declara las caras con `font-display: swap`. La web no hace solicitudes a terceros (S-19, rc.3; comprobado por el E2E S-19 y S-21 y por `tests/test_web_estatica.py`).

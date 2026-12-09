@@ -1,6 +1,35 @@
 # Registro de cambios
 
-El registro detallado y normativo es `CLAUDE.md` §11; este archivo resume por versión.
+El registro detallado y normativo es `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md` (el antiguo `CLAUDE.md` §11, H-23); este archivo resume por versión.
+
+## v1.0.0-rc.3 — 2026-12-09 (cierre técnico previo a la auditoría externa; local, sin publicar)
+
+Sin cambios en ecuaciones, parámetros, contrato (1.8.0) ni resultados: manifiesto SHA-256 de 245 archivos
+idéntico y huellas de regresión iguales a las de rc.2.
+
+### Web
+- **S-19 / T-24 / AI-13:** fuentes Barlow locales (7 WOFF2 del repositorio oficial `jpt/barlow`, OFL 1.1,
+  sin modificar, con licencia, autores y sumas SHA-256); `font-display: swap`; sin Google Fonts, preconnect
+  ni dns-prefetch. La web no hace solicitudes a terceros (E2E S-19 y S-21 nuevo, con glifos del español).
+- **H-22:** `catalogo.generado.ts`, generado desde `params.py` (`web/backend/generar_catalogo.py`); las
+  descripciones de los escenarios se construyen con sus parámetros.
+- La Sala pide la sesión antes de simular, reinicia el reloj de respuesta con una sesión nueva y lo
+  detiene si la sesión expira.
+
+### Seguridad
+- **AI-06:** autoridad temporal del servidor sobre los instantes de decisión (ciclo entregado, instantes
+  futuros o retroactivos, plazo de 2 h vencido). E2E S-22 nuevo.
+- **AI-09:** tope diario del asistente persistente en disco, entre procesos, con falla cerrada.
+- **AS-01:** IP del cliente tras el proxy: el par debe ser privado; nunca la entrada izquierda de
+  `X-Forwarded-For`; saltos y cabecera del borde configurables. Verificado en local, no en Render.
+
+### Documentación
+- **H-23:** `CLAUDE.md` con mapa de lectura (118 → 78 KB); historia y estados anteriores en
+  `REGISTRO_CAMBIOS_ESPEC.md` (copia literal); `AGENTS.md` sin repetir §9.
+- Recuentos verificados: 14 actividades hechas y 4 con dependencia externa; 26 hallazgos: 14 resueltos,
+  7 mitigados y 5 bloqueados por causas externas.
+- `web/README.md`: parámetros y seguridad al día (la frase «la sesión la declara el navegador» era falsa
+  desde DL-04).
 
 ## v1.0.0-rc.2 — 2026-12-08 (candidata local, sin publicar)
 

@@ -1,0 +1,8 @@
+
+> typecheck
+> npm --prefix frontend run typecheck
+
+
+> desviolab-frontend@1.0.0 typecheck
+> tsc --noEmit
+

@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-09T04:39:52.992Z",
+  "fecha": "2026-12-09T11:59:59.664Z",
   "navegador": "Chrome/158.0.8127.108",
   "version_contrato_esperada": "1.8.0",
   "flujos": {
@@ -75,7 +75,7 @@
       ],
       "evidencia": {
         "sesion": {
-          "sesion_id": "qTUwih…",
+          "sesion_id": "cWUGi8…",
           "expira_en_s": 7200,
           "preguntas_por_sesion": 20,
           "version": "1.8.0"
@@ -333,7 +333,7 @@
         "decisionesFinal": [
           {
             "t_alerta_h": 1.653,
-            "t_decision_h": 1.659,
+            "t_decision_h": 1.654,
             "accion_recomendada": "continuar",
             "accion_tomada": "continuar",
             "actor": "operador",
@@ -342,7 +342,7 @@
           },
           {
             "t_alerta_h": 30.653,
-            "t_decision_h": 30.661,
+            "t_decision_h": 30.66,
             "accion_recomendada": "continuar",
             "accion_tomada": "continuar",
             "actor": "operador",
@@ -427,11 +427,11 @@
             {
               "lote_id": "fresa-D3-E3-r007",
               "t_alerta_h": 1.652971,
-              "t_decision_h": 1.653371,
+              "t_decision_h": 1.654671,
               "accion_recomendada": "continuar",
               "accion_tomada": "continuar",
               "actor": "operador",
-              "retardo_h": 0.0004,
+              "retardo_h": 0.0017,
               "escalado": false,
               "motivo_escalamiento": null,
               "confianza_operador": 0.5,
@@ -440,11 +440,11 @@
             {
               "lote_id": "fresa-D3-E3-r007",
               "t_alerta_h": 30.652971,
-              "t_decision_h": 30.653304,
+              "t_decision_h": 30.653488,
               "accion_recomendada": "continuar",
               "accion_tomada": "continuar",
               "actor": "operador",
-              "retardo_h": 0.000333,
+              "retardo_h": 0.000516,
               "escalado": false,
               "motivo_escalamiento": null,
               "confianza_operador": 0.5,
@@ -461,11 +461,11 @@
           "dec0": {
             "lote_id": "pollo-D3-E3-r002",
             "t_alerta_h": 2.167888,
-            "t_decision_h": 2.167971,
+            "t_decision_h": 2.168571,
             "accion_recomendada": "desviar",
             "accion_tomada": "continuar",
             "actor": "operador",
-            "retardo_h": 0.000083,
+            "retardo_h": 0.000683,
             "escalado": false,
             "motivo_escalamiento": null,
             "confianza_operador": 0.5,
@@ -484,15 +484,15 @@
             "confianza_operador": 0.5,
             "aceptada": true
           },
-          "dtNuevoCicloH": 0.999917,
+          "dtNuevoCicloH": 0.999317,
           "dec1Humana": {
             "lote_id": "pollo-D3-E3-r002",
             "t_alerta_h": 3.167888,
-            "t_decision_h": 3.167938,
+            "t_decision_h": 3.168088,
             "accion_recomendada": "desviar",
             "accion_tomada": "continuar",
             "actor": "operador",
-            "retardo_h": 0.00005,
+            "retardo_h": 0.0002,
             "escalado": false,
             "motivo_escalamiento": null,
             "confianza_operador": 0.5,
@@ -524,11 +524,11 @@
         "decisionA": {
           "lote_id": "fresa-D3-E3-r007",
           "t_alerta_h": 1.652971,
-          "t_decision_h": 1.658104,
+          "t_decision_h": 1.655304,
           "accion_recomendada": "continuar",
           "accion_tomada": "continuar",
           "actor": "operador",
-          "retardo_h": 0.005133,
+          "retardo_h": 0.002333,
           "escalado": false,
           "motivo_escalamiento": null,
           "confianza_operador": 0.5,
@@ -537,11 +537,11 @@
         "decisionB": {
           "lote_id": "fresa-D3-E3-r007",
           "t_alerta_h": 1.652971,
-          "t_decision_h": 1.674171,
+          "t_decision_h": 1.671838,
           "accion_recomendada": "continuar",
           "accion_tomada": "continuar",
           "actor": "operador",
-          "retardo_h": 0.0212,
+          "retardo_h": 0.018866,
           "escalado": false,
           "motivo_escalamiento": null,
           "confianza_operador": 0.5,
@@ -565,7 +565,8 @@
         "unaSolaRegistrada": true,
         "sesionesParalelasIndependientes": true,
         "dobleClicSinError": true,
-        "dobleClicCoherente": true
+        "dobleClicCoherente": true,
+        "dobleClicUnSoloEnvio": true
       },
       "capturas": [
         "capturas_dl_final/S-09_doble_clic_aceptar.png"
@@ -657,7 +658,8 @@
         "preguntaSinSesion422": true,
         "uiAvisaSesionExpirada": true,
         "uiRenuevaSesionAlPreguntar": true,
-        "uiDecideConSesionNueva": true
+        "uiDecideConSesionNueva": true,
+        "uiDetieneElRelojAlExpirar": true
       },
       "capturas": [
         "capturas_dl_final/S-11a_pregunta_renueva_sesion.png",
@@ -684,14 +686,15 @@
           "errorTrasReinicio": "La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.",
           "sesionesTrasDecision": 1,
           "decisionConSesionNueva": 200,
+          "botonesTrasExpirar": 0,
           "decision": {
             "lote_id": "fresa-D3-E3-r007",
             "t_alerta_h": 1.652971,
-            "t_decision_h": 2.222138,
+            "t_decision_h": 1.653254,
             "accion_recomendada": "continuar",
             "accion_tomada": "continuar",
             "actor": "operador",
-            "retardo_h": 0.569166,
+            "retardo_h": 0.000283,
             "escalado": false,
             "motivo_escalamiento": null,
             "confianza_operador": 0.5,
@@ -701,11 +704,10 @@
       }
     },
     "S-12": {
-      "titulo": "Escalamiento decidido por el servidor (2 h sin respuesta, a < 10 km antes de Pamplona)",
+      "titulo": "Escalamiento decidido por el servidor (a < 10 km antes de Pamplona; las 2 h, en S-22)",
       "estado": "PASA",
       "fallidos": [],
       "checks": {
-        "sinRespuesta2h": true,
         "cercaniaAntesDePamplona": true,
         "navegadorNoSeAutoasignaSupervisor": true,
         "confianzaLaPoneElSimulador": true,
@@ -719,19 +721,6 @@
         "capturas_dl_final/S-12b_sala_ciclo1_pasado_pamplona.png"
       ],
       "evidencia": {
-        "sinRespuesta2h": {
-          "lote_id": "fresa-D3-E3-r007",
-          "t_alerta_h": 1.652971,
-          "t_decision_h": 4.152971,
-          "accion_recomendada": "continuar",
-          "accion_tomada": "continuar",
-          "actor": "supervisor",
-          "retardo_h": 2.5,
-          "escalado": true,
-          "motivo_escalamiento": "sin_respuesta_2h",
-          "confianza_operador": 0.5,
-          "aceptada": true
-        },
         "cercania": {
           "lote_id": "fresa-D3-E3-r015",
           "t_alerta_h": 2.358746,
@@ -777,11 +766,11 @@
           "decision": {
             "lote_id": "fresa-D3-E3-r015",
             "t_alerta_h": 2.358746,
-            "t_decision_h": 2.362146,
+            "t_decision_h": 2.359579,
             "accion_recomendada": "continuar",
             "accion_tomada": "continuar",
             "actor": "supervisor",
-            "retardo_h": 0.0034,
+            "retardo_h": 0.000834,
             "escalado": true,
             "motivo_escalamiento": "a_menos_de_10km_pamplona",
             "confianza_operador": 0.5,
@@ -986,17 +975,17 @@
       "evidencia": {
         "archivos": [
           "200 /data/experimentos/fresa.json",
-          "200 /data/experimentos/fresa.json",
           "200 /data/experimentos/lechuga.json",
           "200 /data/experimentos/res.json",
           "200 /data/experimentos/pollo.json",
+          "200 /data/experimentos/fresa.json",
           "200 /data/confianza/fresa.json",
           "200 /data/experimentos/pollo.json",
           "200 /data/experimentos/fresa.json",
           "200 /data/experimentos/lechuga.json",
           "200 /data/experimentos/res.json",
-          "200 /data/confianza/pollo.json",
-          "200 /data/experimentos/pollo.json"
+          "200 /data/experimentos/pollo.json",
+          "200 /data/confianza/pollo.json"
         ],
         "fuenteFresa": "Datos exportados",
         "fuentePollo": "Datos exportados",
@@ -1123,51 +1112,19 @@
     },
     "S-19": {
       "titulo": "Sin llamadas externas accidentales: toda petición del navegador va a 127.0.0.1/localhost",
-      "estado": "FALLA",
-      "fallidos": [
-        "todosLosHostsLocales"
-      ],
+      "estado": "PASA",
+      "fallidos": [],
       "checks": {
         "sinLlamadasExternasDeApiOProveedor": true,
-        "todosLosHostsLocales": false
+        "todosLosHostsLocales": true
       },
       "capturas": [],
       "evidencia": {
-        "solicitudes": 357,
+        "solicitudes": 725,
         "hosts": [
-          "127.0.0.1:51944",
-          "fonts.googleapis.com"
+          "127.0.0.1:65403"
         ],
-        "externasBloqueadas": {
-          "fonts.googleapis.com": {
-            "veces": 32,
-            "tipos": [
-              "Stylesheet"
-            ],
-            "flujos": [
-              "S-01",
-              "S-15",
-              "S-16",
-              "S-02",
-              "S-07",
-              "S-08",
-              "S-09",
-              "S-12",
-              "S-13",
-              "S-14",
-              "S-16b",
-              "S-11",
-              "S-03",
-              "S-05",
-              "S-06",
-              "S-17",
-              "S-04",
-              "S-18",
-              "S-20"
-            ],
-            "ejemplo": "https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"
-          }
-        }
+        "externasBloqueadas": {}
       }
     },
     "S-20": {
@@ -1201,51 +1158,196 @@
         ],
         "retryAfter": "5"
       }
-    }
-  },
-  "red_externa": {
-    "total": 357,
-    "externas": 32,
-    "hosts": [
-      "127.0.0.1:51944",
-      "fonts.googleapis.com"
-    ],
-    "resumenExternas": {
-      "fonts.googleapis.com": {
-        "veces": 32,
-        "tipos": [
-          "Stylesheet"
+    },
+    "S-21": {
+      "titulo": "Fuentes Barlow servidas por el propio sitio y con los caracteres del español",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "sieteVariantesCargadas": true,
+        "carasEnEstadoLoaded": true,
+        "tituloUsaBarlowSemiCondensed": true,
+        "fuentesDescargadasDelPropioSitio": true,
+        "caracteresDelEspanolCubiertos": true,
+        "consolaLimpia": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-21_fuentes_locales_espanol.png"
+      ],
+      "evidencia": {
+        "cargadas": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
         ],
-        "flujos": [
-          "S-01",
-          "S-15",
-          "S-16",
-          "S-02",
-          "S-07",
-          "S-08",
-          "S-09",
-          "S-12",
-          "S-13",
-          "S-14",
-          "S-16b",
-          "S-11",
-          "S-03",
-          "S-05",
-          "S-06",
-          "S-17",
-          "S-04",
-          "S-18",
-          "S-20"
+        "caras": [
+          {
+            "familia": "Barlow",
+            "estilo": "normal",
+            "peso": "400",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Barlow",
+            "estilo": "italic",
+            "peso": "400",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Barlow",
+            "estilo": "normal",
+            "peso": "500",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Barlow",
+            "estilo": "normal",
+            "peso": "600",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Barlow Semi Condensed",
+            "estilo": "normal",
+            "peso": "500",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Barlow Semi Condensed",
+            "estilo": "normal",
+            "peso": "600",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Barlow Semi Condensed",
+            "estilo": "normal",
+            "peso": "700",
+            "estado": "loaded"
+          }
         ],
-        "ejemplo": "https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"
+        "familiaTitulo": "\"Barlow Semi Condensed\", \"Arial Narrow\", \"Segoe UI\", sans-serif",
+        "glifosSinCobertura": {
+          "Barlow": [],
+          "Barlow Semi Condensed": []
+        },
+        "redFuentes": [
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-Regular-a7iA43w-.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/BarlowSemiCondensed-SemiBold-R57uxjJG.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/BarlowSemiCondensed-Medium-B3N3v_gk.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-SemiBold-BFgQYwCm.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-Medium-BDKQY89w.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-Regular-a7iA43w-.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/BarlowSemiCondensed-SemiBold-R57uxjJG.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/BarlowSemiCondensed-Medium-B3N3v_gk.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-SemiBold-BFgQYwCm.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-Medium-BDKQY89w.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/BarlowSemiCondensed-Bold-BdZ99I0Y.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/BarlowSemiCondensed-Bold-BdZ99I0Y.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-Italic-D8tOXGPo.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:65403/assets/Barlow-Italic-D8tOXGPo.woff2",
+            "local": true
+          }
+        ]
+      }
+    },
+    "S-22": {
+      "titulo": "Autoridad temporal: el servidor registra el instante de la decisión con su propio reloj",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "cicloNoEntregado422": true,
+        "instanteFuturoLoFijaElServidor": true,
+        "instanteRetroactivoLoFijaElServidor": true,
+        "plazoVencidoLoResuelveElSupervisor": true,
+        "decisionHonestaAceptada": true,
+        "corridaCanonicaIntacta": true
+      },
+      "capturas": [],
+      "evidencia": {
+        "estados": {
+          "noEntregado": 422,
+          "futuro": 200,
+          "retro": 200,
+          "tarde": 200,
+          "honesta": 200
+        },
+        "errores": {
+          "noEntregado": "El ciclo de decisión 0 no se entregó en esta sesión: carga la corrida en la Sala (o consulta al asistente) antes de decidir"
+        },
+        "retardos": {
+          "futuro": 0.016,
+          "retro": 1.625
+        },
+        "tarde": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 1.652971,
+          "t_decision_h": 3.652971,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "supervisor",
+          "retardo_h": 2,
+          "escalado": true,
+          "motivo_escalamiento": "sin_respuesta_2h",
+          "confianza_operador": 0.5,
+          "aceptada": true
+        }
       }
     }
   },
+  "red_externa": {
+    "total": 725,
+    "externas": 0,
+    "hosts": [
+      "127.0.0.1:65403"
+    ],
+    "resumenExternas": {}
+  },
   "resumen": {
-    "total": 21,
-    "pasan": 20,
-    "fallan": [
-      "S-19"
-    ]
+    "total": 23,
+    "pasan": 23,
+    "fallan": []
   }
 }

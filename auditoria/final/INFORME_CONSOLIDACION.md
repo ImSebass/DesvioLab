@@ -203,3 +203,49 @@ Lectura de las estrategias, que se mantiene:
 - **Rama y etiqueta:** rama local `chore/desviolab-v1-consolidacion`, etiqueta local `v1.0.0-rc.2`.
 - **Publicación:** sin integrar en `main`, sin push, sin despliegue y sin publicar.
 - **Auditoría externa:** pendiente, con Gemini (`AUDITORIA_EXTERNA.md`).
+
+## M. Cierre técnico de `v1.0.0-rc.3` (2026-12-09)
+
+### M.1 Qué se hizo
+
+| Bloque | Resultado | Evidencia |
+|---|---|---|
+| S-19 / T-24 / AI-13 | 7 WOFF2 de Barlow y Barlow Semi Condensed descargados del repositorio oficial `jpt/barlow` (commit `dc2940e`). Hashes de blob verificados, sin modificar, con OFL 1.1, autores y sumas SHA-256. CSS local con `font-display: swap`. Sin Google Fonts, preconnect ni dns-prefetch. La compilación con `--base=/DesvioLab/` reescribe las rutas | `30e7729`, `7587263`; E2E S-19 y S-21 |
+| AI-06 (mitigado) | El servidor anota la entrega de cada ciclo a cada sesión y registra el retardo que mide. Con el plazo vencido, el supervisor actúa a las 2 h exactas. Responde 422 si el ciclo no se entregó | `c43e2b7`, `3d58dc5`; `test_reloj_decisiones.py`; E2E S-22 |
+| AI-09 (mitigado) | Tope diario en disco, con bloqueo entre procesos (token y retirada atómica), expiración UTC y falla cerrada | `c43e2b7`, `ad3a856`, `3d58dc5`; `test_contador_diario.py` (4 procesos reales) |
+| AS-01 (verificado en local) | Las cabeceras solo se leen si el par es privado, local o del espacio 100.64.0.0/10. La entrada izquierda de `X-Forwarded-For` nunca se usa. Saltos configurables; cabecera del borde desactivada en `render.yaml` | `c43e2b7`, `3d58dc5`; `test_ip_cliente.py` (16) |
+| H-22 | `catalogo.generado.ts` generado desde `params.py` y comprobado por las pruebas; las descripciones de los escenarios se construyen con sus parámetros | `e4d8dcf`, `3d58dc5` |
+| H-23 | `CLAUDE.md` pasa de 118 a 78 KB, con mapa de lectura; historia en `REGISTRO_CAMBIOS_ESPEC.md` (copia literal verificada línea a línea); `AGENTS.md` remite a §9 | `fd8822f` |
+| Recuentos | Corregidos y verificados contando sobre las tablas: 14 actividades hechas y 4 con dependencia externa; 26 hallazgos (14/7/5). Todos los commits citados existen | `c21f439`; `docs/gestion/TASK_QUEUE.md` |
+| Auditoría interna de rc.3 | 9 hallazgos (1 alto, 3 medios, 4 bajos, 1 informativo) y 4 sospechas: 8 corregidos, 1 mitigado (RC3-02); 2 sospechas pendientes del despliegue | `auditoria_interna_rc3.md`, `resoluciones_auditoria_interna_rc3.md` |
+
+### M.2 Integridad científica
+
+No cambió ninguna ecuación, ningún parámetro ni ningún resultado publicado:
+
+- el manifiesto de 245 archivos, vuelto a calcular, es idéntico salvo la marca de tiempo;
+- las huellas de regresión son iguales a las de rc.2;
+- la comparación con T-58 es la misma de rc.2;
+- no hay NaN ni inf en 275 archivos.
+
+El proyecto sigue **verificado, pero no validado científicamente** (`DEPENDENCIAS_EXTERNAS.md`).
+
+### M.3 Pruebas al cierre
+
+| Comando | Resultado |
+|---|---|
+| `python -m pytest` | 601 casos: 592 aprobados, 9 omitidos (justificados), 0 xfail, 0 fallos |
+| Malla completa de convergencia | 123 aprobadas |
+| Huellas | `c3cce6f5…` (269) y `366bfa29…` (375) |
+| `ruff check`, `ruff format --check`, `tsc`, ESLint, build | limpios |
+| Vitest | 73 aprobadas |
+| E2E local | 23 de 23 |
+| `pip-audit`, `npm audit --omit=dev` | sin vulnerabilidades conocidas; 0 |
+
+Evidencia: `auditoria/final/verificacion_rc3/`.
+
+### M.4 Estado de la entrega
+
+- Rama local `chore/desviolab-v1-consolidacion` con la etiqueta local `v1.0.0-rc.3`. Se conservan `rc.1` y `rc.2`.
+- Sin integrar en `main`, sin push, sin despliegue y sin publicación.
+- La auditoría externa con Gemini sigue pendiente.
