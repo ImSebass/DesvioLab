@@ -143,9 +143,10 @@ def test_campana_usa_la_aceptacion_registrada() -> None:
 
 
 def test_textos_de_la_sala_coinciden_con_el_comportamiento() -> None:
-    dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
+    # H-22: el modo viene del catálogo generado desde params.py; dominio.ts lo re-exporta
+    catalogo = (RAIZ / "web/frontend/src/catalogo.generado.ts").read_text(encoding="utf-8")
     sala = (RAIZ / "web/frontend/src/views/Sala.tsx").read_text(encoding="utf-8")
-    modo = re.search(r"export const MODO_RECHAZO: [^=]+= '(\w+)';", dominio)
+    modo = re.search(r"export const MODO_RECHAZO: [^=]+= [\"'](\w+)[\"'];", catalogo)
     assert modo is not None and modo.group(1) == MODO_RECHAZO_OPERADOR_DEFAULT
     assert "acción alternativa" not in sala
     assert "textoRechazo(rec.accion)" in sala

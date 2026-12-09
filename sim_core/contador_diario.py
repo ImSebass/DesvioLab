@@ -73,7 +73,10 @@ class ContadorDiario:
                 fd = os.open(bloqueo, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.close(fd)
                 break
-            except FileExistsError:
+            except (FileExistsError, PermissionError):
+                # En Windows, crear el archivo mientras otro proceso lo borra da PermissionError (borrado
+                # pendiente): es el mismo caso «ocupado». Si el permiso falta de verdad, se agota la espera
+                # y la reserva falla cerrada igual.
                 with contextlib.suppress(OSError):
                     if time.time() - bloqueo.stat().st_mtime > BLOQUEO_VENCIDO_S:
                         bloqueo.unlink()  # bloqueo abandonado por un proceso caído
