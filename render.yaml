@@ -28,9 +28,13 @@ services:
       # DL-04: Render pone un proxy delante; sin esto todos los clientes comparten la misma cubeta
       - key: DESVIOLAB_CONFIAR_PROXY
         value: "1"
-      # rc.3 (AS-01): solo X-Forwarded-For, con la entrada que añade el proxy más externo. NO se activa
-      # DESVIOLAB_CABECERA_IP_CLIENTE (p. ej. cf-connecting-ip): si el borde no la reescribe, el cliente la
-      # fija y elude los límites (auditoría rc.3, RC3-04). Comprobar las cabeceras reales al desplegar.
+      # AS-01R (2026-12-09, comprobado en producción): Render NO añade la IP del cliente a la derecha de
+      # X-Forwarded-For, sino a la izquierda, y conserva detrás lo que envía el cliente. La última entrada
+      # la controla el cliente: con una X-Forwarded-For falsa se eludía el límite de sesiones por cliente.
+      # Cloudflare, delante de Render, fija cf-connecting-ip y rechaza (403) las solicitudes que la traen
+      # del cliente, así que se usa esa cabecera. X-Forwarded-For queda solo como respaldo.
+      - key: DESVIOLAB_CABECERA_IP_CLIENTE
+        value: cf-connecting-ip
       - key: DESVIOLAB_PROXIES_DE_CONFIANZA
         value: "1"
       - key: DESVIOLAB_MAX_SESIONES
