@@ -2,7 +2,17 @@
 
 El registro detallado y normativo es `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md` (el antiguo `CLAUDE.md` §11, H-23); este archivo resume por versión.
 
-## v1.0.0-rc.4 — 2026-12-09 (restauración del diseño visual original; local, sin publicar)
+## Publicación — 2026-12-09 (DL-19, en `main`)
+
+- rc.4 integrada en `main` y subida a GitHub con sus etiquetas. La CI pasa.
+- La web se publica en GitHub Pages y la API en Render.
+- **AS-01R (seguridad):** en producción, una `X-Forwarded-For` falsa eludía el límite de sesiones por cliente.
+  - Causa: Uvicorn sustituía la dirección del par por la entrada izquierda de esa cabecera.
+  - Corrección: `render.yaml` arranca Uvicorn con `--no-proxy-headers` e identifica al cliente por `cf-connecting-ip`.
+  - Verificado contra la API publicada.
+  - Diagnóstico opcional con huellas SHA-256 (`DESVIOLAB_DIAGNOSTICO_XFF`), apagado. pytest: 593 aprobadas, 9 omitidas.
+
+## v1.0.0-rc.4 — 2026-12-09 (restauración del diseño visual original; publicada después en DL-19)
 
 Por decisión expresa del propietario, se retira el rediseño «Kilómetro» (DL-16) y la web vuelve al diseño anterior (commit `59aa375`). Sin cambios en ecuaciones, parámetros, contrato (1.8.0) ni resultados: la huella de regresión y el manifiesto son idénticos.
 

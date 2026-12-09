@@ -2,7 +2,13 @@
 
 ## Dónde está todo
 
-- **Rama y etiqueta.** La rama `chore/desviolab-v1-consolidacion` lleva la etiqueta local `v1.0.0-rc.4` (se conservan `v1.0.0-rc.1`, `v1.0.0-rc.2` y `v1.0.0-rc.3`). No está integrada en `main` ni subida.
+- **Rama y etiqueta.** La rama `chore/desviolab-v1-consolidacion` lleva la etiqueta local `v1.0.0-rc.4` (se conservan `v1.0.0-rc.1`, `v1.0.0-rc.2` y `v1.0.0-rc.3`). Integrada en `main` y subida a GitHub el 2026-12-09.
+**Publicación (DL-19, 2026-12-09, autorizada por el propietario):**
+- `main` integra rc.4 y está subida a GitHub, con la rama de consolidación y las etiquetas `v1.0`, `v1.0.0-rc.1` a `v1.0.0-rc.4`.
+- La CI de GitHub pasa en `main`.
+- Web en GitHub Pages: https://imsebass.github.io/DesvioLab/ (diseño original; usa la API publicada).
+- API en Render: https://desviolab-api.onrender.com (contrato 1.8.0).
+- Al publicar se halló y corrigió AS-01R: con una `X-Forwarded-For` falsa se eludía el límite de sesiones por cliente. Queda verificado en producción (`CLAUDE.md` §6).
   - Diff completo: `git diff baseline/pre-consolidacion-5b66e52..v1.0.0-rc.4`.
   - Cambios desde la candidata anterior: `git diff v1.0.0-rc.3..v1.0.0-rc.4` (solo presentación de la web, fuentes, diagrama de bloques, pruebas de presentación y documentación).
 - **Diseño vigente:** el original anterior a DL-16 (`docs/gestion/DISENO_UI.md` §R.0). El rediseño «Kilómetro» está en la rama local `respaldo/diseno-dl16-antes-de-restaurar` y en la etiqueta `v1.0.0-rc.3`; no es la interfaz vigente.

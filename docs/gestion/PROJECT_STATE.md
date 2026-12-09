@@ -25,7 +25,12 @@ Hay 9 pruebas omitidas:
 - 8 casos de la malla completa de convergencia, que solo corren con `DESVIOLAB_CONVERGENCIA_COMPLETA=1`;
 - el contraste con Vensim, que no tiene CSV de referencia.
 
-La CI de GitHub **no se ha ejecutado**, porque no hubo push. Su equivalente local está en `auditoria/final/verificacion_ci_local.md`.
+**Publicación (DL-19, 2026-12-09, autorizada por el propietario):**
+- `main` integra rc.4 y está subida a GitHub, con la rama de consolidación y las etiquetas `v1.0`, `v1.0.0-rc.1` a `v1.0.0-rc.4`.
+- La CI de GitHub pasa en `main`.
+- Web en GitHub Pages: https://imsebass.github.io/DesvioLab/ (diseño original; usa la API publicada).
+- API en Render: https://desviolab-api.onrender.com (contrato 1.8.0).
+- Al publicar se halló y corrigió AS-01R: con una `X-Forwarded-For` falsa se eludía el límite de sesiones por cliente. Queda verificado en producción (`CLAUDE.md` §6).
 
 ## Qué cambió en rc.4
 
