@@ -12,7 +12,9 @@ services:
     plan: free
     autoDeploy: true
     buildCommand: pip install -r requirements.lock
-    startCommand: uvicorn sim_core.api:app --host 0.0.0.0 --port $PORT
+    # AS-01R: --no-proxy-headers. Si no, Uvicorn sustituye la dirección del par por la entrada izquierda de
+    # X-Forwarded-For (que fija el cliente) y la API la toma como identidad: así se eludía el límite.
+    startCommand: uvicorn sim_core.api:app --host 0.0.0.0 --port $PORT --no-proxy-headers
     healthCheckPath: /api/salud
     envVars:
       - key: PYTHON_VERSION
@@ -28,21 +30,15 @@ services:
       # DL-04: Render pone un proxy delante; sin esto todos los clientes comparten la misma cubeta
       - key: DESVIOLAB_CONFIAR_PROXY
         value: "1"
-      # rc.3 (AS-01): solo X-Forwarded-For, con la entrada que añade el proxy más externo. NO se activa
-      # DESVIOLAB_CABECERA_IP_CLIENTE (p. ej. cf-connecting-ip): si el borde no la reescribe, el cliente la
-      # fija y elude los límites (auditoría rc.3, RC3-04). Comprobar las cabeceras reales al desplegar.
+      # Respaldo si falta cf-connecting-ip (ver AS-01R abajo): la entrada de X-Forwarded-For que añade el
+      # proxy más externo.
       - key: DESVIOLAB_PROXIES_DE_CONFIANZA
         value: "1"
-      # AS-01R (2026-12-09, comprobado en producción): Render ANTEPONE la IP real en X-Forwarded-For y
-      # conserva detrás lo que envía el cliente, así que la última entrada era suplantable (con una
-      # X-Forwarded-For falsa se eludía el límite de sesiones). cf-connecting-ip tampoco sirve: llega con
-      # un valor distinto en cada solicitud. Se toma la primera entrada.
-      - key: DESVIOLAB_XFF_POSICION
-        value: izquierda
-      # La sincronización del Blueprint no borra las variables que se quitan de este archivo: la prueba
-      # con cf-connecting-ip quedó definida en el servicio. «x-forwarded-for» equivale a no usar cabecera.
+      # AS-01R (2026-12-09, comprobado en producción con un diagnóstico de huellas): Cloudflare, delante de
+      # Render, fija cf-connecting-ip con la IP real aunque el cliente envíe una X-Forwarded-For falsa, y
+      # rechaza (403) las solicitudes que traen cf-connecting-ip. DESVIOLAB_XFF_POSICION ya no se usa.
       - key: DESVIOLAB_CABECERA_IP_CLIENTE
-        value: x-forwarded-for
+        value: cf-connecting-ip
       # AS-01R, temporal: registra la estructura de las cabeceras de IP con huellas SHA-256 (sin IP en claro).
       - key: DESVIOLAB_DIAGNOSTICO_XFF
         value: "1"

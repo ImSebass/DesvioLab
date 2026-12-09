@@ -555,15 +555,6 @@ def proxies_de_confianza() -> int:
     return valor if 1 <= valor <= 5 else 1
 
 
-def xff_desde_la_izquierda() -> bool:
-    """El proxy de la plataforma ANTEPONE la IP real en X-Forwarded-For (DESVIOLAB_XFF_POSICION=izquierda).
-
-    AS-01R (2026-12-09): comprobado en producción en Render, que conserva detrás lo que envía el cliente.
-    Cualquier otro valor es `derecha`, la convención estándar (cada proxy añade a la derecha).
-    """
-    return os.environ.get("DESVIOLAB_XFF_POSICION", "derecha").strip().lower() == "izquierda"
-
-
 def _huella_ip(valor: str) -> str:
     import hashlib
 
@@ -578,7 +569,10 @@ def _diagnosticar_cabeceras_ip(request: Request, par: str | None) -> None:
         if valor is not None:
             cabeceras[nombre] = [_huella_ip(e) for e in valor.split(",")]
     logging.getLogger("desviolab.diagnostico_ip").warning(
-        "diagnostico_ip par=%s cabeceras=%s", _huella_ip(par or ""), cabeceras
+        "diagnostico_ip par=%s par_interno=%s cabeceras=%s",
+        _huella_ip(par or ""),
+        _par_es_proxy_interno(par),
+        cabeceras,
     )
 
 
@@ -596,9 +590,6 @@ def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
       la entrada de la izquierda la controla el cliente y nunca se usa. Se toma la entrada número
       `DESVIOLAB_PROXIES_DE_CONFIANZA` contando desde la derecha (por defecto 1), la que añadió el proxy
       de confianza más externo.
-    - `DESVIOLAB_XFF_POSICION=izquierda` (AS-01R): para un proxy que antepone la IP real y conserva detrás
-      lo que envía el cliente (Render, comprobado en producción). Se toma la primera entrada y se ignora
-      `DESVIOLAB_PROXIES_DE_CONFIANZA`. Solo es segura si el par es siempre ese proxy.
     - Un valor que no es una IP, o una cadena más corta que los saltos declarados, no se usa como
       identidad: cuenta el par (el proxy), que es la opción conservadora (comparten cubeta).
     """
@@ -614,8 +605,6 @@ def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
         if ip is not None:
             return ip
     entradas = [e for e in request.headers.get("x-forwarded-for", "").split(",") if e.strip()]
-    if xff_desde_la_izquierda():
-        return (_ip_valida(entradas[0]) if entradas else None) or respaldo
     saltos = proxies_de_confianza()
     if len(entradas) < saltos:
         return respaldo
