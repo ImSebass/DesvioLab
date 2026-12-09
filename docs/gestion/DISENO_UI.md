@@ -1,5 +1,68 @@
 # DISENO_UI.md — Sistema de diseño del sitio de simulación DesvioLab
 
+> **Vigente desde DL-16 (2026-12-08): §R, sistema «Kilómetro».** Las secciones 0–9 describen el sistema anterior
+> (referencias visuales de T-37) y se conservan como historial; donde contradigan a §R, gana §R. Los nombres de las
+> variables CSS no cambiaron, así que la estructura de componentes de §4–§8 sigue siendo válida.
+
+## R. Sistema «Kilómetro» (DL-16)
+
+**Tema del producto.** Un lote perecedero viaja 200 km entre Cúcuta y Bucaramanga; el operador decide si sigue o se desvía
+a Pamplona (km 80). El lenguaje visual sale de la señalización vial: mojones, señal ámbar de obra, tinta de placa.
+
+**Elemento central: el kilometraje** (`components/Kilometraje.tsx`, en Panel y Seguimiento). Esquema lineal a escala de
+la vía con mojones cada 20 km, las tres ciudades, el tramo Pamplona–Bucaramanga (el único expuesto a disrupciones viales,
+CLAUDE.md §2; rayado ámbar cuando hay una disrupción activa), el recorrido hecho, el regreso a Pamplona si hay desvío y el
+camión con una placa «Q ahora / al llegar». Encima, la lectura: kilómetro grande, calidad ahora, calidad estimada al llegar
+(marca «bajo el umbral» si `Q_est < Q_d`), hora de viaje y estado. Es un esquema; el mapa aproximado sigue en su tarjeta.
+
+**Color** (`styles/tokens.css`; cada acento tiene un significado fijo y no se usa como decoración):
+
+| Token | Claro «Escarcha» | Oscuro «Noche de carretera» | Significado |
+|---|---|---|---|
+| `--bg` / `--surface` | `#edf1f2` / `#ffffff` | `#0f1922` / `#16232e` | Fondo y paneles |
+| `--text` / `--header-band` | `#14273a` | `#e6edf1` / `#0a131a` | Tinta y barra superior |
+| `--senal` | `#e0a019` | `#f0b43a` | Alerta, disrupción, foco y selección activa |
+| `--bad` | `#b5313a` | `#ef6f77` | Pérdida del lote |
+| `--route-divert` / `--ok` | `#3d7a57` | `#74b98f` | Desvío y rescate en Pamplona |
+| `--route-normal` | `#2b5c94` | `#79a8de` | Lote en ruta, entregado |
+| `--e1` `--e2` `--e2r` `--e3` | `#7c8894` `#2f6db5` `#188a7c` `#a3417c` | `#9aa6b1` `#6f9fe0` `#4cc0ae` `#e07fb7` | Estrategias, siempre con su **forma**: E1 círculo, E2 cuadrado, E2R rombo, E3 triángulo |
+
+Contraste comprobado por `src/styles/tokens.test.ts` en ambos temas: texto ≥ 4,5:1 y marcas gráficas ≥ 3:1 (WCAG 2.1, 1.4.3 y 1.4.11).
+
+**Tipografía.** Barlow Semi Condensed (títulos, cifras, etiquetas de ejes; condensada como la rotulación vial) y Barlow
+(texto). Sin monoespaciada para datos (cifras tabulares) ni mayúsculas sostenidas en etiquetas.
+
+**Forma.** Paneles planos con borde de 1 px y radio 8 px; controles con radio 4–6 px; sin sombras ni vidrio (solo los
+diálogos flotantes). Los indicadores van en una franja de cifras con divisores, no en tarjetas sueltas. La selección
+activa se marca con una barra ámbar de 3 px (pestañas, filas, sesiones). Foco visible: anillo ámbar de 2 px.
+
+**Textos.** Frases en español llano, en minúscula inicial; sin cadenas unidas por «·». Los separadores son comas, dos
+puntos o paréntesis («D3: Bloqueo vial total», «Telemetría (12 mensajes)»).
+
+**Vistas.**
+- *Panel y Seguimiento:* el kilometraje arriba; debajo, indicadores, mapa, inventario y series.
+- *Experimentos:* escenario por defecto D3. «Valor recuperado por escenario y estrategia» es un gráfico de puntos con
+  su IC 95 % (cada estrategia en su fila y con su forma, eje desde el mínimo del IC); «Destino del inventario»,
+  barras apiladas entregado/rescatado/perdido. Las pruebas estadísticas indican la comparación («E3 frente a E2R») y
+  p y r explícitos.
+- *Sala IA:* mesa de decisión. La recomendación lleva borde ámbar y los dos valores esperados lado a lado; el reporte del
+  lote, en tinta a la derecha. **La separación temporal HITL no cambia:** la Sala solo muestra lo que el operador sabe
+  en el instante del ciclo pendiente (CLAUDE.md §6).
+- *Modelo:* cada figura o bloque lleva su **procedencia**: «Ejecutado en el simulador» (ecuaciones y parámetros que
+  integra `sim_core`), «Figura conceptual de la propuesta» (diagramas causal y de Forrester) y «Esquema ilustrativo, no
+  ejecutado» (diagrama de bloques: el modelo de Simulink está escrito pero no se ha ejecutado en MATLAB).
+
+**Responsividad y accesibilidad.** Cortes en 1279, 1100, 900, 767, 640 y 380 px. `scripts/web/capturas_cdp.mjs`
+emula por CDP los anchos 320, 360, 390, 768, 1024, 1440 y 1920 px en ambos temas, mide el desbordamiento horizontal y el
+tamaño del mapa y guarda las capturas (`web/frontend/e2e/reportes/capturas_rediseno/despues/`, con
+`desbordamiento.json`); las previas al rediseño están en `antes/`. Con `prefers-reduced-motion` se anulan las
+transiciones. El mapa mide su lienzo al montarse (antes dependía solo de un ResizeObserver y podía quedar proyectado con
+720 px en pantallas estrechas).
+
+---
+
+## Historial: sistema anterior (T-37 a T-61)
+
 > Para: **Claude Code**, que implementa `web/` desde T-37 (antes, Codex CLI). Fuente visual: `docs/gestion/referencias_ui/Referencia1.png` … `Referencia4.png`.
 > Los datos que se muestran salen **solo** de `sim_core/contracts.py` (ver `docs/gestion/TABLERO.md`). Las ecuaciones y umbrales, de `CLAUDE.md`.
 > Los valores hex son **estimados por muestreo visual** de las capturas; respétalos como tokens, no los repitas sueltos en el CSS.
