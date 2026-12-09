@@ -6,6 +6,8 @@ podría llamar al proveedor. En cada prueba:
   fija con `monkeypatch.setenv`), y
 - `urllib.request.urlopen` falla: ninguna prueba sale a la red. Las que prueban el cliente HTTP lo
   sustituyen con `monkeypatch.setattr`, que tiene prioridad sobre esta barrera.
+- DL-06 (M8 del lote 5): los registros por defecto del agente y de la Sala se redirigen a un directorio
+  temporal, así que ninguna prueba escribe en `logs/` (la bitácora operativa).
 """
 
 from __future__ import annotations
@@ -26,15 +28,58 @@ VARIABLES_LLM = (
     "DESVIOLAB_CHAT_MODEL",
     "DESVIOLAB_PERMITIR_CHAT",
     "DESVIOLAB_CHAT_MAX_PREGUNTAS",
+    "DESVIOLAB_CHAT_MAX_DIA",
+    "DESVIOLAB_LLM_MAX_TOKENS",
+    "DESVIOLAB_LLM_MAX_LLAMADAS",
+    "DESVIOLAB_SALA_REGISTRO",
+    "DESVIOLAB_REGISTROS_RETENCION_DIAS",
+    "DESVIOLAB_SAL_SEUDONIMO",
+    "DESVIOLAB_CORS_ORIGENES",
+    "DESVIOLAB_MAX_CORRIDAS",
+    "DESVIOLAB_SESION_TTL_MIN",
+    "DESVIOLAB_MAX_SESIONES",
+    "DESVIOLAB_CONFIAR_PROXY",
+    "DESVIOLAB_RELOJ_DECISIONES",
+    "DESVIOLAB_PROXIES_DE_CONFIANZA",
+    "DESVIOLAB_CABECERA_IP_CLIENTE",
+    "DESVIOLAB_SALA_SEGUNDOS_POR_HORA",
+    "DESVIOLAB_SALA_TOLERANCIA_RELOJ_S",
 )
+# Límites de la API que la barrera fija a un valor de prueba (no son claves ni permisos)
+VARIABLES_FIJADAS = ("DESVIOLAB_LIMITE_SOLICITUDES_MIN", "DESVIOLAB_ENTORNO", "DESVIOLAB_CONTADORES_DIR")
 
 
 @pytest.fixture(autouse=True)
-def _sin_llm_real(monkeypatch: pytest.MonkeyPatch) -> None:
-    for variable in VARIABLES_LLM:
+def _sin_llm_real(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
+    for variable in VARIABLES_LLM + VARIABLES_FIJADAS:
         monkeypatch.delenv(variable, raising=False)
 
     def sin_red(*_a: object, **_k: object) -> None:
         raise AssertionError("las pruebas no pueden llamar a la red (CLAUDE.md §9.2 regla 7)")
 
     monkeypatch.setattr(urllib.request, "urlopen", sin_red)
+
+    from sim_core import agent_llm, asistente
+
+    # Bloque C: segunda barrera. Con DESVIOLAB_ENTORNO=pruebas los clientes HTTP del agente y de la Sala
+    # se niegan antes de abrir la conexión, aunque `urlopen` no esté sustituido. Las pruebas que ejercitan
+    # el cliente con un transporte simulado borran esta variable de forma explícita.
+    monkeypatch.setenv("DESVIOLAB_ENTORNO", "pruebas")
+    # DL-04: límite de solicitudes holgado en las pruebas; las del limitador usan uno explícito
+    monkeypatch.setenv("DESVIOLAB_LIMITE_SOLICITUDES_MIN", "100000")
+    registros = tmp_path_factory.mktemp("logs")
+    monkeypatch.setattr(agent_llm, "RUTA_LOGS_DEFAULT", registros / "agente")
+    monkeypatch.setattr(asistente, "RUTA_LOGS_SALA", registros / "sala")
+    # rc.3: el contador diario persistente del asistente escribe en un directorio temporal por prueba
+    monkeypatch.setenv("DESVIOLAB_CONTADORES_DIR", str(registros / "contadores"))
+
+
+@pytest.fixture()
+def reloj_decisiones_cliente(monkeypatch: pytest.MonkeyPatch) -> None:
+    """rc.3 (AI-06): sin el control temporal del servidor sobre las decisiones.
+
+    Solo para las pruebas que verifican las reglas de decisión (ciclos, rechazo, escalamiento por los
+    instantes declarados), escritas antes de que el servidor midiera el tiempo. El control temporal, que
+    es el modo por defecto, lo prueban `tests/test_reloj_decisiones.py` y `test_sesiones_api.py`.
+    """
+    monkeypatch.setenv("DESVIOLAB_RELOJ_DECISIONES", "cliente")

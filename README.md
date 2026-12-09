@@ -88,7 +88,7 @@ npm --prefix frontend install
 npm run dev                                       # http://127.0.0.1:5173 (Vite envía /api al puerto 8000)
 ```
 
-Endpoints principales: `GET /api/salud`, `GET /api/parametros`, `POST /api/simular`, `GET /api/corridas`, `GET /api/corridas/{id}`, `GET /api/experimentos/{producto}`, `GET /api/confianza/{producto}`, `GET /api/telemetria/{id}`, `POST /api/agente/recomendar` y `POST /api/decision`. La documentación interactiva queda en `http://127.0.0.1:8000/docs`. La API no tiene autenticación y rechaza `usar_llm=true` (HTTP 422) salvo con `DESVIOLAB_PERMITIR_LLM=1`; antes de exponerla fuera de la máquina, lee el aviso de seguridad de [`web/README.md`](web/README.md). Los contratos JSON están en `sim_core/contracts.py` y su traducción en `web/frontend/src/types/contracts.ts`.
+Endpoints principales: `GET /api/salud`, `GET /api/parametros`, `POST /api/simular`, `GET /api/corridas`, `GET /api/corridas/{id}`, `GET /api/experimentos/{producto}`, `GET /api/confianza/{producto}`, `GET /api/telemetria/{id}`, `POST /api/agente/recomendar`, `POST /api/sesiones`, `POST /api/decision` y `POST /api/sala/preguntar`. La documentación interactiva queda en `http://127.0.0.1:8000/docs`. La API no tiene autenticación y rechaza `usar_llm=true` (HTTP 422) salvo con `DESVIOLAB_PERMITIR_LLM=1`; antes de exponerla fuera de la máquina, lee el aviso de seguridad de [`web/README.md`](web/README.md). Desde DL-04 (contrato 1.8.0), las decisiones de la Sala y las preguntas al asistente exigen una sesión emitida por el servidor (`POST /api/sesiones`, cabecera `X-Sesion-DesvioLab`): cada sesión decide por su cuenta y la corrida canónica de un `run_id` no cambia nunca. La API limita las solicitudes por cliente (429), el tamaño del cuerpo (413) y las simulaciones simultáneas (503); las variables están en `.env.example`. Los contratos JSON están en `sim_core/contracts.py` y su traducción en `web/frontend/src/types/contracts.ts`.
 
 Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `web/public/data/mock/`.
 
@@ -113,7 +113,7 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 | `DESVIOLAB_LLM_MODEL` | Modelo (por defecto `gpt-4o-mini`). |
 | `DESVIOLAB_PERMITIR_LLM` | `1` para que la API HTTP acepte `usar_llm=true`; con cualquier otro valor responde HTTP 422 (T-07). |
 
-Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/03_arquitectura_hitl/calibracion_agente.md`](docs/03_arquitectura_hitl/calibracion_agente.md). La publicada (15/15) se hizo sin LLM real (`determinista_local`); la real se prepara con `scripts/calibrar_agente_llm.py`, que sin `--ejecutar` solo estima el costo.
+Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/03_arquitectura_hitl/calibracion_agente.md`](docs/03_arquitectura_hitl/calibracion_agente.md). La calibración con un LLM real (T-49, `gemini-3.1-flash-lite`) dio un acuerdo de 7/15 (47 %, κ = 0), por debajo del 80 % exigido: el sustituto **no** queda validado como reemplazo de ese LLM. La de 15/15 se hizo sin LLM real (`determinista_local`). `scripts/calibrar_agente_llm.py` sin `--ejecutar` solo estima el costo; una segunda calibración preregistrada (T-52) espera autorización económica.
 
 **Gemini.** Los dos usos admiten Gemini por su capa de compatibilidad con OpenAI. Basta poner `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` en `DESVIOLAB_LLM_API_URL` o en `DESVIOLAB_CHAT_API_URL`, la clave de Google AI Studio y un modelo vigente, por ejemplo `gemini-3.1-flash-lite`. Los nombres de modelo cambian: hay que consultar la lista oficial antes de configurarlo.
 
@@ -129,7 +129,7 @@ La Sala IA tiene un asistente conversacional (`sim_core/asistente.py`, `POST /ap
 | `DESVIOLAB_PERMITIR_CHAT` | `1` para habilitarlo; con cualquier otro valor la Sala responde con plantillas. |
 | `DESVIOLAB_CHAT_MAX_PREGUNTAS` | Preguntas al proveedor por sesión (por defecto 20; los aciertos de caché no cuentan). |
 
-Cada intercambio queda en `logs/sala/conversaciones.jsonl` (no versionado). El registro guarda la pregunta, la respuesta, el modelo, los tokens, la latencia y si vino de la caché, nunca la clave.
+Cada intercambio queda en `logs/sala/conversaciones.jsonl` (no versionado). Por defecto (`DESVIOLAB_SALA_REGISTRO=minimo`, DL-06) el registro **no guarda el texto** de la pregunta ni de la respuesta: solo sus huellas SHA-256 y longitudes, el modelo, los tokens, la latencia, si vino de la caché y la sesión seudonimizada. Con `investigacion` guarda el texto, sin credenciales. `DESVIOLAB_REGISTROS_RETENCION_DIAS` purga las líneas antiguas. Nunca se registra la clave. Hay además un tope global diario (`DESVIOLAB_CHAT_MAX_DIA`, 300).
 
 ### 7. Publicación en internet (T-60)
 

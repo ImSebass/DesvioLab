@@ -18,6 +18,7 @@
 |---|---|
 | [`gestion/TABLERO.md`](gestion/TABLERO.md) | Checklist de tareas, dependencias, contratos JSON con ejemplos, archivos de datos, solicitudes entre agentes y bitácora (archivo compartido, `CLAUDE.md` §9.1) |
 | [`gestion/DISENO_UI.md`](gestion/DISENO_UI.md) | Sistema de diseño del sitio web |
+| [`gestion/REGISTRO_CAMBIOS_ESPEC.md`](gestion/REGISTRO_CAMBIOS_ESPEC.md) | Registro de cambios de `CLAUDE.md` (antes su §11) y estados anteriores de las pruebas (H-23, rc.3) |
 | [`gestion/referencias_ui/`](gestion/referencias_ui/) | Referencias visuales del diseño (`Referencia1..4.png`, solo lectura) |
 
 ## Fuera de `docs/`

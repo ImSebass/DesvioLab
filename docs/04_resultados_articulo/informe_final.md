@@ -6,7 +6,7 @@ Semillero GIDAC · Grupo de Investigación Automatización y Control (A&C) · Fa
 Docente: Jesus Enrique Duran
 
 > **Estado del documento:** borrador para revisión del docente.
-> - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-12-03 (T-58) con semilla base 42, 30 réplicas y `usar_llm=false`. Los datos del caso principal se generaron desde el commit `d67cc1e` con el árbol de git limpio (`datos/metadatos.json`).
+> - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-12-08 (DL-09, tras corregir los defectos numéricos A y B) con semilla base 42, 30 réplicas y `usar_llm=false`. Los datos del caso principal se generaron desde el commit `59aa375` con el árbol de git limpio (`datos/metadatos.json`); cada paso de la regeneración se confirmó en su propio commit. Los resultados anteriores (T-58, commit `d67cc1e`) se conservan en `evidencia/t58_antes_dl09/` y la comparación celda a celda está en `auditoria/final/comparacion_t58_dl09.md` (§4.11).
 > - **Caso principal:** calidad inicial `Q0 ~ U(0,80; 0,90)` y semántica del rechazo «statu quo» (T-46, documento de ajustes metodológicos del equipo, 16-nov-2026). **Novedades de T-56 a T-58:** la estrategia **E2R** (regla automática con reporte de vía) entra al diseño principal, el acierto del agente **A_n se juzga ex ante** (con la información disponible al recomendar) y cinco **extensiones activables** se estudian como sensibilidad (`CLAUDE.md` §3.6, §5.1 y §6).
 > - Los resultados de T-46 (tres estrategias, A_n ex post) quedan en el historial de git (commit `7fde0c8` y siguientes) y en `auditoria/revisiones/T-46_comparativa.md`. Los de T-36 se conservan en `evidencia/q0_095_100_rechazo_contraria/`; **ya no se reproducen byte a byte** con el código actual, porque E2R y A_n ex ante cambian las salidas (§4.10).
 > - Las secciones que dependen de trabajo **no ejecutado todavía** están marcadas: búsqueda PRISMA, contraste con Vensim, sesiones con operadores y ejecución del modelo de Simulink.
@@ -55,7 +55,7 @@ En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al
 | OE2 Modelo conceptual y matemático | `docs/02_modelo_matematico/` | Completo, con diagrama de bloques (esquema; **el modelo de Simulink no se ha ejecutado**, T-59); **contraste con Vensim pendiente** |
 | OE3 Arquitectura tecnológica | `docs/03_arquitectura_hitl/arquitectura_tecnologica.md` | Completo (propuesta y emulación) |
 | OE4 Esquema humano-máquina | `docs/03_arquitectura_hitl/protocolo_hitl.md` | Completo; **sesiones por realizar** |
-| OE5 Simulación híbrida | `sim_core/` (400 pruebas de Python: 399 aprobadas y 1 omitida, la de Vensim; 20 de Vitest) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
+| OE5 Simulación híbrida | `sim_core/` (556 pruebas de Python: 547 aprobadas y 9 omitidas (8 casos de la malla completa de convergencia, que se activan aparte, y el contraste con Vensim); 71 de Vitest) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
 | OE6 Evaluación de la resiliencia | este informe | Completo para el diseño 4 × 5 × 30 × 4 y la frontera de desvío |
 
 ## 2. Estado del arte (preliminar)
@@ -147,7 +147,7 @@ El modelo completo está en `docs/02_modelo_matematico/modelo_matematico.md`, co
 | Pollo D4 | 88,7 | 80,7 | 33,3 % (100 %) | 1·10⁻⁶ | 0,012 |
 | Res D4 | 91,7 | 90,1 | 6,7 % (100 %) | 0,112 | 1,0 |
 
-*Nota.* E1, E2R y E3 coinciden a una décima, no exactamente: en pollo D2, 92,0244 % (E1) y 92,0247 % (E2R y E3) (`datos/factorial_celdas.csv`).
+*Nota.* En pollo D2, E1, E2R y E3 coinciden exactamente (92,0324 %). En T-58 diferían en la cuarta decimal (92,0244 % frente a 92,0247 %): era un artefacto del defecto numérico A, corregido en DL-09 (§4.11).
 
 **Tabla 4.** Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp).
 
@@ -390,6 +390,31 @@ Con rechazo «contraria» (`sensibilidad/q0_095_100_rechazo_contraria/`) la lect
 
 **La evidencia de T-36 ya no se reproduce byte a byte** con `--q0-recien-cosechado --rechazo contraria`: los CSV incluyen E2R y las columnas nuevas, y las campañas usan A_n ex ante. Las cifras de E1, E2 y E3 del factorial siguen siendo las mismas. La evidencia se conserva tal como se publicó en `evidencia/q0_095_100_rechazo_contraria/`.
 
+### 4.11 Qué cambió con la corrección de los defectos A y B (DL-09, 2026-12-08)
+
+La verificación numérica ampliada (`docs/02_modelo_matematico/verificacion_numerica.md`) encontró dos defectos del integrador, que se corrigieron antes de regenerar todos los resultados:
+
+- **Defecto A:** dentro de un paso de RK4, las etapas intermedias podían evaluar la capacidad de la vía c(t) del lado equivocado de Pamplona (km 80) cuando el camión cruzaba ese punto durante el paso. Ahora el régimen de la vía se fija para cada subintervalo suave y el cruce de L_P es un evento.
+- **Defecto B:** el índice de resiliencia (8) integraba con el trapecio a través del salto que produce el desvío (p_dest pasa de 1 a α). Ahora usa el límite por la izquierda en ese instante.
+
+Las cinco pruebas que documentaban los defectos como fallos esperados (xfail) pasan, y la malla completa de convergencia (dt, dt/2 y dt/4 en los cinco escenarios) queda por debajo del 1 % exigido.
+
+**Tabla 10b.** Efecto en los resultados (comparación celda a celda con T-58, `scripts/comparar_resultados.py`).
+
+| Resultado | Cambio |
+|---|---|
+| Valor recuperado (factorial, 80 celdas) | Solo D1 y D2: +0,001 a +0,008 pp (media +0,003 en D1 y +0,006 en D2). D0, D3 y D4 idénticos |
+| IR | Hasta 0,0003 en el factorial y 0,00018 en la frontera (defecto B) |
+| Desperdicio, destinos, % de desvíos y de desvíos innecesarios | Sin cambios en ninguna celda |
+| Orden de las estrategias | Un solo cambio: en pollo D2, E1 pasa a empatar con E2R y E3 (antes 0,0003 pp por debajo) |
+| Pruebas de Friedman y Wilcoxon | Solo pollo D2: χ² 13,9 → 15,0 (p 0,0030 → 0,0018); E2R–E1 y E3–E1 dejan de tener una réplica a favor de E2R/E3 (3,33 % → 0 %). Ningún p de Holm cambia |
+| Modelo lineal mixto | Ninguna conclusión cambia (0 cambios de significación a α = 0,05) |
+| Frontera Q0 × duración | Solo el IR; valor recuperado, desperdicio, desvíos y errores del agente idénticos |
+| Campañas de confianza | Idénticas |
+| Sensibilidad «lote recién cosechado» (ambas semánticas) | Mismo patrón: hasta +0,008 pp en D1/D2; ninguna prueba estadística cambia |
+
+**Lectura.** Ninguna conclusión sobre E1, E2, E2R y E3 cambia (§5 y §7 se mantienen). La única diferencia cualitativa es que la «ventaja» mínima de E2R y E3 sobre E1 en pollo D2 desaparece: era numérica, no del modelo. Ningún parámetro se modificó para obtener estas cifras.
+
 ## 5. Discusión
 
 1. **Escala temporal y margen de calidad.** Con cadena de frío a 4 °C, las disrupciones sin bloqueo total le cuestan al lote de E1 entre 0,9 y 9,6 pp de calidad (§4.1). Que el bloqueo total baste para que el lote sea rechazado depende del margen con que sale: con Q0 = 0,80–0,90, D3 deja a la fresa, la res y el pollo cerca o por debajo de Q_min,E = 0,70; con Q0 ≥ 0,95 (§4.9), no. El desvío solo tiene valor cuando ese margen es estrecho, el bloqueo es muy largo o el producto es muy sensible (pollo). Esto coincide con Zomer y Bhoraskar (2021): redirigir a mercados locales rara vez aumenta el valor neto, salvo con mucha proporción de producto vulnerable.
@@ -425,14 +450,14 @@ Con rechazo «contraria» (`sensibilidad/q0_095_100_rechazo_contraria/`) la lect
 | L8 | Calidad como índice único y aceptación con umbral duro (0,70 / 0,50). | Produce el efecto de umbral de E1 | Discutir aceptación parcial o precio por calidad |
 | L9 | Revisión PRISMA y sesiones con operadores **no ejecutadas**. | El estado del arte es preliminar; τ_H, C_0 y el rechazo siguen como supuestos | Fase 1 y Fase 4 |
 | L11 | Las sesiones piloto con personas reales **requieren facturación activa** en el proveedor del asistente de la Sala, porque en el nivel gratuito de Gemini el proveedor puede usar las preguntas de los participantes para mejorar sus productos. | Mientras no se active, el asistente con LLM no debe usarse con participantes (sí en modo sin IA) | Activar la facturación antes de las sesiones |
-| L12 | Del lote 5 de Codex, **B1 se corrigió en T-55** (la Sala ya no muestra la decisión del ciclo pendiente). Siguen abiertos B2 (el freno de costo del script de calibración puede detenerse después de superar el tope), I1, I3–I7, I11 y M1–M3, M8, y los flujos E2E S-01 a S-07 de Antigravity. | No afectan a los resultados publicados; B2 afecta a cualquier calibración pagada | Corregir antes de T-52 y de las sesiones |
+| L12 | Del lote 5 de Codex, B1 se corrigió en T-55 y B2, I1, I3–I7, I11, M1–M3 y M8 en el programa de consolidación (2026-12-08; `auditoria/revisiones/2026-12-08_resoluciones_lote5_codigo.md`). El E2E S-01 a S-07 se actualizó a las sesiones y se ejecutó en local. Falta la revisión externa de esas correcciones. | No afectan a los resultados publicados | Auditoría externa del lote de consolidación |
 | L13 | Los pesos de los escenarios (§4.1) son ilustrativos, sin datos de frecuencia de cierres. | El valor ponderado solo resume | Datos de INVÍAS (trabajo futuro) |
 
 L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re-consulta tras un rechazo, T-03).
 
 ## 7. Conclusiones
 
-1. El modelo es numéricamente sólido. Supera 399 de 400 pruebas (la omitida espera el CSV de Vensim): balance de masa, condiciones extremas, vida útil de la literatura, convergencia y reproducibilidad exacta. La ecuación (7′) elimina la división por cero y los resultados no cambian con dt.
+1. El modelo es numéricamente sólido. Supera las 547 pruebas que se ejecutan por defecto (de 556; las omitidas son la malla completa de convergencia, que pasa aparte con 123 casos, y el contraste con Vensim, que espera su CSV): balance de masa, condiciones extremas, vida útil de la literatura, convergencia con dt, dt/2 y dt/4, referencia independiente con `solve_ivp` y reproducibilidad exacta. La ecuación (7′) elimina la división por cero. Dos defectos menores del integrador encontrados en la verificación ampliada se corrigieron antes de regenerar los resultados (§4.11).
 2. Con un lote que sale con 80–90 % de calidad, **el bloqueo total del corredor (D3) amenaza la aceptación del lote** en fresa, res y pollo. Esperar (E1) lo pierde en el 7–70 % de las réplicas. Los retrasos y la falla de frío no lo amenazan, pero sí provocan falsas alarmas de la regla automática en pollo y res.
 3. La regla automática de Industria 4.0 (E2) **no pierde ningún lote, pero desvía de más**: todos los lotes en D3, aunque en lechuga y res casi ninguno lo necesitaba.
 4. **La información del reporte de vía es lo que mejora la decisión.** Con ella, la regla automática (E2R) y la colaboración humano–IA (E3) escogen por lote: recuperan el mayor valor medio en D3 en fresa, res y pollo, igualan a la mejor en lechuga y no desperdician. En la frontera de desvío (80 celdas) quedan a 7,3 pp o menos de la mejor estrategia en todas, mientras E1 pierde el lote entero en 38 y E2 cede 4–26 pp en las 38 donde continuar convenía.
@@ -455,7 +480,7 @@ L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re
 - [ ] Campañas de confianza con un agente que se equivoque más, para contrastar H3 (T-44).
 - [ ] Decidir con el docente los demás parámetros que difieren del documento de ajustes (L7).
 - [ ] T-52: segunda calibración preregistrada con `gemini-4-carbon` (requiere facturación).
-- [ ] Activar la facturación del proveedor antes de las sesiones piloto (L11) y corregir B2 y los demás hallazgos del lote 5 (L12).
+- [ ] Activar la facturación del proveedor antes de las sesiones piloto (L11). Los hallazgos del lote 5 (L12) ya están corregidos y pendientes de revisión externa.
 - [ ] Ejecutar el script de Simulink en un equipo con MATLAB y versionar la figura (T-59).
 - [ ] Construir el modelo en Vensim y hacer el contraste nominal de E1 y E2.
 - [ ] Ejecutar la búsqueda PRISMA y completar el estado del arte.
@@ -468,7 +493,7 @@ L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re
 # Windows (PowerShell) o WSL con el Python de Windows
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock          # versiones fijadas (T-15)
-.venv\Scripts\python -m pytest -q                                 # 400 pruebas: 399 aprobadas y 1 omitida (Vensim)
+.venv\Scripts\python -m pytest -q                                 # 556 pruebas: 547 aprobadas y 9 omitidas (malla completa y Vensim)
 .venv\Scripts\python scripts\correr_experimentos.py              # ≈ 23 min: web/public/data + datos/ + figuras 3–6
 .venv\Scripts\python scripts\explorar_frontera.py                # 12 000 corridas; varias decenas de minutos: datos/frontera_*.csv + figura 7
 .venv\Scripts\python scripts\correr_experimentos.py --q0-recien-cosechado                      # sensibilidad/q0_095_100/

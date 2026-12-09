@@ -4,7 +4,7 @@
 **Fase / objetivo:** Fase 1, objetivo específico 1 (semanas 1–4).
 **Guía:** PRISMA 2020 (Page et al., 2021). **Versión del protocolo:** 1.0 (2026-11-19).
 
-> **Estado:** protocolo **listo para ejecutar**. Las búsquedas, el cribado y los conteos del diagrama de flujo **todavía no se han hecho**. Los campos con `‹por completar›` se llenan durante la ejecución. Ningún conteo de este documento ni de `diagrama_flujo_prisma.md` es real hasta que se registren las búsquedas en `registro_busquedas.csv`.
+> **Estado (actualizado 2026-12-08):** protocolo **listo para ejecutar**. Se hizo solo una búsqueda piloto en OpenAlex y un cribado preliminar de un único revisor automatizado (ver §11 y `cribado_preliminar.md`); las búsquedas en las bases del §2, el cribado por dos revisores y los conteos del diagrama de flujo **todavía no se han hecho**. Los campos con `‹por completar›` se llenan durante la ejecución. Ningún conteo de este documento ni de `diagrama_flujo_prisma.md` es real hasta que se registren las búsquedas en `registro_busquedas.csv`.
 
 ---
 
@@ -142,4 +142,7 @@ Para estudios empíricos de confianza en automatización se usa MMAT 2018 (Hong 
 
 | Fecha | Desviación | Justificación |
 |---|---|---|
+| 2026-12-08 | Búsqueda piloto de Q1–Q4 solo en OpenAlex (API abierta), con la sintaxis adaptada de `ejecucion_busquedas_openalex.md`; no se consultó ninguna de las bases del §2 | Sin acceso institucional en esa fecha; es una prueba de las cadenas y una muestra de literatura, no sustituye a S01–S17 |
+| 2026-12-08 | Cribado preliminar por título y resumen de los 176 registros únicos de OpenAlex por un solo revisor automatizado (un modelo de lenguaje), sin ciego ni κ (`cribado_preliminar.md`) | Propuesta de apoyo; **no** es el cribado del §5 y no se usa para los conteos PRISMA hasta ser validado por revisores humanos |
+| ‹propuesta, por decidir› | Incorporar Web of Science (Core Collection) como base adicional, con las cadenas de `procedimiento_revisores_humanos.md` §3.2 | Ampliar cobertura; requiere decisión del equipo y del docente |
 | ‹por completar› | | |

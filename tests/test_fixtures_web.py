@@ -29,14 +29,33 @@ def test_parametros_fixtures_igual_params() -> None:
         assert duracion == obtener_escenario(esc).duracion_nominal_h  # type: ignore[arg-type]
 
 
-def test_constantes_de_ruta_de_la_web_igual_params() -> None:
-    dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
-    assert float(re.search(r"export const L_P_KM = ([\d.]+);", dominio).group(1)) == L_P_KM  # type: ignore[union-attr]
-    assert float(re.search(r"export const L_KM = ([\d.]+);", dominio).group(1)) == L_KM  # type: ignore[union-attr]
-    # FIX07: umbrales y precio relativo
-    for nombre, valor in (("Q_D", Q_D), ("Q_MIN_E", Q_MIN_E), ("Q_MIN_D", Q_MIN_D), ("ALPHA", ALPHA)):
-        encontrado = re.search(rf"export const {nombre} = ([\d.]+);", dominio)
+def test_catalogo_generado_de_la_web_esta_al_dia() -> None:
+    """H-22 (rc.3): la web toma ruta, umbrales, α, modo de rechazo y escenarios de un archivo generado
+    desde params.py; si params.py cambia sin regenerarlo, esta prueba falla."""
+    from web.backend.generar_catalogo import DESTINO, generar
+
+    assert DESTINO.read_text(encoding="utf-8") == generar(), "python -m web.backend.generar_catalogo"
+    catalogo = DESTINO.read_text(encoding="utf-8")
+    for nombre, valor in (
+        ("L_P_KM", L_P_KM),
+        ("L_KM", L_KM),
+        ("Q_D", Q_D),
+        ("Q_MIN_E", Q_MIN_E),
+        ("Q_MIN_D", Q_MIN_D),
+        ("ALPHA", ALPHA),
+    ):
+        encontrado = re.search(rf"export const {nombre} = ([\d.]+);", catalogo)
         assert encontrado and float(encontrado.group(1)) == valor, nombre
+
+
+def test_dominio_no_repite_valores_del_catalogo() -> None:
+    """H-22: dominio.ts re-exporta los valores del catálogo; no define sus propias copias."""
+    dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
+    for nombre in ("L_P_KM", "L_KM", "Q_D", "Q_MIN_E", "Q_MIN_D", "ALPHA", "MODO_RECHAZO"):
+        assert not re.search(rf"export const {nombre}\b", dominio), nombre
+    assert "from './catalogo.generado'" in dominio
+    # Las descripciones de escenarios se construyen; no hay porcentajes ni duraciones literales
+    assert not re.search(r"\b(60|30) %|\b(12|24|36|8) h\b", dominio)
 
 
 def test_sin_umbrales_literales_en_mock_ni_en_la_sala() -> None:
@@ -76,23 +95,9 @@ def _num(valor: float) -> str:
     return f"{valor:g}".replace(".", ",")
 
 
-def test_textos_de_escenarios_y_modelo_igual_params() -> None:
-    """FIX09 (Codex lote 2, T-35): las copias en texto de la web coinciden con sim_core.params."""
-    from sim_core.params import T_REF_C, obtener_escenario
-
-    dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
-    textos = dict(re.findall(r"(D[0-4]): '([^']*)'", dominio.split("detalleEscenario")[1].split("};")[0]))
-    assert f"{_num(T_REF_C)} °C" in textos["D0"]
-    for esc in ("D1", "D2"):
-        e = obtener_escenario(esc)  # type: ignore[arg-type]
-        assert _pct(e.c_disrupcion) in textos[esc] and f"{_num(e.duracion_nominal_h)} h" in textos[esc], esc
-    d3 = obtener_escenario("D3")
-    assert d3.c_disrupcion == 0 and "cero" in textos["D3"]
-    assert f"{_num(d3.duracion_nominal_h)} h" in textos["D3"]
-    d4 = obtener_escenario("D4")
-    assert f"de {_num(T_REF_C)} a {_num(d4.temp_disrupcion_c)} °C" in textos["D4"]
-    assert f"{_num(d4.duracion_nominal_h)} h" in textos["D4"]
-
+def test_textos_del_modelo_igual_params() -> None:
+    """FIX09 (Codex lote 2, T-35): las copias en texto de la vista Modelo coinciden con sim_core.params.
+    Los textos de los escenarios ya no son copias: los construye dominio.ts con el catálogo (H-22)."""
     modelo = (RAIZ / "web/frontend/src/views/Modelo.tsx").read_text(encoding="utf-8")
     assert f"km {_num(L_P_KM)}" in modelo and f"km {_num(L_KM)}" in modelo
     assert f"α = {ALPHA:.2f}".replace(".", ",") in modelo

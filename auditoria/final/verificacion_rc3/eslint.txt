@@ -1,0 +1,8 @@
+
+> lint
+> npm --prefix frontend run lint
+
+
+> desviolab-frontend@1.0.0 lint
+> eslint src vite.config.ts --max-warnings 0
+

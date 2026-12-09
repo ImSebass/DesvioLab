@@ -7,22 +7,22 @@ import { BotonIcono, Carga, Encabezado, ErrorDatos, Producto, Tarjeta, Vacio, us
 import { formatear } from '../dominio';
 import { resolver } from '../rutas';
 
-type Figura = { titulo: string; archivo: string; texto: string; respaldo?: string; notaRespaldo?: string };
+// texto: descripción accesible (alt). nota: texto visible bajo la figura; el diagrama de bloques no lleva (solo título y figura).
+type Figura = { titulo: string; archivo: string; texto: string; nota?: string; respaldo?: string };
 
 const figuras: Figura[] = [
-  { titulo: 'Diagrama causal', archivo: '/img/diagrama_causal.png', texto: 'Bucles de degradación, alerta y desvío del lote.' },
-  { titulo: 'Diagrama de Forrester', archivo: '/img/forrester.png', texto: 'Niveles y flujos del inventario, la calidad y el movimiento.' },
+  { titulo: 'Diagrama causal', archivo: '/img/diagrama_causal.png', texto: 'Bucles de degradación, alerta y desvío del lote.', nota: 'Bucles de degradación, alerta y desvío del lote.' },
+  { titulo: 'Diagrama de Forrester', archivo: '/img/forrester.png', texto: 'Niveles y flujos del inventario, la calidad y el movimiento.', nota: 'Niveles y flujos del inventario, la calidad y el movimiento.' },
   { titulo: 'Diagrama de bloques', archivo: '/img/diagrama_bloques_simulink.png',
-    texto: 'Subsistemas del modelo en Simulink: perturbaciones, Arrhenius, calidad, movimiento, decisión, inventario, co-flujos e indicadores.',
-    respaldo: '/img/diagrama_bloques_esquema.png',
-    notaRespaldo: 'Esquema equivalente. La versión de Simulink se genera con scripts/simulink/construir_diagrama_desviolab.m.' },
+    texto: 'Diagrama de bloques del modelo: perturbaciones, Arrhenius, calidad, movimiento, decisión, inventario, co-flujos e indicadores.',
+    respaldo: '/img/diagrama_bloques_esquema.png' },
 ];
 
 /** Imagen de una figura; si falta el archivo (p. ej., el PNG de Simulink aún no generado), usa su respaldo. */
-function ImagenFigura({ figura, alCambiar }: { figura: Figura; alCambiar?: (respaldo: boolean) => void }) {
+function ImagenFigura({ figura }: { figura: Figura }) {
   const [respaldo, setRespaldo] = useState(false);
   return <img src={resolver(respaldo && figura.respaldo ? figura.respaldo : figura.archivo)} alt={figura.texto}
-    onError={() => { if (figura.respaldo && !respaldo) { setRespaldo(true); alCambiar?.(true); } }} />;
+    onError={() => { if (figura.respaldo && !respaldo) setRespaldo(true); }} />;
 }
 
 const ecuaciones = [
@@ -59,16 +59,17 @@ const ecuaciones = [
 
 export default function Modelo() {
   const [ampliada, setAmpliada] = useState<Figura>();
-  const [enRespaldo, setEnRespaldo] = useState<Record<string, boolean>>({});
   const { datos, error, reintentar, cargando } = useDatos(obtenerParametros, 'parametros');
   return <div className="modelo">
     <Encabezado titulo="Modelo de simulación" subtitulo="Dinámica de sistemas y decisiones de desvío para productos perecederos" />
     <div className="modelo-figuras">{figuras.map(figura => <Tarjeta key={figura.archivo} titulo={figura.titulo}
       accion={<BotonIcono icono="expandir" etiqueta={`Ampliar ${figura.titulo.toLowerCase()}`} onClick={() => setAmpliada(figura)} />}>
       <button className="figura-modelo" onClick={() => setAmpliada(figura)} aria-label={`Ver ${figura.titulo.toLowerCase()} en detalle`}>
-        <ImagenFigura figura={figura} alCambiar={r => setEnRespaldo(e => ({ ...e, [figura.archivo]: r }))} /></button>
-      <p className="muted">{figura.texto}{enRespaldo[figura.archivo] && figura.notaRespaldo ? ` ${figura.notaRespaldo}` : ''}</p>
+        <ImagenFigura figura={figura} /></button>
+      {figura.nota && <p className="muted">{figura.nota}</p>}
     </Tarjeta>)}</div>
+    {/* Distinción entre lo que se ejecuta y lo que solo ilustra (DL-16, conservada en la restauración visual) */}
+    <p className="muted">Los diagramas causal y de Forrester son figuras conceptuales de la propuesta, y el de bloques es un esquema ilustrativo que no se ejecuta. Los resultados del sitio salen del simulador en Python (sim_core), que integra las ecuaciones de abajo con RK4 (dt = 0,25 h) y eventos por bisección.</p>
     {ampliada && <Dialogo titulo={ampliada.titulo} cerrar={() => setAmpliada(undefined)} className="figura-dialogo">
       <ImagenFigura figura={ampliada} /></Dialogo>}
     <Tarjeta titulo="Parámetros por producto" className="modelo-parametros">

@@ -5968,7 +5968,7 @@
     "inventario_aprovechado_pct": 100.0,
     "perdida_calidad_pp": 13.0858,
     "calidad_media": 0.733085,
-    "indice_resiliencia": 0.619217,
+    "indice_resiliencia": 0.619246,
     "destino_final": "pamplona",
     "hubo_desvio": true,
     "t_decision_h": 5.015613,
@@ -5977,5 +5977,5 @@
     "acierto_recomendacion_ex_post": null
   },
   "estado": "rescatado",
-  "version": "1.7.0"
+  "version": "1.8.0"
 }

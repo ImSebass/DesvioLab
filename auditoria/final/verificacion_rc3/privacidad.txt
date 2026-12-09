@@ -1,0 +1,40 @@
+== Archivos sensibles versionados (HEAD)
+== Refs
+refs/codex/turn-diffs/checkpoints/1afada8d0d4db2f7167ddc635245fb2b/3bb26599ba67cb1ec577958e783eef20/1795616804541/646d6c0b-cf84-4fb8-9fed-2a47a3f8ef69
+refs/heads/chore/desviolab-v1-consolidacion
+refs/heads/main
+refs/remotes/origin/main
+refs/tags/baseline/pre-consolidacion-5b66e52
+refs/tags/v1.0
+refs/tags/v1.0.0-rc.1
+refs/tags/v1.0.0-rc.2
+== Patrones de claves en cada ref
+refs/heads/chore/desviolab-v1-consolidacion: refs/heads/chore/desviolab-v1-consolidacion:tests/test_asistente.py:646:    monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "AIzaSyFICTICIA_0123456789abcdefghij")
+refs/heads/chore/desviolab-v1-consolidacion: refs/heads/chore/desviolab-v1-consolidacion:tests/test_asistente.py:649:        _pregunta(corrida_d3, "clave AIzaSyFICTICIA_0123456789abcdefghij"),
+refs/heads/chore/desviolab-v1-consolidacion: refs/heads/chore/desviolab-v1-consolidacion:tests/test_presupuesto_privacidad.py:153:    secreto = "AIzaSyFICTICIA_0123456789abcdefghij"
+refs/heads/chore/desviolab-v1-consolidacion: refs/heads/chore/desviolab-v1-consolidacion:tests/test_presupuesto_privacidad.py:168:        "x valor-secreto-largo y sk-abcdefghijklmnop1234 z https://h/p?key=
+refs/heads/chore/desviolab-v1-consolidacion: refs/heads/chore/desviolab-v1-consolidacion:tests/test_presupuesto_privacidad.py:171:    assert "sk-abcdefghijklmnop1234" not in texto
+refs/tags/v1.0.0-rc.1: refs/tags/v1.0.0-rc.1:tests/test_asistente.py:640:    monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "AIzaSyFICTICIA_0123456789abcdefghij")
+refs/tags/v1.0.0-rc.1: refs/tags/v1.0.0-rc.1:tests/test_asistente.py:643:        _pregunta(corrida_d3, "clave AIzaSyFICTICIA_0123456789abcdefghij"),
+refs/tags/v1.0.0-rc.1: refs/tags/v1.0.0-rc.1:tests/test_presupuesto_privacidad.py:151:    secreto = "AIzaSyFICTICIA_0123456789abcdefghij"
+refs/tags/v1.0.0-rc.1: refs/tags/v1.0.0-rc.1:tests/test_presupuesto_privacidad.py:166:        "x valor-secreto-largo y sk-abcdefghijklmnop1234 z https://h/p?key=SECRETO&a=1 Bearer abc
+refs/tags/v1.0.0-rc.1: refs/tags/v1.0.0-rc.1:tests/test_presupuesto_privacidad.py:169:    assert "sk-abcdefghijklmnop1234" not in texto
+refs/tags/v1.0.0-rc.2: refs/tags/v1.0.0-rc.2:tests/test_asistente.py:646:    monkeypatch.setenv("DESVIOLAB_CHAT_API_KEY", "AIzaSyFICTICIA_0123456789abcdefghij")
+refs/tags/v1.0.0-rc.2: refs/tags/v1.0.0-rc.2:tests/test_asistente.py:649:        _pregunta(corrida_d3, "clave AIzaSyFICTICIA_0123456789abcdefghij"),
+refs/tags/v1.0.0-rc.2: refs/tags/v1.0.0-rc.2:tests/test_presupuesto_privacidad.py:153:    secreto = "AIzaSyFICTICIA_0123456789abcdefghij"
+refs/tags/v1.0.0-rc.2: refs/tags/v1.0.0-rc.2:tests/test_presupuesto_privacidad.py:168:        "x valor-secreto-largo y sk-abcdefghijklmnop1234 z https://h/p?key=SECRETO&a=1 Bearer abc
+refs/tags/v1.0.0-rc.2: refs/tags/v1.0.0-rc.2:tests/test_presupuesto_privacidad.py:171:    assert "sk-abcdefghijklmnop1234" not in texto
+== Rutas locales y correo en HEAD
+== Rutas locales en las ramas y etiquetas de la consolidación
+refs/heads/chore/desviolab-v1-consolidacion: 0 archivos
+refs/tags/v1.0.0-rc.1: 0 archivos
+refs/tags/v1.0.0-rc.2: 0 archivos
+== Historial completo (git log --all -p), claves que no son las ficticias de las pruebas
+sk-abcdefghijklmnop1234
+(fin)
+== Correo personal en el contenido del historial de la rama desde la línea base
+45
+== Rutas con el nombre de usuario en el contenido del historial de la rama
+0
+cabeceras de autor: 45; líneas de contenido: 0
+(sk-abcdefghijklmnop1234: clave ficticia de tests/test_presupuesto_privacidad.py)

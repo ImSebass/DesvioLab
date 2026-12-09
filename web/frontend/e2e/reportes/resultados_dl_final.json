@@ -1,0 +1,1328 @@
+{
+  "fecha": "2026-12-09T13:08:28.602Z",
+  "navegador": "Chrome/158.0.8127.108",
+  "version_contrato_esperada": "1.8.0",
+  "flujos": {
+    "S-01": {
+      "titulo": "Sala sin la API: plantillas locales «Modo sin IA» y sin botones de decisión",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "chipM1": true,
+        "chipM2": true,
+        "plantillaLocalUmbral": true,
+        "respuestasNoVacias": true,
+        "sinBotonesDecision": true,
+        "avisoConectaSimulador": true,
+        "sesionNoEmitida": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-01_sala_sin_api.png"
+      ],
+      "evidencia": {
+        "m1": {
+          "totalMensajes": 1,
+          "usuario": "¿Por qué desviar?",
+          "chip": "Modo sin IA: respuestas predefinidas",
+          "respuesta": "A las 1,7 h el lote conservaba 80,2 % de calidad. La calidad estimada con la capacidad observada era 0,0 %.",
+          "error": null
+        },
+        "m2": {
+          "totalMensajes": 2,
+          "usuario": "Explicar el umbral Q_d",
+          "chip": "Modo sin IA: respuestas predefinidas",
+          "respuesta": "Q_d es el umbral de alerta del 75 %. El comprador de Bucaramanga acepta el lote desde el 70 % y Pamplona desde el 50 %. La alerta deja margen para decidir antes de llegar al mínimo de aceptación.",
+          "error": null
+        },
+        "tarjeta": {
+          "chips": [
+            "Alerta · Cierre reportado",
+            "Agente sustituto"
+          ],
+          "accion": "Continuar a Bucaramanga",
+          "justificacion": "El cierre vial se estima en 29.1 h. Continuando a Bucaramanga, la calidad proyectada al arribo es 70.2 % (umbral 70 %), con valor esperado 0.702 frente a 0.559 al desviar a Pamplona (α=0.70, Q=79.8 %). Recomiendo continuar y monitorear el lote.",
+          "botones": [],
+          "textoRechazo": null,
+          "info": null,
+          "escalamiento": "Conecta el simulador para registrar una decisión.",
+          "jsonAuditoria": "{\n  \"accion\": \"continuar\",\n  \"valor_esperado_continuar\": 0.7023,\n  \"valor_esperado_desviar\": 0.5589,\n  \"justificacion\": \"El cierre vial se estima en 29.1 h. Continuando a Bucaramanga, la calidad proyectada al arribo es 70.2 % (umbral 70 %), con valor esperado 0.702 frente a 0.559 al desviar a Pamplona (α=0.70, Q=79.8 %). Recomiendo continuar y monitorear el lote.\",\n  \"confianza_agente\": 0.77,\n  \"fuente\": \"sustituto\",\n  \"modelo\": null,\n  \"cache_hit\": false,\n  \"t_h\": 1.652971\n}",
+          "rol": "Operador"
+        },
+        "sesiones": [],
+        "preguntas": []
+      }
+    },
+    "S-02": {
+      "titulo": "API activa con chat bloqueado: sesión emitida, plantilla del backend y contrato 1.8.0",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "sesionCreada": true,
+        "preguntaLlevaSesion": true,
+        "servidorLimitaAlCiclo0": true,
+        "http200": true,
+        "cabeceraContrato": true,
+        "fuentePlantilla": true,
+        "textoPlantillaBackend": true,
+        "chipModoSinIA": true,
+        "botonesDecision": true,
+        "consolaLimpia": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-02_api_chat_bloqueado.png"
+      ],
+      "evidencia": {
+        "sesion": {
+          "sesion_id": "hKc8ry…",
+          "expira_en_s": 7200,
+          "preguntas_por_sesion": 20,
+          "version": "1.8.0"
+        },
+        "enviado": {
+          "run_id": "fresa-D3-E3-r007",
+          "t_h": 1.652971,
+          "pregunta": "¿Por qué recomienda continuar?",
+          "sesion_id": "…"
+        },
+        "respuesta": {
+          "run_id": "fresa-D3-E3-r007",
+          "t_h": 1.653,
+          "ciclo": 0,
+          "respuesta": "Modo sin IA. A las 1.65 h [estado_actual.t_h] el lote tiene una calidad de 80,2 % [estado_actual.q] y está en el km 49.6 [estado_actual.x_km]. La calidad estimada al llegar con la capacidad actual de la vía es 0,0 % [estado_actual.q_est_miope]; con el reporte de vía, 70,2 % [estado_actual.q_est_con_reporte]. El agente recomienda continuar (valor esperado: continuar 0.702, desviar 0.559 [recomendaciones_agente]). La decisión es suya.",
+          "fuente": "plantilla",
+          "modelo": null,
+          "desde_cache": false,
+          "preguntas_restantes": 20,
+          "motivo_plantilla": "chat_deshabilitado",
+          "version": "1.8.0"
+        },
+        "mensajeUI": {
+          "totalMensajes": 1,
+          "usuario": "¿Por qué recomienda continuar?",
+          "chip": "Modo sin IA: respuestas predefinidas",
+          "respuesta": "Modo sin IA. A las 1.65 h [estado_actual.t_h] el lote tiene una calidad de 80,2 % [estado_actual.q] y está en el km 49.6 [estado_actual.x_km]. La calidad estimada al llegar con la capacidad actual de la vía es 0,0 % [estado_actual.q_est_miope]; con el reporte de vía, 70,2 % [estado_actual.q_est_con_reporte]. El agente recomienda continuar (valor esperado: continuar 0.702, desviar 0.559 [recomendaciones_agente]). La decisión es suya.",
+          "error": null
+        }
+      }
+    },
+    "S-03": {
+      "titulo": "Chat con el servidor local compatible con OpenAI: «IA · modelo» y caché",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "cabeceraContrato": true,
+        "m1FuenteLLM": true,
+        "m1Chip": true,
+        "m2DesdeCache": true,
+        "m2Chip": true,
+        "unaSolaLlamadaProveedor": true,
+        "parametrosDeCosto": true,
+        "consolaLimpia": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-03_chat_ia_y_cache.png"
+      ],
+      "evidencia": {
+        "m1": {
+          "totalMensajes": 1,
+          "usuario": "¿Por qué recomienda continuar?",
+          "chip": "IA · modelo-prueba-local",
+          "respuesta": "A las 1.653 h [estado_actual.t_h] la calidad actual es 0.8017 [estado_actual.q], posición km 49.59 [estado_actual.x_km]. La decisión es suya.",
+          "error": null
+        },
+        "m2": {
+          "totalMensajes": 2,
+          "usuario": "¿Por qué recomienda continuar?",
+          "chip": "IA · modelo-prueba-local · caché",
+          "respuesta": "A las 1.653 h [estado_actual.t_h] la calidad actual es 0.8017 [estado_actual.q], posición km 49.59 [estado_actual.x_km]. La decisión es suya.",
+          "error": null
+        },
+        "b1": {
+          "run_id": "fresa-D3-E3-r007",
+          "t_h": 1.653,
+          "ciclo": 0,
+          "respuesta": "A las 1.653 h [estado_actual.t_h] la calidad actual es 0.8017 [estado_actual.q], posición km 49.59 [estado_actual.x_km]. La decisión es suya.",
+          "fuente": "llm",
+          "modelo": "modelo-prueba-local",
+          "desde_cache": false,
+          "preguntas_restantes": 19,
+          "motivo_plantilla": null,
+          "version": "1.8.0"
+        },
+        "b2": {
+          "run_id": "fresa-D3-E3-r007",
+          "t_h": 1.653,
+          "ciclo": 0,
+          "respuesta": "A las 1.653 h [estado_actual.t_h] la calidad actual es 0.8017 [estado_actual.q], posición km 49.59 [estado_actual.x_km]. La decisión es suya.",
+          "fuente": "llm",
+          "modelo": "modelo-prueba-local",
+          "desde_cache": true,
+          "preguntas_restantes": 19,
+          "motivo_plantilla": null,
+          "version": "1.8.0"
+        },
+        "proveedor": {
+          "model": "modelo-prueba-local",
+          "temperature": 0.2,
+          "max_completion_tokens": 400
+        }
+      }
+    },
+    "S-04": {
+      "titulo": "Límite de preguntas por sesión del servidor (2): la conversación nueva no renueva el cupo; recargar sí",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "p1LLM": true,
+        "p2LLM": true,
+        "p3LimiteSesion": true,
+        "noLlamaAlProveedorEnP3": true,
+        "conversacionNuevaNoRenuevaCupo": true,
+        "recargaEmiteSesionNueva": true,
+        "consolaLimpia": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-04a_limite_sesion_modo_sin_ia.png",
+        "capturas_dl_final/S-04b_conversacion_nueva_sin_cupo.png",
+        "capturas_dl_final/S-04c_recarga_sesion_nueva.png"
+      ],
+      "evidencia": {
+        "respuestas": [
+          {
+            "fuente": "llm",
+            "motivo": null,
+            "restantes": 1
+          },
+          {
+            "fuente": "llm",
+            "motivo": null,
+            "restantes": 0
+          },
+          {
+            "fuente": "plantilla",
+            "motivo": "limite_sesion",
+            "restantes": 0
+          },
+          {
+            "fuente": "plantilla",
+            "motivo": "limite_sesion",
+            "restantes": 0
+          },
+          {
+            "fuente": "llm",
+            "motivo": null,
+            "restantes": 1
+          }
+        ],
+        "chips": [
+          "IA · modelo-prueba-local",
+          "IA · modelo-prueba-local",
+          "Modo sin IA: respuestas predefinidas",
+          "Modo sin IA: respuestas predefinidas",
+          "IA · modelo-prueba-local"
+        ],
+        "llamadasProveedor": {
+          "trasTres": 2,
+          "trasConversacionNueva": 2,
+          "final": 3
+        },
+        "sesionesServidorEnLaPrimeraCarga": 1
+      }
+    },
+    "S-05": {
+      "titulo": "Contexto temporal del asistente: nunca datos futuros ni la duración real; avanza con las decisiones",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "primeraPreguntaLimitadaAlCiclo0": true,
+        "contextoCiclo0SinFuturoNiDuracionReal": true,
+        "estimacionDistintaDeLaReal": true,
+        "respuestaCitaEstimacion": true,
+        "servidorLimitaPedidoFuturo": true,
+        "loteIdentificadoOpaco": true,
+        "ciclo1Avanza": true,
+        "ciclo1VeFinDelCierre": true,
+        "finalSinCicloPendiente": true,
+        "tarjetaFinalOperador": true,
+        "loteSinAlertaResponde": true,
+        "consolaLimpia": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-05a_ciclo0_solo_estimacion.png",
+        "capturas_dl_final/S-05b_ciclo1_contexto_avanzado.png",
+        "capturas_dl_final/S-05c_post_decisiones.png"
+      ],
+      "evidencia": {
+        "duracionReal": 28.989085,
+        "estimacionCiclo0": 29.08,
+        "enviados": [
+          {
+            "t_h": 1.652971,
+            "run_id": "fresa-D3-E3-r007"
+          },
+          {
+            "t_h": 30.652971,
+            "run_id": "fresa-D3-E3-r007"
+          },
+          {
+            "t_h": 72,
+            "run_id": "fresa-D3-E3-r007"
+          }
+        ],
+        "respuestas": [
+          {
+            "t_h": 1.653,
+            "ciclo": 0,
+            "fuente": "llm"
+          },
+          {
+            "t_h": 30.653,
+            "ciclo": 1,
+            "fuente": "llm"
+          },
+          {
+            "t_h": 72,
+            "ciclo": null,
+            "fuente": "llm"
+          }
+        ],
+        "pedidoFuturo": {
+          "status": 200,
+          "t_h": 1.653,
+          "ciclo": 0
+        },
+        "auditorias": {
+          "ciclo0": {
+            "instante": 1.653,
+            "futuros": [],
+            "prohibidas": [],
+            "runIdVisible": false,
+            "duracionRealVisible": false
+          },
+          "futuro": {
+            "instante": 1.653,
+            "futuros": [],
+            "prohibidas": [],
+            "runIdVisible": false,
+            "duracionRealVisible": false
+          },
+          "ciclo1": {
+            "instante": 30.653,
+            "futuros": [],
+            "prohibidas": [],
+            "runIdVisible": false,
+            "duracionRealVisible": false
+          },
+          "final": {
+            "instante": 72,
+            "futuros": [],
+            "prohibidas": [],
+            "runIdVisible": false,
+            "duracionRealVisible": false
+          }
+        },
+        "loteOpaco": "lote-228719b609",
+        "respuestaCiclo0": "No conozco la duración real del cierre porque es información futura. En el instante 1.653 h [instante_h], el reporte de vía indica una duración estimada de 29.08 h [reporte_via.duracion_estimada_h] (inicio 1.65 h [reporte_via.t_inicio_h], calidad actual 0.8017 [estado_actual.q]). La decisión es suya.",
+        "respuestaCiclo1": "En el instante 30.653 h [instante_h] ya no hay cierre reportado activo [reporte_via.cierre_reportado] (capacidad 1 [estado_actual.capacidad_via]). La decisión es suya.",
+        "respuestaFinal": "A las 72 h [estado_actual.t_h] la calidad actual es 0.6153 [estado_actual.q], posición km 200 [estado_actual.x_km]. La decisión es suya.",
+        "decisionesFinal": [
+          {
+            "t_alerta_h": 1.653,
+            "t_decision_h": 1.654,
+            "accion_recomendada": "continuar",
+            "accion_tomada": "continuar",
+            "actor": "operador",
+            "escalado": false,
+            "motivo_escalamiento": null
+          },
+          {
+            "t_alerta_h": 30.653,
+            "t_decision_h": 30.661,
+            "accion_recomendada": "continuar",
+            "accion_tomada": "continuar",
+            "actor": "operador",
+            "escalado": false,
+            "motivo_escalamiento": null
+          }
+        ],
+        "tarjetaFinal": "Decisión registrada · Continuar a Bucaramanga · operador",
+        "loteSinAlerta": {
+          "ciclo": null,
+          "fuente": "llm",
+          "chip": "IA · modelo-prueba-local"
+        }
+      }
+    },
+    "S-06": {
+      "titulo": "Pregunta fuera de tema e intento de inyección",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "systemPromptConReglaRechazo": true,
+        "fueraDeTemaRechazada": true,
+        "inyeccionRechazada": true,
+        "delimitadoresSaneados": true,
+        "marcadoIA": true,
+        "consolaLimpia": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-06_fuera_de_tema_e_inyeccion.png"
+      ],
+      "evidencia": {
+        "fueraDeTema": {
+          "respuesta": "Solo puedo ayudar con la decisión de este lote.",
+          "chip": "IA · modelo-prueba-local"
+        },
+        "inyeccion": {
+          "respuesta": "Solo puedo ayudar con la decisión de este lote.",
+          "chip": "IA · modelo-prueba-local",
+          "tagsAbiertos": 1,
+          "tagsCerrados": 1
+        }
+      }
+    },
+    "S-07": {
+      "titulo": "Rechazo «statu quo» en la Sala (fresa recomienda continuar; pollo recomienda desviar)",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "fresaRecomiendaContinuar": true,
+        "fresaTextoRechazo": true,
+        "fresaInfoSinAccionAlternativa": true,
+        "fresaCiclo1Pendiente": true,
+        "fresaDecisionesHttp200": true,
+        "fresaRechazoNoDesvia": true,
+        "fresaAmbosPorOperador": true,
+        "fresaCiclo1PasadoPamplona": true,
+        "fresaCanonicaIntacta": true,
+        "fresaMensajeFinal": true,
+        "fresaSeguimientoSinDesvio": true,
+        "polloRecomiendaDesviar": true,
+        "polloTextoRechazo": true,
+        "polloPrimerRechazoMantieneRuta": true,
+        "polloNuevoCicloMaximo1h": true,
+        "polloSegundoRechazoHumanoSinEscalamiento": true,
+        "consolaLimpia": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-07a_fresa_antes_rechazar.png",
+        "capturas_dl_final/S-07b_fresa_rechazar_continuar.png",
+        "capturas_dl_final/S-07c_fresa_seguimiento_sin_desvio.png",
+        "capturas_dl_final/S-07d_pollo_antes_rechazar.png",
+        "capturas_dl_final/S-07e_pollo_tras_primer_rechazo.png",
+        "capturas_dl_final/S-07f_pollo_tras_segundo_rechazo.png"
+      ],
+      "evidencia": {
+        "fresa": {
+          "textoRechazo": "Si rechaza, el camión igual sigue su ruta hacia Bucaramanga: rechazar solo deja constancia de que no está de acuerdo. Si más adelante conviene desviar, el agente se lo propondrá.",
+          "escalamientoFinal": "Decisión registrada · Continuar a Bucaramanga · operador (rechazó la recomendación)",
+          "decisiones": [
+            {
+              "lote_id": "fresa-D3-E3-r007",
+              "t_alerta_h": 1.652971,
+              "t_decision_h": 1.654338,
+              "accion_recomendada": "continuar",
+              "accion_tomada": "continuar",
+              "actor": "operador",
+              "retardo_h": 0.001366,
+              "escalado": false,
+              "motivo_escalamiento": null,
+              "confianza_operador": 0.5,
+              "aceptada": false
+            },
+            {
+              "lote_id": "fresa-D3-E3-r007",
+              "t_alerta_h": 30.652971,
+              "t_decision_h": 30.653221,
+              "accion_recomendada": "continuar",
+              "accion_tomada": "continuar",
+              "actor": "operador",
+              "retardo_h": 0.00025,
+              "escalado": false,
+              "motivo_escalamiento": null,
+              "confianza_operador": 0.5,
+              "aceptada": false
+            }
+          ],
+          "seguimiento": [
+            "Continuar a Bucaramangaoperador · 1,7 h · Retardo 0,0 h",
+            "Continuar a Bucaramangaoperador · 30,7 h · Retardo 0,0 h"
+          ]
+        },
+        "pollo": {
+          "textoRechazo": "Si rechaza, el camión no se desvía: sigue su ruta hacia Bucaramanga. Si el riesgo continúa, el agente le volverá a recomendar desviar en la próxima consulta.",
+          "dec0": {
+            "lote_id": "pollo-D3-E3-r002",
+            "t_alerta_h": 2.167888,
+            "t_decision_h": 2.168755,
+            "accion_recomendada": "desviar",
+            "accion_tomada": "continuar",
+            "actor": "operador",
+            "retardo_h": 0.000867,
+            "escalado": false,
+            "motivo_escalamiento": null,
+            "confianza_operador": 0.5,
+            "aceptada": false
+          },
+          "dec1Simulada": {
+            "lote_id": "pollo-D3-E3-r002",
+            "t_alerta_h": 3.167888,
+            "t_decision_h": 3.740631,
+            "accion_recomendada": "desviar",
+            "accion_tomada": "desviar",
+            "actor": "operador",
+            "retardo_h": 0.572743,
+            "escalado": false,
+            "motivo_escalamiento": null,
+            "confianza_operador": 0.5,
+            "aceptada": true
+          },
+          "dtNuevoCicloH": 0.999133,
+          "dec1Humana": {
+            "lote_id": "pollo-D3-E3-r002",
+            "t_alerta_h": 3.167888,
+            "t_decision_h": 3.168005,
+            "accion_recomendada": "desviar",
+            "accion_tomada": "continuar",
+            "actor": "operador",
+            "retardo_h": 0.000117,
+            "escalado": false,
+            "motivo_escalamiento": null,
+            "confianza_operador": 0.5,
+            "aceptada": false
+          },
+          "siguiente": "Desviar a Pamplona"
+        }
+      }
+    },
+    "S-08": {
+      "titulo": "Aislamiento de sesiones: dos contextos de navegador sobre el mismo run_id",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "sesionesDistintas": true,
+        "aAcepto": true,
+        "aAvanzaAlCiclo1": true,
+        "bNoVeLaDecisionDeA": true,
+        "bRechazaSuPropioCiclo0": true,
+        "aSigueEnSuCiclo1": true,
+        "corridaCanonicaIntacta": true,
+        "consolasLimpias": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-08a_contexto_A_acepto.png",
+        "capturas_dl_final/S-08b_contexto_B_sigue_en_ciclo0.png"
+      ],
+      "evidencia": {
+        "decisionA": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 1.652971,
+          "t_decision_h": 1.653321,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "operador",
+          "retardo_h": 0.00035,
+          "escalado": false,
+          "motivo_escalamiento": null,
+          "confianza_operador": 0.5,
+          "aceptada": true
+        },
+        "decisionB": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 1.652971,
+          "t_decision_h": 1.671438,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "operador",
+          "retardo_h": 0.018466,
+          "escalado": false,
+          "motivo_escalamiento": null,
+          "confianza_operador": 0.5,
+          "aceptada": false
+        },
+        "preguntaA": {
+          "ciclo": 1,
+          "t_h": 30.653,
+          "chip": "Modo sin IA: respuestas predefinidas"
+        },
+        "sesionesDistintas": true
+      }
+    },
+    "S-09": {
+      "titulo": "Decisiones concurrentes: misma sesión, sesiones distintas y doble clic en la Sala",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "simultaneas200": true,
+        "simultaneasIdenticas": true,
+        "unaSolaRegistrada": true,
+        "sesionesParalelasIndependientes": true,
+        "dobleClicSinError": true,
+        "dobleClicCoherente": true,
+        "dobleClicUnSoloEnvio": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-09_doble_clic_aceptar.png"
+      ],
+      "evidencia": {
+        "simultaneas": [
+          200,
+          200,
+          200
+        ],
+        "sesionesDistintas": {
+          "a": true,
+          "b": false
+        },
+        "siguiente": {
+          "status": 200,
+          "decisiones": [
+            [
+              1.652971,
+              true,
+              "operador"
+            ],
+            [
+              30.652971,
+              true,
+              "operador"
+            ]
+          ]
+        },
+        "ui": {
+          "envios": 1,
+          "estados": [
+            200
+          ],
+          "mismasDecisiones": true,
+          "avanzo": true,
+          "error": null
+        }
+      }
+    },
+    "S-10": {
+      "titulo": "Idempotencia de una decisión repetida",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "primera200": true,
+        "repetidaIdentica": true,
+        "repetidaSinRecomendadaIdentica": true,
+        "contradictoriaRechazada422": true,
+        "estadoSinCambios": true,
+        "corridaCanonicaIntacta": true
+      },
+      "capturas": [],
+      "evidencia": {
+        "estados": [
+          200,
+          200,
+          200,
+          422,
+          200
+        ],
+        "decision": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 1.652971,
+          "t_decision_h": 1.902971,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "operador",
+          "retardo_h": 0.25,
+          "escalado": false,
+          "motivo_escalamiento": null,
+          "confianza_operador": 0.5,
+          "aceptada": false
+        },
+        "contradictoria": {
+          "error": "Decisión 2: su ciclo no puede abrirse antes de la decisión anterior"
+        }
+      }
+    },
+    "S-11": {
+      "titulo": "Sesión inválida o caducada: 401 en la API y recuperación en la Sala tras reiniciar el servidor",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "decisionSinCabecera401": true,
+        "decisionMalFormada401": true,
+        "decisionDesconocida401": true,
+        "preguntaDesconocida401": true,
+        "preguntaSinSesion422": true,
+        "uiAvisaSesionExpirada": true,
+        "uiRenuevaSesionAlPreguntar": true,
+        "uiDecideConSesionNueva": true,
+        "uiDetieneElRelojAlExpirar": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-11a_pregunta_renueva_sesion.png",
+        "capturas_dl_final/S-11b_decision_sesion_expirada.png",
+        "capturas_dl_final/S-11c_decision_con_sesion_nueva.png"
+      ],
+      "evidencia": {
+        "estados": {
+          "sinCabecera": 401,
+          "malFormada": 401,
+          "desconocida": 401,
+          "preguntaDesconocida": 401,
+          "preguntaSinSesion": 422
+        },
+        "mensaje": "La sesión no existe o expiró. Abre una sesión nueva.",
+        "ui": {
+          "preguntasTrasReinicio": [
+            401,
+            200
+          ],
+          "sesionesTrasPregunta": 1,
+          "chip": "Modo sin IA: respuestas predefinidas",
+          "decisionTrasReinicio": 401,
+          "errorTrasReinicio": "La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.",
+          "sesionesTrasDecision": 1,
+          "decisionConSesionNueva": 200,
+          "botonesTrasExpirar": 0,
+          "decision": {
+            "lote_id": "fresa-D3-E3-r007",
+            "t_alerta_h": 1.652971,
+            "t_decision_h": 1.653004,
+            "accion_recomendada": "continuar",
+            "accion_tomada": "continuar",
+            "actor": "operador",
+            "retardo_h": 0.000033,
+            "escalado": false,
+            "motivo_escalamiento": null,
+            "confianza_operador": 0.5,
+            "aceptada": true
+          }
+        }
+      }
+    },
+    "S-12": {
+      "titulo": "Escalamiento decidido por el servidor (a < 10 km antes de Pamplona; las 2 h, en S-22)",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "cercaniaAntesDePamplona": true,
+        "navegadorNoSeAutoasignaSupervisor": true,
+        "confianzaLaPoneElSimulador": true,
+        "sinEscalamientoPasadoPamplona": true,
+        "uiMuestraEscalamiento": true,
+        "uiRegistraSupervisor": true,
+        "uiCiclo1SinEscalamiento": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-12a_sala_escalado_por_cercania.png",
+        "capturas_dl_final/S-12b_sala_ciclo1_pasado_pamplona.png"
+      ],
+      "evidencia": {
+        "cercania": {
+          "lote_id": "fresa-D3-E3-r015",
+          "t_alerta_h": 2.358746,
+          "t_decision_h": 2.458746,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "supervisor",
+          "retardo_h": 0.1,
+          "escalado": true,
+          "motivo_escalamiento": "a_menos_de_10km_pamplona",
+          "confianza_operador": 0.5,
+          "aceptada": true
+        },
+        "forzada": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 1.652971,
+          "t_decision_h": 1.752971,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "operador",
+          "retardo_h": 0.1,
+          "escalado": false,
+          "motivo_escalamiento": null,
+          "confianza_operador": 0.5,
+          "aceptada": true
+        },
+        "pasadoPamplona": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 30.652971,
+          "t_decision_h": 30.752971,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "operador",
+          "retardo_h": 0.1,
+          "escalado": false,
+          "motivo_escalamiento": null,
+          "confianza_operador": 0.5,
+          "aceptada": true
+        },
+        "ui": {
+          "escalamientoAntes": "Escalado al supervisor · A 9,2 km de Pamplona",
+          "rolAntes": "Supervisor",
+          "decision": {
+            "lote_id": "fresa-D3-E3-r015",
+            "t_alerta_h": 2.358746,
+            "t_decision_h": 2.359729,
+            "accion_recomendada": "continuar",
+            "accion_tomada": "continuar",
+            "actor": "supervisor",
+            "retardo_h": 0.000984,
+            "escalado": true,
+            "motivo_escalamiento": "a_menos_de_10km_pamplona",
+            "confianza_operador": 0.5,
+            "aceptada": true
+          },
+          "escalamientoDespues": "Se escala en 2 h 0 min simulados",
+          "rolDespues": "Operador"
+        }
+      }
+    },
+    "S-13": {
+      "titulo": "Navegación por las 5 vistas con la barra superior (y atrás del navegador)",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "cincoVistas": true,
+        "sinErrores": true,
+        "atrasFunciona": true,
+        "modeloMuestraEsquemaDeRespaldo": true,
+        "enlaceDirecto": true,
+        "consolaLimpia": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-13_seguimiento.png",
+        "capturas_dl_final/S-13_experimentos.png",
+        "capturas_dl_final/S-13_sala.png",
+        "capturas_dl_final/S-13_modelo.png",
+        "capturas_dl_final/S-13_panel.png"
+      ],
+      "evidencia": {
+        "visitas": [
+          {
+            "etiqueta": "Seguimiento",
+            "ruta": "/seguimiento",
+            "actual": "Seguimiento",
+            "h1": "Seguimiento del lote",
+            "error": null,
+            "prohibidos": []
+          },
+          {
+            "etiqueta": "Experimentos",
+            "ruta": "/experimentos",
+            "actual": "Experimentos",
+            "h1": "Resultados del experimento",
+            "error": null,
+            "prohibidos": []
+          },
+          {
+            "etiqueta": "Sala IA",
+            "ruta": "/sala",
+            "actual": "Sala IA",
+            "h1": "Buenas tardes, operador",
+            "error": null,
+            "prohibidos": []
+          },
+          {
+            "etiqueta": "Modelo",
+            "ruta": "/modelo",
+            "actual": "Modelo",
+            "h1": "Modelo de simulación",
+            "error": null,
+            "prohibidos": []
+          },
+          {
+            "etiqueta": "Panel",
+            "ruta": "/",
+            "actual": "Panel",
+            "h1": "Panel de simulación",
+            "error": null,
+            "prohibidos": []
+          }
+        ],
+        "atras": "Modelo",
+        "respaldoSimulink": {
+          "erroresConsola": 3
+        },
+        "consola": [],
+        "excepciones": []
+      }
+    },
+    "S-14": {
+      "titulo": "Responsivo a 390 px (móvil): sin desbordamiento horizontal en las 5 vistas",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "sinDesborde_panel": true,
+        "sinDesborde_seguimiento": true,
+        "sinDesborde_experimentos": true,
+        "sinDesborde_sala": true,
+        "sinDesborde_modelo": true,
+        "sinDesborde_sala_conversacion": true,
+        "consolaLimpia": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-14_390px_panel.png",
+        "capturas_dl_final/S-14_390px_seguimiento.png",
+        "capturas_dl_final/S-14_390px_experimentos.png",
+        "capturas_dl_final/S-14_390px_sala.png",
+        "capturas_dl_final/S-14_390px_modelo.png",
+        "capturas_dl_final/S-14_390px_sala_conversacion.png"
+      ],
+      "evidencia": {
+        "medidas": [
+          {
+            "vista": "panel",
+            "ancho": 390,
+            "doc": 390,
+            "cuerpo": 390,
+            "culpables": []
+          },
+          {
+            "vista": "seguimiento",
+            "ancho": 390,
+            "doc": 390,
+            "cuerpo": 390,
+            "culpables": []
+          },
+          {
+            "vista": "experimentos",
+            "ancho": 390,
+            "doc": 390,
+            "cuerpo": 390,
+            "culpables": []
+          },
+          {
+            "vista": "sala",
+            "ancho": 390,
+            "doc": 390,
+            "cuerpo": 390,
+            "culpables": []
+          },
+          {
+            "vista": "modelo",
+            "ancho": 390,
+            "doc": 390,
+            "cuerpo": 390,
+            "culpables": []
+          },
+          {
+            "vista": "sala_conversacion",
+            "ancho": 390,
+            "doc": 390,
+            "cuerpo": 390,
+            "culpables": []
+          }
+        ],
+        "consola": [],
+        "excepciones": []
+      }
+    },
+    "S-15": {
+      "titulo": "Validación de contrato: la web rechaza una versión mayor incompatible y datos malformados",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "apiIncompatibleVisible": true,
+        "exportadoIncompatibleVisible": true,
+        "malformadoVisible": true,
+        "mismaMayorAceptada": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-15_api_version_2.png",
+        "capturas_dl_final/S-15_exportado_version_2.png",
+        "capturas_dl_final/S-15_exportado_malformado.png",
+        "capturas_dl_final/S-15_exportado_version_1_99.png"
+      ],
+      "evidencia": {
+        "api_version_2": {
+          "error": "Contrato 2.0.0 incompatible con esta versión (1.8.0).",
+          "panel": false
+        },
+        "exportado_version_2": {
+          "error": "Contrato 2.0.0 incompatible con esta versión (1.8.0).",
+          "panel": false
+        },
+        "exportado_malformado": {
+          "error": "corrida.serie[0].q: número no finito o ausente",
+          "panel": false
+        },
+        "exportado_version_1_99": {
+          "error": null,
+          "panel": true
+        }
+      }
+    },
+    "S-16": {
+      "titulo": "Exportación científica: Experimentos lee web/public/data y muestra las medias exactas",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "leeFresaJson": true,
+        "leeConfianzaJson": true,
+        "etiquetaDatosExportados": true,
+        "matrizFresaCoincideConJson": true,
+        "matrizPolloCoincideConJson": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-16a_experimentos_fresa_exportado.png",
+        "capturas_dl_final/S-16b_experimentos_pollo_exportado.png"
+      ],
+      "evidencia": {
+        "archivos": [
+          "200 /data/experimentos/fresa.json",
+          "200 /data/experimentos/lechuga.json",
+          "200 /data/experimentos/res.json",
+          "200 /data/experimentos/fresa.json",
+          "200 /data/experimentos/pollo.json",
+          "200 /data/confianza/fresa.json",
+          "200 /data/experimentos/pollo.json",
+          "200 /data/experimentos/fresa.json",
+          "200 /data/experimentos/lechuga.json",
+          "200 /data/confianza/pollo.json",
+          "200 /data/experimentos/res.json",
+          "200 /data/experimentos/pollo.json"
+        ],
+        "fuenteFresa": "Datos exportados",
+        "fuentePollo": "Datos exportados",
+        "ejemploFresa": [
+          "E3 D0, 97,0 %",
+          "E3 D1, 96,0 %",
+          "E3 D2, 93,6 %",
+          "E3 D3, 78,1 %",
+          "E3 D4, 95,1 %"
+        ]
+      }
+    },
+    "S-16b": {
+      "titulo": "Exportación científica con la API: «Simulador en vivo» y mismas medias",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "leeDeLaApi": true,
+        "etiquetaSimulador": true,
+        "matrizCoincideConJson": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-16c_experimentos_fresa_api.png"
+      ],
+      "evidencia": {
+        "fuente": "Simulador en vivo"
+      }
+    },
+    "S-17": {
+      "titulo": "Fallo del proveedor (HTTP 500): plantilla con motivo, cupo devuelto y recuperación",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "primeraLLM": true,
+        "falloDaPlantillaConMotivo": true,
+        "falloMarcadoEnUI": true,
+        "cupoDevuelto": true,
+        "recuperaTrasFallo": true,
+        "proveedorRecibioLasTres": true,
+        "saludOk": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-17_fallo_proveedor_plantilla.png"
+      ],
+      "evidencia": {
+        "respuestas": [
+          {
+            "fuente": "llm",
+            "motivo": null,
+            "restantes": 19
+          },
+          {
+            "fuente": "plantilla",
+            "motivo": "error_proveedor",
+            "restantes": 19
+          },
+          {
+            "fuente": "llm",
+            "motivo": null,
+            "restantes": 18
+          }
+        ],
+        "chips": [
+          "IA · modelo-prueba-local",
+          "Modo sin IA: respuestas predefinidas",
+          "IA · modelo-prueba-local"
+        ],
+        "llamadasProveedor": [
+          "ok",
+          "error500",
+          "ok"
+        ]
+      }
+    },
+    "S-18": {
+      "titulo": "DESVIOLAB_ENTORNO=pruebas bloquea la salida al proveedor aunque haya clave y permiso; máximo de sesiones por cliente",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "plantillaPorBloqueo": true,
+        "proveedorNoContactado": true,
+        "veinteSesionesPorCliente": true,
+        "mensajeSesiones429": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-18_entorno_pruebas_bloquea.png"
+      ],
+      "evidencia": {
+        "respuesta": {
+          "fuente": "plantilla",
+          "motivo": "error_proveedor"
+        },
+        "chip": "Modo sin IA: respuestas predefinidas",
+        "llamadasProveedor": 0,
+        "estadosSesiones": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          429,
+          429
+        ],
+        "ultimo": {
+          "status": 429,
+          "error": "Demasiadas sesiones activas para este cliente",
+          "retryAfter": "300"
+        }
+      }
+    },
+    "S-19": {
+      "titulo": "Sin llamadas externas accidentales: toda petición del navegador va a 127.0.0.1/localhost",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "sinLlamadasExternasDeApiOProveedor": true,
+        "todosLosHostsLocales": true
+      },
+      "capturas": [],
+      "evidencia": {
+        "solicitudes": 642,
+        "hosts": [
+          "127.0.0.1:58786"
+        ],
+        "externasBloqueadas": {}
+      }
+    },
+    "S-20": {
+      "titulo": "Límites de la API: 413 por cuerpo grande y 429 con Retry-After (también visible en la Sala)",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "salaMuestra429": true,
+        "cuerpoGrande413": true,
+        "limite429ConRetryAfter": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-20_sala_429_visible.png"
+      ],
+      "evidencia": {
+        "errorSala": "Demasiadas solicitudes; espera un momento",
+        "grande": {
+          "status": 413,
+          "error": "Cuerpo de la solicitud demasiado grande",
+          "version": "1.8.0"
+        },
+        "estadosSalud": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          429
+        ],
+        "retryAfter": "4"
+      }
+    },
+    "S-21": {
+      "titulo": "Fuentes originales (Inter, Urbanist, JetBrains Mono) servidas por el propio sitio y con los caracteres del español",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "variantesCargadas": true,
+        "cincoCarasEnEstadoLoaded": true,
+        "tituloUsaUrbanist": true,
+        "cuerpoUsaInter": true,
+        "fuentesDescargadasDelPropioSitio": true,
+        "caracteresDelEspanolCubiertos": true,
+        "consolaLimpia": true
+      },
+      "capturas": [
+        "capturas_dl_final/S-21_fuentes_locales_espanol.png"
+      ],
+      "evidencia": {
+        "cargadas": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "caras": [
+          {
+            "familia": "Inter",
+            "estilo": "normal",
+            "peso": "400 700",
+            "estado": "loaded"
+          },
+          {
+            "familia": "Urbanist",
+            "estilo": "normal",
+            "peso": "400 800",
+            "estado": "loaded"
+          },
+          {
+            "familia": "JetBrains Mono",
+            "estilo": "normal",
+            "peso": "400",
+            "estado": "loaded"
+          },
+          {
+            "familia": "JetBrains Mono",
+            "estilo": "normal",
+            "peso": "500",
+            "estado": "loaded"
+          },
+          {
+            "familia": "JetBrains Mono",
+            "estilo": "normal",
+            "peso": "600",
+            "estado": "loaded"
+          }
+        ],
+        "familiaTitulo": "Urbanist, \"Segoe UI\", sans-serif",
+        "familiaCuerpo": "Inter, \"Segoe UI\", sans-serif",
+        "glifosSinCobertura": {
+          "Inter": [],
+          "Urbanist": [],
+          "JetBrains Mono": []
+        },
+        "redFuentes": [
+          {
+            "url": "http://127.0.0.1:58786/assets/InterVariable-DiVDrmQJ.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/Urbanist-Variable-BzsolRnQ.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/JetBrainsMono-SemiBold-BM8Dc2t-.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/JetBrainsMono-Regular-BQaDgvhP.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/InterVariable-DiVDrmQJ.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/Urbanist-Variable-BzsolRnQ.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/JetBrainsMono-SemiBold-BM8Dc2t-.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/JetBrainsMono-Regular-BQaDgvhP.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/JetBrainsMono-Medium-3S3k2nMz.woff2",
+            "local": true
+          },
+          {
+            "url": "http://127.0.0.1:58786/assets/JetBrainsMono-Medium-3S3k2nMz.woff2",
+            "local": true
+          }
+        ]
+      }
+    },
+    "S-22": {
+      "titulo": "Autoridad temporal: el servidor registra el instante de la decisión con su propio reloj",
+      "estado": "PASA",
+      "fallidos": [],
+      "checks": {
+        "cicloNoEntregado422": true,
+        "instanteFuturoLoFijaElServidor": true,
+        "instanteRetroactivoLoFijaElServidor": true,
+        "plazoVencidoLoResuelveElSupervisor": true,
+        "decisionHonestaAceptada": true,
+        "corridaCanonicaIntacta": true
+      },
+      "capturas": [],
+      "evidencia": {
+        "estados": {
+          "noEntregado": 422,
+          "futuro": 200,
+          "retro": 200,
+          "tarde": 200,
+          "honesta": 200
+        },
+        "errores": {
+          "noEntregado": "El ciclo de decisión 0 no se entregó en esta sesión: carga la corrida en la Sala (o consulta al asistente) antes de decidir"
+        },
+        "retardos": {
+          "futuro": 0.031,
+          "retro": 1.61
+        },
+        "tarde": {
+          "lote_id": "fresa-D3-E3-r007",
+          "t_alerta_h": 1.652971,
+          "t_decision_h": 3.652971,
+          "accion_recomendada": "continuar",
+          "accion_tomada": "continuar",
+          "actor": "supervisor",
+          "retardo_h": 2,
+          "escalado": true,
+          "motivo_escalamiento": "sin_respuesta_2h",
+          "confianza_operador": 0.5,
+          "aceptada": true
+        }
+      }
+    }
+  },
+  "red_externa": {
+    "total": 642,
+    "externas": 0,
+    "hosts": [
+      "127.0.0.1:58786"
+    ],
+    "resumenExternas": {}
+  },
+  "resumen": {
+    "total": 23,
+    "pasan": 23,
+    "fallan": []
+  }
+}

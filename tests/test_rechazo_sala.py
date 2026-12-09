@@ -13,6 +13,9 @@ from sim_core.simulate import simular
 from sim_core.strategies import accion_segun_respuesta
 from sim_core.trust import simular_campana_confianza
 
+# Reglas de decisión con los instantes declarados; el control temporal (rc.3) está en test_reloj_decisiones.py
+pytestmark = pytest.mark.usefixtures("reloj_decisiones_cliente")
+
 RAIZ = Path(__file__).resolve().parents[1]
 # fresa-D3-E3-r007: el primer ciclo recomienda continuar. pollo-D3-E3-r002: recomienda desviar.
 CFG_CONTINUAR = ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7)
@@ -106,16 +109,17 @@ def test_api_fija_la_accion_con_el_modo_por_defecto() -> None:
 
     gestor = GestorSimulacionAPI(precalentar=False)
     cliente = TestClient(create_app(gestor))
+    sesion = {"X-Sesion-DesvioLab": cliente.post("/api/sesiones").json()["sesion_id"]}
     for cfg, recomendada in ((CFG_CONTINUAR, "continuar"), (CFG_DESVIAR, "desviar")):
         base = gestor.ejecutar_simulacion(cfg)
         # La web envía la acción recomendada y aceptada = false; el servidor aplica «statu quo»
         cuerpo = a_dict(_humana(base, 0, aceptada=False, accion_tomada=recomendada))
-        r = cliente.post("/api/decision", json=cuerpo)
+        r = cliente.post("/api/decision", json=cuerpo, headers=sesion)
         assert r.status_code == 200, r.text
         d = r.json()["decisiones"][0]
         assert (d["accion_tomada"], d["aceptada"], d["actor"]) == ("continuar", False, "operador")
         # Repetir la misma decisión es idempotente
-        assert cliente.post("/api/decision", json=cuerpo).json()["decisiones"][0] == d
+        assert cliente.post("/api/decision", json=cuerpo, headers=sesion).json()["decisiones"][0] == d
 
 
 def test_operador_y_supervisor_simulados_registran_aceptada() -> None:
@@ -139,9 +143,10 @@ def test_campana_usa_la_aceptacion_registrada() -> None:
 
 
 def test_textos_de_la_sala_coinciden_con_el_comportamiento() -> None:
-    dominio = (RAIZ / "web/frontend/src/dominio.ts").read_text(encoding="utf-8")
+    # H-22: el modo viene del catálogo generado desde params.py; dominio.ts lo re-exporta
+    catalogo = (RAIZ / "web/frontend/src/catalogo.generado.ts").read_text(encoding="utf-8")
     sala = (RAIZ / "web/frontend/src/views/Sala.tsx").read_text(encoding="utf-8")
-    modo = re.search(r"export const MODO_RECHAZO: [^=]+= '(\w+)';", dominio)
+    modo = re.search(r"export const MODO_RECHAZO: [^=]+= [\"'](\w+)[\"'];", catalogo)
     assert modo is not None and modo.group(1) == MODO_RECHAZO_OPERADOR_DEFAULT
     assert "acción alternativa" not in sala
     assert "textoRechazo(rec.accion)" in sala

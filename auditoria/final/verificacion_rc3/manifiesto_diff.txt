@@ -1,0 +1,11 @@
+diff --git a/auditoria/final/manifiesto_resultados.json b/auditoria/final/manifiesto_resultados.json
+index 762bd33..5953401 100644
+--- a/auditoria/final/manifiesto_resultados.json
++++ b/auditoria/final/manifiesto_resultados.json
+@@ -1,5 +1,5 @@
+ {
+-  "generado": "2026-12-09T04:49:33+00:00",
++  "generado": "2026-12-09T11:41:33+00:00",
+   "contrato_actual": "1.8.0",
+   "huella_nucleo_actual": "8347a5f5db62a252",
+   "directorios": [

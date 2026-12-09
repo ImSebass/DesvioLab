@@ -11,4 +11,6 @@ export default {
   },
   preview: { proxy },
   esbuild: { jsx: 'automatic' },
+  // Vitest: la prueba de contraste lee tokens.css con ?raw; sin procesar CSS, Vitest lo sustituye por una cadena vacía.
+  test: { css: { include: [/tokens\.css/] } },
 };

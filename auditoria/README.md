@@ -22,3 +22,5 @@ Registro histórico de los puntos de control. **No se editan** (`CLAUDE.md` §9.
 - Mapas para leer los registros antiguos: [`T-04_mapa_hashes.md`](revisiones/T-04_mapa_hashes.md) (hashes anteriores a la reescritura del historial) y [`T-54_mapa_rutas.md`](revisiones/T-54_mapa_rutas.md) (rutas anteriores a la reorganización de carpetas).
 
 Los reportes E2E de Antigravity están en `web/frontend/e2e/reportes/`.
+
+**Cierre de la consolidación (`final/`):** paquete para la auditoría externa (`AUDITORIA_EXTERNA.md`), informe (`INFORME_CONSOLIDACION.md`), auditorías internas de rc.2 y rc.3 con sus resoluciones, y evidencia de validación (`verificacion_final/` de rc.2 y `verificacion_rc3/`).

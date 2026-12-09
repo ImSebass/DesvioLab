@@ -259,25 +259,49 @@ def simular(
         i0_kg=i0_kg,
     )
 
-    res = integrar_corrida(
-        producto=producto,
-        perfil=perfil,
-        estrategia_ctrl=ctrl,
-        q0=muestra.q0,
-        dt_h=config.dt_h,
-        tf_h=config.tf_h,
-        t0_h=T0_H,
-        i0_kg=i0_kg,
-        q_d=q_d,
-        q_min_e=q_min_e,
-        q_min_d=q_min_d,
-        alpha=alpha,
-        v0_kmh=v0_kmh,
-        tau_u_h=tau_u_h,
-        tau_w_h=tau_w_h,
-        tol_biseccion_h=tol_biseccion_h,
-        producto_decision=producto_decision,
-    )
+    def integrar(controlador: ControladorEstrategia) -> ResultadoIntegracion:
+        """Integra la corrida con los mismos números aleatorios y parámetros; solo cambia la estrategia."""
+        return integrar_corrida(
+            producto=producto,
+            estrategia_ctrl=controlador,
+            perfil=perfil,
+            q0=muestra.q0,
+            dt_h=config.dt_h,
+            tf_h=config.tf_h,
+            t0_h=T0_H,
+            i0_kg=i0_kg,
+            q_d=q_d,
+            q_min_e=q_min_e,
+            q_min_d=q_min_d,
+            alpha=alpha,
+            v0_kmh=v0_kmh,
+            tau_u_h=tau_u_h,
+            tau_w_h=tau_w_h,
+            tol_biseccion_h=tol_biseccion_h,
+            producto_decision=producto_decision,
+        )
+
+    def rama_e1(desvio_forzado_t_h: float | None = None) -> ResultadoIntegracion:
+        """Rama contrafactual sin decisión (E1), con desvío forzado opcional en un instante."""
+        return integrar(
+            ControladorEstrategia(
+                lote_id=run_id,
+                producto=config.producto,
+                estrategia="E1",
+                semilla=config.semilla,
+                tau_h_operador=muestra.tau_h_h,
+                confianza_operador=muestra.confianza_operador,
+                u_aceptacion_operador=muestra.u_aceptacion_operador,
+                q_d=q_d,
+                q_min_e=q_min_e,
+                q_min_d=q_min_d,
+                alpha=alpha,
+                v0_kmh=v0_kmh,
+                desvio_forzado_t_h=desvio_forzado_t_h,
+            )
+        )
+
+    res = integrar(ctrl)
 
     if ctrl.indice_forzada < len(humanas):
         raise ContratoInvalido(
@@ -305,39 +329,7 @@ def simular(
     if hubo_desvio:
         val_desviar_pct = val_actual_pct
         # Rama contrafactual delta = 0 (continuar a Bucaramanga con los mismos números aleatorios)
-        ctrl_cont = ControladorEstrategia(
-            lote_id=run_id,
-            producto=config.producto,
-            estrategia="E1",
-            semilla=config.semilla,
-            tau_h_operador=muestra.tau_h_h,
-            confianza_operador=muestra.confianza_operador,
-            u_aceptacion_operador=muestra.u_aceptacion_operador,
-            q_d=q_d,
-            q_min_e=q_min_e,
-            q_min_d=q_min_d,
-            alpha=alpha,
-            v0_kmh=v0_kmh,
-        )
-        res_cont = integrar_corrida(
-            producto=producto,
-            perfil=perfil,
-            estrategia_ctrl=ctrl_cont,
-            q0=muestra.q0,
-            dt_h=config.dt_h,
-            tf_h=config.tf_h,
-            t0_h=T0_H,
-            i0_kg=i0_kg,
-            q_d=q_d,
-            q_min_e=q_min_e,
-            q_min_d=q_min_d,
-            alpha=alpha,
-            v0_kmh=v0_kmh,
-            tau_u_h=tau_u_h,
-            tau_w_h=tau_w_h,
-            tol_biseccion_h=tol_biseccion_h,
-            producto_decision=producto_decision,
-        )
+        res_cont = rama_e1()
         val_continuar_pct = valor_pct(res_cont)
         entregado_bga_sin_desvio = bool(res_cont.latches.a_e == 1 and res_cont.latches.phi == 0)
     elif config.estrategia in ("E3", "E2R") and ctrl.recomendaciones:
@@ -345,40 +337,7 @@ def simular(
         t_ref_desvio = (
             ctrl.decisiones[-1].t_decision_h if ctrl.decisiones else (ctrl.recomendaciones[-1].t_h or 0.0)
         )
-        ctrl_desv = ControladorEstrategia(
-            lote_id=run_id,
-            producto=config.producto,
-            estrategia="E1",
-            semilla=config.semilla,
-            tau_h_operador=muestra.tau_h_h,
-            confianza_operador=muestra.confianza_operador,
-            u_aceptacion_operador=muestra.u_aceptacion_operador,
-            q_d=q_d,
-            q_min_e=q_min_e,
-            q_min_d=q_min_d,
-            alpha=alpha,
-            v0_kmh=v0_kmh,
-            desvio_forzado_t_h=t_ref_desvio,
-        )
-        res_desv = integrar_corrida(
-            producto=producto,
-            perfil=perfil,
-            estrategia_ctrl=ctrl_desv,
-            q0=muestra.q0,
-            dt_h=config.dt_h,
-            tf_h=config.tf_h,
-            t0_h=T0_H,
-            i0_kg=i0_kg,
-            q_d=q_d,
-            q_min_e=q_min_e,
-            q_min_d=q_min_d,
-            alpha=alpha,
-            v0_kmh=v0_kmh,
-            tau_u_h=tau_u_h,
-            tau_w_h=tau_w_h,
-            tol_biseccion_h=tol_biseccion_h,
-            producto_decision=producto_decision,
-        )
+        res_desv = rama_e1(t_ref_desvio)
         val_desviar_pct = valor_pct(res_desv)
 
     indicadores, estado_lote = construir_indicadores(

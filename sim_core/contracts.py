@@ -27,6 +27,9 @@ Historial:
     Indicadores.acierto_recomendacion pasa a ser A_n ex ante (CLAUDE.md §3.6) y se agrega
     acierto_recomendacion_ex_post (opcional); ViajeConfianza agrega acierto_ex_post (opcional).
     EstadoAgente agrega costo_desvio y fraccion_aceptada_pamplona (opcionales; extensiones de §5.1).
+1.8.0 (DL-04, 2026-12-08): SesionSala (salida de POST /api/sesiones). Las decisiones humanas y las
+    preguntas de la Sala van ligadas a una sesión emitida por el servidor (cabecera X-Sesion-DesvioLab y
+    PreguntaSala.sesion_id); ninguna forma existente cambia.
 
 Solo usa la biblioteca estándar para que cualquier módulo pueda importarlo sin dependencias.
 """
@@ -39,7 +42,7 @@ import types
 from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, Literal, TypeVar, Union, get_args, get_origin, get_type_hints
 
-CONTRACT_VERSION = "1.7.0"
+CONTRACT_VERSION = "1.8.0"
 
 # --------------------------------------------------------------------------------------
 # Enumeraciones (Literal => se traducen 1:1 a uniones de string en TypeScript)
@@ -385,12 +388,22 @@ FuenteRespuestaSala = Literal["llm", "plantilla"]
 
 
 @dataclass
+class SesionSala:
+    """Salida de POST /api/sesiones (1.8.0): sesión interactiva emitida por el servidor."""
+
+    sesion_id: str  # 256 bits aleatorios en base64url; se envía en X-Sesion-DesvioLab
+    expira_en_s: int  # caducidad por inactividad
+    preguntas_por_sesion: int  # cupo del asistente en esta sesión
+    version: str = CONTRACT_VERSION
+
+
+@dataclass
 class PreguntaSala:
     """Entrada de POST /api/sala/preguntar."""
 
     run_id: str
     t_h: float  # instante que pide la web; el backend lo limita al ciclo pendiente
-    sesion_id: str  # identificador de la sesión de la Sala (límite de preguntas por sesión)
+    sesion_id: str  # sesión emitida por POST /api/sesiones (1.8.0; límite de preguntas por sesión)
     pregunta: str  # 1–500 caracteres
 
 

@@ -6,7 +6,7 @@
 // 1.3.0: p_ajustado_holm admite null y ComparacionPar/PruebaEscenario llevan motivo_sin_p (CLAUDE.md §7);
 // 1.2.0: run_id/lote_id con sufijos -s{semilla} y -x{hash8} en corridas no canónicas (CLAUDE.md §5);
 // 1.1.0: ResultadoCorrida.parametros lleva la cinética usada en la corrida. Sin cambios de forma.
-export const CONTRACT_VERSION = '1.7.0';
+export const CONTRACT_VERSION = '1.8.0';
 export type ProductoId = 'fresa' | 'lechuga' | 'res' | 'pollo';
 export type EscenarioId = 'D0' | 'D1' | 'D2' | 'D3' | 'D4';
 export type EstrategiaId = 'E1' | 'E2' | 'E2R' | 'E3';
@@ -106,6 +106,9 @@ export interface MensajeTelemetria {
   q: number; q_est: number; alerta: boolean; humedad_pct: number | null; topico: string;
 }
 export interface PreguntaSala { run_id: string; t_h: number; sesion_id: string; pregunta: string }
+export interface SesionSala {
+  sesion_id: string; expira_en_s: number; preguntas_por_sesion: number; version: string;
+}
 export interface RespuestaSala {
   run_id: string; t_h: number; ciclo: number | null; respuesta: string; fuente: FuenteRespuestaSala;
   modelo: string | null; desde_cache: boolean; preguntas_restantes: number; motivo_plantilla?: string | null;

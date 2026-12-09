@@ -1,8 +1,8 @@
 {
-  "generado": "2026-12-04T04:29:54.861737+00:00",
-  "git_commit": "d67cc1e",
-  "contract_version": "1.7.0",
-  "git_arbol_limpio": false,
+  "generado": "2026-12-08T19:57:28.485546+00:00",
+  "git_commit": "79c3c53",
+  "contract_version": "1.8.0",
+  "git_arbol_limpio": true,
   "python": "3.11.9",
   "plataforma": "Windows-10-10.0.26300-SP0",
   "numpy": "2.4.6",
@@ -25,5 +25,5 @@
   ],
   "rechazo_base": "statu_quo",
   "export": null,
-  "segundos": 200.9
+  "segundos": 203.9
 }

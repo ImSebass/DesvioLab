@@ -1,0 +1,17 @@
+........................................................................ [ 13%]
+........................................................................ [ 26%]
+....................................ss.ss..............ss.ss............ [ 39%]
+..xxx................................................................... [ 52%]
+........................................................................ [ 65%]
+.........................................xx............................. [ 78%]
+........................................................................ [ 92%]
+.........................................s.                              [100%]
+=========================== short test summary info ===========================
+SKIPPED [8] tests\test_convergencia_ampliada.py:189: réplica no nominal de este producto: solo con DESVIOLAB_CONVERGENCIA_COMPLETA=1
+SKIPPED [1] tests\test_vensim.py:75: Pendiente exportar tests/fixtures/vensim/referencia_vensim_nominal.csv desde Vensim PLE (ver docs/02_modelo_matematico/guia_vensim.md §6)
+XFAIL tests/test_convergencia_ampliada.py::test_llegada_en_retraso_parcial_con_la_tolerancia_de_biseccion[0.25] - Defecto menor de sim_core/integrator.py: la derivada usa c_ef según X al inicio de cada etapa RK4, así que en el paso que cruza L_P la bisección localiza el cruce con un X sesgado (c(t) < 1 solo se aplica en las etapas posteriores). La llegada en D1/D2 se retrasa ~0,012 h con dt = 0,25 (error O(dt²), no la tolerancia de 1e-6 h de la bisección).
+XFAIL tests/test_convergencia_ampliada.py::test_llegada_en_retraso_parcial_con_la_tolerancia_de_biseccion[0.125] - Defecto menor de sim_core/integrator.py: la derivada usa c_ef según X al inicio de cada etapa RK4, así que en el paso que cruza L_P la bisección localiza el cruce con un X sesgado (c(t) < 1 solo se aplica en las etapas posteriores). La llegada en D1/D2 se retrasa ~0,012 h con dt = 0,25 (error O(dt²), no la tolerancia de 1e-6 h de la bisección).
+XFAIL tests/test_convergencia_ampliada.py::test_llegada_en_retraso_parcial_con_la_tolerancia_de_biseccion[0.0625] - Defecto menor de sim_core/integrator.py: la derivada usa c_ef según X al inicio de cada etapa RK4, así que en el paso que cruza L_P la bisección localiza el cruce con un X sesgado (c(t) < 1 solo se aplica en las etapas posteriores). La llegada en D1/D2 se retrasa ~0,012 h con dt = 0,25 (error O(dt²), no la tolerancia de 1e-6 h de la bisección).
+XFAIL tests/test_referencia_independiente.py::test_indicadores_finales_coinciden_con_la_referencia[fresa-D1-E1] - Defecto menor de sim_core/integrator.py: en el paso que cruza L_P la bisección usa un X sesgado por la discontinuidad de c_ef dentro de las etapas RK4; la llegada en D1 se retrasa 0,012 h con dt = 0,25 y la pérdida de calidad queda 1,1e-3 (relativo) sobre la referencia. Con dt = 0,015625 cumple (test_indicadores_con_paso_fino).
+XFAIL tests/test_referencia_independiente.py::test_indicadores_finales_coinciden_con_la_referencia[fresa-D1-E2] - Defecto menor de sim_core/integrator.py: en el paso que cruza L_P la bisección usa un X sesgado por la discontinuidad de c_ef dentro de las etapas RK4; la llegada en D1 se retrasa 0,012 h con dt = 0,25 y la pérdida de calidad queda 1,1e-3 (relativo) sobre la referencia. Con dt = 0,015625 cumple (test_indicadores_con_paso_fino).
+533 passed, 9 skipped, 5 xfailed in 64.47s (0:01:04)

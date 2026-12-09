@@ -1,0 +1,62 @@
+# DL-17 (H-19): validación científica completa y auditoría de dependencias.
+# Manual (Actions → «Validación científica» → Run workflow) para no consumir minutos del repositorio privado
+# en cada push. Si el equipo lo decide, se puede añadir una ejecución semanal:
+#   schedule:
+#     - cron: "0 6 * * 1"
+# Sin claves ni llamadas a LLM (CLAUDE.md §9.2 regla 7): tests/conftest.py bloquea la red en las pruebas.
+name: Validación científica
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  numerica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - run: pip install -r requirements.lock
+      - name: Suite completa con la malla de convergencia dt / dt/2 / dt/4 (DL-09)
+        env:
+          DESVIOLAB_CONVERGENCIA_COMPLETA: "1"
+        run: python -m pytest -o addopts="" -q -rs
+      - name: Manifiesto de los resultados publicados (H-21)
+        run: python scripts/manifiesto_resultados.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manifiesto-resultados
+          path: auditoria/final/manifiesto_resultados.json
+
+  dependencias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: pip-audit sobre las versiones fijadas
+        # Se auditan las dependencias del proyecto fijadas en el lock, no las herramientas de empaquetado del
+        # runner (pip, setuptools), que no se instalan con DesvioLab. El lock empieza con «-e .[…]» (el propio
+        # paquete, que no está en PyPI): esa línea se excluye. Cualquier vulnerabilidad conocida en un pin
+        # del lock hace fallar el paso.
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+          grep -v '^-e' requirements.lock > requisitos_auditoria.txt
+          pip-audit -r requisitos_auditoria.txt --no-deps --disable-pip --progress-spinner off
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12"
+      - name: npm audit (dependencias de producción)
+        working-directory: web/frontend
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high

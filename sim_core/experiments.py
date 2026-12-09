@@ -509,6 +509,36 @@ def calibrar_llm_vs_sustituto(
 # --------------------------------------------------------------------------------------
 
 
+def _valores_replicas(
+    producto: ProductoId,
+    escenario: str,
+    estrategia: str,
+    semilla_base: int,
+    replicas: int,
+    config_extra: dict[str, Any] | None = None,
+    **opciones: Any,
+) -> list[float]:
+    """Valor recuperado (%) de las réplicas 0..n−1 con semilla canónica y las mismas opciones."""
+    return [
+        simular(
+            ConfigCorrida(
+                producto=producto,
+                escenario=escenario,  # type: ignore[arg-type]
+                estrategia=estrategia,  # type: ignore[arg-type]
+                semilla=semilla_base + r,
+                replica=r,
+                **(config_extra or {}),
+            ),
+            **opciones,
+        ).indicadores.valor_recuperado_pct
+        for r in range(replicas)
+    ]
+
+
+def _media3(valores: Sequence[float]) -> float:
+    return round(sum(valores) / len(valores), 3)
+
+
 def analisis_sensibilidad(
     producto: ProductoId = "fresa",
     semilla_base: int = SEMILLA_BASE_DEFAULT,
@@ -517,65 +547,28 @@ def analisis_sensibilidad(
     """Ejecuta un barrido de sensibilidad univariado (OAT) sobre los parámetros clave (A17 y Solicitud 6)."""
     resultados: dict[str, list[dict[str, Any]]] = {}
 
+    def valores(
+        estrategia: str, escenario: str = "D3", config_extra: dict[str, Any] | None = None, **op: Any
+    ):
+        return _valores_replicas(producto, escenario, estrategia, semilla_base, replicas, config_extra, **op)
+
     # 1. Q_d (umbral de decisión) en escenario D3 (bloqueo vial) tanto con Q0 base como con q0 reducido (0.78)
     filas_qd: list[dict[str, Any]] = []
     filas_qd_q0_red: list[dict[str, Any]] = []
     for q_d_val in (0.70, 0.75, 0.80, 0.85):
-        vals_e2_d3 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r
-                ),
-                q_d=q_d_val,
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        vals_e3_d3 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r
-                ),
-                q_d=q_d_val,
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        vals_e2_red = [
-            simular(
-                ConfigCorrida(
-                    producto=producto,
-                    escenario="D3",
-                    estrategia="E2",
-                    semilla=semilla_base + r,
-                    replica=r,
-                    q0=0.78,
-                ),
-                q_d=q_d_val,
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        vals_e3_red = [
-            simular(
-                ConfigCorrida(
-                    producto=producto,
-                    escenario="D3",
-                    estrategia="E3",
-                    semilla=semilla_base + r,
-                    replica=r,
-                    q0=0.78,
-                ),
-                q_d=q_d_val,
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
+        vals_e2_d3 = valores("E2", q_d=q_d_val)
+        vals_e3_d3 = valores("E3", q_d=q_d_val)
+        vals_e2_red = valores("E2", config_extra={"q0": 0.78}, q_d=q_d_val)
+        vals_e3_red = valores("E3", config_extra={"q0": 0.78}, q_d=q_d_val)
         filas_qd.append(
             {
                 "parametro": "Q_d",
                 "escenario": "D3",
                 "valor": q_d_val,
-                "media_valor_e2_pct": round(sum(vals_e2_d3) / len(vals_e2_d3), 3),
-                "media_valor_e3_pct": round(sum(vals_e3_d3) / len(vals_e3_d3), 3),
-                "media_valor_e2_q0_reducido_pct": round(sum(vals_e2_red) / len(vals_e2_red), 3),
-                "media_valor_e3_q0_reducido_pct": round(sum(vals_e3_red) / len(vals_e3_red), 3),
+                "media_valor_e2_pct": _media3(vals_e2_d3),
+                "media_valor_e3_pct": _media3(vals_e3_d3),
+                "media_valor_e2_q0_reducido_pct": _media3(vals_e2_red),
+                "media_valor_e3_q0_reducido_pct": _media3(vals_e3_red),
             }
         )
         filas_qd_q0_red.append(
@@ -584,97 +577,36 @@ def analisis_sensibilidad(
                 "escenario": "D3",
                 "q0": 0.78,
                 "valor": q_d_val,
-                "media_valor_e2_pct": round(sum(vals_e2_red) / len(vals_e2_red), 3),
-                "media_valor_e3_pct": round(sum(vals_e3_red) / len(vals_e3_red), 3),
+                "media_valor_e2_pct": _media3(vals_e2_red),
+                "media_valor_e3_pct": _media3(vals_e3_red),
             }
         )
     resultados["Q_d"] = filas_qd
     resultados["Q_d_q0_reducido"] = filas_qd_q0_red
 
     # 1b. Barrido explícito con q0 reducido en D3
-    filas_q0: list[dict[str, Any]] = []
-    for q0_val in (0.75, 0.80, 0.90, 1.00):
-        vals_e1_q0 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto,
-                    escenario="D3",
-                    estrategia="E1",
-                    semilla=semilla_base + r,
-                    replica=r,
-                    q0=q0_val,
-                )
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        vals_e2_q0 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto,
-                    escenario="D3",
-                    estrategia="E2",
-                    semilla=semilla_base + r,
-                    replica=r,
-                    q0=q0_val,
-                )
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        vals_e3_q0 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto,
-                    escenario="D3",
-                    estrategia="E3",
-                    semilla=semilla_base + r,
-                    replica=r,
-                    q0=q0_val,
-                )
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        filas_q0.append(
-            {
-                "parametro": "q0",
-                "escenario": "D3",
-                "valor": q0_val,
-                "media_valor_e1_pct": round(sum(vals_e1_q0) / len(vals_e1_q0), 3),
-                "media_valor_e2_pct": round(sum(vals_e2_q0) / len(vals_e2_q0), 3),
-                "media_valor_e3_pct": round(sum(vals_e3_q0) / len(vals_e3_q0), 3),
-            }
-        )
-    resultados["q0"] = filas_q0
+    resultados["q0"] = [
+        {
+            "parametro": "q0",
+            "escenario": "D3",
+            "valor": q0_val,
+            "media_valor_e1_pct": _media3(valores("E1", config_extra={"q0": q0_val})),
+            "media_valor_e2_pct": _media3(valores("E2", config_extra={"q0": q0_val})),
+            "media_valor_e3_pct": _media3(valores("E3", config_extra={"q0": q0_val})),
+        }
+        for q0_val in (0.75, 0.80, 0.90, 1.00)
+    ]
 
     # 2. alpha (precio relativo en Pamplona) en D3
-    filas_alpha: list[dict[str, Any]] = []
-    for alpha_val in (0.60, ALPHA, 0.80):
-        vals_e2 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto, escenario="D3", estrategia="E2", semilla=semilla_base + r, replica=r
-                ),
-                alpha=alpha_val,
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        vals_e3 = [
-            simular(
-                ConfigCorrida(
-                    producto=producto, escenario="D3", estrategia="E3", semilla=semilla_base + r, replica=r
-                ),
-                alpha=alpha_val,
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        filas_alpha.append(
-            {
-                "parametro": "alpha",
-                "valor": alpha_val,
-                "media_valor_e2_pct": round(sum(vals_e2) / len(vals_e2), 3),
-                "media_valor_e3_pct": round(sum(vals_e3) / len(vals_e3), 3),
-            }
-        )
-    resultados["alpha"] = filas_alpha
+    resultados["alpha"] = [
+        {
+            "parametro": "alpha",
+            "valor": alpha_val,
+            "media_valor_e2_pct": _media3(valores("E2", alpha=alpha_val)),
+            "media_valor_e3_pct": _media3(valores("E3", alpha=alpha_val)),
+        }
+        for alpha_val in (0.60, ALPHA, 0.80)
+    ]
 
     # 3. tau_H (retardo del operador) en D3 con E3
     filas_tau_h: list[dict[str, Any]] = []
@@ -696,9 +628,7 @@ def analisis_sensibilidad(
             {
                 "parametro": "tau_H",
                 "valor": tau_h_val,
-                "media_valor_e3_pct": round(
-                    sum(c.indicadores.valor_recuperado_pct for c in corridas_th) / len(corridas_th), 3
-                ),
+                "media_valor_e3_pct": _media3([c.indicadores.valor_recuperado_pct for c in corridas_th]),
                 "pct_escalados": round(
                     100.0
                     * sum(1 for c in corridas_th if c.decisiones and c.decisiones[-1].escalado)
@@ -766,29 +696,14 @@ def analisis_sensibilidad(
     resultados["tau_W"] = filas_tau_w
 
     # 7. error_reporte (eps) en D3 con E3
-    filas_eps: list[dict[str, Any]] = []
-    for eps_val in (-0.4, 0.0, 0.4):
-        vals_eps = [
-            simular(
-                ConfigCorrida(
-                    producto=producto,
-                    escenario="D3",
-                    estrategia="E3",
-                    semilla=semilla_base + r,
-                    replica=r,
-                    error_reporte=eps_val,
-                )
-            ).indicadores.valor_recuperado_pct
-            for r in range(replicas)
-        ]
-        filas_eps.append(
-            {
-                "parametro": "error_reporte",
-                "valor": eps_val,
-                "media_valor_e3_pct": round(sum(vals_eps) / len(vals_eps), 3),
-            }
-        )
-    resultados["error_reporte"] = filas_eps
+    resultados["error_reporte"] = [
+        {
+            "parametro": "error_reporte",
+            "valor": eps_val,
+            "media_valor_e3_pct": _media3(valores("E3", config_extra={"error_reporte": eps_val})),
+        }
+        for eps_val in (-0.4, 0.0, 0.4)
+    ]
 
     # 8. dt (paso de integración RK4)
     filas_dt: list[dict[str, Any]] = []
@@ -814,32 +729,18 @@ def analisis_sensibilidad(
 
     # 9. Cinética conocida por las estrategias (CLAUDE.md §7, t34b): E2 y E3 en D3 y D4 deciden con
     # la cinética nominal (por defecto) o con la muestreada del lote (conocimiento perfecto).
-    filas_cin: list[dict[str, Any]] = []
-    for esc_cin in ("D3", "D4"):
-        for est_cin in ("E2", "E3"):
-            for conocer in (False, True):
-                vals_cin = [
-                    simular(
-                        ConfigCorrida(
-                            producto=producto,
-                            escenario=esc_cin,  # type: ignore[arg-type]
-                            estrategia=est_cin,  # type: ignore[arg-type]
-                            semilla=semilla_base + r,
-                            replica=r,
-                        ),
-                        conocer_cinetica=conocer,
-                    ).indicadores.valor_recuperado_pct
-                    for r in range(replicas)
-                ]
-                filas_cin.append(
-                    {
-                        "parametro": "conocer_cinetica",
-                        "valor": conocer,
-                        "escenario": esc_cin,
-                        "estrategia": est_cin,
-                        "media_valor_pct": round(sum(vals_cin) / len(vals_cin), 3),
-                    }
-                )
+    filas_cin = [
+        {
+            "parametro": "conocer_cinetica",
+            "valor": conocer,
+            "escenario": esc_cin,
+            "estrategia": est_cin,
+            "media_valor_pct": _media3(valores(est_cin, esc_cin, conocer_cinetica=conocer)),
+        }
+        for esc_cin in ("D3", "D4")
+        for est_cin in ("E2", "E3")
+        for conocer in (False, True)
+    ]
     resultados["conocer_cinetica"] = filas_cin
 
     return resultados

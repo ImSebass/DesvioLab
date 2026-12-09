@@ -38,15 +38,25 @@ def test_env_ignorado_y_plantilla_versionada() -> None:
     salida = subprocess.run(
         ["git", "check-ignore", ".env"], cwd=raiz, capture_output=True, text=True, check=False
     )
-    assert salida.stdout.strip() == ".env"
+    if (raiz / ".git").exists():
+        assert salida.stdout.strip() == ".env"
+    else:
+        # Copia sin historial (p. ej., el paquete de auditoría): la regla de .gitignore se comprueba directamente
+        assert ".env" in [
+            linea.strip() for linea in (raiz / ".gitignore").read_text(encoding="utf-8").splitlines()
+        ]
     plantilla = (raiz / ".env.example").read_text(encoding="utf-8")
     for variable in (
         "DESVIOLAB_LLM_API_KEY=",
         "DESVIOLAB_LLM_API_URL=",
         "DESVIOLAB_LLM_MODEL=gpt-4o-mini",
-        "DESVIOLAB_PERMITIR_LLM=0",
     ):
         assert variable in plantilla
+    # Bloque C (DL-06): los permisos no se activan desde .env; la plantilla solo los documenta comentados
+    lineas = [linea.strip() for linea in plantilla.splitlines()]
+    assert not any(linea.startswith("DESVIOLAB_PERMITIR_") for linea in lineas)
+    assert "# DESVIOLAB_PERMITIR_LLM=1" in lineas
+    assert "DESVIOLAB_ENTORNO=" in lineas
 
 
 def _lineas(directorio: Path) -> list[dict[str, object]]:
@@ -255,6 +265,7 @@ def test_url_mal_formada_nunca_llega_completa_al_log(
 
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(
         agent_llm.urllib.request, "urlopen", lambda *a, **k: pytest.fail("no debe haber tráfico de red")
     )
@@ -358,6 +369,7 @@ def test_todos_los_puntos_de_log_usan_sanear_url(
         llamadas.append(str(getattr(req, "full_url", "")))
         raise agent_llm.urllib.error.URLError(f"no se pudo conectar con {url}")
 
+    monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", transporte)
     agent_llm.limpiar_cache_llm()
     rec = agent_llm.recomendar_llm(estado, directorio_logs=tmp_path / "fallo", usar_cache=False)

@@ -1,0 +1,21 @@
+
+> test
+> npm --prefix frontend test
+
+
+> desviolab-frontend@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.4 <raiz>/web/frontend
+
+ ✓ src/rutas.test.ts (3 tests) 143ms
+ ✓ src/styles/tokens.test.ts (40 tests) 64ms
+ ✓ src/api/datos.test.ts (17 tests) 105ms
+ ✓ src/dominio.test.ts (9 tests) 33ms
+
+ Test Files  4 passed (4)
+      Tests  69 passed (69)
+   Start at  08:14:28
+   Duration  1.99s (transform 781ms, setup 0ms, collect 1.38s, tests 346ms, environment 2ms, prepare 2.65s)
+

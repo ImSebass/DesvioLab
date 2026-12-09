@@ -103,7 +103,7 @@ Reglas detectadas:
 **Vigente (T-37, `CLAUDE.md` §9.2 regla 10):**
 - Una rama por tarea del backlog con el formato `tNN-descripcion` (número de tarea con dos dígitos y descripción corta en minúsculas, sin tildes y separada por guiones), p. ej. `t02a-run-id-spec`, `t07-endurecer-api`. Si la tarea separa spec y código: `tNNa-…` y `tNNb-…`. El nombre de cada rama figura en `auditoria/BACKLOG_MEJORAS.md`.
 - Mensajes en español, en imperativo y empezando por el ID: `T-02: incluir la semilla en run_id de corridas no canónicas`. El cuerpo explica el porqué y cita los hallazgos (FUN-01).
-- Claude Code crea la rama desde `main`, la integra con `merge --no-ff` cuando la definición de terminado está en verde y borra la rama. Sin remotos ni `push` salvo decisión explícita del equipo.
+- Claude Code crea la rama desde `main`, la integra con `merge --no-ff` cuando la definición de terminado está en verde y borra la rama. Desde T-60 (2026-12-04) el remoto es un repositorio **privado** en GitHub y se hace `push` de `main` tras integrar (`CLAUDE.md` §9.2 regla 10). La web publicada en GitHub Pages es pública aunque el código sea privado (Pages desde un repositorio privado con GitHub Pro).
 - Cambios de contrato con `CONTRACT_VERSION` actualizado en Python y TS en la misma tarea y una nota en `TABLERO.md`.
 - Commits aislados para el formateo masivo (`ruff format`) y para los cambios de finales de línea, separados de los cambios de lógica.
 

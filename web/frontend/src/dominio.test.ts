@@ -47,3 +47,21 @@ describe('vidaRemanente (T-58)', () => {
     expect(vidaRemanente(0.8, 0)).toBe(Infinity);
   });
 });
+
+describe('catálogo generado (H-22)', () => {
+  it('describe los escenarios con los parámetros del catálogo, sin copias en texto', async () => {
+    const { detalleEscenario } = await import('./dominio');
+    expect(detalleEscenario).toEqual({
+      D0: 'Capacidad completa y refrigeración a 4 °C.',
+      D1: 'Capacidad del 60 % durante 12 h en el tramo posterior a Pamplona.',
+      D2: 'Capacidad del 30 % durante 24 h en el tramo posterior a Pamplona.',
+      D3: 'Capacidad cero durante 36 h en el tramo Pamplona–Bucaramanga.',
+      D4: 'La temperatura sube de 4 a 15 °C durante 8 h.',
+    });
+  });
+  it('el catálogo corresponde a la versión del contrato de la web', async () => {
+    const { CONTRATO_CATALOGO } = await import('./catalogo.generado');
+    const { CONTRACT_VERSION } = await import('./types/contracts');
+    expect(CONTRATO_CATALOGO).toBe(CONTRACT_VERSION);
+  });
+});

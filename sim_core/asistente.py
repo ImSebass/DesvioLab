@@ -12,6 +12,7 @@ con una plantilla identificada (`fuente = "plantilla"`, «Modo sin IA»). Las pr
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -30,11 +31,14 @@ from pathlib import Path
 from threading import RLock
 from typing import Any
 
-from sim_core.agent_llm import HOST_GEMINI, URL_INVALIDA, sanear_url
+from sim_core.agent_llm import HOST_GEMINI, URL_INVALIDA, sanear_url, tokens_facturables
+from sim_core.contador_diario import ContadorDiario, ContadorNoDisponible
 from sim_core.contracts import ContratoInvalido, PreguntaSala, RespuestaSala, ResultadoCorrida
 from sim_core.disruptions import muestrear_corrida
+from sim_core.entorno import exigir_salida_permitida
 from sim_core.model import calcular_k, q_est_reporte, q_estimada_en_pamplona
 from sim_core.params import ALPHA, L_KM, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, V0_KMH, obtener_producto
+from sim_core.privacidad import huella, modo_registro_sala, purgar_jsonl, redactar, retencion_dias, seudonimo
 
 VAR_PERMITIR_CHAT = "DESVIOLAB_PERMITIR_CHAT"
 URL_CHAT_DEFAULT = "https://api.openai.com/v1/chat/completions"
@@ -51,6 +55,9 @@ MAX_CARACTERES_RESPUESTA = 1500
 MAX_CARACTERES_SESION_ID = 64
 MAX_ENTRADAS_CACHE = 1000
 MAX_SESIONES = 10_000
+# DL-05 (H-02): tope global de preguntas al proveedor por día UTC, además del cupo por sesión
+MAX_PREGUNTAS_DIA_DEFAULT = 300
+AVISO_RECORTE = " … (respuesta recortada por el límite de longitud)"
 PASO_HISTORIAL_H = 3.0
 TIMEOUT_CHAT_S = 20
 
@@ -97,6 +104,19 @@ def max_preguntas_sesion() -> int:
         return max(0, int(valor)) if valor else MAX_PREGUNTAS_SESION_DEFAULT
     except ValueError:
         return MAX_PREGUNTAS_SESION_DEFAULT
+
+
+def max_preguntas_dia() -> int:
+    valor = os.environ.get("DESVIOLAB_CHAT_MAX_DIA", "").strip()
+    try:
+        return max(0, int(valor)) if valor else MAX_PREGUNTAS_DIA_DEFAULT
+    except ValueError:
+        return MAX_PREGUNTAS_DIA_DEFAULT
+
+
+def lote_opaco(run_id: str) -> str:
+    """I1: identidad del lote para el proveedor sin la semilla ni las sobrescrituras del run_id."""
+    return "lote-" + hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:10]
 
 
 def es_host_gemini(url: str) -> bool:
@@ -154,6 +174,10 @@ def construir_contexto_sala(
         # justo antes del borde. La capacidad observada ya muestra la disrupción, así que el reporte vigente
         # es el de un instante después (el mismo que recibió el agente).
         reporte = perfil.obtener_reporte_via(t + 1e-5)
+    elif reporte.cierre_reportado and punto.c >= 1.0 and not perfil.escenario.es_falla_frio:
+        # I11 (Codex lote 5): simétrico al inicio. En el punto del evento de fin la vía ya se observa
+        # reabierta (c = 1); el reporte vigente es el del régimen observado, no el del cierre anterior.
+        reporte = perfil.obtener_reporte_via(t + 1e-5)
     k_nom = calcular_k(punto.temp_c, nominal)
     a_e = int(punto.x_km >= L_KM)
     q_rep = (
@@ -188,7 +212,7 @@ def construir_contexto_sala(
             proximo = math.floor(p.t_h / PASO_HISTORIAL_H + 1e-9) * PASO_HISTORIAL_H + PASO_HISTORIAL_H
 
     return {
-        "lote": corrida.run_id,
+        "lote": lote_opaco(corrida.run_id),
         "producto": nominal.nombre,
         "estrategia": cfg.estrategia,
         "instante_h": _r(t, 3),
@@ -239,7 +263,7 @@ def construir_contexto_sala(
                 "justificacion": r.justificacion,
             }
             for r in corrida.recomendaciones
-            if r.t_h is not None and r.t_h <= t + 1e-6
+            if r.t_h is not None and r.t_h <= t + 1e-9
         ],
         "decisiones": [
             {
@@ -343,10 +367,6 @@ def respuesta_plantilla(contexto: dict[str, Any], pregunta: str) -> str:
 # --------------------------------------------------------------------------------------
 
 
-def _entero_o_none(valor: Any) -> int | None:
-    return int(valor) if isinstance(valor, int) and not isinstance(valor, bool) else None
-
-
 def llamar_chat_openai_compatible(
     mensajes: list[dict[str, str]], modelo: str, temperatura: float, max_tokens: int
 ) -> RespuestaProveedor:
@@ -367,14 +387,23 @@ def llamar_chat_openai_compatible(
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {clave}"},
         method="POST",
     )
+    exigir_salida_permitida(sanear_url(url))
     with urllib.request.urlopen(req, timeout=TIMEOUT_CHAT_S) as resp:
         datos = json.loads(resp.read().decode("utf-8"))
-    uso = datos.get("usage") or {}
+    # I3 (Codex lote 5): validar la estructura antes de leerla; una forma inesperada es un ValueError
+    eleccion = datos.get("choices") if isinstance(datos, dict) else None
+    if not isinstance(eleccion, list) or not eleccion or not isinstance(eleccion[0], dict):
+        raise ValueError("respuesta del proveedor sin 'choices' válidos")
+    mensaje = eleccion[0].get("message")
+    if not isinstance(mensaje, dict):
+        raise ValueError("respuesta del proveedor sin 'message'")
+    # I7: la salida facturable incluye el razonamiento (total − entrada), como en el agente de decisión
+    entrada, salida = tokens_facturables(datos.get("usage"))
     return RespuestaProveedor(
-        texto=str(datos["choices"][0]["message"]["content"] or ""),
-        tokens_entrada=_entero_o_none(uso.get("prompt_tokens")),
-        tokens_salida=_entero_o_none(uso.get("completion_tokens")),
-        motivo_fin=str(datos["choices"][0].get("finish_reason") or "") or None,
+        texto=str(mensaje.get("content") or ""),
+        tokens_entrada=entrada,
+        tokens_salida=salida,
+        motivo_fin=str(eleccion[0].get("finish_reason") or "") or None,
     )
 
 
@@ -395,6 +424,7 @@ class AsistenteSala:
         permitir: bool | None = None,
         modelo: str | None = None,
         max_preguntas: int | None = None,
+        contador_dia: ContadorDiario | None = None,
     ) -> None:
         self._cliente = cliente
         self._cliente_id = cliente_id.strip() if cliente_id and cliente_id.strip() else None
@@ -405,6 +435,12 @@ class AsistenteSala:
         self._candado = RLock()
         self._cache: OrderedDict[str, tuple[str, str]] = OrderedDict()
         self._usadas: OrderedDict[str, int] = OrderedDict()
+        # rc.3 (AI-09): tope diario persistente y compartido entre procesos (falla cerrada)
+        self._contador_dia = contador_dia or ContadorDiario("chat_sala")
+        dias = retencion_dias()
+        if dias is not None:
+            with contextlib.suppress(OSError):
+                purgar_jsonl(self._directorio_logs / "conversaciones.jsonl", dias)
 
     # Configuración efectiva (las variables de entorno se leen en cada pregunta)
     def _permitido(self) -> bool:
@@ -495,23 +531,41 @@ class AsistenteSala:
                     tokens=(0, 0),
                 )
 
-        # Reserva del cupo antes de llamar (se devuelve si el proveedor falla)
+        # Reserva antes de llamar. El cupo de la sesión se devuelve si el proveedor falla; el diario no
+        # (opción conservadora: cada intento al proveedor cuenta, RC3-06). El contador diario se reserva
+        # fuera del candado del proceso para que un disco lento no bloquee las demás preguntas.
         with self._candado:
             if self._usadas.get(sesion, 0) >= self._limite():
-                reservado = False
+                reservada = False
             else:
+                reservada = True
                 self._usadas[sesion] = self._usadas.get(sesion, 0) + 1
                 self._usadas.move_to_end(sesion)
                 while len(self._usadas) > MAX_SESIONES:
                     self._usadas.popitem(last=False)
-                reservado = True
-        if not reservado:
+        if not reservada:
             return plantilla("limite_sesion", cliente_log)
+
+        def devolver_cupo() -> None:
+            with self._candado:
+                self._usadas[sesion] = max(0, self._usadas.get(sesion, 1) - 1)
+
+        motivo_reserva: str | None = None
+        try:
+            if not self._contador_dia.reservar(max_preguntas_dia()):
+                motivo_reserva = "limite_global"
+        except ContadorNoDisponible:
+            motivo_reserva = "contador_no_disponible"
+        if motivo_reserva is not None:
+            devolver_cupo()
+            return plantilla(motivo_reserva, cliente_log)
 
         try:
             respuesta = llamar(
                 construir_mensajes(contexto, texto), modelo, TEMPERATURA_CHAT, MAX_TOKENS_RESPUESTA
             )
+            if not isinstance(respuesta, RespuestaProveedor) or not isinstance(respuesta.texto, str):
+                raise TypeError("el cliente de chat no devolvió una RespuestaProveedor")
             contenido = respuesta.texto.strip()
             if not contenido:
                 raise ValueError("respuesta vacía del proveedor")
@@ -523,17 +577,24 @@ class AsistenteSala:
             KeyError,
             IndexError,
             TypeError,
+            AttributeError,
             RuntimeError,
         ):
             # Errores esperables de red, de formato o de configuración: respaldo identificado, sin cupo gastado.
-            with self._candado:
-                self._usadas[sesion] = max(0, self._usadas.get(sesion, 1) - 1)
+            devolver_cupo()
             return plantilla("error_proveedor", cliente_log)
+        except BaseException:
+            # I3: cualquier otra salida también devuelve la reserva antes de propagarse
+            devolver_cupo()
+            raise
 
+        # DL-06 (I4): la respuesta literal del proveedor no lleva credenciales a la web ni al registro
+        contenido = redactar(contenido) or ""
+        recortada = respuesta.motivo_fin == "length" or len(contenido) > MAX_CARACTERES_RESPUESTA
         contenido = contenido[:MAX_CARACTERES_RESPUESTA]
-        if respuesta.motivo_fin == "length":
-            # T-49: Gemini corta la respuesta al llegar a max_tokens (finish_reason = "length"); se avisa.
-            contenido += " … (respuesta recortada por el límite de longitud)"
+        if recortada:
+            # T-49 y M1: aviso tanto si corta el proveedor (finish_reason = "length") como si corta la Sala.
+            contenido += AVISO_RECORTE
         if clave_cache is not None:
             with self._candado:
                 self._cache[clave_cache] = (contenido, modelo)
@@ -575,15 +636,23 @@ class AsistenteSala:
         motivo_fin: str | None = None,
     ) -> RespuestaSala:
         latencia_ms = round((time.perf_counter() - inicio) * 1000.0, 1)
+        # DL-06 (H-04): por defecto el registro no guarda texto literal (solo huella y longitud) y la sesión
+        # va seudonimizada. Con DESVIOLAB_SALA_REGISTRO=investigacion guarda el texto, siempre redactado.
+        literal = modo_registro_sala() == "investigacion"
+        texto_pregunta = pregunta.pregunta.strip()
         self._registrar(
             {
                 "timestamp": datetime.now(UTC).isoformat(),
+                "modo_registro": "investigacion" if literal else "minimo",
                 "run_id": corrida.run_id,
                 "ciclo": ciclo,
                 "t_h": contexto["instante_h"],
-                "sesion_id": pregunta.sesion_id.strip(),
-                "pregunta": pregunta.pregunta.strip(),
-                "respuesta": texto_respuesta,
+                "sesion_id": seudonimo(pregunta.sesion_id.strip()),
+                "pregunta": redactar(texto_pregunta) if literal else None,
+                "pregunta_sha256": huella(texto_pregunta),
+                "pregunta_caracteres": len(texto_pregunta),
+                "respuesta": redactar(texto_respuesta) if literal else None,
+                "respuesta_sha256": huella(texto_respuesta),
                 "fuente": fuente,
                 "motivo_plantilla": motivo,
                 "modelo": modelo,

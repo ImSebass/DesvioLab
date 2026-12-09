@@ -1,4 +1,6 @@
 :root {
+  /* Paleta original (anterior a DL-16). Ajuste mínimo de contraste en rc.4 (WCAG 1.4.3 y 1.4.11): --text-muted,
+     --e1, --e2r, --e3 y --route-divert se oscurecen entre un 1 % y un 15 % sin cambiar el tono (tokens.test.ts). */
   color-scheme: light;
   --bg: linear-gradient(160deg, #dceef2 0%, #e6e4f6 55%, #d9d3f3 100%);
   --bg-grid: rgba(255,255,255,.35);
@@ -9,7 +11,7 @@
   --border: rgba(255,255,255,.7);
   --divider: #e4e7ef;
   --text: #1e2230;
-  --text-muted: #565e73;
+  --text-muted: #555d72;
   --text-on-band: #fff;
   --map-bg: #e8ece3;
   --map-land: #dce5d7;
@@ -22,17 +24,17 @@
   --on-brand: #fff;
   --route-normal: #2f5bea;
   --route-disrupted: #d7262e;
-  --route-divert: #1fa64a;
+  --route-divert: #1ea148;
   --cold-fail: #f08c2e;
   --ok: #1fa64a;
   --bad: #d7262e;
   --ok-text: #137136;
   --bad-text: #b11c23;
   --threshold: #6b7186;
-  --e1: #8a90a6;
+  --e1: #878ca2;
   --e2: #7b6cf0;
-  --e2r: #d97706;
-  --e3: #2bb5c9;
+  --e2r: #d47406;
+  --e3: #259aab;
   --inventario: #9aa6ee;
   --entregado: #2bb5c9;
   --rescatado: #f4e27a;

@@ -43,11 +43,14 @@ from sim_core.contracts import a_json  # noqa: E402
 from sim_core.experiments import construir_estados_calibracion_estratificados  # noqa: E402
 from sim_core.export import escribir_texto  # noqa: E402
 from sim_core.params import SEMILLA_BASE_DEFAULT  # noqa: E402
+from sim_core.presupuesto import (  # noqa: E402
+    PresupuestoLLM,
+    cota_salida_verificada,
+    numero_finito_no_negativo,
+)
+from sim_core.privacidad import redactar  # noqa: E402
 
 SALIDA = RAIZ / "docs" / "04_resultados_articulo" / "datos" / "calibracion_llm_real.json"
-# T-51: cota por llamada para el freno de costo en ejecución (modelos con razonamiento).
-TOKENS_ENTRADA_MAX_LLAMADA = 1_500
-TOKENS_SALIDA_MAX_LLAMADA = 8_000
 CRITERIO_ACUERDO = 0.80
 # SUPUESTO para la estimación: ≈ 4 caracteres por token y ≈ 250 tokens de salida por respuesta
 # (JSON de 5 campos con una justificación ≤ 600 caracteres); en el peor caso, un reintento por estado.
@@ -85,20 +88,58 @@ def kappa_cohen(pares: list[tuple[str, str]]) -> float | None:
     return None if math.isclose(p_e, 1.0) else (p_o - p_e) / (1 - p_e)
 
 
-def _ultima_linea_log() -> dict:
-    ruta = agent_llm.RUTA_LOGS_DEFAULT / "interacciones.jsonl"
+def _numero(nombre: str):
+    """Tipo de argparse: número finito y no negativo (B2: precios y topes no finitos se rechazan)."""
+
+    def convertir(texto: str) -> float:
+        try:
+            return numero_finito_no_negativo(float(texto), nombre)
+        except ValueError as exc:
+            raise argparse.ArgumentTypeError(str(exc)) from exc
+
+    return convertir
+
+
+def _reservar_destino(destino: Path) -> Path | None:
+    """I6: reserva exclusiva del resumen ANTES de gastar (archivo de bloqueo creado con O_EXCL)."""
+    if destino.exists():
+        return None
+    bloqueo = destino.with_name(destino.name + ".lock")
+    bloqueo.parent.mkdir(parents=True, exist_ok=True)
     try:
-        return json.loads(ruta.read_text(encoding="utf-8").splitlines()[-1])
-    except (OSError, IndexError, json.JSONDecodeError):
-        return {}
+        fd = os.open(bloqueo, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return None
+    os.write(fd, f"{os.getpid()} {datetime.now(UTC).isoformat()}\n".encode())
+    os.close(fd)
+    return bloqueo
+
+
+def _publicar_sin_sustituir(destino: Path, texto: str) -> bool:
+    """Escribe en un temporal y lo enlaza al destino; falla si el destino ya existe (sin sobrescritura)."""
+    temporal = destino.with_name(destino.name + f".{os.getpid()}.tmp")
+    escribir_texto(temporal, texto)
+    try:
+        os.link(temporal, destino)
+    except FileExistsError:
+        return False
+    finally:
+        temporal.unlink(missing_ok=True)
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ejecutar", action="store_true", help="llama al proveedor real (requiere autorización)")
-    p.add_argument("--precio-entrada", type=float, default=0.15, help="USD por millón de tokens de entrada")
-    p.add_argument("--precio-salida", type=float, default=0.60, help="USD por millón de tokens de salida")
-    p.add_argument("--tope-usd", type=float, default=0.50, help="no ejecuta si la estimación lo supera")
+    p.add_argument(
+        "--precio-entrada", type=_numero("precio_entrada"), default=0.15, help="USD por millón (entrada)"
+    )
+    p.add_argument(
+        "--precio-salida", type=_numero("precio_salida"), default=0.60, help="USD por millón (salida)"
+    )
+    p.add_argument(
+        "--tope-usd", type=_numero("tope_usd"), default=0.50, help="no ejecuta si el peor caso lo supera"
+    )
     p.add_argument(
         "--tokens-salida",
         type=int,
@@ -106,10 +147,10 @@ def main(argv: list[str] | None = None) -> int:
         help="tokens de salida supuestos por respuesta para la estimación (incluye razonamiento)",
     )
     p.add_argument("--salida", type=Path, default=SALIDA, help="JSON de resumen (no se sobrescribe)")
-    p.add_argument(
-        "--cop-por-usd", type=float, default=None, help="tasa de cambio para mostrar el costo en COP"
-    )
+    p.add_argument("--cop-por-usd", type=_numero("cop_por_usd"), default=None, help="tasa para mostrar COP")
     args = p.parse_args(argv)
+    if args.tokens_salida <= 0:
+        p.error("--tokens-salida debe ser positivo")
 
     estados = construir_estados_calibracion_estratificados(
         producto="fresa", semilla_base=SEMILLA_BASE_DEFAULT
@@ -118,21 +159,37 @@ def main(argv: list[str] | None = None) -> int:
     salida_json = args.salida if args.salida.is_absolute() else RAIZ / args.salida
     modelo = os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
     url = os.environ.get("DESVIOLAB_LLM_API_URL") or "https://api.openai.com/v1/chat/completions"
+    # B2: el peor caso de cada llamada usa el límite de salida que se ENVÍA en la petición
+    max_salida = agent_llm.max_tokens_salida_llm()
+    max_entrada = max(
+        math.ceil(len((PROMPT_SISTEMA_AGENTE + a_json(e)).encode("utf-8")) * 1.1) + 300 for e in estados
+    )
+    peor_caso_total = (
+        2 * len(estados) * (max_entrada * args.precio_entrada + max_salida * args.precio_salida) / 1e6
+    )
     print(f"Modelo: {modelo} · endpoint: {sanear_url(url)}")
     print(
         f"Estimación: {est['estados']} estados, ≈ {est['tokens_entrada']} tokens de entrada y "
         f"{est['tokens_salida']} de salida → USD {est['costo_usd']:.4f} "
         f"(USD {est['costo_usd_con_reintentos']:.4f} si todos reintentan); tope USD {args.tope_usd:.2f}"
     )
+    print(
+        f"Peor caso autorizado: {2 * len(estados)} llamadas × ({max_entrada} entrada + {max_salida} salida) "
+        f"→ USD {peor_caso_total:.4f}"
+    )
     if args.cop_por_usd:
-        print(f"           ≈ COP {est['costo_usd_con_reintentos'] * args.cop_por_usd:,.0f} en el peor caso")
+        print(f"           ≈ COP {peor_caso_total * args.cop_por_usd:,.0f} en el peor caso")
 
     if not args.ejecutar:
         print("Sin --ejecutar: no se llamó a ningún proveedor.")
         return 0
-    if est["costo_usd_con_reintentos"] > args.tope_usd:
-        print("Detenido: la estimación supera el tope de costo.", file=sys.stderr)
-        return 3
+    if not cota_salida_verificada(url):
+        print(
+            "Bloqueado: el proveedor no documenta que el límite de salida incluya el razonamiento, así que el "
+            "costo de una llamada no tiene cota efectiva (CLAUDE.md §6, DL-05).",
+            file=sys.stderr,
+        )
+        return 6
     if os.environ.get("DESVIOLAB_PERMITIR_LLM", "").strip() != "1":
         print("Bloqueado: hace falta DESVIOLAB_PERMITIR_LLM=1.", file=sys.stderr)
         return 2
@@ -140,35 +197,48 @@ def main(argv: list[str] | None = None) -> int:
         print("Falta la clave DESVIOLAB_LLM_API_KEY (u OPENAI_API_KEY).", file=sys.stderr)
         return 2
 
-    if salida_json.exists():
-        print(f"Detenido: {salida_json.name} ya existe y no se sobrescribe.", file=sys.stderr)
+    bloqueo = _reservar_destino(salida_json)
+    if bloqueo is None:
+        print(f"Detenido: {salida_json.name} ya existe o está reservado; no se sobrescribe.", file=sys.stderr)
         return 3
+    try:
+        return _ejecutar(args, estados, est, salida_json, modelo, url, max_entrada, max_salida)
+    finally:
+        bloqueo.unlink(missing_ok=True)
+
+
+def _ejecutar(args, estados, est, salida_json, modelo, url, max_entrada, max_salida) -> int:
+    presupuesto = PresupuestoLLM(
+        tope_usd=args.tope_usd,
+        precio_entrada_usd_millon=args.precio_entrada,
+        precio_salida_usd_millon=args.precio_salida,
+        max_tokens_entrada=max_entrada,
+        max_tokens_salida=max_salida,
+    )
     agent_llm.limpiar_cache_llm()
     inicio = datetime.now(UTC)
-    uso0 = dict(agent_llm.USO_TOKENS)
     filas = []
-    cota_llamada = (
-        TOKENS_ENTRADA_MAX_LLAMADA * args.precio_entrada + TOKENS_SALIDA_MAX_LLAMADA * args.precio_salida
-    ) / 1e6
-
-    def gastado() -> float:
-        return (
-            (agent_llm.USO_TOKENS["entrada"] - uso0["entrada"]) * args.precio_entrada
-            + (agent_llm.USO_TOKENS["salida"] - uso0["salida"]) * args.precio_salida
-        ) / 1e6
-
     for i, estado in enumerate(estados):
-        # Freno en ejecución: cada caso puede hacer hasta 2 llamadas; no se empieza si podría pasar el tope.
-        if gastado() + 2 * cota_llamada > args.tope_usd:
-            print(f"Detenido antes del caso {i}: gastado USD {gastado():.4f}; el tope es USD {args.tope_usd:.2f}.",
-                  file=sys.stderr)  # fmt: skip
-            return 5
         sust = recomendar_sustituto(estado)
-        real = recomendar_llm(estado, semilla=SEMILLA_BASE_DEFAULT + i, usar_cache=False)
-        log = _ultima_linea_log()
-        errores = " | ".join(log.get("errores") or [])
-        if real.fuente != "llm" and ERRORES_DE_CUENTA.search(errores):
-            print(f"Detenido en el caso {i}: el proveedor rechazó la petición ({errores}).", file=sys.stderr)
+        detalle: dict = {}
+        # Cada intento reserva su peor caso antes de enviarse (sim_core/presupuesto.py)
+        real = recomendar_llm(
+            estado,
+            semilla=SEMILLA_BASE_DEFAULT + i,
+            usar_cache=False,
+            presupuesto=presupuesto,
+            detalle=detalle,
+        )
+        errores_caso = detalle.get("errores") or []
+        texto_errores = " | ".join(errores_caso)
+        if real.fuente != "llm" and any(e.startswith("PresupuestoAgotado") for e in errores_caso):
+            print(f"Detenido en el caso {i}: {texto_errores}", file=sys.stderr)
+            return 5
+        if real.fuente != "llm" and ERRORES_DE_CUENTA.search(texto_errores):
+            print(
+                f"Detenido en el caso {i}: el proveedor rechazó la petición ({texto_errores}).",
+                file=sys.stderr,
+            )
             return 4
         filas.append(
             {
@@ -184,12 +254,13 @@ def main(argv: list[str] | None = None) -> int:
                 "accion_llm": real.accion,
                 "ve_continuar_llm": real.valor_esperado_continuar,
                 "ve_desviar_llm": real.valor_esperado_desviar,
-                "justificacion_llm": real.justificacion,
+                "justificacion_llm": redactar(real.justificacion),
                 "fuente_llm": real.fuente,  # "sustituto" = el LLM falló dos veces y se usó el respaldo
-                "intentos": log.get("intentos"),
-                "errores": log.get("errores") or [],
-                "tokens_entrada": log.get("tokens_entrada"),
-                "tokens_salida": log.get("tokens_salida"),
+                "intentos": detalle.get("intentos"),
+                "errores": errores_caso,
+                "llamadas": detalle.get("llamadas") or [],
+                "tokens_entrada": detalle.get("tokens_entrada"),
+                "tokens_salida": detalle.get("tokens_salida"),
                 "acuerdo": sust.accion == real.accion and real.fuente == "llm",
                 "error_ve_continuar": round(
                     abs(sust.valor_esperado_continuar - real.valor_esperado_continuar), 6
@@ -202,10 +273,9 @@ def main(argv: list[str] | None = None) -> int:
             f"  caso {i:2d} {filas[-1]['estrato']:<16} sustituto {sust.accion:<9} {marca} LLM {real.accion} ({real.fuente})"
         )
 
-    tokens_entrada = agent_llm.USO_TOKENS["entrada"] - uso0["entrada"]
-    tokens_salida = agent_llm.USO_TOKENS["salida"] - uso0["salida"]
-    llamadas = agent_llm.USO_TOKENS["llamadas"] - uso0["llamadas"]
-    costo = (tokens_entrada * args.precio_entrada + tokens_salida * args.precio_salida) / 1e6
+    llamadas = [x for f in filas for x in f["llamadas"]]
+    tokens_entrada = sum(x["tokens_entrada"] or 0 for x in llamadas)
+    tokens_salida = sum(x["tokens_salida"] or 0 for x in llamadas)
     validas = [f for f in filas if f["fuente_llm"] == "llm"]
     acuerdos = sum(f["acuerdo"] for f in filas)
     kappa = kappa_cohen([(f["accion_sustituto"], f["accion_llm"]) for f in validas])
@@ -216,6 +286,7 @@ def main(argv: list[str] | None = None) -> int:
         "cliente": "openai",
         "temperatura": 0.0,
         "timeout_s": agent_llm._timeout_llm_s(),
+        "max_tokens_salida_por_llamada": max_salida,
         "casos": len(filas),
         "respuestas_validas_llm": len(validas),
         "respaldos_al_sustituto": len(filas) - len(validas),
@@ -224,21 +295,28 @@ def main(argv: list[str] | None = None) -> int:
         "kappa_cohen": None if kappa is None else round(kappa, 4),
         "criterio_acuerdo": CRITERIO_ACUERDO,
         "criterio_cumplido": acuerdos / len(filas) >= CRITERIO_ACUERDO,
-        "llamadas_http": llamadas,
+        "llamadas_http": len(llamadas),
+        "llamadas_sin_uso_informado": sum(x["tokens_entrada"] is None for x in llamadas),
         "tokens_entrada": tokens_entrada,
         "tokens_salida": tokens_salida,
         "precio_usd_por_millon": {"entrada": args.precio_entrada, "salida": args.precio_salida},
-        "costo_usd_segun_precios": round(costo, 6),
+        "costo_usd_cargado_conservador": round(presupuesto.gastado_usd, 6),
+        "excesos_sobre_reserva": presupuesto.excesos,
         "estimacion_previa": est,
         "comparaciones": filas,
     }
-    escribir_texto(salida_json, json.dumps(resumen, ensure_ascii=False, indent=2) + "\n")
+    if not _publicar_sin_sustituir(salida_json, json.dumps(resumen, ensure_ascii=False, indent=2) + "\n"):
+        print(
+            f"Detenido: {salida_json.name} apareció durante la ejecución; no se sobrescribió.",
+            file=sys.stderr,
+        )
+        return 3
     print(
         f"Acuerdo {acuerdos}/{len(filas)} ({100 * acuerdos / len(filas):.0f} %); κ = {resumen['kappa_cohen']}; "
-        f"respaldos: {resumen['respaldos_al_sustituto']}; {llamadas} llamadas, {tokens_entrada} + {tokens_salida} "
-        f"tokens → USD {costo:.5f}"
+        f"respaldos: {resumen['respaldos_al_sustituto']}; {len(llamadas)} llamadas, {tokens_entrada} + "
+        f"{tokens_salida} tokens → USD {presupuesto.gastado_usd:.5f} (cargo conservador)"
     )
-    print(f"Resumen: {salida_json.relative_to(RAIZ)}")
+    print(f"Resumen: {salida_json}")
     return 0
 
 

@@ -1,0 +1,856 @@
+[
+  {
+    "vista": "panel",
+    "ancho": 320,
+    "tema": "light",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 286,
+      "dibujo": 286
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 320,
+    "tema": "light",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 286,
+      "dibujo": 286
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 320,
+    "tema": "light",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 320,
+    "tema": "light",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 320,
+    "tema": "light",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 360,
+    "tema": "light",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 326,
+      "dibujo": 326
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 360,
+    "tema": "light",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 326,
+      "dibujo": 326
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 360,
+    "tema": "light",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 360,
+    "tema": "light",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 360,
+    "tema": "light",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 390,
+    "tema": "light",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 356,
+      "dibujo": 356
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 390,
+    "tema": "light",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 356,
+      "dibujo": 356
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 390,
+    "tema": "light",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 390,
+    "tema": "light",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 390,
+    "tema": "light",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 768,
+    "tema": "light",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 381,
+      "dibujo": 381
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 768,
+    "tema": "light",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 365,
+      "dibujo": 365
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 768,
+    "tema": "light",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 768,
+    "tema": "light",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 768,
+    "tema": "light",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 1024,
+    "tema": "light",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 561,
+      "dibujo": 561
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 1024,
+    "tema": "light",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 526,
+      "dibujo": 526
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 1024,
+    "tema": "light",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 1024,
+    "tema": "light",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 1024,
+    "tema": "light",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 1440,
+    "tema": "light",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 719,
+      "dibujo": 719
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 1440,
+    "tema": "light",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 692,
+      "dibujo": 692
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 1440,
+    "tema": "light",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 1440,
+    "tema": "light",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 1440,
+    "tema": "light",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 1920,
+    "tema": "light",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 882,
+      "dibujo": 882
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 1920,
+    "tema": "light",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 850,
+      "dibujo": 850
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 1920,
+    "tema": "light",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 1920,
+    "tema": "light",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 1920,
+    "tema": "light",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 320,
+    "tema": "dark",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 286,
+      "dibujo": 286
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 320,
+    "tema": "dark",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 286,
+      "dibujo": 286
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 320,
+    "tema": "dark",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 320,
+    "tema": "dark",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 320,
+    "tema": "dark",
+    "ok": true,
+    "W": 320,
+    "scrollW": 320,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 360,
+    "tema": "dark",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 326,
+      "dibujo": 326
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 360,
+    "tema": "dark",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 326,
+      "dibujo": 326
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 360,
+    "tema": "dark",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 360,
+    "tema": "dark",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 360,
+    "tema": "dark",
+    "ok": true,
+    "W": 360,
+    "scrollW": 360,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 390,
+    "tema": "dark",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 356,
+      "dibujo": 356
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 390,
+    "tema": "dark",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 356,
+      "dibujo": 356
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 390,
+    "tema": "dark",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 390,
+    "tema": "dark",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 390,
+    "tema": "dark",
+    "ok": true,
+    "W": 390,
+    "scrollW": 390,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 768,
+    "tema": "dark",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 381,
+      "dibujo": 381
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 768,
+    "tema": "dark",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 365,
+      "dibujo": 365
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 768,
+    "tema": "dark",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 768,
+    "tema": "dark",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 768,
+    "tema": "dark",
+    "ok": true,
+    "W": 768,
+    "scrollW": 768,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 1024,
+    "tema": "dark",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 563,
+      "dibujo": 563
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 1024,
+    "tema": "dark",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 526,
+      "dibujo": 526
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 1024,
+    "tema": "dark",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 1024,
+    "tema": "dark",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 1024,
+    "tema": "dark",
+    "ok": true,
+    "W": 1024,
+    "scrollW": 1024,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 1440,
+    "tema": "dark",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 730,
+      "dibujo": 730
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 1440,
+    "tema": "dark",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 700,
+      "dibujo": 700
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 1440,
+    "tema": "dark",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 1440,
+    "tema": "dark",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 1440,
+    "tema": "dark",
+    "ok": true,
+    "W": 1440,
+    "scrollW": 1440,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "panel",
+    "ancho": 1920,
+    "tema": "dark",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 893,
+      "dibujo": 893
+    },
+    "errores": []
+  },
+  {
+    "vista": "seguimiento",
+    "ancho": 1920,
+    "tema": "dark",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": {
+      "lienzo": 858,
+      "dibujo": 858
+    },
+    "errores": []
+  },
+  {
+    "vista": "experimentos",
+    "ancho": 1920,
+    "tema": "dark",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "sala",
+    "ancho": 1920,
+    "tema": "dark",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  },
+  {
+    "vista": "modelo",
+    "ancho": 1920,
+    "tema": "dark",
+    "ok": true,
+    "W": 1920,
+    "scrollW": 1920,
+    "fuera": [],
+    "mapa": null,
+    "errores": []
+  }
+]

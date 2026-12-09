@@ -1,0 +1,48 @@
+▶ S-01: Sala sin la API: plantillas locales «Modo sin IA» y sin botones de decisión
+  S-01: PASA
+▶ S-15: Validación de contrato: la web rechaza una versión mayor incompatible y datos malformados
+  S-15: PASA
+▶ S-16: Exportación científica: Experimentos lee web/public/data y muestra las medias exactas
+  S-16: PASA
+▶ S-02: API activa con chat bloqueado: sesión emitida, plantilla del backend y contrato 1.8.0
+  S-02: PASA
+▶ S-07: Rechazo «statu quo» en la Sala (fresa recomienda continuar; pollo recomienda desviar)
+  S-07: PASA
+▶ S-08: Aislamiento de sesiones: dos contextos de navegador sobre el mismo run_id
+  S-08: PASA
+▶ S-09: Decisiones concurrentes: misma sesión, sesiones distintas y doble clic en la Sala
+  S-09: PASA
+▶ S-10: Idempotencia de una decisión repetida
+  S-10: PASA
+▶ S-12: Escalamiento decidido por el servidor (a < 10 km antes de Pamplona; las 2 h, en S-22)
+  S-12: PASA
+▶ S-13: Navegación por las 5 vistas con la barra superior (y atrás del navegador)
+  S-13: PASA
+▶ S-21: Fuentes Barlow servidas por el propio sitio y con los caracteres del español
+  S-21: PASA
+▶ S-14: Responsivo a 390 px (móvil): sin desbordamiento horizontal en las 5 vistas
+  S-14: PASA
+▶ S-16b: Exportación científica con la API: «Simulador en vivo» y mismas medias
+  S-16b: PASA
+▶ S-11: Sesión inválida o caducada: 401 en la API y recuperación en la Sala tras reiniciar el servidor
+  S-11: PASA
+▶ S-03: Chat con el servidor local compatible con OpenAI: «IA, modelo» y caché
+  S-03: PASA
+▶ S-05: Contexto temporal del asistente: nunca datos futuros ni la duración real; avanza con las decisiones
+  S-05: PASA
+▶ S-06: Pregunta fuera de tema e intento de inyección
+  S-06: PASA
+▶ S-17: Fallo del proveedor (HTTP 500): plantilla con motivo, cupo devuelto y recuperación
+  S-17: PASA
+▶ S-04: Límite de preguntas por sesión del servidor (2): la conversación nueva no renueva el cupo; recargar sí
+  S-04: PASA
+▶ S-18: DESVIOLAB_ENTORNO=pruebas bloquea la salida al proveedor aunque haya clave y permiso; máximo de sesiones por cliente
+  S-18: PASA
+▶ S-20: Límites de la API: 413 por cuerpo grande y 429 con Retry-After (también visible en la Sala)
+  S-20: PASA
+▶ S-22: Autoridad temporal: el servidor registra el instante de la decisión con su propio reloj
+  S-22: PASA
+  S-19: PASA {}
+
+Resultados en <raiz>\web\frontend\e2e\reportes\resultados_dl_final.json
+Pasan 23/23; fallan: ninguno

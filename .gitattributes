@@ -25,3 +25,6 @@
 *.woff  binary
 *.woff2 binary
 *.ttf   binary
+
+# Fuentes de terceros: se redistribuyen sin modificar (SHA256SUMS), sin conversión de finales de línea
+web/frontend/src/assets/fuentes/** -text

@@ -1,27 +1,13 @@
 import type { ConfigCorrida, EscenarioId, EstadoLote, EstrategiaId, Evento, ProductoId, PuntoSerie, ResultadoCorrida } from './types/contracts';
 
-// Constantes de la ruta: espejo de sim_core/params.py (L_P_KM, L_KM); tests/test_fixtures_web.py las verifica (T-11)
-export const L_P_KM = 80;
-export const L_KM = 200;
-// Umbrales y precio relativo: espejo de sim_core/params.py (Q_D, Q_MIN_E, Q_MIN_D, ALPHA), verificados igual (FIX07)
-export const Q_D = 0.75;
-export const Q_MIN_E = 0.70;
-export const Q_MIN_D = 0.50;
-export const ALPHA = 0.70;
-// Copia de params.MODO_RECHAZO_OPERADOR_DEFAULT, solo para los textos de la Sala (CLAUDE.md §6, T-48).
-// La acción tras un rechazo la fija el servidor; tests/test_fixtures_web.py verifica esta copia.
-export const MODO_RECHAZO: 'statu_quo' | 'contraria' = 'statu_quo';
+// Valores científicos (ruta, umbrales, α, modo de rechazo y escenarios): catalogo.generado.ts, generado
+// desde sim_core/params.py por web/backend/generar_catalogo.py (H-22, rc.3). Aquí no se repiten números.
+import { ALPHA, ESCENARIOS_CATALOGO, L_KM, L_P_KM, MODO_RECHAZO, Q_D, Q_MIN_D, Q_MIN_E, T_REF_C } from './catalogo.generado';
+export { ALPHA, L_KM, L_P_KM, MODO_RECHAZO, Q_D, Q_MIN_D, Q_MIN_E };
 export const nombresProducto: Record<ProductoId, string> = { fresa: 'Fresa', lechuga: 'Lechuga', res: 'Res', pollo: 'Pollo' };
 export const nombresEscenario: Record<EscenarioId, string> = {
   D0: 'Operación normal', D1: 'Retraso moderado', D2: 'Retraso severo',
   D3: 'Bloqueo vial total', D4: 'Falla de la cadena de frío',
-};
-export const detalleEscenario: Record<EscenarioId, string> = {
-  D0: 'Capacidad completa y refrigeración a 4 °C.',
-  D1: 'Capacidad del 60 % durante 12 h en el tramo posterior a Pamplona.',
-  D2: 'Capacidad del 30 % durante 24 h en el tramo posterior a Pamplona.',
-  D3: 'Capacidad cero durante 36 h en el tramo Pamplona–Bucaramanga.',
-  D4: 'La temperatura sube de 4 a 15 °C durante 8 h.',
 };
 export const nombresEstrategia: Record<EstrategiaId, string> = { E1: 'Rígida', E2: 'Reglas', E2R: 'Reglas + reporte', E3: 'Humano–IA' };
 export const nombresEstado: Record<EstadoLote, string> = {
@@ -91,3 +77,16 @@ export function textoRechazo(recomendada: 'continuar' | 'desviar', modo: typeof 
     : 'Si rechaza, el camión igual sigue su ruta hacia Bucaramanga: rechazar solo deja constancia de que no está de acuerdo. Si más adelante conviene desviar, el agente se lo propondrá.';
 }
 
+// Después de `formatear` y `horas` (las constantes del módulo se inicializan en orden)
+/** Descripción de cada escenario construida con sus parámetros del catálogo (no hay copias en texto). */
+export function describirEscenario(id: EscenarioId): string {
+  const e = ESCENARIOS_CATALOGO[id];
+  const durante = `durante ${horas(e.duracion_nominal_h)}`;
+  if (!e.tiene_disrupcion) return `Capacidad completa y refrigeración a ${formatear(T_REF_C, 0)} °C.`;
+  if (e.es_falla_frio) return `La temperatura sube de ${formatear(T_REF_C, 0)} a ${formatear(e.temperatura_c, 0)} °C ${durante}.`;
+  if (e.capacidad === 0) return `Capacidad cero ${durante} en el tramo Pamplona–Bucaramanga.`;
+  return `Capacidad del ${formatear(100 * e.capacidad, 0)} % ${durante} en el tramo posterior a Pamplona.`;
+}
+export const detalleEscenario = Object.fromEntries(
+  (Object.keys(ESCENARIOS_CATALOGO) as EscenarioId[]).map(id => [id, describirEscenario(id)]),
+) as Record<EscenarioId, string>;

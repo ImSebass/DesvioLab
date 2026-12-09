@@ -16,6 +16,7 @@ import ipaddress
 import json
 import os
 import re
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,6 +35,10 @@ from sim_core.contracts import (
     a_json,
     desde_dict,
 )
+from sim_core.entorno import cargar_env as _cargar_env_entorno
+from sim_core.entorno import exigir_salida_permitida
+from sim_core.presupuesto import PresupuestoAgotado, PresupuestoLLM
+from sim_core.privacidad import purgar_jsonl, redactar, retencion_dias
 
 PROMPT_SISTEMA_AGENTE: str = """Eres el agente de inteligencia artificial de soporte a la decisión logística (enfoque Industria 5.0) del sistema DesvioLab para el transporte refrigerado de productos perecederos en el corredor Cúcuta → Pamplona (km 80) → Bucaramanga (km 200).
 
@@ -60,17 +65,8 @@ HOST_GEMINI = "generativelanguage.googleapis.com"
 
 
 def cargar_env() -> bool:
-    """Carga `.env` del directorio de trabajo (o de un padre) sin pisar variables ya definidas (T-05).
-
-    Requiere python-dotenv (extra `llm`); sin él no hace nada y las variables se leen del entorno.
-    Devuelve True si se cargó un archivo.
-    """
-    try:
-        from dotenv import find_dotenv, load_dotenv  # type: ignore[import-not-found]
-    except ImportError:
-        return False
-    ruta = find_dotenv(usecwd=True)
-    return bool(ruta) and load_dotenv(ruta, override=False)
+    """Carga `.env` sin pisar el entorno y sin permisos (`sim_core.entorno.cargar_env`, bloque C)."""
+    return _cargar_env_entorno()
 
 
 cargar_env()
@@ -246,9 +242,13 @@ def _llamar_api_openai_compatible(
     # FIX13 (lote 4): una URL que no se puede analizar no se usa (ni conexión ni la URL en el error).
     if sanear_url(url) == URL_INVALIDA:
         raise ValueError(f"DESVIOLAB_LLM_API_URL no es una URL http(s) válida: {URL_INVALIDA}")
+    es_gemini = (urllib.parse.urlsplit(url).hostname or "").lower() == HOST_GEMINI
     peticion: dict[str, Any] = {
         "model": modelo,
         "temperature": 0.0,
+        # DL-05 (B2): límite efectivo de salida en la petición. Con OpenAI, max_completion_tokens incluye el
+        # razonamiento; la capa de Gemini solo lista max_tokens y no documenta si cuenta el razonamiento.
+        ("max_tokens" if es_gemini else "max_completion_tokens"): max_tokens_salida_llm(),
         "seed": int(semilla),
         "response_format": {"type": "json_object"},
         "messages": [
@@ -258,9 +258,10 @@ def _llamar_api_openai_compatible(
     }
     # T-47: con la capa de compatibilidad de Gemini no se envían seed ni response_format, que su
     # documentación no lista; el JSON se valida igual (reintento y respaldo al sustituto).
-    if (urllib.parse.urlsplit(url).hostname or "").lower() == HOST_GEMINI:
+    if es_gemini:
         del peticion["seed"], peticion["response_format"]
     cuerpo = json.dumps(peticion).encode("utf-8")
+    _USO_HILO.ultimo = None  # DL-05 (I7): uso de ESTA llamada, en el hilo que la hace
 
     req = urllib.request.Request(
         url,
@@ -271,38 +272,87 @@ def _llamar_api_openai_compatible(
         },
         method="POST",
     )
+    exigir_salida_permitida(sanear_url(url))
     with urllib.request.urlopen(req, timeout=_timeout_llm_s()) as resp:
         respuesta = json.loads(resp.read().decode("utf-8"))
-    _acumular_uso(respuesta.get("usage"))
+    if not isinstance(respuesta, dict):
+        raise ValueError("La respuesta del proveedor no es un objeto JSON")
+    _USO_HILO.ultimo = _acumular_uso(respuesta.get("usage"))
     return str(respuesta["choices"][0]["message"]["content"])
 
 
 # T-49: tokens informados por el proveedor (campo `usage`), acumulados por el cliente HTTP real.
 USO_TOKENS: dict[str, int] = {"llamadas": 0, "entrada": 0, "salida": 0}
+# DL-05 (I7): uso de la última llamada HTTP de cada hilo (entrada, salida) o None si no se informó
+_USO_HILO = threading.local()
+
+MAX_TOKENS_SALIDA_LLM_DEFAULT = 1024
+MAX_LLAMADAS_PROCESO_DEFAULT = 200
+
+
+def max_tokens_salida_llm() -> int:
+    """Límite de salida por llamada (`DESVIOLAB_LLM_MAX_TOKENS`, 16–32 768; por defecto 1 024)."""
+    try:
+        valor = int(os.environ.get("DESVIOLAB_LLM_MAX_TOKENS", "") or MAX_TOKENS_SALIDA_LLM_DEFAULT)
+    except ValueError:
+        return MAX_TOKENS_SALIDA_LLM_DEFAULT
+    return valor if 16 <= valor <= 32_768 else MAX_TOKENS_SALIDA_LLM_DEFAULT
+
+
+def max_llamadas_proceso() -> int:
+    """Tope global de llamadas HTTP reales por proceso (`DESVIOLAB_LLM_MAX_LLAMADAS`; por defecto 200)."""
+    try:
+        valor = int(os.environ.get("DESVIOLAB_LLM_MAX_LLAMADAS", "") or MAX_LLAMADAS_PROCESO_DEFAULT)
+    except ValueError:
+        return MAX_LLAMADAS_PROCESO_DEFAULT
+    return max(0, valor)
+
+
+_CANDADO_LLAMADAS = threading.Lock()
+_LLAMADAS_HTTP = {"enviadas": 0}
+
+
+def _tomar_cupo_llamada_http() -> bool:
+    with _CANDADO_LLAMADAS:
+        if _LLAMADAS_HTTP["enviadas"] >= max_llamadas_proceso():
+            return False
+        _LLAMADAS_HTTP["enviadas"] += 1
+        return True
 
 
 def _entero(valor: Any) -> int | None:
     return valor if isinstance(valor, int) and not isinstance(valor, bool) else None
 
 
-def _acumular_uso(uso: Any) -> None:
-    """Suma los tokens de `usage`. La salida facturable es total − entrada cuando `total_tokens` existe.
+def tokens_facturables(uso: Any) -> tuple[int | None, int | None]:
+    """(entrada, salida) facturables de `usage`; la salida es total − entrada cuando `total_tokens` existe.
 
     T-51: en los modelos con razonamiento, los tokens de pensamiento se facturan como salida y
     pueden no estar en `completion_tokens`; `total_tokens − prompt_tokens` los incluye.
     """
-    USO_TOKENS["llamadas"] += 1
     if not isinstance(uso, dict):
-        return
+        return None, None
     entrada, salida, total = (
         _entero(uso.get(k)) for k in ("prompt_tokens", "completion_tokens", "total_tokens")
     )
-    if entrada is not None:
-        USO_TOKENS["entrada"] += entrada
     if total is not None and entrada is not None and total - entrada >= (salida or 0):
         salida = total - entrada
-    if salida is not None:
-        USO_TOKENS["salida"] += salida
+    return entrada, salida
+
+
+def _acumular_uso(uso: Any) -> tuple[int, int] | None:
+    """Suma los tokens de `usage` a USO_TOKENS y devuelve el uso de esta llamada (None si incompleto)."""
+    with _CANDADO_LLAMADAS:
+        USO_TOKENS["llamadas"] += 1
+        entrada, salida = tokens_facturables(uso)
+        if entrada is not None:
+            USO_TOKENS["entrada"] += entrada
+        if salida is not None:
+            USO_TOKENS["salida"] += salida
+    return (entrada, salida) if entrada is not None and salida is not None else None
+
+
+_ARCHIVOS_PURGADOS: set[Path] = set()
 
 
 def _registrar_log_jsonl(
@@ -313,6 +363,13 @@ def _registrar_log_jsonl(
     try:
         directorio_logs.mkdir(parents=True, exist_ok=True)
         archivo = directorio_logs / "interacciones.jsonl"
+        # AI-07: la retención (DESVIOLAB_REGISTROS_RETENCION_DIAS) también purga el registro del agente,
+        # la primera vez que se escribe en cada archivo durante el proceso
+        dias = retencion_dias()
+        if dias is not None and archivo not in _ARCHIVOS_PURGADOS:
+            _ARCHIVOS_PURGADOS.add(archivo)
+            if archivo.exists():
+                purgar_jsonl(archivo, dias)
         with archivo.open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(registro, ensure_ascii=False) + "\n")
     except OSError:
@@ -330,6 +387,8 @@ def recomendar_llm(
     directorio_logs: Path | None = None,
     nombre_cliente: NombreCliente | None = None,
     cliente_id: str | None = None,
+    presupuesto: PresupuestoLLM | None = None,
+    detalle: dict[str, Any] | None = None,
 ) -> RecomendacionAgente:
     """Obtiene una RecomendacionAgente consultando el LLM (con caché, 1 reintento y fallback al sustituto)."""
     modelo_efectivo = modelo or os.environ.get("DESVIOLAB_LLM_MODEL") or MODELO_LLM_DEFAULT
@@ -378,19 +437,38 @@ def recomendar_llm(
         return rec_hit
 
     llamador = cliente_llm or _llamar_api_openai_compatible
+    es_http = cliente_llm is None
     prompt_usuario = a_json(estado)
-    uso_inicial = dict(USO_TOKENS)
+    llamadas: list[dict[str, Any]] = []
+    errores: list[str] = []
 
-    def tokens() -> dict[str, int | None]:
-        """Tokens de esta recomendación (todos sus intentos); None si no respondió el cliente HTTP."""
-        if USO_TOKENS["llamadas"] == uso_inicial["llamadas"]:
-            return {"tokens_entrada": None, "tokens_salida": None}
+    def base_log(**extra: Any) -> dict[str, Any]:
+        """Registro común; los tokens salen del uso de cada intento, no de contadores globales (I7)."""
+        entradas = [x["tokens_entrada"] for x in llamadas]
+        salidas = [x["tokens_salida"] for x in llamadas]
+        completo = bool(llamadas) and None not in entradas and None not in salidas
         return {
-            "tokens_entrada": USO_TOKENS["entrada"] - uso_inicial["entrada"],
-            "tokens_salida": USO_TOKENS["salida"] - uso_inicial["salida"],
+            "timestamp": datetime.now(UTC).isoformat(),
+            "hash_estado": clave_hash,
+            "lote_id": estado.lote_id,
+            "t_h": estado.t_h,
+            "modelo": modelo_efectivo,
+            "semilla": semilla,
+            "cache_hit": False,
+            "cliente": cliente_registrado,
+            "cliente_id": identidad_log,
+            "estado": a_dict(estado),
+            "llamadas": llamadas,
+            "tokens_entrada": sum(entradas) if completo else None,
+            "tokens_salida": sum(salidas) if completo else None,
+            **extra,
         }
 
-    errores: list[str] = []
+    def cerrar(registro: dict[str, Any]) -> None:
+        _registrar_log_jsonl(dir_logs, registro)
+        if detalle is not None:
+            detalle.clear()
+            detalle.update(registro)
 
     # Intento 1 + Reintento único (máximo 2 intentos en total)
     for intento in (1, 2):
@@ -403,58 +481,66 @@ def recomendar_llm(
                 "Devuelve EXCLUSIVAMENTE el objeto JSON válido según el contrato RecomendacionAgente."
             )
         )
+        # DL-05 (B2): el peor caso de ESTE intento se reserva antes de enviarlo; si no cabe, no se envía.
+        reserva = None
+        if presupuesto is not None:
+            try:
+                reserva = presupuesto.reservar()
+            except PresupuestoAgotado as exc:
+                errores.append(f"PresupuestoAgotado: {exc}")
+                break
+        if es_http and not _tomar_cupo_llamada_http():
+            if reserva is not None:
+                presupuesto.liquidar(reserva, 0, 0, "no_enviada")  # type: ignore[union-attr]
+            errores.append("LimiteLlamadas: se alcanzó DESVIOLAB_LLM_MAX_LLAMADAS en este proceso")
+            break
+        _USO_HILO.ultimo = None
         try:
             texto_crudo = llamador(PROMPT_SISTEMA_AGENTE, prompt_actual, modelo_efectivo, semilla)
+            uso = _USO_HILO.ultimo if es_http else None
+            llamadas.append(_uso_intento(intento, "ok", uso, presupuesto, reserva))
             rec = _validar_respuesta_llm(texto_crudo, estado, modelo_efectivo)
             if usar_cache:
                 _CACHE_MEMORIA[clave_cache] = a_dict(rec)
-            _registrar_log_jsonl(
-                dir_logs,
-                {
-                    "timestamp": datetime.now(UTC).isoformat(),
-                    "hash_estado": clave_hash,
-                    "lote_id": estado.lote_id,
-                    "t_h": estado.t_h,
-                    "modelo": modelo_efectivo,
-                    "semilla": semilla,
-                    "cache_hit": False,
-                    "intentos": intento,
-                    "fallback_sustituto": False,
-                    "cliente": cliente_registrado,
-                    "cliente_id": identidad_log,
-                    "estado": a_dict(estado),
-                    "recomendacion": a_dict(rec),
-                    **tokens(),
-                },
-            )
+            cerrar(base_log(intentos=intento, fallback_sustituto=False, recomendacion=a_dict(rec)))
             return rec
         except Exception as exc:  # noqa: BLE001 (captura documentada, ver comentario)
             # Captura amplia deliberada (T-10): el cliente LLM es externo (red, HTTP, JSON del
             # proveedor, contrato de la respuesta) y cualquier fallo debe acabar en el sustituto
             # por reglas, con el error en el registro JSONL, sin interrumpir la corrida.
             # FIX13 (lote 4): el mensaje puede citar la URL (p. ej. «unknown url type: '…'»); se sanea.
-            errores.append(_sanear_texto_log(f"{type(exc).__name__}: {exc}", url_http))
+            # DL-06 (I4): y cualquier credencial configurada, también fuera de una URL.
+            if len(llamadas) < intento:
+                uso = _USO_HILO.ultimo if es_http else None
+                llamadas.append(_uso_intento(intento, "error", uso, presupuesto, reserva))
+            errores.append(redactar(_sanear_texto_log(f"{type(exc).__name__}: {exc}", url_http)) or "")
 
-    # Si ambos intentos fallan, cae al agente sustituto y registra el evento
+    # Si ambos intentos fallan (o el presupuesto no alcanza), cae al agente sustituto y registra el evento
     rec_fallback = recomendar_sustituto(estado)
-    _registrar_log_jsonl(
-        dir_logs,
-        {
-            "timestamp": datetime.now(UTC).isoformat(),
-            "hash_estado": clave_hash,
-            "lote_id": estado.lote_id,
-            "t_h": estado.t_h,
-            "modelo": modelo_efectivo,
-            "semilla": semilla,
-            "cache_hit": False,
-            "intentos": len(errores),
-            "fallback_sustituto": True,
-            "cliente": cliente_registrado,
-            "cliente_id": identidad_log,
-            "errores": errores,
-            "estado": a_dict(estado),
-            "recomendacion": a_dict(rec_fallback),
-            **tokens(),
-        },
+    cerrar(
+        base_log(
+            intentos=len(llamadas),
+            fallback_sustituto=True,
+            errores=errores,
+            recomendacion=a_dict(rec_fallback),
+        )
     )
     return rec_fallback
+
+
+def _uso_intento(
+    intento: int,
+    estado: str,
+    uso: tuple[int, int] | None,
+    presupuesto: PresupuestoLLM | None,
+    reserva: Any,
+) -> dict[str, Any]:
+    entrada, salida = uso if uso is not None else (None, None)
+    costo = presupuesto.liquidar(reserva, entrada, salida, estado) if presupuesto and reserva else None
+    return {
+        "intento": intento,
+        "estado": estado,
+        "tokens_entrada": entrada,
+        "tokens_salida": salida,
+        "costo_cargado_usd": None if costo is None else round(costo, 8),
+    }

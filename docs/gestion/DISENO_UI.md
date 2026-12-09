@@ -1,5 +1,35 @@
 # DISENO_UI.md — Sistema de diseño del sitio de simulación DesvioLab
 
+> **Vigente desde rc.4 (2026-12-09): el sistema original (§0–§9).** Por decisión expresa del propietario, la web volvió
+> al diseño anterior al rediseño DL-16 (referencia visual: commit `59aa375`; capturas en
+> `web/frontend/e2e/reportes/capturas_rediseno/antes/`). El rediseño «Kilómetro» (§R.H, al final) queda como historial y
+> no es la interfaz vigente. Todas las mejoras funcionales, de seguridad, de accesibilidad y científicas posteriores se
+> conservan (§R.0).
+
+## R.0 Restauración visual (rc.4)
+
+- **Qué se restauró:** hojas de estilo de `src/styles/` (tokens, app, panel, seguimiento, experimentos, sala y modelo) tal
+  como estaban en `59aa375`, y la presentación de las vistas y componentes (textos con «·», barras con IC y dona en
+  Experimentos, saludo de la Sala, etc.). Se retiró `components/Kilometraje.tsx`, que solo existía en el rediseño.
+- **Qué se conservó del trabajo posterior:** sesiones emitidas por el servidor y su renovación o expiración en la Sala,
+  autoridad temporal del servidor, prevención del doble envío, validación de los JSON en tiempo de ejecución, catálogo
+  generado (`catalogo.generado.ts`), medida del mapa al montarse (`useLayoutEffect` de `MapaCorredor.tsx`) y fuentes
+  servidas por el propio sitio (S-19).
+- **Tipografía:** la original (Urbanist, Inter y JetBrains Mono), ahora local en `src/assets/fuentes/` (OFL 1.1, origen e
+  integridad en su `LEEME.md`), sin Google Fonts.
+- **Ajuste mínimo de contraste:** en el tema claro, `--text-muted` (`#565e73` → `#555d72`), `--e1` (`#8a90a6` → `#878ca2`),
+  `--e2r` (`#d97706` → `#d47406`), `--e3` (`#2bb5c9` → `#259aab`) y `--route-divert` (`#1fa64a` → `#1ea148`), para
+  cumplir 4,5:1 (texto) y 3:1 (marcas) sobre el degradado y las superficies translúcidas (`styles/tokens.test.ts`).
+- **Modelo:** el diagrama de bloques muestra solo su título y la figura (sin texto y sin el título interno del PNG que
+  citaba `CLAUDE.md`). Una nota bajo las figuras distingue lo que ejecuta el simulador de lo ilustrativo.
+- **Verificación:** `scripts/web/capturas_cdp.mjs` en 320, 360, 390, 768, 1024, 1440 y 1920 px y en los dos temas
+  (`web/frontend/e2e/reportes/capturas_restauracion/`), sin desbordamiento horizontal; comparaciones lado a lado en
+  `capturas_restauracion/comparaciones/`.
+- **Limitación conocida:** en Experimentos las estrategias se distinguen por color, orden fijo y leyenda (y por su
+  `aria-label`), no por forma, como en el diseño original; las formas por estrategia eran del rediseño.
+
+## Sistema vigente: diseño original (T-37 a T-61, restaurado en rc.4)
+
 > Para: **Claude Code**, que implementa `web/` desde T-37 (antes, Codex CLI). Fuente visual: `docs/gestion/referencias_ui/Referencia1.png` … `Referencia4.png`.
 > Los datos que se muestran salen **solo** de `sim_core/contracts.py` (ver `docs/gestion/TABLERO.md`). Las ecuaciones y umbrales, de `CLAUDE.md`.
 > Los valores hex son **estimados por muestreo visual** de las capturas; respétalos como tokens, no los repitas sueltos en el CSS.
@@ -90,7 +120,7 @@ Contraste: todo texto ≥ 4,5:1 sobre su superficie; en el tema claro con vidrio
 
 ## 2. Tipografía
 
-| Rol | Familia (Google Fonts) | Peso | Tamaño / interlínea | Referencia |
+| Rol | Familia (local, `src/assets/fuentes/`) | Peso | Tamaño / interlínea | Referencia |
 |---|---|---|---|---|
 | Display / saludo | **Urbanist** | 600 | 40/48 px | Ref 4 "Good Afternoon", Ref 2 "Shipment Tracking" |
 | Título de vista (h1) | Urbanist | 600 | 28/36 | Ref 2 |
@@ -277,3 +307,62 @@ Estados obligatorios en cada componente con datos: **cargando** (skeleton con sh
 - Foco visible (anillo 2 px `--brand`), navegación por teclado en pestañas, chips y botones de decisión.
 - Las series se distinguen también por patrón de línea y por etiqueta directa, no solo por color.
 - `aria-live="polite"` en la zona de alertas y en el contador de escalamiento.
+
+---
+
+## R.H Historial: rediseño «Kilómetro» (DL-16, retirado en rc.4)
+
+> Se conserva como registro. No describe la interfaz vigente.
+
+**Tema del producto.** Un lote perecedero viaja 200 km entre Cúcuta y Bucaramanga; el operador decide si sigue o se desvía
+a Pamplona (km 80). El lenguaje visual sale de la señalización vial: mojones, señal ámbar de obra, tinta de placa.
+
+**Elemento central: el kilometraje** (`components/Kilometraje.tsx`, en Panel y Seguimiento). Esquema lineal a escala de
+la vía con mojones cada 20 km, las tres ciudades, el tramo Pamplona–Bucaramanga (el único expuesto a disrupciones viales,
+CLAUDE.md §2; rayado ámbar cuando hay una disrupción activa), el recorrido hecho, el regreso a Pamplona si hay desvío y el
+camión con una placa «Q ahora / al llegar». Encima, la lectura: kilómetro grande, calidad ahora, calidad estimada al llegar
+(marca «bajo el umbral» si `Q_est < Q_d`), hora de viaje y estado. Es un esquema; el mapa aproximado sigue en su tarjeta.
+
+**Color** (`styles/tokens.css`; cada acento tiene un significado fijo y no se usa como decoración):
+
+| Token | Claro «Escarcha» | Oscuro «Noche de carretera» | Significado |
+|---|---|---|---|
+| `--bg` / `--surface` | `#edf1f2` / `#ffffff` | `#0f1922` / `#16232e` | Fondo y paneles |
+| `--text` / `--header-band` | `#14273a` | `#e6edf1` / `#0a131a` | Tinta y barra superior |
+| `--senal` | `#e0a019` | `#f0b43a` | Alerta, disrupción, foco y selección activa |
+| `--bad` | `#b5313a` | `#ef6f77` | Pérdida del lote |
+| `--route-divert` / `--ok` | `#3d7a57` | `#74b98f` | Desvío y rescate en Pamplona |
+| `--route-normal` | `#2b5c94` | `#79a8de` | Lote en ruta, entregado |
+| `--e1` `--e2` `--e2r` `--e3` | `#7c8894` `#2f6db5` `#188a7c` `#a3417c` | `#9aa6b1` `#6f9fe0` `#4cc0ae` `#e07fb7` | Estrategias, siempre con su **forma**: E1 círculo, E2 cuadrado, E2R rombo, E3 triángulo |
+
+Contraste comprobado por `src/styles/tokens.test.ts` en ambos temas: texto ≥ 4,5:1 y marcas gráficas ≥ 3:1 (WCAG 2.1, 1.4.3 y 1.4.11).
+
+**Tipografía.** Barlow Semi Condensed (títulos, cifras, etiquetas de ejes; condensada como la rotulación vial) y Barlow
+(texto). Sin monoespaciada para datos (cifras tabulares) ni mayúsculas sostenidas en etiquetas.
+
+**Forma.** Paneles planos con borde de 1 px y radio 8 px; controles con radio 4–6 px; sin sombras ni vidrio (solo los
+diálogos flotantes). Los indicadores van en una franja de cifras con divisores, no en tarjetas sueltas. La selección
+activa se marca con una barra ámbar de 3 px (pestañas, filas, sesiones). Foco visible: anillo ámbar de 2 px.
+
+**Textos.** Frases en español llano, en minúscula inicial; sin cadenas unidas por «·». Los separadores son comas, dos
+puntos o paréntesis («D3: Bloqueo vial total», «Telemetría (12 mensajes)»).
+
+**Vistas.**
+- *Panel y Seguimiento:* el kilometraje arriba; debajo, indicadores, mapa, inventario y series.
+- *Experimentos:* escenario por defecto D3. «Valor recuperado por escenario y estrategia» es un gráfico de puntos con
+  su IC 95 % (cada estrategia en su fila y con su forma, eje desde el mínimo del IC); «Destino del inventario»,
+  barras apiladas entregado/rescatado/perdido. Las pruebas estadísticas indican la comparación («E3 frente a E2R») y
+  p y r explícitos.
+- *Sala IA:* mesa de decisión. La recomendación lleva borde ámbar y los dos valores esperados lado a lado; el reporte del
+  lote, en tinta a la derecha. **La separación temporal HITL no cambia:** la Sala solo muestra lo que el operador sabe
+  en el instante del ciclo pendiente (CLAUDE.md §6).
+- *Modelo:* cada figura o bloque lleva su **procedencia**: «Ejecutado en el simulador» (ecuaciones y parámetros que
+  integra `sim_core`), «Figura conceptual de la propuesta» (diagramas causal y de Forrester) y «Esquema ilustrativo, no
+  ejecutado» (diagrama de bloques: el modelo de Simulink está escrito pero no se ha ejecutado en MATLAB).
+
+**Responsividad y accesibilidad.** Cortes en 1279, 1100, 900, 767, 640 y 380 px. `scripts/web/capturas_cdp.mjs`
+emula por CDP los anchos 320, 360, 390, 768, 1024, 1440 y 1920 px en ambos temas, mide el desbordamiento horizontal y el
+tamaño del mapa y guarda las capturas (`web/frontend/e2e/reportes/capturas_rediseno/despues/`, con
+`desbordamiento.json`); las previas al rediseño están en `antes/`. Con `prefers-reduced-motion` se anulan las
+transiciones. El mapa mide su lienzo al montarse (antes dependía solo de un ResizeObserver y podía quedar proyectado con
+720 px en pantallas estrechas).

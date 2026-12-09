@@ -28,7 +28,14 @@ from sim_core.model import IDX_E, IDX_R, IDX_S_E, IDX_S_R, IDX_W, IDX_X, Latches
 from sim_core.params import ALPHA, C_EPS, I0_KG, L_P_KM
 
 
-def calcular_ir_trapecio(serie: Sequence[PuntoSerie], tf_h: float, t0_h: float = 0.0) -> float:
+def calcular_ir_trapecio(
+    serie: Sequence[PuntoSerie],
+    tf_h: float,
+    t0_h: float = 0.0,
+    *,
+    p0: float | None = None,
+    alpha: float = ALPHA,
+) -> float:
     """Integra el Índice de Resiliencia IR de la ecuación (8) con la regla del trapecio (CLAUDE.md §3.7).
 
     IR = [1 / (tf - t0)] * integral_{t0}^{tf} [P(t) / P0] dt
@@ -39,11 +46,25 @@ def calcular_ir_trapecio(serie: Sequence[PuntoSerie], tf_h: float, t0_h: float =
     if len(serie) == 1:
         return max(0.0, min(1.0, float(serie[0].valor_rel)))
 
+    # Corrección del defecto B (DL-09): P(t) = p_dest·I·Q + S_E + α·S_R salta cuando δ pasa a 1 (p_dest de
+    # 1 a α). La malla guarda en t_δ solo el punto del régimen nuevo; en el tramo que termina en t_δ el
+    # trapecio usa el límite por la izquierda, P(t_δ⁻) = P(t_δ⁺) + (1 − α)·I·Q, así que cada subintervalo
+    # integra una función continua y la regla vuelve a ser de segundo orden.
+    if p0 is None:
+        primero = serie[0]
+        p0 = (
+            float(primero.inventario_kg) * float(primero.q) / float(primero.valor_rel)
+            if float(primero.valor_rel) > 0.0
+            else 0.0
+        )
     area = 0.0
     for a, b in pairwise(serie):
         dt = float(b.t_h) - float(a.t_h)
         if dt > 0.0:
-            area += 0.5 * (float(a.valor_rel) + float(b.valor_rel)) * dt
+            v_b = float(b.valor_rel)
+            if a.delta == 0 and b.delta == 1 and p0 > 0.0:
+                v_b += (1.0 - float(alpha)) * float(b.inventario_kg) * float(b.q) / p0
+            area += 0.5 * (float(a.valor_rel) + v_b) * dt
 
     ir = area / horizonte
     return max(0.0, min(1.0, ir))
@@ -132,7 +153,7 @@ def construir_indicadores(
         qm = None
         perdida_pp = float(q0) * 100.0
 
-    ir = calcular_ir_trapecio(serie, tf_h=tf_h, t0_h=t0_h)
+    ir = calcular_ir_trapecio(serie, tf_h=tf_h, t0_h=t0_h, p0=float(i0_kg) * float(q0), alpha=alpha)
     estado_lote, destino = determinar_estado_y_destino(latches, serie, estado_final)
     hubo_desvio = bool(latches.delta == 1)
     t_decision = decisiones[-1].t_decision_h if decisiones else None
