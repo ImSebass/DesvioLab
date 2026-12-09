@@ -1,38 +1,54 @@
-# Estado del proyecto — 2026-12-08
+# Estado del proyecto — 2026-12-08 (cierre de la versión candidata)
 
-**Rama:** `chore/desviolab-v1-consolidacion` (local, sin push). **Base:** `5b66e52` (etiqueta
-`baseline/pre-consolidacion-5b66e52`). **Candidata:** etiqueta local `v1.0.0-rc.1`. **Contrato:** 1.8.0.
+## Referencias
+
+- **Rama:** `chore/desviolab-v1-consolidacion`. Es local y no se ha subido.
+- **Base:** `5b66e52`, con la etiqueta `baseline/pre-consolidacion-5b66e52`.
+- **Candidata:** etiqueta local `v1.0.0-rc.2`. La anterior, `v1.0.0-rc.1`, se conserva.
+- **Contrato:** 1.8.0.
 
 ## Calidad
-| Comprobación | Línea base | Ahora |
-|---|---|---|
-| `pytest` | 407 aprobadas, 1 omitida | 533 aprobadas, 9 omitidas, 5 xfail |
-| `ruff check` / `ruff format --check` | limpio | limpio |
-| Vitest | 23 | 27 |
-| `npm run lint`, `typecheck`, `build` | verde | verde |
-| `npm audit --omit=dev` | — | 0 vulnerabilidades altas |
 
-Omitidas: 8 casos de la malla completa de convergencia (`DESVIOLAB_CONVERGENCIA_COMPLETA=1`) y el contraste
-con Vensim (sin CSV). Xfail: los defectos A y B de `docs/02_modelo_matematico/verificacion_numerica.md`.
+| Comprobación | Línea base | rc.1 | rc.2 |
+|---|---|---|---|
+| `pytest` | 407 aprobadas, 1 omitida | 533 aprobadas, 9 omitidas, 5 xfail | **542 aprobadas, 9 omitidas, 0 xfail, 0 fallos** (551) |
+| Malla completa de convergencia | — | con 5 xfail | 123 aprobadas, 0 omitidas, 0 xfail |
+| `ruff check`, `ruff format --check` | limpio | limpio | limpio (158 archivos) |
+| Vitest | 23 | 27 | 71 |
+| `npm run lint`, `typecheck`, `build` | verde | verde | verde |
+| `npm audit --omit=dev` | — | 0 vulnerabilidades altas | 0 |
+| `pip-audit` (lock) | — | — | sin vulnerabilidades conocidas |
+| E2E (Node + CDP, local) | — | sin ejecutar | `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md` |
 
-## Qué cambió
-- **Seguridad de la API y de la Sala:** sesiones emitidas por el servidor, autoridad del servidor en el
-  escalamiento, límites 401/413/429/503 (DL-04).
-- **LLM:** presupuesto reservado por intento, cota de salida efectiva o bloqueo, uso por llamada (DL-05).
-- **Privacidad:** redacción, registro mínimo, seudónimos y retención (DL-06).
-- **Asistente:** sin información futura ni `run_id`, cupo devuelto en todo fallo, tope diario (DL-07).
-- **Web:** validación de JSON, sesión, cercanía a Pamplona y contexto temporal (DL-16 parcial).
-- **Numérica:** convergencia ampliada, referencia con `solve_ivp`, recortes medidos (DL-09).
-- **Trazabilidad:** `experiment_id` y manifiesto de resultados (DL-15).
-- **Documentación:** referencias verificadas, registro de parámetros, búsqueda en OpenAlex, matrices y
-  gestión (DL-08, DL-11, DL-12, DL-17).
+Hay 9 pruebas omitidas:
 
-## Qué no cambió
-Ningún resultado científico se regeneró. Las cifras del informe y del artículo son las de T-58 (`d67cc1e`).
-La calibración histórica 7/15 se conserva. No se hicieron llamadas pagadas, push ni despliegues.
+- 8 casos de la malla completa de convergencia, que solo corren con `DESVIOLAB_CONVERGENCIA_COMPLETA=1`;
+- el contraste con Vensim, que no tiene CSV de referencia.
+
+La CI de GitHub **no se ha ejecutado**, porque no hubo push. Su equivalente local está en `auditoria/final/verificacion_ci_local.md`.
+
+## Qué cambió desde rc.1
+
+- **Numérica:** se corrigieron los defectos A y B (DL-09). Se regeneraron todos los resultados y se compararon con T-58 (`auditoria/final/resultados_dl09.md`). Ninguna conclusión cambia.
+- **Refactorización:** integrador, estrategias, `simular`, API y sensibilidad, con una huella de regresión idéntica en 269 casos (DL-15).
+- **Seguridad:** `.env` ya no puede habilitar proveedores, y el modo de pruebas bloquea toda salida (DL-06, bloque C).
+- **Web:** rediseño «Kilómetro» terminado, sin desbordamiento entre 320 y 1920 px en los dos temas. Se actualizó el E2E (DL-16).
+- **CI:** `pip-audit` sobre el lock y el marcador `slow` registrado (DL-17).
+- **Documentación científica:** informe §4.11, artículo v0.9 y `CLAUDE.md` §8, §10 y §11.
 
 ## Madurez científica
-Verificación amplia; validación limitada (ver `VALIDATION_MATRIX.md`). **No está científicamente validado:**
-falta el contraste con Vensim/Simulink, la validación empírica, la calibración del agente y los datos HITL.
 
-Detalle por actividad y hallazgo: `TASK_QUEUE.md`. Bloqueos: `BLOCKERS.md`. Siguiente paso: `HANDOFF.md`.
+La verificación es amplia, pero la validación es limitada (`VALIDATION_MATRIX.md`). **El proyecto no está científicamente validado.** Faltan:
+
+- el contraste con Vensim y con Simulink;
+- la validación empírica con datos de transporte;
+- la calibración del agente con un LLM, que dio 7/15 con κ = 0;
+- las sesiones con participantes;
+- una revisión PRISMA hecha por personas.
+
+## Más detalle
+
+- Cada actividad y hallazgo: `TASK_QUEUE.md`.
+- Bloqueos externos: `BLOCKERS.md`.
+- Siguiente paso: `HANDOFF.md`.
+- Paquete para la auditoría externa: `auditoria/final/AUDITORIA_EXTERNA.md`.

@@ -55,7 +55,7 @@ En Colombia se pierden o desperdician 9,76 millones de toneladas de alimentos al
 | OE2 Modelo conceptual y matemático | `docs/02_modelo_matematico/` | Completo, con diagrama de bloques (esquema; **el modelo de Simulink no se ha ejecutado**, T-59); **contraste con Vensim pendiente** |
 | OE3 Arquitectura tecnológica | `docs/03_arquitectura_hitl/arquitectura_tecnologica.md` | Completo (propuesta y emulación) |
 | OE4 Esquema humano-máquina | `docs/03_arquitectura_hitl/protocolo_hitl.md` | Completo; **sesiones por realizar** |
-| OE5 Simulación híbrida | `sim_core/` (400 pruebas de Python: 399 aprobadas y 1 omitida, la de Vensim; 20 de Vitest) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
+| OE5 Simulación híbrida | `sim_core/` (551 pruebas de Python: 542 aprobadas y 9 omitidas (8 casos de la malla completa de convergencia, que se activan aparte, y el contraste con Vensim); 71 de Vitest) | Completo con agente sustituto; **calibración con LLM real ejecutada y no superada** (gemini-3.1-flash-lite: 7/15, κ = 0; T-49) |
 | OE6 Evaluación de la resiliencia | este informe | Completo para el diseño 4 × 5 × 30 × 4 y la frontera de desvío |
 
 ## 2. Estado del arte (preliminar)
@@ -450,14 +450,14 @@ Las cinco pruebas que documentaban los defectos como fallos esperados (xfail) pa
 | L8 | Calidad como índice único y aceptación con umbral duro (0,70 / 0,50). | Produce el efecto de umbral de E1 | Discutir aceptación parcial o precio por calidad |
 | L9 | Revisión PRISMA y sesiones con operadores **no ejecutadas**. | El estado del arte es preliminar; τ_H, C_0 y el rechazo siguen como supuestos | Fase 1 y Fase 4 |
 | L11 | Las sesiones piloto con personas reales **requieren facturación activa** en el proveedor del asistente de la Sala, porque en el nivel gratuito de Gemini el proveedor puede usar las preguntas de los participantes para mejorar sus productos. | Mientras no se active, el asistente con LLM no debe usarse con participantes (sí en modo sin IA) | Activar la facturación antes de las sesiones |
-| L12 | Del lote 5 de Codex, **B1 se corrigió en T-55** (la Sala ya no muestra la decisión del ciclo pendiente). Siguen abiertos B2 (el freno de costo del script de calibración puede detenerse después de superar el tope), I1, I3–I7, I11 y M1–M3, M8, y los flujos E2E S-01 a S-07 de Antigravity. | No afectan a los resultados publicados; B2 afecta a cualquier calibración pagada | Corregir antes de T-52 y de las sesiones |
+| L12 | Del lote 5 de Codex, B1 se corrigió en T-55 y B2, I1, I3–I7, I11, M1–M3 y M8 en el programa de consolidación (2026-12-08; `auditoria/revisiones/2026-12-08_resoluciones_lote5_codigo.md`). El E2E S-01 a S-07 se actualizó a las sesiones y se ejecutó en local. Falta la revisión externa de esas correcciones. | No afectan a los resultados publicados | Auditoría externa del lote de consolidación |
 | L13 | Los pesos de los escenarios (§4.1) son ilustrativos, sin datos de frecuencia de cierres. | El valor ponderado solo resume | Datos de INVÍAS (trabajo futuro) |
 
 L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re-consulta tras un rechazo, T-03).
 
 ## 7. Conclusiones
 
-1. El modelo es numéricamente sólido. Supera 399 de 400 pruebas (la omitida espera el CSV de Vensim): balance de masa, condiciones extremas, vida útil de la literatura, convergencia y reproducibilidad exacta. La ecuación (7′) elimina la división por cero y los resultados no cambian con dt.
+1. El modelo es numéricamente sólido. Supera las 542 pruebas que se ejecutan por defecto (de 551; las omitidas son la malla completa de convergencia, que pasa aparte con 123 casos, y el contraste con Vensim, que espera su CSV): balance de masa, condiciones extremas, vida útil de la literatura, convergencia con dt, dt/2 y dt/4, referencia independiente con `solve_ivp` y reproducibilidad exacta. La ecuación (7′) elimina la división por cero. Dos defectos menores del integrador encontrados en la verificación ampliada se corrigieron antes de regenerar los resultados (§4.11).
 2. Con un lote que sale con 80–90 % de calidad, **el bloqueo total del corredor (D3) amenaza la aceptación del lote** en fresa, res y pollo. Esperar (E1) lo pierde en el 7–70 % de las réplicas. Los retrasos y la falla de frío no lo amenazan, pero sí provocan falsas alarmas de la regla automática en pollo y res.
 3. La regla automática de Industria 4.0 (E2) **no pierde ningún lote, pero desvía de más**: todos los lotes en D3, aunque en lechuga y res casi ninguno lo necesitaba.
 4. **La información del reporte de vía es lo que mejora la decisión.** Con ella, la regla automática (E2R) y la colaboración humano–IA (E3) escogen por lote: recuperan el mayor valor medio en D3 en fresa, res y pollo, igualan a la mejor en lechuga y no desperdician. En la frontera de desvío (80 celdas) quedan a 7,3 pp o menos de la mejor estrategia en todas, mientras E1 pierde el lote entero en 38 y E2 cede 4–26 pp en las 38 donde continuar convenía.
@@ -480,7 +480,7 @@ L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re
 - [ ] Campañas de confianza con un agente que se equivoque más, para contrastar H3 (T-44).
 - [ ] Decidir con el docente los demás parámetros que difieren del documento de ajustes (L7).
 - [ ] T-52: segunda calibración preregistrada con `gemini-4-carbon` (requiere facturación).
-- [ ] Activar la facturación del proveedor antes de las sesiones piloto (L11) y corregir B2 y los demás hallazgos del lote 5 (L12).
+- [ ] Activar la facturación del proveedor antes de las sesiones piloto (L11). Los hallazgos del lote 5 (L12) ya están corregidos y pendientes de revisión externa.
 - [ ] Ejecutar el script de Simulink en un equipo con MATLAB y versionar la figura (T-59).
 - [ ] Construir el modelo en Vensim y hacer el contraste nominal de E1 y E2.
 - [ ] Ejecutar la búsqueda PRISMA y completar el estado del arte.
@@ -493,7 +493,7 @@ L2 y L10 se resolvieron en versiones anteriores (decisión única por viaje y re
 # Windows (PowerShell) o WSL con el Python de Windows
 py -3.11 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.lock          # versiones fijadas (T-15)
-.venv\Scripts\python -m pytest -q                                 # 400 pruebas: 399 aprobadas y 1 omitida (Vensim)
+.venv\Scripts\python -m pytest -q                                 # 551 pruebas: 542 aprobadas y 9 omitidas (malla completa y Vensim)
 .venv\Scripts\python scripts\correr_experimentos.py              # ≈ 23 min: web/public/data + datos/ + figuras 3–6
 .venv\Scripts\python scripts\explorar_frontera.py                # 12 000 corridas; varias decenas de minutos: datos/frontera_*.csv + figura 7
 .venv\Scripts\python scripts\correr_experimentos.py --q0-recien-cosechado                      # sensibilidad/q0_095_100/

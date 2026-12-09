@@ -113,7 +113,7 @@ Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM 
 | `DESVIOLAB_LLM_MODEL` | Modelo (por defecto `gpt-4o-mini`). |
 | `DESVIOLAB_PERMITIR_LLM` | `1` para que la API HTTP acepte `usar_llm=true`; con cualquier otro valor responde HTTP 422 (T-07). |
 
-Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/03_arquitectura_hitl/calibracion_agente.md`](docs/03_arquitectura_hitl/calibracion_agente.md). La publicada (15/15) se hizo sin LLM real (`determinista_local`); la real se prepara con `scripts/calibrar_agente_llm.py`, que sin `--ejecutar` solo estima el costo.
+Las pruebas nunca llaman a la API del proveedor. La calibración LLM frente al sustituto se describe en [`docs/03_arquitectura_hitl/calibracion_agente.md`](docs/03_arquitectura_hitl/calibracion_agente.md). La calibración con un LLM real (T-49, `gemini-3.1-flash-lite`) dio un acuerdo de 7/15 (47 %, κ = 0), por debajo del 80 % exigido: el sustituto **no** queda validado como reemplazo de ese LLM. La de 15/15 se hizo sin LLM real (`determinista_local`). `scripts/calibrar_agente_llm.py` sin `--ejecutar` solo estima el costo; una segunda calibración preregistrada (T-52) espera autorización económica.
 
 **Gemini.** Los dos usos admiten Gemini por su capa de compatibilidad con OpenAI. Basta poner `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions` en `DESVIOLAB_LLM_API_URL` o en `DESVIOLAB_CHAT_API_URL`, la clave de Google AI Studio y un modelo vigente, por ejemplo `gemini-3.1-flash-lite`. Los nombres de modelo cambian: hay que consultar la lista oficial antes de configurarlo.
 

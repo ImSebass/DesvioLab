@@ -4,7 +4,7 @@
 
 La verificación comprueba que el programa resuelve bien las ecuaciones del modelo. La validación comprueba que el modelo representa el sistema con una confianza suficiente para su propósito (Barlas, 1996; Sterman, 2000). Las pruebas obligatorias están en el archivo maestro del proyecto (`CLAUDE.md` §8) y se ejecutan con `python -m pytest -q`.
 
-Estado al 3 de diciembre de 2026, tras T-58 (E2R, A_n ex ante, extensiones activables y regeneración de los datos): **400 pruebas de Python, 399 aprobadas y 1 omitida**. La omitida es el contraste con Vensim, que espera el CSV del modelo de referencia. La web tiene además 20 pruebas de Vitest, todas aprobadas, y pasan el análisis estático (`ruff`, ESLint y `tsc`) y la compilación de producción.
+Estado al 8 de diciembre de 2026, tras el programa de consolidación (corrección de dos defectos numéricos y regeneración de los datos): **551 pruebas de Python, 542 aprobadas y 9 omitidas**. Las omitidas son 8 casos de la malla completa de convergencia, que se ejecuta aparte (123 aprobadas), y el contraste con Vensim, que espera el CSV del modelo de referencia. La web tiene además 71 pruebas de Vitest, todas aprobadas, y pasan el análisis estático (`ruff`, ESLint y `tsc`) y la compilación de producción.
 
 ## Pruebas obligatorias
 

@@ -30,7 +30,7 @@ No se pudo ejecutar `actionlint`: no hay un binario instalable sin permisos de a
 
 ## 2. Defectos corregidos
 
-### 2.1 Auditoría de dependencias de `validacion_cientifica.yml` (commit `d7e1b90`)
+### 2.1 Auditoría de dependencias de `validacion_cientifica.yml` (commit `c648e08`)
 
 **Problema.** El paso `pip-audit` auditaba el entorno completo del runner. Fallaba por dos motivos ajenos a las dependencias del proyecto:
 

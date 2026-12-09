@@ -10,7 +10,7 @@ Lo que no puede resolverse desde el repositorio sin herramientas, personas, dine
 | B-04 | Sesiones con participantes | Consentimiento informado, aval ético institucional, facturación activa del proveedor del asistente (en el nivel gratuito el proveedor puede usar el contenido; L11) | Docente y comité | H-04, DL-14 |
 | B-05 | Licencia del código y de los datos | Decisión del equipo con el docente (ADR-05) | Equipo y docente | H-24 |
 | B-06 | Push, despliegue y publicación de esta rama | Autorización explícita: el programa prohibió push y despliegues. `render.yaml` cambió (proxy de confianza, registro mínimo) y solo tendrá efecto al desplegar | Equipo | DL-18 |
-| B-07 | Revisión de Codex y E2E de Antigravity del lote de consolidación | Punto de control; el script E2E necesita crear sesión (solicitud 15 del tablero) | Equipo | H-10, H-11, H-26 |
+| B-07 | Auditoría externa del lote de consolidación | El programa sustituyó la revisión de Codex y el E2E de Antigravity por una auditoría interna independiente (`auditoria/final/auditoria_interna.md`) y el E2E local actualizado a las sesiones. Falta la auditoría externa con Gemini sobre el paquete de `auditoria/final/` | Equipo | H-10, H-11, H-26 |
 
 **Riesgos residuales aceptados:** sesiones en memoria (un reinicio las cierra, H-20); tope diario del
-asistente agotable por un abuso distribuido (sin costo, H-02); los dos defectos numéricos menores de DL-09.
+asistente agotable por un abuso distribuido (sin costo, H-02). Los dos defectos numéricos de DL-09 (A y B) se corrigieron en `0786d48`.
