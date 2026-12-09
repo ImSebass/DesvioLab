@@ -85,6 +85,15 @@ def test_bloqueo_vigente_de_otro_proceso_falla_cerrado(
         ContadorDiario("chat_sala", tmp_path).reservar(1)
 
 
+def test_no_borra_un_bloqueo_ajeno(tmp_path: Path) -> None:
+    """RC3-05: si otro proceso retiró el bloqueo por vencido y creó el suyo, al salir no se borra el ajeno."""
+    contador = ContadorDiario("chat_sala", tmp_path)
+    bloqueo = tmp_path / "chat_sala.lock"
+    with contador._bloqueo():
+        bloqueo.write_bytes(b"otro-proceso")  # simula la sustitución del bloqueo
+    assert bloqueo.read_bytes() == b"otro-proceso"
+
+
 class _Proveedor:
     def __init__(self) -> None:
         self.llamadas = 0

@@ -69,11 +69,12 @@ revisión de Codex o el E2E de Antigravity (punto de control, CLAUDE.md §9.1).
 
 | ID | Estado en rc.2 | Estado en rc.3 | Evidencia |
 |---|---|---|---|
-| AI-06 | Riesgo residual documentado | **RESUELTO** | `c43e2b7`: el servidor mide el retardo desde que entrega el ciclo a la sesión (`tests/test_reloj_decisiones.py`, 13 casos; E2E S-22) |
+| AI-06 | Riesgo residual documentado | **MITIGADO** | `c43e2b7` y correcciones de la auditoría de rc.3 (RC3-01, RC3-03, RC3-08, RC3-09): el servidor registra el retardo que mide desde que entrega el ciclo a la sesión y fija las 2 h del supervisor (`tests/test_reloj_decisiones.py`; E2E S-22). Residual: volver a cargar el lote reinicia el reloj del ciclo 0 (RC3-02) |
 | AI-09 | Riesgo residual documentado | **MITIGADO** | `c43e2b7`, `ad3a856`: tope en disco, compartido entre procesos y reinicios del mismo disco, falla cerrada (`tests/test_contador_diario.py`, 9 casos con 4 procesos reales). En Render gratuito el disco es efímero: el tope se reinicia con cada despliegue |
 | AI-13 | Abierto | **RESUELTO** | `30e7729`, `7587263`: fuentes Barlow locales (OFL 1.1); E2E S-19 y S-21 |
-| AS-01 | Sin verificar | **MITIGADO** (verificado en local) | `c43e2b7`: el par debe ser una red privada; la entrada izquierda nunca se usa; cabecera del borde configurable (`tests/test_ip_cliente.py`, 15 casos con cabeceras simuladas). **Falta comprobarlo en Render desplegado** |
+| AS-01 | Sin verificar | **MITIGADO** (verificado en local) | `c43e2b7`: el par debe ser una red privada; la entrada izquierda nunca se usa; cabecera del borde configurable y desactivada en `render.yaml` (RC3-04); espacio 100.64.0.0/10 interno (`tests/test_ip_cliente.py`, 16 casos con cabeceras simuladas). **Falta comprobarlo en Render desplegado** |
 | AI-01–05, 07, 08 | Corregido | Sin cambios | `auditoria/final/resoluciones_auditoria_interna.md` |
 | AI-03 | Se resuelve al cerrar | Resuelto en rc.2 (etiqueta creada) | `git tag` |
 | AI-10, 11, 14–16, AS-02, AS-03 | Aceptado | Sin cambios | ídem |
 | AI-12 | Pendiente de la publicación | Sin cambios (la CI no se ha ejecutado en GitHub) | ídem |
+| RC3-01 a RC3-09 | Auditoría interna de rc.3 | 8 corregidos, 1 mitigado (RC3-02) | `auditoria/final/auditoria_interna_rc3.md`, `resoluciones_auditoria_interna_rc3.md` |

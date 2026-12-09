@@ -4,7 +4,8 @@ import type { PuntoSerie, ResultadoCorrida } from '../types/contracts';
 // Geometría del esquema lineal: km 0 → 200 sobre el ancho útil del lienzo (DL-16, elemento central del diseño)
 const ANCHO = 1000, IZQ = 46, DER = 954, Y_VIA = 96;
 const xKm = (km: number) => IZQ + (Math.min(L_KM, Math.max(0, km)) / L_KM) * (DER - IZQ);
-const MOJONES = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200];
+// Mojones cada 20 km derivados de L_KM (catálogo generado desde params.py; auditoría rc.3, RC3-07)
+const MOJONES = Array.from({ length: Math.floor(L_KM / 20) + 1 }, (_, i) => i * 20);
 
 /**
  * Kilometraje del corredor: la vía como un esquema lineal con mojones cada 20 km, el tramo expuesto a la

@@ -1824,17 +1824,17 @@ async function main() {
     // (1 s real = 1 h simulada) para comprobar el plazo de 2 h sin esperar 2 minutos.
     // ==================================================================================
     const G = await usarServidor(8017, { DESVIOLAB_ENTORNO: 'pruebas', DESVIOLAB_PERMITIR_CHAT: '0', DESVIOLAB_SALA_SEGUNDOS_POR_HORA: '1', DESVIOLAB_SALA_TOLERANCIA_RELOJ_S: '1' });
-    await flujo('S-22', 'Autoridad temporal: el servidor acota el instante de la decisión con su propio reloj', async (ctx) => {
+    await flujo('S-22', 'Autoridad temporal: el servidor registra el instante de la decisión con su propio reloj', async (ctx) => {
       const ref = (await api(G.base, `/api/corridas/${ID_REF}`)).json;
       const h = (s) => ({ 'X-Sesion-DesvioLab': s });
       // a) ciclo no entregado en la sesión
       const s0 = await crearSesion(G.base);
       const noEntregado = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { retardo: 0 }), headers: h(s0) });
-      // b) instante futuro: declara 1,5 h cuando pasó ~0
+      // b) instante futuro: declara 1,5 h cuando pasó ~0 → se registra el retardo medido por el servidor
       const s1 = await crearSesion(G.base);
       await entregar(G.base, s1, ref);
       const futuro = await api(G.base, '/api/decision', { method: 'POST', body: decisionPara(ref, 0, { retardo: 1.5 }), headers: h(s1) });
-      // c) instante retroactivo: pasan ~1,6 h y declara 0,1 h
+      // c) instante retroactivo (o reloj de la Sala arrancado tarde, RC3-01): pasan ~1,6 h y declara 0,1 h → 1,6 h
       const s2 = await crearSesion(G.base);
       await entregar(G.base, s2, ref);
       await esperarHorasSim(1.6, 1);
@@ -1853,13 +1853,14 @@ async function main() {
       const t0 = tarde.json?.decisiones?.[0];
       ctx.evidencia = {
         estados: { noEntregado: noEntregado.status, futuro: futuro.status, retro: retro.status, tarde: tarde.status, honesta: honesta.status },
-        errores: { noEntregado: noEntregado.json?.error, futuro: futuro.json?.error, retro: retro.json?.error },
+        errores: { noEntregado: noEntregado.json?.error },
+        retardos: { futuro: futuro.json?.decisiones?.[0]?.retardo_h, retro: retro.json?.decisiones?.[0]?.retardo_h },
         tarde: t0,
       };
       return {
         cicloNoEntregado422: noEntregado.status === 422 && /no se entregó/.test(noEntregado.json?.error ?? ''),
-        instanteFuturo422: futuro.status === 422 && /futuro/.test(futuro.json?.error ?? ''),
-        instanteRetroactivo422: retro.status === 422 && /retroactivo/.test(retro.json?.error ?? ''),
+        instanteFuturoLoFijaElServidor: futuro.status === 200 && futuro.json.decisiones[0].actor === 'operador' && futuro.json.decisiones[0].retardo_h < 0.5,
+        instanteRetroactivoLoFijaElServidor: retro.status === 200 && retro.json.decisiones[0].retardo_h >= 1.55 && retro.json.decisiones[0].retardo_h < 2,
         plazoVencidoLoResuelveElSupervisor: tarde.status === 200 && t0.actor === 'supervisor' && t0.motivo_escalamiento === 'sin_respuesta_2h' && t0.aceptada === true && Math.abs(t0.t_decision_h - t0.t_alerta_h - 2) < 1e-6,
         decisionHonestaAceptada: honesta.status === 200 && honesta.json.decisiones[0].actor === 'operador',
         corridaCanonicaIntacta: isDeepStrictEqual((await api(G.base, `/api/corridas/${ID_REF}`)).json.decisiones, canonica.decisiones),

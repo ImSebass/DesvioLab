@@ -97,22 +97,55 @@ def test_ciclo_no_entregado_en_la_sesion_es_422(cliente: TestClient) -> None:
     assert r.status_code == 422 and "no se entregó" in r.json()["error"]
 
 
-def test_instante_futuro_es_422(cliente: TestClient, reloj: Reloj) -> None:
-    """Declarar 2 h de respuesta (para forzar al supervisor) cuando solo pasaron 10 min simulados."""
+def test_instante_futuro_lo_sustituye_el_reloj_del_servidor(cliente: TestClient, reloj: Reloj) -> None:
+    """Declarar 2 h de respuesta (para forzar al supervisor) cuando solo pasaron 10 min: cuenta el servidor."""
     sesion = _sesion(cliente)
     base = _abrir(cliente, sesion)
     reloj.horas(10 / 60)
     r = cliente.post("/api/decision", json=_decision(base, 0, 2.0), headers=sesion)
-    assert r.status_code == 422 and "futuro" in r.json()["error"]
+    assert r.status_code == 200
+    d = r.json()["decisiones"][0]
+    assert d["actor"] == "operador" and abs(d["retardo_h"] - 10 / 60) < 1e-6
 
 
-def test_instante_retroactivo_es_422(cliente: TestClient, reloj: Reloj) -> None:
-    """Declarar 6 min de respuesta cuando pasaron 1,5 h (acortaría τ_H en los datos de la sesión)."""
+def test_instante_retroactivo_lo_sustituye_el_reloj_del_servidor(cliente: TestClient, reloj: Reloj) -> None:
+    """Declarar 6 min de respuesta cuando pasaron 1,5 h: se registra 1,5 h (τ_H no se acorta)."""
     sesion = _sesion(cliente)
     base = _abrir(cliente, sesion)
     reloj.horas(1.5)
     r = cliente.post("/api/decision", json=_decision(base, 0, 0.1), headers=sesion)
-    assert r.status_code == 422 and "retroactivo" in r.json()["error"]
+    assert r.status_code == 200
+    assert abs(r.json()["decisiones"][0]["retardo_h"] - 1.5) < 1e-6
+
+
+def test_reloj_de_la_sala_arrancado_despues_no_da_422(cliente: TestClient, reloj: Reloj) -> None:
+    """RC3-01: se simula en Seguimiento, la Sala arranca su reloj más tarde y declara menos tiempo.
+    El participante honesto no recibe un error: se registra el retardo que midió el servidor."""
+    sesion = _sesion(cliente)
+    base = _abrir(cliente, sesion)
+    reloj.horas(0.5)  # 30 s reales antes de que la Sala muestre el ciclo
+    pregunta = {
+        "run_id": base["run_id"],
+        "t_h": base["decisiones"][0]["t_alerta_h"],
+        "sesion_id": sesion[CABECERA],
+        "pregunta": "¿Qué recomiendas?",
+    }
+    assert cliente.post("/api/sala/preguntar", json=pregunta).status_code == 200
+    reloj.horas(0.5)
+    r = cliente.post("/api/decision", json=_decision(base, 0, 0.5), headers=sesion)
+    assert r.status_code == 200
+    assert abs(r.json()["decisiones"][0]["retardo_h"] - 1.0) < 1e-6
+
+
+def test_plazo_vencido_fija_las_2_h_aunque_declare_mas(cliente: TestClient, reloj: Reloj) -> None:
+    """RC3-03: con 6 h declaradas y 6 h medidas, el supervisor actúa a las 2 h, no a las 6 h."""
+    sesion = _sesion(cliente)
+    base = _abrir(cliente, sesion)
+    reloj.horas(6.0)
+    r = cliente.post("/api/decision", json=_decision(base, 0, 6.0), headers=sesion)
+    assert r.status_code == 200
+    d = r.json()["decisiones"][0]
+    assert d["actor"] == "supervisor" and abs(d["t_decision_h"] - (d["t_alerta_h"] + 2.0)) < 1e-6
 
 
 def test_tolerancia_de_red_de_cinco_segundos(cliente: TestClient, reloj: Reloj) -> None:
@@ -141,11 +174,18 @@ def test_ciclo_siguiente_se_mide_desde_la_respuesta_anterior(cliente: TestClient
     base = _abrir(cliente, sesion)
     reloj.horas(0.5)
     tras0 = cliente.post("/api/decision", json=_decision(base, 0, 0.5, aceptada=False), headers=sesion).json()
-    if len(tras0["decisiones"]) < 2:
-        pytest.skip("la corrida no abre un segundo ciclo")
+    assert len(tras0["decisiones"]) >= 2, "la configuración de prueba debe abrir un segundo ciclo"
     reloj.horas(0.25)
     ok = cliente.post("/api/decision", json=_decision(tras0, 1, 0.25), headers=sesion)
     assert ok.status_code == 200, ok.json()
+    d1 = ok.json()["decisiones"][1]
+    assert abs(d1["retardo_h"] - 0.25) < 1e-6  # medido desde la respuesta a la decisión 0
+    # RC3-09: la cadena sigue en modo servidor; un retardo declarado desde la carga no cuenta
+    if len(ok.json()["decisiones"]) >= 3:
+        reloj.horas(0.1)
+        tercero = cliente.post("/api/decision", json=_decision(ok.json(), 2, 0.85), headers=sesion)
+        assert tercero.status_code == 200
+        assert abs(tercero.json()["decisiones"][2]["retardo_h"] - 0.1) < 1e-6
 
 
 def test_t_alerta_desplazado_no_burla_el_control(cliente: TestClient, reloj: Reloj) -> None:
@@ -202,3 +242,10 @@ def test_modo_cliente_sin_control(monkeypatch: pytest.MonkeyPatch, cliente: Test
         cliente.post("/api/decision", json=_decision(base, 0, 1.0), headers=_sesion(cliente)).status_code
         == 200
     )
+
+
+def test_modo_cliente_no_se_admite_detras_de_un_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RC3-08: en un despliegue (DESVIOLAB_CONFIAR_PROXY=1) el modo cliente se ignora."""
+    monkeypatch.setenv("DESVIOLAB_RELOJ_DECISIONES", "cliente")
+    monkeypatch.setenv("DESVIOLAB_CONFIAR_PROXY", "1")
+    assert modo_reloj_decisiones() == "servidor"

@@ -15,6 +15,7 @@ documentado en `docs/gestion/BLOCKERS.md`).
 
 from __future__ import annotations
 
+import logging
 import math
 import os
 import re
@@ -34,6 +35,9 @@ MAX_SESIONES_DEFAULT = 200
 MAX_SESIONES_POR_CLIENTE = 20
 MAX_CORRIDAS_POR_SESION = 5
 LIMITE_SOLICITUDES_MIN_DEFAULT = 300
+
+
+_log_sesiones = logging.getLogger(__name__)
 
 
 def _entero_entorno(nombre: str, defecto: int, minimo: int, maximo: int) -> int:
@@ -79,6 +83,12 @@ def modo_reloj_decisiones() -> str:
     `cliente`: sin control temporal, solo para protocolos guiados por un moderador en local (nunca publicado).
     Un valor desconocido cuenta como `servidor` (configuración segura por defecto)."""
     valor = os.environ.get("DESVIOLAB_RELOJ_DECISIONES", "servidor").strip().lower()
+    if valor == "cliente" and os.environ.get("DESVIOLAB_CONFIAR_PROXY", "").strip() == "1":
+        # RC3-08: detrás de un proxy público (despliegue) el modo cliente no se admite
+        _log_sesiones.warning(
+            "DESVIOLAB_RELOJ_DECISIONES=cliente ignorado detrás de un proxy: se usa «servidor»"
+        )
+        return "servidor"
     return valor if valor in MODOS_RELOJ_DECISIONES else "servidor"
 
 

@@ -25,6 +25,7 @@ import contextlib
 import json
 import os
 import time
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -68,10 +69,14 @@ class ContadorDiario:
             ruta.parent.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise ContadorNoDisponible(f"no se pudo crear el directorio del contador: {exc}") from exc
+        token = f"{os.getpid()}-{uuid.uuid4().hex}".encode()
         while True:
             try:
                 fd = os.open(bloqueo, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                os.close(fd)
+                try:
+                    os.write(fd, token)
+                finally:
+                    os.close(fd)
                 break
             except (FileExistsError, PermissionError):
                 # En Windows, crear el archivo mientras otro proceso lo borra da PermissionError (borrado
@@ -79,7 +84,11 @@ class ContadorDiario:
                 # y la reserva falla cerrada igual.
                 with contextlib.suppress(OSError):
                     if time.time() - bloqueo.stat().st_mtime > BLOQUEO_VENCIDO_S:
-                        bloqueo.unlink()  # bloqueo abandonado por un proceso caído
+                        # Bloqueo abandonado por un proceso caído. El rename es atómico: si dos procesos
+                        # lo ven vencido, solo uno lo retira (auditoría rc.3, RC3-05).
+                        retirado = bloqueo.with_name(f"{bloqueo.name}.vencido-{uuid.uuid4().hex}")
+                        os.rename(bloqueo, retirado)
+                        retirado.unlink()
                         continue
                 if time.monotonic() > limite:
                     raise ContadorNoDisponible("el contador está bloqueado por otro proceso") from None
@@ -89,8 +98,10 @@ class ContadorDiario:
         try:
             yield
         finally:
+            # Solo se borra el bloqueo propio (si otro proceso lo retiró por vencido, no se toca el suyo)
             with contextlib.suppress(OSError):
-                bloqueo.unlink()
+                if bloqueo.read_bytes() == token:
+                    bloqueo.unlink()
 
     def _leer(self, hoy: str) -> int:
         ruta = self.ruta

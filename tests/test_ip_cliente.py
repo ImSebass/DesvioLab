@@ -87,3 +87,9 @@ def test_rotar_el_xff_no_evade_el_limite_si_el_proxy_anade_la_ip_real() -> None:
         for i in range(50)
     }
     assert identidades == {"198.51.100.20"}
+
+
+def test_proxy_en_el_espacio_compartido_rfc6598() -> None:
+    """Sospecha de la auditoría rc.3: un proxy interno en 100.64.0.0/10 también es de confianza."""
+    r = _solicitud("100.70.1.2", x_forwarded_for="1.1.1.1, 198.51.100.20")
+    assert cliente_de_solicitud(r, confiar_proxy=True) == "198.51.100.20"

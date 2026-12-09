@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import dataclasses
 import ipaddress
+import logging
 import os
 import re
 from collections import OrderedDict
@@ -58,6 +59,8 @@ from sim_core.simulate import resumir_corrida, simular
 from sim_core.strategies import accion_segun_respuesta
 from sim_core.telemetry import generar_telemetria
 from sim_core.trust import simular_campana_confianza
+
+_log = logging.getLogger(__name__)
 
 try:  # FastAPI resuelve las anotaciones de los endpoints en el ámbito del módulo
     from fastapi import Request
@@ -264,6 +267,13 @@ class GestorSimulacionAPI:
         if sesion is not None:
             # Simular de nuevo la misma corrida reinicia SOLO las decisiones de esta sesión (CLAUDE.md §6)
             with sesion.candado:
+                if sesion.presentado_en(corrida.run_id, 0) is not None:
+                    # RC3-02 (riesgo residual): volver a cargar el lote reinicia sus decisiones y el reloj
+                    # del ciclo 0. Queda registrado para que el moderador lo vea en el protocolo.
+                    _log.info(
+                        "sesión reinicia la corrida %s: se descartan sus decisiones y el reloj",
+                        corrida.run_id,
+                    )
                 sesion.reiniciar(corrida.run_id)
                 # rc.3 (AI-06): la sesión recibe ahora el primer ciclo de esta corrida
                 sesion.presentar(corrida.run_id, 0, self.sesiones.reloj())
@@ -350,11 +360,12 @@ class GestorSimulacionAPI:
         el ciclo k a la sesión (al simular con sesión, al responder una pregunta o al aplicar la decisión
         k − 1) y mide con su propio reloj el retardo transcurrido r_srv:
 
-        - el ciclo debe haberse entregado en esta sesión;
-        - el retardo declarado no puede superar r_srv más la tolerancia de red (instante futuro);
-        - ni quedar por debajo de r_srv menos la tolerancia (instante retroactivo);
+        - el ciclo debe haberse entregado en esta sesión (si no, 422);
+        - si el retardo declarado difiere de r_srv en más que la tolerancia de red, cuenta r_srv: el
+          instante del navegador es una propuesta y el registrado es el del servidor (auditoría de rc.3,
+          RC3-01: un reloj de la Sala que arrancó en otro momento no debe dar 422 a un participante honesto);
         - si en el reloj del servidor ya pasaron 2 h simuladas, el supervisor aplica la recomendación a
-          las 2 h, diga lo que diga el navegador.
+          las 2 h exactas, diga lo que diga el navegador (RC3-03).
 
         El ciclo y su t_alerta_h los valida `simular` (±0,01 h). Con DESVIOLAB_RELOJ_DECISIONES=cliente
         (protocolos guiados por un moderador, solo en local) no se aplica este control.
@@ -372,21 +383,21 @@ class GestorSimulacionAPI:
         maximo_h = max(0.0, corrida.config.tf_h - decision.t_alerta_h)
         r_srv = min(max(0.0, ahora - presentado) / escala, maximo_h)
         r_cli = decision.t_decision_h - decision.t_alerta_h
-        if r_cli > r_srv + tolerancia_h + 1e-9:
-            raise c.ContratoInvalido(
-                f"Instante de decisión futuro: declara {r_cli:.3f} h de respuesta y el servidor midió {r_srv:.3f} h"
-            )
         plazo_h = min(ESCALAMIENTO_TIEMPO_MAX_H, maximo_h)
         if r_srv >= ESCALAMIENTO_TIEMPO_MAX_H - 1e-9:
-            if r_cli >= ESCALAMIENTO_TIEMPO_MAX_H - 1e-9:
-                return decision
-            t = decision.t_alerta_h + plazo_h
-            return dataclasses.replace(decision, t_decision_h=t, retardo_h=round(plazo_h, 6))
-        if r_cli < r_srv - tolerancia_h - 1e-9:
-            raise c.ContratoInvalido(
-                f"Instante de decisión retroactivo: declara {r_cli:.3f} h de respuesta y el servidor midió {r_srv:.3f} h"
-            )
-        return decision
+            retardo = plazo_h
+        elif abs(r_cli - r_srv) <= tolerancia_h + 1e-9:
+            return decision
+        else:
+            retardo = r_srv
+        _log.info(
+            "instante de decisión acotado por el servidor: declarado %.4f h, registrado %.4f h",
+            r_cli,
+            retardo,
+        )
+        return dataclasses.replace(
+            decision, t_decision_h=decision.t_alerta_h + retardo, retardo_h=round(retardo, 6)
+        )
 
     @staticmethod
     def _misma_decision(nueva: c.DecisionOperador, registrada: c.DecisionOperador) -> bool:
@@ -530,7 +541,9 @@ def _par_es_proxy_interno(par: str | None) -> bool:
     if ip is None:
         return False
     direccion = ipaddress.ip_address(ip)
-    return direccion.is_private or direccion.is_loopback
+    # 100.64.0.0/10 (espacio compartido, RFC 6598): redes internas de plataformas; `is_private` no lo incluye
+    compartido = direccion.version == 4 and direccion in ipaddress.ip_network("100.64.0.0/10")
+    return direccion.is_private or direccion.is_loopback or compartido
 
 
 def proxies_de_confianza() -> int:

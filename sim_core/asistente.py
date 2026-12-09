@@ -531,28 +531,34 @@ class AsistenteSala:
                     tokens=(0, 0),
                 )
 
-        # Reserva del cupo antes de llamar (se devuelve si el proveedor falla)
+        # Reserva antes de llamar. El cupo de la sesión se devuelve si el proveedor falla; el diario no
+        # (opción conservadora: cada intento al proveedor cuenta, RC3-06). El contador diario se reserva
+        # fuera del candado del proceso para que un disco lento no bloquee las demás preguntas.
         with self._candado:
-            motivo_reserva: str | None = None
             if self._usadas.get(sesion, 0) >= self._limite():
-                motivo_reserva = "limite_sesion"
+                reservada = False
             else:
-                try:
-                    if not self._contador_dia.reservar(max_preguntas_dia()):
-                        motivo_reserva = "limite_global"
-                except ContadorNoDisponible:
-                    motivo_reserva = "contador_no_disponible"
-            if motivo_reserva is None:
+                reservada = True
                 self._usadas[sesion] = self._usadas.get(sesion, 0) + 1
                 self._usadas.move_to_end(sesion)
                 while len(self._usadas) > MAX_SESIONES:
                     self._usadas.popitem(last=False)
-        if motivo_reserva is not None:
-            return plantilla(motivo_reserva, cliente_log)
+        if not reservada:
+            return plantilla("limite_sesion", cliente_log)
 
         def devolver_cupo() -> None:
             with self._candado:
                 self._usadas[sesion] = max(0, self._usadas.get(sesion, 1) - 1)
+
+        motivo_reserva: str | None = None
+        try:
+            if not self._contador_dia.reservar(max_preguntas_dia()):
+                motivo_reserva = "limite_global"
+        except ContadorNoDisponible:
+            motivo_reserva = "contador_no_disponible"
+        if motivo_reserva is not None:
+            devolver_cupo()
+            return plantilla(motivo_reserva, cliente_log)
 
         try:
             respuesta = llamar(
