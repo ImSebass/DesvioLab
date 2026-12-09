@@ -1,7 +1,7 @@
 # Cola de tareas y clasificación de hallazgos — programa de consolidación v1
 
 Rama `chore/desviolab-v1-consolidacion` (desde `5b66e52`, etiqueta `baseline/pre-consolidacion-5b66e52`).
-Trabajo local: **sin push, sin despliegue y sin llamadas pagadas**. Fecha de corte: 2026-12-08 (cierre de la versión candidata `v1.0.0-rc.2`).
+Trabajo local: **sin push, sin despliegue y sin llamadas pagadas**. Fecha de corte: 2026-12-09 (cierre técnico de `v1.0.0-rc.3`; la tabla se revisó fila por fila contra los commits y la evidencia citados).
 
 Estados de los hallazgos: RESUELTO · RESUELTO_PREVIAMENTE · NO_REPRODUCIDO · MITIGADO · BLOQUEADO_EXTERNO · ABIERTO.
 «Verificación pendiente» significa que la corrección está integrada en la rama y probada aquí, pero falta la
@@ -30,12 +30,14 @@ revisión de Codex o el E2E de Antigravity (punto de control, CLAUDE.md §9.1).
 | DL-17 | QA, CI y documentación | Hecho | `5a35c98`, `5d107e4`, `914756c` (pip-audit sobre el lock, marcador `slow`), `auditoria/final/verificacion_ci_local.md`; **la CI no se ha ejecutado en GitHub** (sin push) |
 | DL-18 | Versión candidata y paquete de auditoría | Hecho | etiquetas locales `v1.0.0-rc.1` y `v1.0.0-rc.2`; `auditoria/final/AUDITORIA_EXTERNA.md` para la auditoría externa con Gemini |
 
+**Recuento verificado (rc.3).** De las 18 actividades, **14 están hechas** (DL-01 a DL-09, DL-12 y DL-15 a DL-18; DL-03 ya estaba hecha antes, en T-15) y **4 dependen de algo externo**: DL-10 y DL-14, bloqueadas; DL-11, parcial; DL-13, diseñada y sin ejecutar. Un informe anterior decía «13 realizadas y 4 bloqueadas»; la cifra correcta es 14 + 4 = 18.
+
 ## 2. Hallazgos H-01 a H-26
 
 | ID | Hallazgo | Estado | Evidencia y riesgo residual |
 |---|---|---|---|
 | H-01 | Aislamiento entre sesiones | RESUELTO | `ae4adb2`. Las decisiones viven en una sesión emitida por el servidor; la corrida del `run_id` no cambia nunca. `test_h01_dos_sesiones_deciden_de_forma_independiente`, `test_h01_sesion_inventada_o_ausente_es_401` |
-| H-02 | Límite del asistente eludible con identificadores nuevos | MITIGADO | `ae4adb2`, `cd53efc`. Solo se aceptan sesiones emitidas y vivas (20 por cliente, 200 en total) y hay un tope global diario de 300 preguntas. Residual: alguien con muchas IP puede agotar el tope diario (sin costo: nivel gratuito; la Sala vuelve a las plantillas) |
+| H-02 | Límite del asistente eludible con identificadores nuevos | MITIGADO | `ae4adb2`, `cd53efc`. Solo se aceptan sesiones emitidas y vivas (20 por cliente, 200 en total) y hay un tope global diario de 300 preguntas. Residual: alguien con muchas IP puede agotar el tope diario (sin costo: nivel gratuito; la Sala vuelve a las plantillas). rc.3 (`c43e2b7`): el tope diario persiste en disco entre procesos y reinicios del mismo disco (falla cerrada); en Render gratuito se reinicia con cada despliegue |
 | H-03 | Presupuesto basado en cotas no impuestas | MITIGADO | `c2b4719`. Reserva previa por intento, `max_tokens` enviado, carga completa sin uso informado. La cota solo se acepta como efectiva en OpenAI; con Gemini la calibración pagada queda bloqueada (código 6) |
 | H-04 | Registros literales | MITIGADO | `c2b4719`, `cd53efc`. Registro mínimo por defecto (sin texto), seudónimos HMAC, redacción y retención. Residual: el modo `investigacion` guarda texto redactado y requiere aval ético antes de usarse con personas |
 | H-05 | PRISMA sin ejecutar | BLOQUEADO_EXTERNO (parcial) | Búsqueda real en OpenAlex (Q1 35, Q2 45, Q3 184, Q4 589 registros). Faltan bases con acceso institucional y el cribado doble humano |
@@ -55,8 +57,23 @@ revisión de Codex o el E2E de Antigravity (punto de control, CLAUDE.md §9.1).
 | H-19 | Sin E2E ni validación científica en CI | MITIGADO | `5d107e4`, `914756c`: flujo manual `validacion_cientifica.yml` corregido y verificado en local, **no ejecutado en GitHub** (sin push). El E2E (Node + CDP) se ejecuta en local y no está en la CI |
 | H-20 | Persistencia de las sesiones | MITIGADO | Sesiones en memoria con TTL. Un reinicio del servidor las cierra (la web pide otra sesión ante el 401) |
 | H-21 | Trazabilidad commit ↔ resultados | RESUELTO | `metadatos.json` registra commit, árbol limpio y versiones; el manifiesto (`auditoria/final/manifiesto_resultados.json`, 245 archivos) añade SHA-256, commit de generación y de confirmación y los módulos del núcleo cambiados desde entonces (ninguno). `web/public/data` toma su commit de git (`e61dee8`) |
-| H-22 | Extensibilidad de los catálogos | ABIERTO | Productos y escenarios siguen en `params.py` y en copias de texto de la web (verificadas por `test_fixtures_web.py`) |
-| H-23 | Instrucciones extensas y duplicadas | MITIGADO | Se corrigió la contradicción sobre push (`5d107e4`); `CLAUDE.md` sigue siendo largo y `AGENTS.md` repite parte de §9 |
+| H-22 | Extensibilidad de los catálogos | RESUELTO | `e4d8dcf` (rc.3): `params.py` sigue siendo la única fuente; la web toma ruta, umbrales, α, modo de rechazo, escenarios, productos y estrategias de `catalogo.generado.ts` (`web/backend/generar_catalogo.py`), tipado con los Id del contrato, y construye las descripciones de los escenarios. `test_fixtures_web.py` falla si el archivo generado no coincide con `params.py`; Vitest fija los textos. Añadir un producto o un escenario sigue requiriendo cambiar el contrato (los Id son literales), lo que es deliberado |
+| H-23 | Instrucciones extensas y duplicadas | RESUELTO | `5d107e4` (contradicción sobre push) y `fd8822f` (rc.3): `CLAUDE.md` pasa de 118 a 78 KB con un mapa de lectura; el registro de cambios y los estados anteriores van, copiados literalmente, a `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`; `AGENTS.md` remite a §9 en lugar de copiarla |
 | H-24 | Sin licencia | BLOQUEADO_EXTERNO | Decisión del equipo y del docente. Opciones en `docs/gestion/DECISIONS.md` (ADR-05); no se otorgó ninguna |
 | H-25 | Visibilidad del repositorio | RESUELTO | `5d107e4`: AGENTS.md y CONVENCIONES.md coinciden con §9.2 regla 10 (remoto privado, push de `main`; la web de Pages es pública) |
 | H-26 | Hallazgos del lote 5 sin reconciliar | RESUELTO | `auditoria/revisiones/2026-12-08_resoluciones_lote5_codigo.md`: B2, I1, I3–I7, I11, M1, M2, M3 y M8. Revisados en la auditoría interna final (`auditoria/final/auditoria_interna.md`) |
+
+**Recuento de los 26 hallazgos (rc.3), contado sobre la tabla:** 14 RESUELTO (H-01, H-10, H-11, H-12, H-14, H-15, H-16, H-17, H-18, H-21, H-22, H-23, H-25, H-26), 7 MITIGADO (H-02, H-03, H-04, H-08, H-13, H-19, H-20) y 5 BLOQUEADO_EXTERNO (H-05 parcial, H-06, H-07, H-09, H-24). 14 + 7 + 5 = 26. Ninguno queda ABIERTO.
+
+## 3. Hallazgos de la auditoría interna de rc.2 (AI-01 a AI-16, AS-01 a AS-03) tras rc.3
+
+| ID | Estado en rc.2 | Estado en rc.3 | Evidencia |
+|---|---|---|---|
+| AI-06 | Riesgo residual documentado | **RESUELTO** | `c43e2b7`: el servidor mide el retardo desde que entrega el ciclo a la sesión (`tests/test_reloj_decisiones.py`, 13 casos; E2E S-22) |
+| AI-09 | Riesgo residual documentado | **MITIGADO** | `c43e2b7`, `ad3a856`: tope en disco, compartido entre procesos y reinicios del mismo disco, falla cerrada (`tests/test_contador_diario.py`, 9 casos con 4 procesos reales). En Render gratuito el disco es efímero: el tope se reinicia con cada despliegue |
+| AI-13 | Abierto | **RESUELTO** | `30e7729`, `7587263`: fuentes Barlow locales (OFL 1.1); E2E S-19 y S-21 |
+| AS-01 | Sin verificar | **MITIGADO** (verificado en local) | `c43e2b7`: el par debe ser una red privada; la entrada izquierda nunca se usa; cabecera del borde configurable (`tests/test_ip_cliente.py`, 15 casos con cabeceras simuladas). **Falta comprobarlo en Render desplegado** |
+| AI-01–05, 07, 08 | Corregido | Sin cambios | `auditoria/final/resoluciones_auditoria_interna.md` |
+| AI-03 | Se resuelve al cerrar | Resuelto en rc.2 (etiqueta creada) | `git tag` |
+| AI-10, 11, 14–16, AS-02, AS-03 | Aceptado | Sin cambios | ídem |
+| AI-12 | Pendiente de la publicación | Sin cambios (la CI no se ha ejecutado en GitHub) | ídem |

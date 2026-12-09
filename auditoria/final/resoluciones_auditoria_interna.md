@@ -37,3 +37,14 @@ También recoge los hallazgos del E2E final, que están en `web/frontend/e2e/rep
 | Un doble clic en Aceptar enviaba dos decisiones | **Corregido:** una marca síncrona (`useRef`) descarta el segundo clic. La idempotencia del servidor ya absorbía el duplicado. |
 | 404 de `/img/diagrama_bloques_simulink.png` en Modelo | Esperado: MATLAB no se ha ejecutado (T-59) y la web muestra la figura de respaldo. |
 | «Nueva sesión» de la barra lateral no renueva el cupo de preguntas | Intencional: es una conversación local; el cupo es de la sesión del servidor. Se anota para el equipo. |
+
+## Actualización de rc.3 (2026-12-09)
+
+Las filas anteriores se conservan como estaban en rc.2. En rc.3 cambian estas:
+
+| Hallazgo | Estado en rc.3 | Evidencia |
+|---|---|---|
+| AI-06 | **Resuelto.** El servidor anota cuándo entrega cada ciclo a cada sesión y acota el retardo declarado con su reloj: 422 para ciclos no entregados e instantes futuros o retroactivos; con el plazo de 2 h vencido, decide el supervisor. | `c43e2b7`; `tests/test_reloj_decisiones.py` (13); E2E S-22 |
+| AI-09 | **Mitigado.** Tope diario en disco, con bloqueo entre procesos, expiración por día UTC y falla cerrada. Corrección posterior para Windows (`PermissionError` durante el borrado del bloqueo). Residual: disco efímero en Render gratuito. | `c43e2b7`, `ad3a856`; `tests/test_contador_diario.py` (9, con 4 procesos) |
+| AI-13 y S-19 | **Resuelto.** Fuentes Barlow descargadas del repositorio oficial `jpt/barlow` (OFL 1.1, sin modificar, sumas SHA-256 versionadas) y servidas desde el sitio; sin Google Fonts. | `30e7729`, `7587263`; E2E S-19 y S-21 |
+| AS-01 | **Mitigado, verificado solo en local.** El par debe ser privado o local para leer cabeceras; nunca se usa la entrada izquierda de `X-Forwarded-For`; número de saltos y cabecera del borde configurables; IP validada. Falta la comprobación en Render desplegado. | `c43e2b7`; `tests/test_ip_cliente.py` (15) |

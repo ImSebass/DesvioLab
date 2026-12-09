@@ -1,4 +1,4 @@
-# Bloqueos externos (estado al 2026-12-08)
+# Bloqueos externos (estado al 2026-12-09, rc.3)
 
 Lo que no puede resolverse desde el repositorio sin herramientas, personas, dinero o decisiones ajenas.
 
@@ -12,5 +12,12 @@ Lo que no puede resolverse desde el repositorio sin herramientas, personas, dine
 | B-06 | Push, despliegue y publicación de esta rama | Autorización explícita: el programa prohibió push y despliegues. `render.yaml` cambió (proxy de confianza, registro mínimo) y solo tendrá efecto al desplegar | Equipo | DL-18 |
 | B-07 | Auditoría externa del lote de consolidación | El programa sustituyó la revisión de Codex y el E2E de Antigravity por una auditoría interna independiente (`auditoria/final/auditoria_interna.md`) y el E2E local actualizado a las sesiones. Falta la auditoría externa con Gemini sobre el paquete de `auditoria/final/` | Equipo | H-10, H-11, H-26 |
 
-**Riesgos residuales aceptados:** sesiones en memoria (un reinicio las cierra, H-20); tope diario del
-asistente agotable por un abuso distribuido (sin costo, H-02). Los dos defectos numéricos de DL-09 (A y B) se corrigieron en `b17ccfc`. Además (auditoría interna, `auditoria/final/resoluciones_auditoria_interna.md`): el instante de la decisión lo propone el navegador, porque el reloj de la Sala vive en el cliente (AI-06); el tope diario del asistente es por proceso (AI-09); la web carga Google Fonts (T-24, AI-13, E2E S-19).
+**Riesgos residuales aceptados (rc.3):**
+
+- Sesiones en memoria: un reinicio del servidor las cierra (H-20); la web pide otra y, si había un ciclo pendiente, hay que volver a cargar el lote.
+- Tope diario del asistente: persiste en disco y lo comparten los procesos y reinicios del mismo disco (AI-09, `c43e2b7`), pero en Render gratuito el disco es efímero y se reinicia con cada despliegue; un abuso distribuido puede agotarlo (sin costo: solo la cuota gratuita, H-02).
+- IP del cliente tras el proxy (AS-01): endurecida y probada en local con cabeceras simuladas; **sin comprobar en Render desplegado**. `render.yaml` usa `cf-connecting-ip` y, sin ella, la entrada que añade el proxy más externo. Si las cabeceras reales difieren, la consecuencia es que los clientes compartan la cubeta del proxy (más restrictivo, no menos).
+- Instantes de decisión (AI-06): **ya no** son un riesgo residual; el servidor los acota con su reloj (`c43e2b7`). Queda la tolerancia de red de 5 s reales y el modo `cliente`, solo para protocolos locales con moderador.
+- Fuentes de Google (AI-13): **resuelto** en rc.3 (`30e7729`); la web no hace solicitudes externas.
+
+Los dos defectos numéricos de DL-09 (A y B) se corrigieron en `b17ccfc`.
