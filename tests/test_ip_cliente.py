@@ -93,3 +93,25 @@ def test_proxy_en_el_espacio_compartido_rfc6598() -> None:
     """Sospecha de la auditoría rc.3: un proxy interno en 100.64.0.0/10 también es de confianza."""
     r = _solicitud("100.70.1.2", x_forwarded_for="1.1.1.1, 198.51.100.20")
     assert cliente_de_solicitud(r, confiar_proxy=True) == "198.51.100.20"
+
+
+def test_proxy_que_antepone_la_ip_real(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AS-01R: Render antepone la IP real y conserva detrás el XFF del cliente (comprobado en producción)."""
+    monkeypatch.setenv("DESVIOLAB_XFF_POSICION", "izquierda")
+    for falso in ("6.6.6.6", "6.6.6.7, 7.7.7.7", "no-es-ip"):
+        r = _solicitud("10.0.0.2", x_forwarded_for=f"198.51.100.20, {falso}")
+        assert cliente_de_solicitud(r, confiar_proxy=True) == "198.51.100.20"
+    sola = _solicitud("10.0.0.2", x_forwarded_for="198.51.100.20")
+    assert cliente_de_solicitud(sola, confiar_proxy=True) == "198.51.100.20"
+    for vacia in ("", "basura"):
+        r = _solicitud("10.0.0.2", x_forwarded_for=vacia)
+        assert cliente_de_solicitud(r, confiar_proxy=True) == "10.0.0.2"  # sin IP válida: el par
+    directa = _solicitud("8.8.8.8", x_forwarded_for="1.1.1.1")
+    assert cliente_de_solicitud(directa, confiar_proxy=True) == "8.8.8.8"  # par público: sus cabeceras no
+
+
+@pytest.mark.parametrize("valor", ["", "derecha", "IZQUIERDAS", "1"])
+def test_cualquier_otro_valor_es_la_convencion_estandar(monkeypatch: pytest.MonkeyPatch, valor: str) -> None:
+    monkeypatch.setenv("DESVIOLAB_XFF_POSICION", valor)
+    r = _solicitud("10.0.0.2", x_forwarded_for="1.1.1.1, 198.51.100.20")
+    assert cliente_de_solicitud(r, confiar_proxy=True) == "198.51.100.20"
