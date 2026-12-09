@@ -33,6 +33,16 @@ services:
       # fija y elude los límites (auditoría rc.3, RC3-04). Comprobar las cabeceras reales al desplegar.
       - key: DESVIOLAB_PROXIES_DE_CONFIANZA
         value: "1"
+      # AS-01R (2026-12-09, comprobado en producción): Render ANTEPONE la IP real en X-Forwarded-For y
+      # conserva detrás lo que envía el cliente, así que la última entrada era suplantable (con una
+      # X-Forwarded-For falsa se eludía el límite de sesiones). cf-connecting-ip tampoco sirve: llega con
+      # un valor distinto en cada solicitud. Se toma la primera entrada.
+      - key: DESVIOLAB_XFF_POSICION
+        value: izquierda
+      # La sincronización del Blueprint no borra las variables que se quitan de este archivo: la prueba
+      # con cf-connecting-ip quedó definida en el servicio. «x-forwarded-for» equivale a no usar cabecera.
+      - key: DESVIOLAB_CABECERA_IP_CLIENTE
+        value: x-forwarded-for
       - key: DESVIOLAB_MAX_SESIONES
         value: "200"
       - key: DESVIOLAB_SESION_TTL_MIN
