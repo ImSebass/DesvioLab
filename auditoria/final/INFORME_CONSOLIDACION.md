@@ -264,4 +264,5 @@ Evidencia: `auditoria/final/verificacion_rc3/`.
 - **Diagrama de bloques:** solo título y figura, a petición del propietario.
 - **Pruebas:** pytest 592/9/0, Vitest 69, E2E 23/23, 70 combinaciones de captura sin desbordamiento, ruff, tsc, ESLint, build y npm audit limpios. Huella y manifiesto idénticos.
 - **Hallazgo propio:** la etiqueta rc.3 no pasaba `ruff format --check` por `tests/test_agente.py`; se corrigió en rc.4.
-- **Estado:** etiqueta local `v1.0.0-rc.4`; sin push, merge ni despliegue.
+- **Estado:** etiqueta `v1.0.0-rc.4`.
+- **Publicación posterior (DL-19, autorizada por el propietario):** `main` en GitHub, web en GitHub Pages y API en Render. Al publicar se corrigió AS-01R (identidad del cliente tras el proxy), verificado en producción.
