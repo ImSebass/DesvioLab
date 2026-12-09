@@ -1,0 +1,601 @@
+{
+  "integridad": {
+    "archivos_revisados": 214,
+    "problemas": []
+  },
+  "comparaciones": [
+    {
+      "archivo": "campanas_confianza.csv",
+      "filas_base": 4,
+      "filas_nuevo": 4,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto"
+      ],
+      "filas_cambiadas": 0,
+      "columnas": {}
+    },
+    {
+      "archivo": "campanas_confianza_10semillas.csv",
+      "filas_base": 40,
+      "filas_nuevo": 40,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "semilla"
+      ],
+      "filas_cambiadas": 0,
+      "columnas": {}
+    },
+    {
+      "archivo": "e3_confianza_fija.csv",
+      "filas_base": 160,
+      "filas_nuevo": 160,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "escenario",
+        "rechazo",
+        "confianza"
+      ],
+      "filas_cambiadas": 64,
+      "columnas": {
+        "valor_rec_media": {
+          "celdas_cambiadas": 64,
+          "max_dif_abs": 0.007699999999999818,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "contraria",
+            "confianza": 0.5
+          },
+          "base": 91.2176,
+          "nuevo": 91.2253,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "ic_inf": {
+          "celdas_cambiadas": 64,
+          "max_dif_abs": 0.008899999999997021,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "contraria",
+            "confianza": 0.75
+          },
+          "base": 91.8143,
+          "nuevo": 91.8232,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "ic_sup": {
+          "celdas_cambiadas": 64,
+          "max_dif_abs": 0.008099999999998886,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "contraria",
+            "confianza": 0.5
+          },
+          "base": 92.8943,
+          "nuevo": 92.9024,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "e3_rechazo_contraria_vs_statu_quo.csv",
+      "filas_base": 40,
+      "filas_nuevo": 40,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "escenario",
+        "rechazo"
+      ],
+      "filas_cambiadas": 24,
+      "columnas": {
+        "valor_rec_media": {
+          "celdas_cambiadas": 16,
+          "max_dif_abs": 0.007699999999999818,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "contraria"
+          },
+          "base": 91.2176,
+          "nuevo": 91.2253,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "ic_inf": {
+          "celdas_cambiadas": 16,
+          "max_dif_abs": 0.008899999999997021,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "statu_quo"
+          },
+          "base": 91.8143,
+          "nuevo": 91.8232,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "ic_sup": {
+          "celdas_cambiadas": 16,
+          "max_dif_abs": 0.008099999999998886,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "contraria"
+          },
+          "base": 92.8943,
+          "nuevo": 92.9024,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "ir_media": {
+          "celdas_cambiadas": 24,
+          "max_dif_abs": 0.00018820000000019377,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D3",
+            "rechazo": "contraria"
+          },
+          "base": 0.7228475999999999,
+          "nuevo": 0.7230358000000001,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "pct_gana_vs_E1": {
+          "celdas_cambiadas": 2,
+          "max_dif_abs": 3.33,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "rechazo": "contraria"
+          },
+          "base": 3.33,
+          "nuevo": 0.0,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "factorial_celdas.csv",
+      "filas_base": 80,
+      "filas_nuevo": 80,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "escenario",
+        "estrategia"
+      ],
+      "filas_cambiadas": 41,
+      "columnas": {
+        "valor_rec_media": {
+          "celdas_cambiadas": 32,
+          "max_dif_abs": 0.007999999999995566,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "estrategia": "E1"
+          },
+          "base": 92.0244,
+          "nuevo": 92.0324,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "valor_rec_de": {
+          "celdas_cambiadas": 32,
+          "max_dif_abs": 0.0030000000000001137,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "estrategia": "E2"
+          },
+          "base": 8.8703,
+          "nuevo": 8.8733,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "valor_rec_ic_inf": {
+          "celdas_cambiadas": 32,
+          "max_dif_abs": 0.00910000000000366,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "estrategia": "E1"
+          },
+          "base": 91.8141,
+          "nuevo": 91.8232,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "valor_rec_ic_sup": {
+          "celdas_cambiadas": 32,
+          "max_dif_abs": 0.008200000000002206,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "estrategia": "E2"
+          },
+          "base": 91.4418,
+          "nuevo": 91.45,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "perdida_cal_media_pp": {
+          "celdas_cambiadas": 32,
+          "max_dif_abs": 0.006800000000000139,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "estrategia": "E1"
+          },
+          "base": 6.7615,
+          "nuevo": 6.7547,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "ir_media": {
+          "celdas_cambiadas": 21,
+          "max_dif_abs": 0.00029999999999996696,
+          "fila_max": {
+            "producto": "fresa",
+            "escenario": "D3",
+            "estrategia": "E2"
+          },
+          "base": 0.6967,
+          "nuevo": 0.697,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "frontera_q0_duracion.csv",
+      "filas_base": 400,
+      "filas_nuevo": 400,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "q0",
+        "duracion_h",
+        "estrategia",
+        "rechazo"
+      ],
+      "filas_cambiadas": 244,
+      "columnas": {
+        "ir_media": {
+          "celdas_cambiadas": 244,
+          "max_dif_abs": 0.00017759999999999998,
+          "fila_max": {
+            "producto": "lechuga",
+            "q0": 0.75,
+            "duracion_h": 120.0,
+            "estrategia": "E2R",
+            "rechazo": "-"
+          },
+          "base": 0.6994451333333334,
+          "nuevo": 0.6996227333333334,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "frontera_resumen.csv",
+      "filas_base": 80,
+      "filas_nuevo": 80,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "q0",
+        "duracion_h",
+        "mejores"
+      ],
+      "filas_cambiadas": 0,
+      "columnas": {}
+    },
+    {
+      "archivo": "lmm_valor_recuperado.csv",
+      "filas_base": 20,
+      "filas_nuevo": 20,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "escenario",
+        "indicador",
+        "motor",
+        "motivo"
+      ],
+      "filas_cambiadas": 8,
+      "columnas": {
+        "intercepto_e1": {
+          "celdas_cambiadas": 8,
+          "max_dif_abs": 0.007999999999995566,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 92.0244,
+          "nuevo": 92.0324,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "efecto_e2_vs_e1": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 0.0009999999999998899,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": -3.8948,
+          "nuevo": -3.8958,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "efecto_e3_vs_e1": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 0.0003,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 0.0003,
+          "nuevo": -0.0,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "p_e2_vs_e1": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 4.1999999999999937e-07,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 0.0006603,
+          "nuevo": 0.00065988,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "p_e3_vs_e1": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 0.00020465000000002842,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 0.99979535,
+          "nuevo": 1.0,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "var_replica": {
+          "celdas_cambiadas": 8,
+          "max_dif_abs": 0.003023999999999971,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 0.289181,
+          "nuevo": 0.292205,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "var_residual": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 0.007888000000001227,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 19.61941,
+          "nuevo": 19.627298,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "efecto_e2r_vs_e1": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 0.0003,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 0.0003,
+          "nuevo": -0.0,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "p_e2r_vs_e1": {
+          "celdas_cambiadas": 1,
+          "max_dif_abs": 0.00020465000000002842,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "valor_recuperado_pct",
+            "motor": "statsmodels",
+            "motivo": NaN
+          },
+          "base": 0.99979535,
+          "nuevo": 1.0,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "pruebas_friedman_wilcoxon.csv",
+      "filas_base": 360,
+      "filas_nuevo": 360,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "escenario",
+        "indicador",
+        "par"
+      ],
+      "filas_cambiadas": 12,
+      "columnas": {
+        "friedman_chi2": {
+          "celdas_cambiadas": 12,
+          "max_dif_abs": 1.0908999999999995,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "indice_resiliencia",
+            "par": "E2-E1"
+          },
+          "base": 13.9091,
+          "nuevo": 15.0,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "friedman_p": {
+          "celdas_cambiadas": 12,
+          "max_dif_abs": 0.0012148947,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "indice_resiliencia",
+            "par": "E2-E1"
+          },
+          "base": 0.0030315437,
+          "nuevo": 0.001816649,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "kendall_w": {
+          "celdas_cambiadas": 12,
+          "max_dif_abs": 0.012199999999999989,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "indice_resiliencia",
+            "par": "E2-E1"
+          },
+          "base": 0.1545,
+          "nuevo": 0.1667,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "r_efecto": {
+          "celdas_cambiadas": 4,
+          "max_dif_abs": 1.0,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "indice_resiliencia",
+            "par": "E2R-E1"
+          },
+          "base": 1.0,
+          "nuevo": 0.0,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "pct_gana_a": {
+          "celdas_cambiadas": 4,
+          "max_dif_abs": 3.33,
+          "fila_max": {
+            "producto": "pollo",
+            "escenario": "D2",
+            "indicador": "indice_resiliencia",
+            "par": "E2R-E1"
+          },
+          "base": 3.33,
+          "nuevo": 0.0,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "sensibilidad_extensiones.csv",
+      "filas_base": 128,
+      "filas_nuevo": 128,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "producto",
+        "extension",
+        "escenario",
+        "estrategia"
+      ],
+      "filas_cambiadas": 48,
+      "columnas": {
+        "valor_base_pct": {
+          "celdas_cambiadas": 48,
+          "max_dif_abs": 0.007999999999995566,
+          "fila_max": {
+            "producto": "pollo",
+            "extension": "aceptacion_logistica",
+            "escenario": "D2",
+            "estrategia": "E1"
+          },
+          "base": 92.0244,
+          "nuevo": 92.0324,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "valor_extension_pct": {
+          "celdas_cambiadas": 48,
+          "max_dif_abs": 0.007999999999995566,
+          "fila_max": {
+            "producto": "pollo",
+            "extension": "aceptacion_logistica",
+            "escenario": "D2",
+            "estrategia": "E1"
+          },
+          "base": 92.0244,
+          "nuevo": 92.0324,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    },
+    {
+      "archivo": "valor_ponderado_escenarios.csv",
+      "filas_base": 32,
+      "filas_nuevo": 32,
+      "filas_solo_base": 0,
+      "filas_solo_nuevo": 0,
+      "clave": [
+        "pesos",
+        "producto",
+        "estrategia"
+      ],
+      "filas_cambiadas": 32,
+      "columnas": {
+        "valor_recuperado_pct": {
+          "celdas_cambiadas": 32,
+          "max_dif_abs": 0.0024999999999977263,
+          "fila_max": {
+            "pesos": "uniformes",
+            "producto": "pollo",
+            "estrategia": "E1"
+          },
+          "base": 79.3005,
+          "nuevo": 79.303,
+          "cambios_a_o_desde_nulo": 0
+        },
+        "indice_resiliencia": {
+          "celdas_cambiadas": 20,
+          "max_dif_abs": 9.999999999998899e-05,
+          "fila_max": {
+            "pesos": "uniformes",
+            "producto": "pollo",
+            "estrategia": "E2"
+          },
+          "base": 0.864,
+          "nuevo": 0.8641,
+          "cambios_a_o_desde_nulo": 0
+        }
+      }
+    }
+  ]
+}

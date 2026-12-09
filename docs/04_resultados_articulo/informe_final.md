@@ -6,7 +6,7 @@ Semillero GIDAC · Grupo de Investigación Automatización y Control (A&C) · Fa
 Docente: Jesus Enrique Duran
 
 > **Estado del documento:** borrador para revisión del docente.
-> - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-12-03 (T-58) con semilla base 42, 30 réplicas y `usar_llm=false`. Los datos del caso principal se generaron desde el commit `d67cc1e` con el árbol de git limpio (`datos/metadatos.json`).
+> - Los **resultados numéricos son reales**. Provienen de `scripts/correr_experimentos.py` y `scripts/explorar_frontera.py`, regenerados el 2026-12-08 (DL-09, tras corregir los defectos numéricos A y B) con semilla base 42, 30 réplicas y `usar_llm=false`. Los datos del caso principal se generaron desde el commit `804cb6c` con el árbol de git limpio (`datos/metadatos.json`); cada paso de la regeneración se confirmó en su propio commit. Los resultados anteriores (T-58, commit `d67cc1e`) se conservan en `evidencia/t58_antes_dl09/` y la comparación celda a celda está en `auditoria/final/comparacion_t58_dl09.md` (§4.11).
 > - **Caso principal:** calidad inicial `Q0 ~ U(0,80; 0,90)` y semántica del rechazo «statu quo» (T-46, documento de ajustes metodológicos del equipo, 16-nov-2026). **Novedades de T-56 a T-58:** la estrategia **E2R** (regla automática con reporte de vía) entra al diseño principal, el acierto del agente **A_n se juzga ex ante** (con la información disponible al recomendar) y cinco **extensiones activables** se estudian como sensibilidad (`CLAUDE.md` §3.6, §5.1 y §6).
 > - Los resultados de T-46 (tres estrategias, A_n ex post) quedan en el historial de git (commit `7fde0c8` y siguientes) y en `auditoria/revisiones/T-46_comparativa.md`. Los de T-36 se conservan en `evidencia/q0_095_100_rechazo_contraria/`; **ya no se reproducen byte a byte** con el código actual, porque E2R y A_n ex ante cambian las salidas (§4.10).
 > - Las secciones que dependen de trabajo **no ejecutado todavía** están marcadas: búsqueda PRISMA, contraste con Vensim, sesiones con operadores y ejecución del modelo de Simulink.
@@ -147,7 +147,7 @@ El modelo completo está en `docs/02_modelo_matematico/modelo_matematico.md`, co
 | Pollo D4 | 88,7 | 80,7 | 33,3 % (100 %) | 1·10⁻⁶ | 0,012 |
 | Res D4 | 91,7 | 90,1 | 6,7 % (100 %) | 0,112 | 1,0 |
 
-*Nota.* E1, E2R y E3 coinciden a una décima, no exactamente: en pollo D2, 92,0244 % (E1) y 92,0247 % (E2R y E3) (`datos/factorial_celdas.csv`).
+*Nota.* En pollo D2, E1, E2R y E3 coinciden exactamente (92,0324 %). En T-58 diferían en la cuarta decimal (92,0244 % frente a 92,0247 %): era un artefacto del defecto numérico A, corregido en DL-09 (§4.11).
 
 **Tabla 4.** Pérdida de calidad media de E1 en los escenarios sin pérdida del lote (pp).
 
@@ -389,6 +389,31 @@ Con rechazo «contraria» (`sensibilidad/q0_095_100_rechazo_contraria/`) la lect
 **Lo que no cambió:** E1, E2 y E3 del factorial dan las mismas cifras que en T-46 (las nuevas columnas y filas son las de E2R), salvo los p-valores de Holm, que ahora corrigen sobre 6 comparaciones en lugar de 3.
 
 **La evidencia de T-36 ya no se reproduce byte a byte** con `--q0-recien-cosechado --rechazo contraria`: los CSV incluyen E2R y las columnas nuevas, y las campañas usan A_n ex ante. Las cifras de E1, E2 y E3 del factorial siguen siendo las mismas. La evidencia se conserva tal como se publicó en `evidencia/q0_095_100_rechazo_contraria/`.
+
+### 4.11 Qué cambió con la corrección de los defectos A y B (DL-09, 2026-12-08)
+
+La verificación numérica ampliada (`docs/02_modelo_matematico/verificacion_numerica.md`) encontró dos defectos del integrador, que se corrigieron antes de regenerar todos los resultados:
+
+- **Defecto A:** dentro de un paso de RK4, las etapas intermedias podían evaluar la capacidad de la vía c(t) del lado equivocado de Pamplona (km 80) cuando el camión cruzaba ese punto durante el paso. Ahora el régimen de la vía se fija para cada subintervalo suave y el cruce de L_P es un evento.
+- **Defecto B:** el índice de resiliencia (8) integraba con el trapecio a través del salto que produce el desvío (p_dest pasa de 1 a α). Ahora usa el límite por la izquierda en ese instante.
+
+Las cinco pruebas que documentaban los defectos como fallos esperados (xfail) pasan, y la malla completa de convergencia (dt, dt/2 y dt/4 en los cinco escenarios) queda por debajo del 1 % exigido.
+
+**Tabla 10b.** Efecto en los resultados (comparación celda a celda con T-58, `scripts/comparar_resultados.py`).
+
+| Resultado | Cambio |
+|---|---|
+| Valor recuperado (factorial, 80 celdas) | Solo D1 y D2: +0,001 a +0,008 pp (media +0,003 en D1 y +0,006 en D2). D0, D3 y D4 idénticos |
+| IR | Hasta 0,0003 en el factorial y 0,00018 en la frontera (defecto B) |
+| Desperdicio, destinos, % de desvíos y de desvíos innecesarios | Sin cambios en ninguna celda |
+| Orden de las estrategias | Un solo cambio: en pollo D2, E1 pasa a empatar con E2R y E3 (antes 0,0003 pp por debajo) |
+| Pruebas de Friedman y Wilcoxon | Solo pollo D2: χ² 13,9 → 15,0 (p 0,0030 → 0,0018); E2R–E1 y E3–E1 dejan de tener una réplica a favor de E2R/E3 (3,33 % → 0 %). Ningún p de Holm cambia |
+| Modelo lineal mixto | Ninguna conclusión cambia (0 cambios de significación a α = 0,05) |
+| Frontera Q0 × duración | Solo el IR; valor recuperado, desperdicio, desvíos y errores del agente idénticos |
+| Campañas de confianza | Idénticas |
+| Sensibilidad «lote recién cosechado» (ambas semánticas) | Mismo patrón: hasta +0,008 pp en D1/D2; ninguna prueba estadística cambia |
+
+**Lectura.** Ninguna conclusión sobre E1, E2, E2R y E3 cambia (§5 y §7 se mantienen). La única diferencia cualitativa es que la «ventaja» mínima de E2R y E3 sobre E1 en pollo D2 desaparece: era numérica, no del modelo. Ningún parámetro se modificó para obtener estas cifras.
 
 ## 5. Discusión
 
