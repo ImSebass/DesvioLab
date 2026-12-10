@@ -75,3 +75,51 @@ def test_la_sala_responde_con_plantilla_sin_red(monkeypatch: pytest.MonkeyPatch)
     assert r.status_code == 200
     assert r.json()["fuente"] == "plantilla"
     assert llamadas == []
+
+
+def test_ag_h001_sin_permiso_llm_no_carga_env_ni_llama_red(tmp_path: Path) -> None:
+    """AG-H001: fuera del modo pruebas y con DESVIOLAB_PERMITIR_LLM=0, agent_llm no carga .env ni llama urlopen."""
+    import json
+    import subprocess
+    import sys
+
+    (tmp_path / ".env").write_text(
+        "DESVIOLAB_LLM_API_KEY=clave-del-env-no-cargar\nDESVIOLAB_PERMITIR_LLM=1\n", encoding="utf-8"
+    )
+    script = """
+import json, os, urllib.request
+from sim_core import agent_llm
+from sim_core.contracts import ConfigCorrida
+from sim_core.simulate import simular
+
+env_cargada_al_importar = "DESVIOLAB_LLM_API_KEY" in os.environ
+intentos = []
+def prohibido(*a, **k):
+    intentos.append(1)
+    raise AssertionError("no debe intentar red")
+urllib.request.urlopen = prohibido
+
+os.environ["DESVIOLAB_LLM_API_KEY"] = "clave-presente-en-entorno"
+os.environ["DESVIOLAB_LLM_API_URL"] = "http://127.0.0.1:1/fail"
+os.environ["DESVIOLAB_PERMITIR_LLM"] = "0"
+
+res = simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7, usar_llm=True))
+assert res.decisiones and all(r.fuente == "sustituto" for r in res.recomendaciones)
+print(json.dumps({"env_al_importar": env_cargada_al_importar, "intentos_http": len(intentos)}))
+"""
+    entorno_hijo = {
+        k: v for k, v in os.environ.items() if not k.startswith("DESVIOLAB_") and k != "OPENAI_API_KEY"
+    }
+    raiz = Path(__file__).resolve().parents[1]
+    entorno_hijo["PYTHONPATH"] = str(raiz)
+    salida = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=tmp_path,
+        env=entorno_hijo,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    datos = json.loads(salida.stdout.strip().splitlines()[-1])
+    assert datos == {"env_al_importar": False, "intentos_http": 0}

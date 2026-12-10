@@ -380,6 +380,7 @@ def test_agente_de_decision_con_gemini_omite_seed(monkeypatch: pytest.MonkeyPatc
         return Resp()
 
     monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", falso_urlopen)
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "k")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", URL_GEMINI_OPENAI)
@@ -476,6 +477,7 @@ def test_agente_registra_tokens_del_proveedor(monkeypatch: pytest.MonkeyPatch, t
             ).encode()
 
     monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", lambda *_a, **_k: Resp())
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "k")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", URL_GEMINI_OPENAI)
@@ -629,6 +631,24 @@ def test_m1_recorte_local_se_avisa(corrida_d3: ResultadoCorrida, tmp_path: Path)
         corrida_d3, _pregunta(corrida_d3), t_contexto=1.0, ciclo=None
     )
     assert r.respuesta.endswith(asis.AVISO_RECORTE)
+    assert len(r.respuesta) <= asis.MAX_CARACTERES_RESPUESTA
+
+
+def test_ag_h011_pregunta_redactada_antes_de_enviar_al_proveedor(
+    corrida_d3: ResultadoCorrida, tmp_path: Path
+) -> None:
+    falso = ClienteFalso()
+    a = AsistenteSala(falso, directorio_logs=tmp_path, permitir=True)
+    a.responder(
+        corrida_d3,
+        _pregunta(corrida_d3, "Correo juan@ejemplo.edu.co tel +57 300 123 4567 key=secret123"),
+        t_contexto=1.0,
+        ciclo=None,
+    )
+    enviado = falso.llamadas[0][0][1]["content"]
+    assert "juan@ejemplo.edu.co" not in enviado
+    assert "+57 300 123 4567" not in enviado
+    assert "secret123" not in enviado
 
 
 def test_h04_registro_minimo_sin_texto_y_sesion_seudonimizada(

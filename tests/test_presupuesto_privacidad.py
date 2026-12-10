@@ -125,6 +125,7 @@ def test_cliente_http_envia_limite_y_cuenta_uso_por_llamada(
         return _RespuestaFalsa(json.dumps(datos).encode())
 
     monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setattr(agent_llm.urllib.request, "urlopen", urlopen_falso)
     presupuesto = PresupuestoLLM(1.0, 1.0, 1.0, 2_000, 512)
     detalle: dict = {}
@@ -142,6 +143,7 @@ def test_respuesta_http_que_no_es_objeto_cae_al_sustituto(
 ) -> None:
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia-123456")
     monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setattr(
         agent_llm.urllib.request, "urlopen", lambda req, timeout=None: _RespuestaFalsa(b"[1, 2]")
     )
@@ -258,7 +260,97 @@ def test_ai07_retencion_purga_el_registro_del_agente(monkeypatch: pytest.MonkeyP
         json.dumps({"timestamp": "2020-01-01T00:00:00+00:00", "viejo": True}) + "\n", encoding="utf-8"
     )
     monkeypatch.setenv("DESVIOLAB_REGISTROS_RETENCION_DIAS", "30")
-    monkeypatch.setattr(agent_llm, "_ARCHIVOS_PURGADOS", set())
+    monkeypatch.setattr(agent_llm, "_ARCHIVOS_PURGADOS", {})
     agent_llm._registrar_log_jsonl(tmp_path, {"timestamp": "2099-01-01T00:00:00+00:00", "nuevo": True})
     lineas = [json.loads(x) for x in archivo.read_text(encoding="utf-8").splitlines()]
     assert lineas == [{"timestamp": "2099-01-01T00:00:00+00:00", "nuevo": True}]
+
+
+@pytest.mark.parametrize(
+    "uso",
+    [
+        {"prompt_tokens": -50000, "completion_tokens": 10},
+        {"prompt_tokens": -1, "completion_tokens": 5},
+        {"prompt_tokens": 10, "completion_tokens": -1},
+        {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 50},
+        {"prompt_tokens": 10, "total_tokens": -5},
+    ],
+)
+def test_ag_h002_tokens_negativos_rechazados_y_reserva_conservada(uso: dict[str, int]) -> None:
+    """AG-H002: usage negativo o incoherente devuelve (None, None) y aplica reserva conservadora."""
+    assert agent_llm.tokens_facturables(uso) == (None, None)
+    pres = PresupuestoLLM(1.0, 1.0, 1.0, 1_000, 1_000)
+    res = pres.reservar()
+    entrada, salida = agent_llm.tokens_facturables(uso)
+    cargo = pres.liquidar(res, entrada, salida, "ok")
+    assert cargo == pytest.approx(pres.costo_max_llamada)
+    assert pres.gastado_usd >= pres.costo_max_llamada - 1e-12
+
+
+@pytest.mark.parametrize(("entrada", "salida"), [(-1, 10), (10, -1), (-50000, 10), (True, 1)])
+def test_ag_h002_presupuesto_rechaza_tokens_negativos_directos(entrada: int, salida: int) -> None:
+    pres = PresupuestoLLM(1.0, 1.0, 1.0, 1_000, 1_000)
+    with pytest.raises(ValueError):
+        pres.costo(entrada, salida)
+    res = pres.reservar()
+    with pytest.raises(ValueError):
+        pres.liquidar(res, entrada, salida, "ok")
+    assert pres.gastado_usd == 0.0
+    assert res.liquidada is False
+
+
+def test_ag_h011_redactar_pii_userinfo_y_key_inicial_sin_danar_dominio() -> None:
+    """AG-H011: redacta emails, teléfonos, user:pass@ y key= inicial sin alterar datos físicos."""
+    texto = (
+        "key=supersecret12345 usuario juan.perez@ejemplo.edu.co tel +57 300 123 4567 "
+        "url https://usuario:mipass@api.ejemplo.com/v1 lote fresa-D3-E3-r007 200 km 72 h 1 000 kg 0.85"
+    )
+    limpio = redactar(texto) or ""
+    for sensible in ("supersecret12345", "juan.perez@ejemplo.edu.co", "+57 300 123 4567", "usuario:mipass"):
+        assert sensible not in limpio
+    for dominio in ("fresa-D3-E3-r007", "200 km", "72 h", "1 000 kg", "0.85", "https://"):
+        assert dominio in limpio
+
+
+def test_ag_h021_sal_de_solo_espacios_no_se_acepta(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DESVIOLAB_SAL_SEUDONIMO", " " * 20)
+    s_espacios = seudonimo("sesion-1")
+    monkeypatch.setenv("DESVIOLAB_SAL_SEUDONIMO", "sal-real-valida-16-caracteres")
+    assert s_espacios != seudonimo("sesion-1")
+
+
+def test_ag_h010_y_h011_concurrencia_cache_lru_y_purga_jsonl(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    from dataclasses import replace
+
+    # 1) Cache LRU acotada y segura ante hilos
+    agent_llm.limpiar_cache_llm()
+    monkeypatch.setattr(agent_llm, "MAX_ENTRADAS_CACHE", 5)
+    base = _estado()
+
+    def tarea_cache(i: int) -> str:
+        est = replace(base, t_h=float(i))
+        return recomendar_llm(
+            est,
+            cliente_llm=lambda *_a: _respuesta_valida(),
+            cliente_id="hilo",
+            directorio_logs=tmp_path / "logs",
+        ).accion
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        acciones = list(pool.map(tarea_cache, range(20)))
+    assert len(acciones) == 20 and len(agent_llm._CACHE_MEMORIA) <= 5
+
+    # 2) Purga concurrente sin colisión de .tmp
+    ruta = tmp_path / "conc.jsonl"
+    ruta.write_text(
+        "".join('{"timestamp":"2020-01-01T00:00:00+00:00"}\n' for _ in range(10))
+        + '{"timestamp":"2099-01-01T00:00:00+00:00"}\n',
+        encoding="utf-8",
+    )
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(lambda _: purgar_jsonl(ruta, 30), range(12)))
+    assert ruta.read_text(encoding="utf-8").splitlines() == ['{"timestamp":"2099-01-01T00:00:00+00:00"}']
+    assert not list(tmp_path.glob("*.tmp"))

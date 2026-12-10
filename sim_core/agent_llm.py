@@ -20,6 +20,7 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -35,8 +36,8 @@ from sim_core.contracts import (
     a_json,
     desde_dict,
 )
+from sim_core.entorno import SalidaBloqueada, exigir_salida_permitida
 from sim_core.entorno import cargar_env as _cargar_env_entorno
-from sim_core.entorno import exigir_salida_permitida
 from sim_core.presupuesto import PresupuestoAgotado, PresupuestoLLM
 from sim_core.privacidad import purgar_jsonl, redactar, retencion_dias
 
@@ -64,12 +65,19 @@ MODELO_LLM_DEFAULT = "gpt-4o-mini"
 HOST_GEMINI = "generativelanguage.googleapis.com"
 
 
+VAR_PERMITIR_LLM = "DESVIOLAB_PERMITIR_LLM"
+MAX_ENTRADAS_CACHE = 1000
+
+
 def cargar_env() -> bool:
     """Carga `.env` sin pisar el entorno y sin permisos (`sim_core.entorno.cargar_env`, bloque C)."""
     return _cargar_env_entorno()
 
 
-cargar_env()
+def llm_permitido() -> bool:
+    """Indica si el entorno autoriza explícitamente llamadas HTTP al proveedor LLM (`DESVIOLAB_PERMITIR_LLM=1`)."""
+    return os.environ.get(VAR_PERMITIR_LLM, "").strip() == "1"
+
 
 # Tipo para inyectar un cliente LLM en pruebas o calibración:
 # (prompt_sistema, prompt_usuario, modelo, semilla) -> texto_respuesta
@@ -81,7 +89,9 @@ NombreCliente = Literal["openai", "inyectado", "determinista_local"]
 # ni se registra como de otro cliente u otro modelo.
 # Clave: (cliente, identidad del cliente, modelo, hash del estado). FIX13: la identidad separa dos
 # clientes inyectados distintos con la misma etiqueta y dos endpoints HTTP distintos.
-_CACHE_MEMORIA: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+_CANDADO_CACHE = threading.Lock()
+_CANDADO_LOGS = threading.Lock()
+_CACHE_MEMORIA: OrderedDict[tuple[str, str, str, str], dict[str, Any]] = OrderedDict()
 
 
 def hash_estado_agente(estado: EstadoAgente) -> str:
@@ -92,7 +102,8 @@ def hash_estado_agente(estado: EstadoAgente) -> str:
 
 def limpiar_cache_llm() -> None:
     """Limpia la caché en memoria del agente LLM (útil en pruebas unitarias)."""
-    _CACHE_MEMORIA.clear()
+    with _CANDADO_CACHE:
+        _CACHE_MEMORIA.clear()
 
 
 def _extraer_objeto_json(texto: str) -> dict[str, Any]:
@@ -124,8 +135,10 @@ def _validar_respuesta_llm(
     datos["cache_hit"] = False
     datos["t_h"] = estado.t_h
 
-    if isinstance(datos.get("justificacion"), str) and len(datos["justificacion"]) > 600:
-        datos["justificacion"] = datos["justificacion"][:597] + "..."
+    if isinstance(datos.get("justificacion"), str):
+        datos["justificacion"] = redactar(datos["justificacion"]) or ""
+        if len(datos["justificacion"]) > 600:
+            datos["justificacion"] = datos["justificacion"][:597] + "..."
 
     rec = desde_dict(RecomendacionAgente, datos)
     if not (0.0 <= rec.valor_esperado_continuar <= 1.0):
@@ -234,11 +247,15 @@ def _llamar_api_openai_compatible(
     semilla: int,
 ) -> str:
     """Llama a un endpoint compatible con OpenAI Chat Completions con temperature=0 y seed fija."""
+    url = _url_api_llm()
+    exigir_salida_permitida(sanear_url(url))
+    if not llm_permitido():
+        raise SalidaBloqueada(f"{VAR_PERMITIR_LLM}=1 requerido para llamar al proveedor LLM")
+
     api_key = os.environ.get("DESVIOLAB_LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("No se encontró clave DESVIOLAB_LLM_API_KEY u OPENAI_API_KEY en el entorno")
 
-    url = _url_api_llm()
     # FIX13 (lote 4): una URL que no se puede analizar no se usa (ni conexión ni la URL en el error).
     if sanear_url(url) == URL_INVALIDA:
         raise ValueError(f"DESVIOLAB_LLM_API_URL no es una URL http(s) válida: {URL_INVALIDA}")
@@ -321,7 +338,7 @@ def _tomar_cupo_llamada_http() -> bool:
 
 
 def _entero(valor: Any) -> int | None:
-    return valor if isinstance(valor, int) and not isinstance(valor, bool) else None
+    return valor if isinstance(valor, int) and not isinstance(valor, bool) and valor >= 0 else None
 
 
 def tokens_facturables(uso: Any) -> tuple[int | None, int | None]:
@@ -332,11 +349,21 @@ def tokens_facturables(uso: Any) -> tuple[int | None, int | None]:
     """
     if not isinstance(uso, dict):
         return None, None
-    entrada, salida, total = (
-        _entero(uso.get(k)) for k in ("prompt_tokens", "completion_tokens", "total_tokens")
-    )
-    if total is not None and entrada is not None and total - entrada >= (salida or 0):
-        salida = total - entrada
+    raw_in = uso.get("prompt_tokens")
+    raw_out = uso.get("completion_tokens")
+    raw_tot = uso.get("total_tokens")
+    entrada, salida, total = _entero(raw_in), _entero(raw_out), _entero(raw_tot)
+    if (
+        (raw_in is not None and entrada is None)
+        or (raw_out is not None and salida is None)
+        or (raw_tot is not None and total is None)
+    ):
+        return None, None
+    if total is not None and entrada is not None:
+        if total < entrada:
+            return None, None
+        if total - entrada >= (salida or 0):
+            salida = total - entrada
     return entrada, salida
 
 
@@ -352,7 +379,7 @@ def _acumular_uso(uso: Any) -> tuple[int, int] | None:
     return (entrada, salida) if entrada is not None and salida is not None else None
 
 
-_ARCHIVOS_PURGADOS: set[Path] = set()
+_ARCHIVOS_PURGADOS: dict[Path, str] = {}
 
 
 def _registrar_log_jsonl(
@@ -361,17 +388,25 @@ def _registrar_log_jsonl(
 ) -> None:
     """Agrega una línea JSON al archivo de bitácora del agente sin incluir secretos."""
     try:
-        directorio_logs.mkdir(parents=True, exist_ok=True)
-        archivo = directorio_logs / "interacciones.jsonl"
-        # AI-07: la retención (DESVIOLAB_REGISTROS_RETENCION_DIAS) también purga el registro del agente,
-        # la primera vez que se escribe en cada archivo durante el proceso
-        dias = retencion_dias()
-        if dias is not None and archivo not in _ARCHIVOS_PURGADOS:
-            _ARCHIVOS_PURGADOS.add(archivo)
-            if archivo.exists():
-                purgar_jsonl(archivo, dias)
-        with archivo.open("a", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+        with _CANDADO_LOGS:
+            directorio_logs.mkdir(parents=True, exist_ok=True)
+            archivo = directorio_logs / "interacciones.jsonl"
+            # AI-07 / AG-H011: retención diaria periódica bajo lock (sin pisar escrituras concurrentes)
+            dias = retencion_dias()
+            hoy = datetime.now(UTC).date().isoformat()
+            if dias is not None and (
+                _ARCHIVOS_PURGADOS.get(archivo) != hoy
+                if isinstance(_ARCHIVOS_PURGADOS, dict)
+                else archivo not in _ARCHIVOS_PURGADOS
+            ):
+                if isinstance(_ARCHIVOS_PURGADOS, dict):
+                    _ARCHIVOS_PURGADOS[archivo] = hoy
+                else:
+                    _ARCHIVOS_PURGADOS.add(archivo)
+                if archivo.exists():
+                    purgar_jsonl(archivo, dias)
+            with archivo.open("a", encoding="utf-8", newline="\n") as f:
+                f.write(json.dumps(registro, ensure_ascii=False) + "\n")
     except OSError:
         # En entornos de solo lectura no interrumpir la simulación por fallo de escritura de log
         pass
@@ -413,8 +448,14 @@ def recomendar_llm(
         identidad, identidad_log = url_http, sanear_url(url_http)
     usar_cache = usar_cache and identidad is not None
     clave_cache = (cliente_registrado, identidad or "", modelo_efectivo, clave_hash)
-    if usar_cache and clave_cache in _CACHE_MEMORIA:
-        rec_cache = desde_dict(RecomendacionAgente, _CACHE_MEMORIA[clave_cache])
+    guardado_cache: dict[str, Any] | None = None
+    if usar_cache:
+        with _CANDADO_CACHE:
+            guardado_cache = _CACHE_MEMORIA.get(clave_cache)
+            if guardado_cache is not None:
+                _CACHE_MEMORIA.move_to_end(clave_cache)
+    if guardado_cache is not None:
+        rec_cache = desde_dict(RecomendacionAgente, guardado_cache)
         rec_hit = replace(rec_cache, cache_hit=True, t_h=estado.t_h)
         _registrar_log_jsonl(
             dir_logs,
@@ -470,8 +511,11 @@ def recomendar_llm(
             detalle.clear()
             detalle.update(registro)
 
-    # Intento 1 + Reintento único (máximo 2 intentos en total)
-    for intento in (1, 2):
+    # Intento 1 + Reintento único (máximo 2 intentos en total), bloqueado si HTTP sin DESVIOLAB_PERMITIR_LLM=1
+    intentos = () if (es_http and not llm_permitido()) else (1, 2)
+    if es_http and not llm_permitido():
+        errores.append(f"PermisoDenegado: {VAR_PERMITIR_LLM}=1 requerido para llamar al proveedor LLM")
+    for intento in intentos:
         prompt_actual = (
             prompt_usuario
             if intento == 1
@@ -501,7 +545,11 @@ def recomendar_llm(
             llamadas.append(_uso_intento(intento, "ok", uso, presupuesto, reserva))
             rec = _validar_respuesta_llm(texto_crudo, estado, modelo_efectivo)
             if usar_cache:
-                _CACHE_MEMORIA[clave_cache] = a_dict(rec)
+                with _CANDADO_CACHE:
+                    _CACHE_MEMORIA[clave_cache] = a_dict(rec)
+                    _CACHE_MEMORIA.move_to_end(clave_cache)
+                    while len(_CACHE_MEMORIA) > MAX_ENTRADAS_CACHE:
+                        _CACHE_MEMORIA.popitem(last=False)
             cerrar(base_log(intentos=intento, fallback_sustituto=False, recomendacion=a_dict(rec)))
             return rec
         except Exception as exc:  # noqa: BLE001 (captura documentada, ver comentario)

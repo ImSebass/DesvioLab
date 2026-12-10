@@ -206,8 +206,8 @@ def test_recurso_inexistente_404(cliente: TestClient) -> None:
     assert cliente.post("/api/decision", json=decision, headers=_sesion(cliente)).status_code == 404
 
 
-def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Un KeyError de un error de programación ya no se disfraza de 404."""
+def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    """Un KeyError de un error de programación ya no se disfraza de 404 y deja traceback en log (AG-H019)."""
     gestor = GestorSimulacionAPI(precalentar=False)
 
     def roto(_producto: str) -> None:
@@ -215,7 +215,9 @@ def test_keyerror_interno_es_500(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(gestor, "obtener_experimento", roto)
     cliente = TestClient(create_app(gestor), raise_server_exceptions=False)
-    assert cliente.get("/api/experimentos/fresa").status_code == 500
+    with caplog.at_level("ERROR", logger="sim_core.api"):
+        assert cliente.get("/api/experimentos/fresa").status_code == 500
+    assert any("KeyError" in r.exc_text for r in caplog.records if r.exc_text)
 
 
 # --- T-12: decisiones secuenciales desde la Sala IA ---------------------------------------------
@@ -508,3 +510,52 @@ def test_cors_origenes_desde_el_entorno(monkeypatch: pytest.MonkeyPatch) -> None
 def test_max_corridas_desde_el_entorno(monkeypatch: pytest.MonkeyPatch, valor: str, esperado: int) -> None:
     monkeypatch.setenv("DESVIOLAB_MAX_CORRIDAS", valor)
     assert api_mod.max_corridas_entorno() == esperado
+
+
+def test_ag_h019_y_h021_bordes_cors_content_length_semilla_y_estado(
+    cliente: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # CORS detrás de proxy excluye localhost si hay orígenes configurados
+    monkeypatch.setenv("DESVIOLAB_CORS_ORIGENES", "https://equipo.github.io")
+    monkeypatch.setenv("DESVIOLAB_CONFIAR_PROXY", "1")
+    assert api_mod.origenes_cors() == ["https://equipo.github.io"]
+
+    # Content-Length Unicode no ASCII (decodificado latin-1 por ASGI) → 413 controlado (sin 500)
+    import asyncio
+
+    app = create_app(GestorSimulacionAPI(precalentar=False))
+    mensajes: list[dict[str, object]] = []
+
+    async def recibir() -> dict[str, object]:
+        return {"type": "http.request", "body": b"{}", "more_body": False}
+
+    async def enviar(msg: dict[str, object]) -> None:
+        mensajes.append(msg)
+
+    asyncio.run(
+        app(
+            {
+                "type": "http",
+                "asgi": {"version": "3.0"},
+                "http_version": "1.1",
+                "method": "POST",
+                "path": "/api/simular",
+                "raw_path": b"/api/simular",
+                "query_string": b"",
+                "headers": [(b"content-type", b"application/json"), (b"content-length", b"\xb2")],
+                "client": ("127.0.0.1", 50000),
+                "server": ("testserver", 80),
+                "scheme": "http",
+            },
+            recibir,
+            enviar,
+        )
+    )
+    assert mensajes[0]["status"] == 413
+
+    # Semilla fuera de rango de 64 bits → 422
+    assert cliente.post("/api/simular", json=_config(semilla=2**63)).status_code == 422
+
+    # Cotas físicas en EstadoAgente → 422
+    assert cliente.post("/api/agente/recomendar", json={**_ESTADO_AGENTE, "x_km": 999.0}).status_code == 422
+    assert cliente.post("/api/agente/recomendar", json={**_ESTADO_AGENTE, "v0_kmh": 0.0}).status_code == 422

@@ -249,3 +249,26 @@ def test_modo_cliente_no_se_admite_detras_de_un_proxy(monkeypatch: pytest.Monkey
     monkeypatch.setenv("DESVIOLAB_RELOJ_DECISIONES", "cliente")
     monkeypatch.setenv("DESVIOLAB_CONFIAR_PROXY", "1")
     assert modo_reloj_decisiones() == "servidor"
+
+
+def test_ag_h007_idempotencia_tras_acotar_reloj_y_tras_2h(cliente: TestClient, reloj: Reloj) -> None:
+    """AG-H007: reenviar el payload idéntico tras acotación temporal o >=2h devuelve 200 idéntico."""
+    s1 = _sesion(cliente)
+    base1 = _abrir(cliente, s1)
+    reloj.horas(0.5)
+    payload_acotado = _decision(base1, 0, 1.5, aceptada=False)
+    r1 = cliente.post("/api/decision", json=payload_acotado, headers=s1)
+    assert r1.status_code == 200
+    assert abs(r1.json()["decisiones"][0]["retardo_h"] - 0.5) < 1e-6
+    r1_retry = cliente.post("/api/decision", json=payload_acotado, headers=s1)
+    assert r1_retry.status_code == 200 and r1_retry.json() == r1.json()
+
+    s2 = _sesion(cliente)
+    base2 = _abrir(cliente, s2)
+    reloj.horas(2.5)
+    payload_tarde = _decision(base2, 0, 0.2, aceptada=False)
+    r2 = cliente.post("/api/decision", json=payload_tarde, headers=s2)
+    assert r2.status_code == 200
+    assert r2.json()["decisiones"][0]["aceptada"] is True
+    r2_retry = cliente.post("/api/decision", json=payload_tarde, headers=s2)
+    assert r2_retry.status_code == 200 and r2_retry.json() == r2.json()

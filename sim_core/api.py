@@ -24,20 +24,24 @@ from __future__ import annotations
 import dataclasses
 import ipaddress
 import logging
+import math
 import os
 import re
 from collections import OrderedDict
-from threading import BoundedSemaphore, RLock
+from threading import BoundedSemaphore, Lock, RLock
 from typing import Any
 
 from sim_core import contracts as c
+from sim_core.agent_llm import VAR_PERMITIR_LLM, cargar_env, llm_permitido
 from sim_core.agent_surrogate import recomendar_sustituto
 from sim_core.asistente import AsistenteSala
+from sim_core.entorno import en_modo_pruebas
 from sim_core.experiments import ejecutar_experimento
 from sim_core.export import RUTA_DATA_WEB_DEFAULT, config_corrida_referencia
 from sim_core.params import (
     ESCALAMIENTO_DIST_PAMPLONA_KM,
     ESCALAMIENTO_TIEMPO_MAX_H,
+    L_KM,
     L_P_KM,
     MODO_RECHAZO_OPERADOR_DEFAULT,
     REPLICA_MAX,
@@ -45,12 +49,14 @@ from sim_core.params import (
 )
 from sim_core.params import PRODUCTOS as CATALOGO_PRODUCTOS
 from sim_core.sesiones import (
+    ContadorChatClienteDia,
     GestorSesiones,
     LimitadorSolicitudes,
     LimiteExcedido,
     ServidorOcupado,
     SesionInteractiva,
     SesionInvalida,
+    max_chat_cliente_dia,
     modo_reloj_decisiones,
     segundos_reales_por_hora_sim,
     tolerancia_reloj_s,
@@ -71,8 +77,6 @@ _PATRON_RUN_ID = re.compile(r"^(fresa|lechuga|res|pollo)-(D[0-4])-(E1|E2R|E2|E3)
 
 # T-07: máximo de corridas que guarda el gestor en memoria (LRU; las más antiguas salen primero)
 MAX_CORRIDAS_MEMORIA = 500
-# T-07: variable de entorno que habilita `usar_llm=true` en la API (por defecto, bloqueado)
-VAR_PERMITIR_LLM = "DESVIOLAB_PERMITIR_LLM"
 # T-60: despliegue con la web en otro dominio (GitHub Pages) y la API en un servidor gratuito (Render)
 VAR_CORS_ORIGENES = "DESVIOLAB_CORS_ORIGENES"
 VAR_MAX_CORRIDAS = "DESVIOLAB_MAX_CORRIDAS"
@@ -96,6 +100,7 @@ COSTO_SOLICITUD = {"/api/simular": 10, "/api/decision": 10, "/api/sala/preguntar
 _TOL_IDEMPOTENCIA_H = 1e-6
 # AI-02: leer una corrida o su telemetría que no está en memoria la simula, así que cuesta como simular
 _RUTAS_SIMULACION_BAJO_DEMANDA = ("/api/corridas/", "/api/telemetria/")
+_RUTAS_BATCH = (("/api/experimentos/", "experimentos"), ("/api/confianza/", "confianza"))
 
 
 def costo_solicitud(ruta: str, gestor: GestorSimulacionAPI) -> int:
@@ -106,19 +111,45 @@ def costo_solicitud(ruta: str, gestor: GestorSimulacionAPI) -> int:
             with gestor.candado:
                 en_memoria = run_id in gestor.corridas
             return 1 if en_memoria else COSTO_SOLICITUD["/api/simular"]
+    for prefijo, carpeta in _RUTAS_BATCH:
+        if ruta.startswith(prefijo):
+            producto = ruta[len(prefijo) :]
+            if producto not in CATALOGO_PRODUCTOS:
+                return 1
+            with gestor.candado:
+                en_memoria = (
+                    producto in gestor.experimentos_cache
+                    if carpeta == "experimentos"
+                    else producto in gestor.confianza_cache
+                )
+            if en_memoria:
+                return 1
+            archivo = RUTA_DATA_WEB_DEFAULT / carpeta / f"{producto}.json"
+            return 1 if archivo.exists() else COSTO_SOLICITUD["/api/simular"]
     return COSTO_SOLICITUD.get(ruta, 1)
 
 
 def origenes_cors() -> list[str]:
-    """Orígenes con permiso CORS: los locales de Vite más los de DESVIOLAB_CORS_ORIGENES (separados por coma).
+    """Orígenes con permiso CORS: DESVIOLAB_CORS_ORIGENES (separados por coma) y locales de Vite.
 
-    Los valores que no son un origen válido se descartan, así que una variable mal escrita nunca abre la API
-    a cualquier dominio.
+    Detrás de un proxy en producción (`DESVIOLAB_CONFIAR_PROXY=1`) con `DESVIOLAB_CORS_ORIGENES` válido, o
+    si `DESVIOLAB_CORS_INCLUIR_LOCALES=0`, se omiten los orígenes localhost.
     """
-    extra = [o.strip().rstrip("/") for o in os.environ.get(VAR_CORS_ORIGENES, "").split(",")]
-    origenes = list(ORIGENES_LOCALES)
+    extra = [
+        o.strip().rstrip("/")
+        for o in os.environ.get(VAR_CORS_ORIGENES, "").split(",")
+        if _PATRON_ORIGEN.match(o.strip().rstrip("/"))
+    ]
+    incluir_locales_env = os.environ.get("DESVIOLAB_CORS_INCLUIR_LOCALES", "").strip()
+    if incluir_locales_env == "0":
+        incluir_locales = False
+    elif incluir_locales_env == "1":
+        incluir_locales = True
+    else:
+        incluir_locales = not (extra and os.environ.get("DESVIOLAB_CONFIAR_PROXY", "").strip() == "1")
+    origenes = list(ORIGENES_LOCALES) if incluir_locales else []
     for origen in extra:
-        if _PATRON_ORIGEN.match(origen) and origen not in origenes:
+        if origen not in origenes:
             origenes.append(origen)
     return origenes
 
@@ -148,10 +179,6 @@ class RecursoNoEncontrado(Exception):
         self.recurso = recurso
 
 
-def llm_permitido() -> bool:
-    return os.environ.get(VAR_PERMITIR_LLM, "").strip() == "1"
-
-
 def _validar_entrada(tipo: type[Any], cuerpo: Any) -> Any:
     try:
         return c.desde_dict(tipo, cuerpo)
@@ -172,10 +199,24 @@ def _validar_estado_agente(estado: c.EstadoAgente) -> None:
         "q_min_d",
         "alpha",
         "c_actual",
+        "fraccion_aceptada_pamplona",
     ):
         val = getattr(estado, nombre)
-        if val is not None and not (0.0 <= float(val) <= 1.0):
+        if val is not None and (not math.isfinite(float(val)) or not (0.0 <= float(val) <= 1.0)):
             raise c.ContratoInvalido(f"{nombre} debe estar entre 0 y 1")
+    for nombre, minimo, maximo in (
+        ("t_h", 0.0, 720.0),
+        ("x_km", 0.0, L_KM + 1e-6),
+        ("distancia_a_pamplona_km", 0.0, L_KM + 1e-6),
+        ("distancia_a_bucaramanga_km", 0.0, L_KM + 1e-6),
+        ("temp_c", -50.0, 100.0),
+        ("k_h", 0.0, 10.0),
+        ("v0_kmh", 1e-6, 300.0),
+        ("costo_desvio", 0.0, 10.0),
+    ):
+        val = float(getattr(estado, nombre))
+        if not math.isfinite(val) or not (minimo <= val <= maximo):
+            raise c.ContratoInvalido(f"{nombre} fuera del rango físico admitido")
 
 
 class GestorSimulacionAPI:
@@ -198,6 +239,8 @@ class GestorSimulacionAPI:
         self.corridas: OrderedDict[str, c.ResultadoCorrida] = OrderedDict()
         self.experimentos_cache: dict[c.ProductoId, c.ResultadoExperimento] = {}
         self.confianza_cache: dict[c.ProductoId, c.CampanaConfianza] = {}
+        self._candados_batch: dict[tuple[str, str], Lock] = {}
+        self._chat_por_cliente = ContadorChatClienteDia()
         # T-47: asistente conversacional de la Sala IA (no decide ni cambia corridas)
         self.asistente = asistente or AsistenteSala()
 
@@ -275,6 +318,7 @@ class GestorSimulacionAPI:
                         corrida.run_id,
                     )
                 sesion.reiniciar(corrida.run_id)
+                sesion.guardar(corrida, [], [])
                 # rc.3 (AI-06): la sesión recibe ahora el primer ciclo de esta corrida
                 sesion.presentar(corrida.run_id, 0, self.sesiones.reloj())
         return corrida
@@ -330,18 +374,24 @@ class GestorSimulacionAPI:
         """
         sesion = self.sesiones.obtener(sesion_id)
         ahora = self.sesiones.reloj()  # antes de esperar turno en el simulador (la espera no es del operador)
-        base = self.obtener_corrida(decision.lote_id)
+        with sesion.candado:
+            actual_sesion = sesion.corridas.get(decision.lote_id)
+        base = actual_sesion if actual_sesion is not None else self.obtener_corrida(decision.lote_id)
         with sesion.candado:
             actual = sesion.corridas.get(decision.lote_id, base)
             previas = sesion.decisiones.get(decision.lote_id, [])
-            if any(self._misma_decision(decision, previa) for previa in previas):
+            previas_declaradas = sesion.declaradas.get(decision.lote_id, [])
+            if any(self._misma_decision(decision, previa) for previa in previas) or any(
+                self._misma_decision(decision, decl) for decl in previas_declaradas
+            ):
                 return actual
             k = len(previas)
             acotada = self._acotar_instante(sesion, actual, decision, k, ahora)
             normalizada = self._normalizar_respuesta(actual, acotada, k)
             lista = [*previas, normalizada]
+            lista_declaradas = [*previas_declaradas, decision]
             corrida_actualizada = self._simular(actual.config, decisiones_operador=lista)
-            sesion.guardar(corrida_actualizada, lista)
+            sesion.guardar(corrida_actualizada, lista, declaradas=lista_declaradas)
             # rc.3 (AI-06): el ciclo siguiente se entrega con esta respuesta
             sesion.presentar(corrida_actualizada.run_id, k + 1, self.sesiones.reloj())
             return corrida_actualizada
@@ -456,33 +506,62 @@ class GestorSimulacionAPI:
             confianza_operador=None,
         )
 
+    def _candado_lote(self, tipo: str, producto: str) -> Lock:
+        with self.candado:
+            clave = (tipo, producto)
+            candado = self._candados_batch.get(clave)
+            if candado is None:
+                candado = Lock()
+                self._candados_batch[clave] = candado
+            return candado
+
     def obtener_experimento(self, producto: c.ProductoId) -> c.ResultadoExperimento:
         if producto not in CATALOGO_PRODUCTOS:
             raise RecursoNoEncontrado(str(producto))
         with self.candado:
-            if producto not in self.experimentos_cache:
-                archivo = RUTA_DATA_WEB_DEFAULT / "experimentos" / f"{producto}.json"
-                if archivo.exists():
-                    self.experimentos_cache[producto] = c.desde_json(
-                        c.ResultadoExperimento, archivo.read_text(encoding="utf-8")
-                    )
-                else:
-                    self.experimentos_cache[producto] = ejecutar_experimento(producto=producto)
-            return self.experimentos_cache[producto]
+            if producto in self.experimentos_cache:
+                return self.experimentos_cache[producto]
+        with self._candado_lote("experimento", producto):
+            with self.candado:
+                if producto in self.experimentos_cache:
+                    return self.experimentos_cache[producto]
+            archivo = RUTA_DATA_WEB_DEFAULT / "experimentos" / f"{producto}.json"
+            if archivo.exists():
+                resultado = c.desde_json(c.ResultadoExperimento, archivo.read_text(encoding="utf-8"))
+            else:
+                if not self._simulaciones.acquire(timeout=ESPERA_SIMULACION_S):
+                    raise ServidorOcupado("El simulador está ocupado; inténtalo de nuevo en unos segundos")
+                try:
+                    resultado = ejecutar_experimento(producto=producto)
+                finally:
+                    self._simulaciones.release()
+            with self.candado:
+                self.experimentos_cache[producto] = resultado
+                return resultado
 
     def obtener_confianza(self, producto: c.ProductoId) -> c.CampanaConfianza:
         if producto not in CATALOGO_PRODUCTOS:
             raise RecursoNoEncontrado(str(producto))
         with self.candado:
-            if producto not in self.confianza_cache:
-                archivo = RUTA_DATA_WEB_DEFAULT / "confianza" / f"{producto}.json"
-                if archivo.exists():
-                    self.confianza_cache[producto] = c.desde_json(
-                        c.CampanaConfianza, archivo.read_text(encoding="utf-8")
-                    )
-                else:
-                    self.confianza_cache[producto] = simular_campana_confianza(producto=producto)
-            return self.confianza_cache[producto]
+            if producto in self.confianza_cache:
+                return self.confianza_cache[producto]
+        with self._candado_lote("confianza", producto):
+            with self.candado:
+                if producto in self.confianza_cache:
+                    return self.confianza_cache[producto]
+            archivo = RUTA_DATA_WEB_DEFAULT / "confianza" / f"{producto}.json"
+            if archivo.exists():
+                resultado = c.desde_json(c.CampanaConfianza, archivo.read_text(encoding="utf-8"))
+            else:
+                if not self._simulaciones.acquire(timeout=ESPERA_SIMULACION_S):
+                    raise ServidorOcupado("El simulador está ocupado; inténtalo de nuevo en unos segundos")
+                try:
+                    resultado = simular_campana_confianza(producto=producto)
+                finally:
+                    self._simulaciones.release()
+            with self.candado:
+                self.confianza_cache[producto] = resultado
+                return resultado
 
     def recomendar(self, estado: c.EstadoAgente) -> c.RecomendacionAgente:
         _validar_estado_agente(estado)
@@ -492,7 +571,7 @@ class GestorSimulacionAPI:
         corrida = self.obtener_corrida(run_id)
         return generar_telemetria(corrida)
 
-    def preguntar_sala(self, pregunta: c.PreguntaSala) -> c.RespuestaSala:
+    def preguntar_sala(self, pregunta: c.PreguntaSala, *, cliente: str | None = None) -> c.RespuestaSala:
         """Responde en la Sala IA con el contexto del instante t (CLAUDE.md §6, T-47).
 
         Si la corrida de la sesión tiene un ciclo de decisión pendiente (el ciclo k tras k decisiones
@@ -500,6 +579,8 @@ class GestorSimulacionAPI:
         debe ser una emitida por el servidor (H-02: el cupo no se renueva inventando identificadores).
         """
         sesion = self.sesiones.obtener(pregunta.sesion_id.strip())
+        if cliente and self.asistente._permitido():
+            self._chat_por_cliente.verificar(cliente, max_chat_cliente_dia())
         base = self.obtener_corrida(pregunta.run_id)
         with sesion.candado:
             corrida = sesion.corridas.get(base.run_id, base)
@@ -515,6 +596,8 @@ class GestorSimulacionAPI:
         respuesta = self.asistente.responder(
             corrida, pregunta, t_contexto=t_contexto, ciclo=humanas if pendiente is not None else None
         )
+        if cliente and respuesta.fuente == "llm" and not respuesta.desde_cache:
+            self._chat_por_cliente.registrar(cliente)
         if pendiente is not None:
             # rc.3 (AI-06): la sesión ve el ciclo pendiente desde esta respuesta
             with sesion.candado:
@@ -608,7 +691,8 @@ def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
         ip = _ip_valida(request.headers.get(cabecera, ""))
         if ip is not None:
             return ip
-    entradas = [e for e in request.headers.get("x-forwarded-for", "").split(",") if e.strip()]
+    xff = request.headers.get("x-forwarded-for", "")
+    entradas = [e.strip() for e in xff.split(",")] if xff.strip() else []
     saltos = proxies_de_confianza()
     if len(entradas) < saltos:
         return respaldo
@@ -630,7 +714,8 @@ def _registrar_manejadores_errores(app: Any) -> None:
         return JSONResponse({"error": " · ".join(mensajes)}, status_code=422)
 
     @app.exception_handler(Exception)
-    async def manejar_error_interno(_request: Request, _exc: Exception) -> JSONResponse:
+    async def manejar_error_interno(_request: Request, exc: Exception) -> JSONResponse:
+        _log.exception("Error interno no controlado en la API: %s", exc)
         # T-17: el 500 del simulador lleva la cabecera de versión para que la web lo distinga de un
         # proxy sin backend y no cargue datos exportados en silencio.
         return JSONResponse(
@@ -675,6 +760,9 @@ def create_app(
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.responses import JSONResponse
 
+    if not en_modo_pruebas():
+        cargar_env()
+
     datos = (
         gestor
         if gestor is not None
@@ -691,7 +779,9 @@ def create_app(
         cabeceras = {"X-Contract-Version": c.CONTRACT_VERSION} if ruta.startswith("/api/") else {}
         if ruta.startswith("/api/") and request.method != "OPTIONS":
             largo = request.headers.get("content-length")
-            if largo is not None and (not largo.isdigit() or int(largo) > MAX_BYTES_CUERPO):
+            if largo is not None and (
+                not (largo.isascii() and largo.isdigit()) or int(largo) > MAX_BYTES_CUERPO
+            ):
                 return JSONResponse(
                     {"error": "Cuerpo de la solicitud demasiado grande"}, 413, headers=cabeceras
                 )
@@ -775,8 +865,11 @@ def create_app(
         return datos.aplicar_decision(dec, request.headers.get(CABECERA_SESION))
 
     @app.post("/api/sala/preguntar")
-    def post_sala_preguntar(cuerpo: Any = Body(...)) -> c.RespuestaSala:  # noqa: B008 (patrón de FastAPI)
-        return datos.preguntar_sala(_validar_entrada(c.PreguntaSala, cuerpo))
+    def post_sala_preguntar(request: Request, cuerpo: Any = Body(...)) -> c.RespuestaSala:  # noqa: B008
+        return datos.preguntar_sala(
+            _validar_entrada(c.PreguntaSala, cuerpo),
+            cliente=cliente_de_solicitud(request, confiar_proxy),
+        )
 
     @app.get("/api/telemetria/{run_id}")
     def get_telemetria(run_id: str) -> list[c.MensajeTelemetria]:

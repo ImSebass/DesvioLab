@@ -437,8 +437,18 @@ class AsistenteSala:
         self._usadas: OrderedDict[str, int] = OrderedDict()
         # rc.3 (AI-09): tope diario persistente y compartido entre procesos (falla cerrada)
         self._contador_dia = contador_dia or ContadorDiario("chat_sala")
+        self._ultima_purga_dia: str | None = None
+        self._purgar_si_corresponde()
+
+    def _purgar_si_corresponde(self) -> None:
         dias = retencion_dias()
-        if dias is not None:
+        if dias is None:
+            return
+        hoy = datetime.now(UTC).date().isoformat()
+        with self._candado:
+            if self._ultima_purga_dia == hoy:
+                return
+            self._ultima_purga_dia = hoy
             with contextlib.suppress(OSError):
                 purgar_jsonl(self._directorio_logs / "conversaciones.jsonl", dias)
 
@@ -561,8 +571,9 @@ class AsistenteSala:
             return plantilla(motivo_reserva, cliente_log)
 
         try:
+            texto_envio = redactar(texto) or ""
             respuesta = llamar(
-                construir_mensajes(contexto, texto), modelo, TEMPERATURA_CHAT, MAX_TOKENS_RESPUESTA
+                construir_mensajes(contexto, texto_envio), modelo, TEMPERATURA_CHAT, MAX_TOKENS_RESPUESTA
             )
             if not isinstance(respuesta, RespuestaProveedor) or not isinstance(respuesta.texto, str):
                 raise TypeError("el cliente de chat no devolvió una RespuestaProveedor")
@@ -591,10 +602,9 @@ class AsistenteSala:
         # DL-06 (I4): la respuesta literal del proveedor no lleva credenciales a la web ni al registro
         contenido = redactar(contenido) or ""
         recortada = respuesta.motivo_fin == "length" or len(contenido) > MAX_CARACTERES_RESPUESTA
-        contenido = contenido[:MAX_CARACTERES_RESPUESTA]
         if recortada:
-            # T-49 y M1: aviso tanto si corta el proveedor (finish_reason = "length") como si corta la Sala.
-            contenido += AVISO_RECORTE
+            # T-49, M1 y AG-H021: aviso dentro del tope estricto MAX_CARACTERES_RESPUESTA
+            contenido = contenido[: max(0, MAX_CARACTERES_RESPUESTA - len(AVISO_RECORTE))] + AVISO_RECORTE
         if clave_cache is not None:
             with self._candado:
                 self._cache[clave_cache] = (contenido, modelo)
@@ -680,11 +690,13 @@ class AsistenteSala:
 
     def _registrar(self, registro: dict[str, Any]) -> None:
         try:
-            self._directorio_logs.mkdir(parents=True, exist_ok=True)
-            with (self._directorio_logs / "conversaciones.jsonl").open(
-                "a", encoding="utf-8", newline="\n"
-            ) as f:
-                f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+            self._purgar_si_corresponde()
+            with self._candado:
+                self._directorio_logs.mkdir(parents=True, exist_ok=True)
+                with (self._directorio_logs / "conversaciones.jsonl").open(
+                    "a", encoding="utf-8", newline="\n"
+                ) as f:
+                    f.write(json.dumps(registro, ensure_ascii=False) + "\n")
         except OSError:
             # Un disco de solo lectura no interrumpe la Sala
             pass

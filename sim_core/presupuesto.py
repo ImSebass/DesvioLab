@@ -79,6 +79,15 @@ class PresupuestoLLM:
                 raise ValueError(f"{nombre} debe ser un entero positivo")
 
     def costo(self, entrada: int, salida: int) -> float:
+        if (
+            not isinstance(entrada, int)
+            or isinstance(entrada, bool)
+            or entrada < 0
+            or not isinstance(salida, int)
+            or isinstance(salida, bool)
+            or salida < 0
+        ):
+            raise ValueError("entrada y salida deben ser enteros no negativos")
         return (entrada * self.precio_entrada_usd_millon + salida * self.precio_salida_usd_millon) / 1e6
 
     @property
@@ -102,17 +111,21 @@ class PresupuestoLLM:
 
     def liquidar(self, reserva: Reserva, entrada: int | None, salida: int | None, estado: str) -> float:
         """Cierra la reserva; devuelve el costo cargado. Sin uso informado se carga la reserva completa."""
+        if entrada is not None and (not isinstance(entrada, int) or isinstance(entrada, bool) or entrada < 0):
+            raise ValueError(f"entrada debe ser un entero no negativo (recibido {entrada!r})")
+        if salida is not None and (not isinstance(salida, int) or isinstance(salida, bool) or salida < 0):
+            raise ValueError(f"salida debe ser un entero no negativo (recibido {salida!r})")
         with self._candado:
             if reserva.liquidada:
                 return 0.0
-            reserva.liquidada = True
-            self.reservado_usd = max(0.0, self.reservado_usd - reserva.costo_max_usd)
             if entrada is None or salida is None:
                 cargo, conservador = reserva.costo_max_usd, True
             else:
                 cargo, conservador = self.costo(entrada, salida), False
-                if cargo > reserva.costo_max_usd + 1e-12:
-                    self.excesos += 1
+            reserva.liquidada = True
+            self.reservado_usd = max(0.0, self.reservado_usd - reserva.costo_max_usd)
+            if not conservador and cargo > reserva.costo_max_usd + 1e-12:
+                self.excesos += 1
             self.gastado_usd += cargo
             self.llamadas.append(
                 {

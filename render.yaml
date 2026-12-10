@@ -45,9 +45,11 @@ services:
       - key: DESVIOLAB_DIAGNOSTICO_XFF
         value: "0"
       - key: DESVIOLAB_MAX_SESIONES
-        value: "200"
+        value: "100"
       - key: DESVIOLAB_SESION_TTL_MIN
-        value: "120"
+        value: "60"
+      - key: DESVIOLAB_MAX_CORRIDAS_SESION
+        value: "2"
       # DL-06: registro mínimo de la Sala (sin texto literal) y retención de 30 días
       - key: DESVIOLAB_SALA_REGISTRO
         value: minimo
@@ -64,5 +66,7 @@ services:
         value: "20"
       - key: DESVIOLAB_CHAT_MAX_DIA
         value: "300"
+      - key: DESVIOLAB_CHAT_MAX_DIA_CLIENTE
+        value: "60"
       - key: DESVIOLAB_CHAT_API_KEY
         sync: false

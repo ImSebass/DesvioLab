@@ -92,6 +92,7 @@ def test_log_registra_cliente(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     # Cliente HTTP real (sustituido aquí por una función local)
     agent_llm.limpiar_cache_llm()
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setattr(agent_llm, "_llamar_api_openai_compatible", _cliente_llm_determinista_prompt)
     dir_real = tmp_path / "openai"
     agent_llm.recomendar_llm(estado, directorio_logs=dir_real)
@@ -230,6 +231,7 @@ def test_log_sin_credenciales_de_la_url(tmp_path: Path, monkeypatch: pytest.Monk
     )
 
     url = "https://usuario:CONTRASENA_FALSA@api.example.invalid:8443/v1/chat?key=MARCADOR_DE_PRUEBA"
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
     # Transporte local: no hay peticiones de red
     monkeypatch.setattr(agent_llm, "_llamar_api_openai_compatible", _cliente_llm_determinista_prompt)
@@ -263,6 +265,7 @@ def test_url_mal_formada_nunca_llega_completa_al_log(
     """FIX13 (Codex lote 4): sin red; el fallo ocurre al construir la petición y cae al sustituto."""
     from sim_core.experiments import construir_estados_calibracion_estratificados
 
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
     monkeypatch.delenv("DESVIOLAB_ENTORNO", raising=False)  # transporte simulado (bloque C)
@@ -359,6 +362,7 @@ def test_todos_los_puntos_de_log_usan_sanear_url(
 
     esperado = agent_llm.sanear_url(url)
     estado = construir_estados_calibracion_estratificados()[0]
+    monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
     monkeypatch.setenv("DESVIOLAB_LLM_API_KEY", "clave-ficticia")
     monkeypatch.setenv("DESVIOLAB_LLM_API_URL", url)
 

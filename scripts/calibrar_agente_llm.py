@@ -129,6 +129,7 @@ def _publicar_sin_sustituir(destino: Path, texto: str) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
+    agent_llm.cargar_env()
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ejecutar", action="store_true", help="llama al proveedor real (requiere autorización)")
     p.add_argument(

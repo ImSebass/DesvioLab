@@ -18,6 +18,8 @@ import json
 import os
 import re
 import secrets
+import threading
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -27,9 +29,15 @@ _SUFIJOS_SECRETOS = ("_API_KEY", "_KEY", "_TOKEN", "_SECRET", "_PASSWORD")
 _LARGO_MINIMO_SECRETO = 8
 _PATRONES = (
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}"),
-    re.compile(r"(?i)([?&](?:key|api_key|apikey|token|access_token)=)[^&\s\"']+"),
+    re.compile(r"(://)[^/\s:@]+:[^/\s@]+(@)"),
+    re.compile(r"(?i)((?:^|[\s?&])(?:key|api_key|apikey|token|access_token)=)[^&\s\"']+"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),
     re.compile(r"\bAIza[0-9A-Za-z_-]{20,}"),
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    re.compile(
+        r"(?<!\d)(?:\+\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}"
+        r"|\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4})(?!\d)"
+    ),
 )
 
 VAR_MODO_REGISTRO_SALA = "DESVIOLAB_SALA_REGISTRO"
@@ -39,6 +47,12 @@ MODOS_REGISTRO = ("minimo", "investigacion")
 
 # Sal por proceso si no se configura una: los seudónimos no se pueden enlazar entre reinicios.
 _SAL_PROCESO = secrets.token_bytes(32)
+_CANDADO_PURGA = threading.Lock()
+
+
+def _sal_activa() -> bytes:
+    sal_env = os.environ.get(VAR_SAL_SEUDONIMO, "").strip()
+    return sal_env.encode("utf-8") if len(sal_env) >= 16 else _SAL_PROCESO
 
 
 def _secretos_configurados() -> list[str]:
@@ -62,7 +76,9 @@ def redactar(texto: str | None) -> str | None:
     for secreto in _secretos_configurados():
         salida = salida.replace(secreto, MARCA_REDACTADA)
     for patron in _PATRONES:
-        if patron.groups:
+        if patron.groups == 2:
+            salida = patron.sub(lambda m: f"{m.group(1)}{MARCA_REDACTADA}{m.group(2)}", salida)
+        elif patron.groups == 1:
             salida = patron.sub(lambda m: f"{m.group(1)}{MARCA_REDACTADA}", salida)
         else:
             salida = patron.sub(MARCA_REDACTADA, salida)
@@ -71,9 +87,7 @@ def redactar(texto: str | None) -> str | None:
 
 def seudonimo(valor: str) -> str:
     """HMAC-SHA256 truncado (16 hex) con la sal configurada o la del proceso."""
-    sal_env = os.environ.get(VAR_SAL_SEUDONIMO, "")
-    sal = sal_env.encode("utf-8") if len(sal_env) >= 16 else _SAL_PROCESO
-    return hmac.new(sal, valor.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+    return hmac.new(_sal_activa(), valor.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
 
 
 def huella(texto: str) -> str:
@@ -83,9 +97,7 @@ def huella(texto: str) -> str:
     diccionario contra la huella (AI-08). Para comparar huellas entre procesos hay que fijar
     DESVIOLAB_SAL_SEUDONIMO; sin ella, la sal es aleatoria por proceso.
     """
-    sal_env = os.environ.get(VAR_SAL_SEUDONIMO, "")
-    sal = sal_env.encode("utf-8") if len(sal_env) >= 16 else _SAL_PROCESO
-    return hmac.new(sal, texto.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.new(_sal_activa(), texto.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def modo_registro_sala() -> str:
@@ -106,25 +118,30 @@ def purgar_jsonl(ruta: Path, dias: int, ahora: datetime | None = None) -> int:
 
     Las líneas sin `timestamp` legible se conservan (no se borra lo que no se puede fechar).
     """
-    if not ruta.exists():
-        return 0
-    limite = (ahora or datetime.now(UTC)) - timedelta(days=dias)
-    conservadas: list[str] = []
-    quitadas = 0
-    for linea in ruta.read_text(encoding="utf-8").splitlines():
-        try:
-            marca = datetime.fromisoformat(json.loads(linea)["timestamp"])
-            if marca.tzinfo is None:
-                marca = marca.replace(tzinfo=UTC)
-        except (ValueError, KeyError, TypeError, json.JSONDecodeError):
-            conservadas.append(linea)
-            continue
-        if marca < limite:
-            quitadas += 1
-        else:
-            conservadas.append(linea)
-    if quitadas:
-        temporal = ruta.with_suffix(ruta.suffix + ".tmp")
-        temporal.write_text("".join(f"{x}\n" for x in conservadas), encoding="utf-8", newline="\n")
-        os.replace(temporal, ruta)
-    return quitadas
+    with _CANDADO_PURGA:
+        if not ruta.exists():
+            return 0
+        limite = (ahora or datetime.now(UTC)) - timedelta(days=dias)
+        conservadas: list[str] = []
+        quitadas = 0
+        for linea in ruta.read_text(encoding="utf-8").splitlines():
+            try:
+                marca = datetime.fromisoformat(json.loads(linea)["timestamp"])
+                if marca.tzinfo is None:
+                    marca = marca.replace(tzinfo=UTC)
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+                conservadas.append(linea)
+                continue
+            if marca < limite:
+                quitadas += 1
+            else:
+                conservadas.append(linea)
+        if quitadas:
+            temporal = ruta.with_name(f".{ruta.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+            try:
+                temporal.write_text("".join(f"{x}\n" for x in conservadas), encoding="utf-8", newline="\n")
+                os.replace(temporal, ruta)
+            except BaseException:
+                temporal.unlink(missing_ok=True)
+                raise
+        return quitadas

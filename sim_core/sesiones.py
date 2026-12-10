@@ -24,6 +24,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from threading import Lock, RLock
 
 from sim_core.contracts import DecisionOperador, ResultadoCorrida
@@ -33,8 +34,9 @@ PATRON_SESION = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
 TTL_SESION_MIN_DEFAULT = 120
 MAX_SESIONES_DEFAULT = 200
 MAX_SESIONES_POR_CLIENTE = 20
-MAX_CORRIDAS_POR_SESION = 5
+MAX_CORRIDAS_POR_SESION = 2
 LIMITE_SOLICITUDES_MIN_DEFAULT = 300
+CHAT_MAX_DIA_CLIENTE_DEFAULT = 60
 
 
 _log_sesiones = logging.getLogger(__name__)
@@ -58,6 +60,14 @@ def max_sesiones() -> int:
 
 def limite_solicitudes_min() -> int:
     return _entero_entorno("DESVIOLAB_LIMITE_SOLICITUDES_MIN", LIMITE_SOLICITUDES_MIN_DEFAULT, 10, 100_000)
+
+
+def max_corridas_por_sesion() -> int:
+    return _entero_entorno("DESVIOLAB_MAX_CORRIDAS_SESION", MAX_CORRIDAS_POR_SESION, 1, 10)
+
+
+def max_chat_cliente_dia() -> int:
+    return _entero_entorno("DESVIOLAB_CHAT_MAX_DIA_CLIENTE", CHAT_MAX_DIA_CLIENTE_DEFAULT, 1, 10_000)
 
 
 # Reloj de la Sala (rc.3, AI-06): protocolo de la web, 1 s real = 1 min simulado (Sala.tsx: minutos/60).
@@ -115,6 +125,8 @@ class SesionInteractiva:
     creada: float
     ultima_actividad: float
     decisiones: dict[str, list[DecisionOperador]] = field(default_factory=dict)
+    # AG-H007: payloads originales enviados por el cliente antes de acotar reloj o escalar (>= 2h)
+    declaradas: dict[str, list[DecisionOperador]] = field(default_factory=dict)
     corridas: OrderedDict[str, ResultadoCorrida] = field(default_factory=OrderedDict)
     # rc.3 (AI-06): instante del servidor en que esta sesión recibió cada ciclo pendiente (run_id → k → t)
     presentados: dict[str, dict[int, float]] = field(default_factory=dict)
@@ -127,18 +139,28 @@ class SesionInteractiva:
     def presentado_en(self, run_id: str, k: int) -> float | None:
         return self.presentados.get(run_id, {}).get(k)
 
-    def guardar(self, corrida: ResultadoCorrida, decisiones: list[DecisionOperador]) -> None:
+    def guardar(
+        self,
+        corrida: ResultadoCorrida,
+        decisiones: list[DecisionOperador],
+        declaradas: list[DecisionOperador] | None = None,
+    ) -> None:
         self.corridas[corrida.run_id] = corrida
         self.corridas.move_to_end(corrida.run_id)
         self.decisiones[corrida.run_id] = decisiones
-        while len(self.corridas) > MAX_CORRIDAS_POR_SESION:
+        if declaradas is not None:
+            self.declaradas[corrida.run_id] = declaradas
+        limite = max_corridas_por_sesion()
+        while len(self.corridas) > limite:
             expulsada, _ = self.corridas.popitem(last=False)
             self.decisiones.pop(expulsada, None)
+            self.declaradas.pop(expulsada, None)
             self.presentados.pop(expulsada, None)
 
     def reiniciar(self, run_id: str) -> None:
         self.corridas.pop(run_id, None)
         self.decisiones.pop(run_id, None)
+        self.declaradas.pop(run_id, None)
         self.presentados.pop(run_id, None)
 
 
@@ -226,3 +248,32 @@ class LimitadorSolicitudes:
             self._cubetas.move_to_end(cliente)
             while len(self._cubetas) > self._max_clientes:
                 self._cubetas.popitem(last=False)
+
+
+class ContadorChatClienteDia:
+    """Tope diario por IP para evitar que un solo cliente agote el cupo diario del asistente (AG-H009)."""
+
+    def __init__(self, max_clientes: int = 10_000) -> None:
+        self._max_clientes = max_clientes
+        self._conteos: OrderedDict[tuple[str, str], int] = OrderedDict()
+        self._candado = Lock()
+
+    def verificar(self, cliente: str, maximo: int) -> None:
+        hoy = datetime.now(UTC).date().isoformat()
+        clave = (hoy, cliente)
+        with self._candado:
+            usadas = self._conteos.get(clave, 0)
+            if usadas >= maximo:
+                raise LimiteExcedido(
+                    "Alcanzaste el límite diario de consultas al asistente desde este cliente",
+                    300,
+                )
+
+    def registrar(self, cliente: str) -> None:
+        hoy = datetime.now(UTC).date().isoformat()
+        clave = (hoy, cliente)
+        with self._candado:
+            self._conteos[clave] = self._conteos.get(clave, 0) + 1
+            self._conteos.move_to_end(clave)
+            while len(self._conteos) > self._max_clientes:
+                self._conteos.popitem(last=False)

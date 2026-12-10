@@ -127,6 +127,12 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
     """Valida las restricciones físicas y numéricas de `ConfigCorrida`."""
     if config.producto not in PRODUCTOS:
         raise ContratoInvalido(f"Producto inválido: {config.producto!r}")
+    if (
+        not isinstance(config.semilla, int)
+        or isinstance(config.semilla, bool)
+        or not (-(2**63) + 1 <= config.semilla <= 2**63 - 1)
+    ):
+        raise ContratoInvalido("semilla fuera del rango entero admitido")
     if config.replica < 0:
         raise ContratoInvalido("replica no puede ser negativa")
     if config.replica > REPLICA_MAX:
@@ -142,7 +148,7 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
         (config.q0, "q0"),
         (config.confianza_inicial, "confianza_inicial"),
     ):
-        if val is not None and not (0.0 <= float(val) <= 1.0):
+        if val is not None and (not math.isfinite(float(val)) or not (0.0 <= float(val) <= 1.0)):
             raise ContratoInvalido(f"{nombre} debe estar entre 0 y 1")
 
     for val, nombre in (
@@ -150,8 +156,10 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
         (config.duracion_disrupcion_h, "duracion_disrupcion_h"),
         (config.tau_h_h, "tau_h_h"),
     ):
-        if val is not None and float(val) < 0.0:
+        if val is not None and (not math.isfinite(float(val)) or float(val) < 0.0):
             raise ContratoInvalido(f"{nombre} no puede ser negativo")
+    if config.duracion_disrupcion_h is not None and float(config.duracion_disrupcion_h) > 720.0:
+        raise ContratoInvalido("duracion_disrupcion_h no puede superar 720 h")
 
     # T-07: el inicio de la disrupción y el retardo del operador caben en el horizonte
     for val, nombre in (
@@ -162,7 +170,10 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
             raise ContratoInvalido(f"{nombre} no puede superar tf_h")
 
     # T-07: ε del reporte de vía en el mismo rango que el muestreo truncado (CLAUDE.md §5)
-    if config.error_reporte is not None and abs(float(config.error_reporte)) > ERROR_REPORTE_TRUNC:
+    if config.error_reporte is not None and (
+        not math.isfinite(float(config.error_reporte))
+        or abs(float(config.error_reporte)) > ERROR_REPORTE_TRUNC
+    ):
         raise ContratoInvalido(
             f"error_reporte debe estar entre {-ERROR_REPORTE_TRUNC} y {ERROR_REPORTE_TRUNC}"
         )

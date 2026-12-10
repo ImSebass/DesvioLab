@@ -297,3 +297,87 @@ def test_cors_admite_la_cabecera_de_sesion(cliente: TestClient) -> None:
         headers={"Origin": "https://atacante.example", "Access-Control-Request-Method": "POST"},
     )
     assert "access-control-allow-origin" not in malo.headers
+
+
+def test_ag_h003_experimentos_sin_bloqueo_de_candado_global(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: object
+) -> None:
+    """AG-H003: calcular /api/experimentos/{p} sin JSON preexportado no bloquea /api/corridas ni /api/salud."""
+    import time
+
+    from sim_core import api as api_mod
+    from sim_core.api import COSTO_SOLICITUD, costo_solicitud
+
+    gestor = GestorSimulacionAPI(precalentar=False)
+    exp_real = gestor.obtener_experimento("fresa")
+    gestor = GestorSimulacionAPI(precalentar=False)
+    monkeypatch.setattr(api_mod, "RUTA_DATA_WEB_DEFAULT", tmp_path)
+    en_calculo, liberar = Event(), Event()
+
+    def lento(producto: str):
+        en_calculo.set()
+        liberar.wait(5)
+        return exp_real
+
+    monkeypatch.setattr(api_mod, "ejecutar_experimento", lento)
+    assert costo_solicitud("/api/experimentos/fresa", gestor) == COSTO_SOLICITUD["/api/simular"]
+    app = create_app(gestor)
+    cl_batch = TestClient(app)
+    cl_rapido = TestClient(app)
+
+    hilo = Thread(target=lambda: cl_batch.get("/api/experimentos/fresa"))
+    hilo.start()
+    assert en_calculo.wait(5)
+    t0 = time.perf_counter()
+    assert cl_rapido.get("/api/salud").status_code == 200
+    assert cl_rapido.get("/api/corridas/fresa-D0-E1-r000").status_code == 200
+    assert (time.perf_counter() - t0) < 1.0
+    liberar.set()
+    hilo.join(5)
+    assert costo_solicitud("/api/experimentos/fresa", gestor) == 1
+
+
+def test_ag_h021_decision_sobre_corrida_expulsada_del_lru_global(
+    cliente: TestClient, gestor: GestorSimulacionAPI, reloj: RelojFalso
+) -> None:
+    """AG-H021: si la corrida a medida salió del LRU global, la sesión sigue pudiendo decidir sobre ella."""
+    sesion = _sesion(cliente)
+    cfg = {**CFG_POLLO, "q0": 0.82}
+    base = _abrir(cliente, sesion, cfg)
+    with gestor.candado:
+        gestor.corridas.clear()
+    reloj.avanzar_horas_sim(0.5)
+    r = cliente.post("/api/decision", json=_respuesta(base, 0, True), headers=sesion)
+    assert r.status_code == 200
+    assert r.json()["decisiones"][0]["aceptada"] is True
+
+
+def test_ag_h009_tope_diario_chat_por_cliente(monkeypatch: pytest.MonkeyPatch, tmp_path: object) -> None:
+    """AG-H009: un mismo cliente no puede agotar el cupo global abriendo muchas sesiones."""
+    from pathlib import Path
+
+    from sim_core.asistente import AsistenteSala, RespuestaProveedor
+
+    monkeypatch.setenv("DESVIOLAB_CHAT_MAX_DIA_CLIENTE", "2")
+    monkeypatch.setenv("DESVIOLAB_CHAT_MAX_DIA", "100")
+
+    def falso_chat(*_a: object) -> RespuestaProveedor:
+        return RespuestaProveedor("ok [estado_actual.q]", 10, 5)
+
+    asistente = AsistenteSala(falso_chat, directorio_logs=Path(str(tmp_path)), permitir=True)
+    gestor = GestorSimulacionAPI(precalentar=False, asistente=asistente)
+    cl = TestClient(create_app(gestor))
+    corrida = cl.post("/api/simular", json=CFG_POLLO).json()
+    for i in range(2):
+        s = cl.post("/api/sesiones").json()["sesion_id"]
+        r = cl.post(
+            "/api/sala/preguntar",
+            json={"run_id": corrida["run_id"], "t_h": 1.0, "sesion_id": s, "pregunta": f"p {i}"},
+        )
+        assert r.status_code == 200 and r.json()["fuente"] == "llm"
+    s3 = cl.post("/api/sesiones").json()["sesion_id"]
+    r3 = cl.post(
+        "/api/sala/preguntar",
+        json={"run_id": corrida["run_id"], "t_h": 1.0, "sesion_id": s3, "pregunta": "p 2"},
+    )
+    assert r3.status_code == 429
