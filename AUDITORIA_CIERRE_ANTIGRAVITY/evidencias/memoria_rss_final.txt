@@ -1,0 +1,14 @@
+Carga: 100 sesiones x 2 corridas + 4 experimentos + 4 confianzas + 199 corridas LRU
+WorkingSet_MB=211.38
+PeakWorkingSet_MB=303.23
+PrivateBytes_MB=1083.95
+Tracemalloc_Current_MB=72.94
+Tracemalloc_Peak_MB=73.12
+Render_Free_Limit_MB=512.00
+Cumple_umbral_350MB=True
+
+Carga sin tracemalloc: 100 sesiones x 2 corridas + 4 experimentos + 4 confianzas + 199 corridas LRU
+WorkingSet_SinTracemalloc_MB=247.92
+PeakWorkingSet_SinTracemalloc_MB=247.92
+PrivateBytes_SinTracemalloc_MB=919.95
+Sesiones_activas=100

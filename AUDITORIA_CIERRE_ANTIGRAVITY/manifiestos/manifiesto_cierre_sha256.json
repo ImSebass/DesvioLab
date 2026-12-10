@@ -1,0 +1,1351 @@
+{
+  "generado_utc": "2026-12-10T15:54:53+00:00",
+  "commit_codigo_docs": "decbfeb",
+  "total_archivos": 336,
+  "archivos": {
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-01_sala_sin_api.png": {
+      "bytes": 75210,
+      "sha256": "6bf67a5b80622998884c59e2188c7dbbcf3212233d3058b82150fa6a98239e93"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-02_api_chat_bloqueado.png": {
+      "bytes": 75517,
+      "sha256": "21801553cb7e95604f7ccc54c9831b9f2b7794916e4b17fe2fca44d53f89e1cb"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-03_chat_ia_y_cache.png": {
+      "bytes": 73762,
+      "sha256": "dc5868b94ec852c193c7222f72291cccfa19e91efb13a7dfd02882d4a6fb80ea"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-04a_limite_sesion_modo_sin_ia.png": {
+      "bytes": 75606,
+      "sha256": "ca379174eadf75597e3c4559626af3b5111579219de8b8cdc14a06f3d0c16602"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-04b_conversacion_nueva_sin_cupo.png": {
+      "bytes": 76212,
+      "sha256": "5cf83266809cd388fd3d549f1d54bcc38dbbfb00e9e055865b6618e6b242399c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-04c_recarga_sesion_nueva.png": {
+      "bytes": 73542,
+      "sha256": "2693a2e86cb8cdda6b67a6d167aeb824a20d13670043d36406d7305e78fe9b56"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-05a_ciclo0_solo_estimacion.png": {
+      "bytes": 74469,
+      "sha256": "58d3d7725ae6fff92ef3a338ed690cdbcad7dcb3dd4e2f7b462477fc6398701a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-05b_ciclo1_contexto_avanzado.png": {
+      "bytes": 74074,
+      "sha256": "190deb9234b0d478f8cf5bf086980769ecfc7d72fa226cfb3070e74356404a8a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-05c_post_decisiones.png": {
+      "bytes": 76069,
+      "sha256": "41dc7b12ef86a02d95252c929bd7f124427420874cdc05ebcc737cbcbeedbe76"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-06_fuera_de_tema_e_inyeccion.png": {
+      "bytes": 73732,
+      "sha256": "fbfb0983ed5854b19d2ee11de5c609736c8ce6f6eb6c2a15cf2273fd690c5440"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-07a_fresa_antes_rechazar.png": {
+      "bytes": 76638,
+      "sha256": "f9fd17e276cd0fdca73baea06d8a66775bbe6690bc0374e692cb60c236dc8aea"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-07b_fresa_rechazar_continuar.png": {
+      "bytes": 77145,
+      "sha256": "69fdd4be28da4416d1abe800d2bb479f1b8037829f241f2e612956e37bd64908"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-07c_fresa_seguimiento_sin_desvio.png": {
+      "bytes": 357077,
+      "sha256": "5525183ca5f24982f11f6db299f990af9fe6edb1b585adc587dfd69f7fc8c5a4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-07d_pollo_antes_rechazar.png": {
+      "bytes": 76321,
+      "sha256": "d9a50385de70242375dc7458a0841113ded7b1e155ae4c70883b4d8be34b526a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-07e_pollo_tras_primer_rechazo.png": {
+      "bytes": 76298,
+      "sha256": "ca7f37d8e3bb64083062d13e5776a87f56da4bf2c27bc2c56de3f2f3b1cc2955"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-07f_pollo_tras_segundo_rechazo.png": {
+      "bytes": 76318,
+      "sha256": "90216ed26de5558476311e32860f8a5090670d2040c5f8802bb220ba1f37c1fd"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-08a_contexto_A_acepto.png": {
+      "bytes": 75721,
+      "sha256": "c7783b2aa8e5e45fc45582db1374060d0c214cf3e38c3b19a2f440d928f38236"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-08b_contexto_B_sigue_en_ciclo0.png": {
+      "bytes": 75479,
+      "sha256": "03a3c15db8fec746b56cc2d4343765e77c24308be42be120e149fbae133e0347"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-09_doble_clic_aceptar.png": {
+      "bytes": 75729,
+      "sha256": "95a67c24ae6c9e4a673c9f4251440a9b9dcb2bc65920e2dfb4e08d651f441835"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-11a_pregunta_renueva_sesion.png": {
+      "bytes": 75564,
+      "sha256": "1138d20ea59921e54aace11015656da627606ca78544b4bd4b984ead7faadbf0"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-11b_decision_sesion_expirada.png": {
+      "bytes": 71783,
+      "sha256": "3507aefdeaec6676ecef6f561e6c8610f73a021820b9ac00082e44e60c794337"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-11c_decision_con_sesion_nueva.png": {
+      "bytes": 75856,
+      "sha256": "83188c61cd9130a5def41a48c580fd7c419651b6a4e11472ad965bc95f67b57d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-12a_sala_escalado_por_cercania.png": {
+      "bytes": 74416,
+      "sha256": "6a0daa0273930b901fec46218ebefddba48cddf1dbb9122473afb7d93b13e326"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-12b_sala_ciclo1_pasado_pamplona.png": {
+      "bytes": 76249,
+      "sha256": "fbd1f58f93025ee01f225391a534165ef175fe73243d12d8d5b650ea401f98e3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-13_experimentos.png": {
+      "bytes": 108393,
+      "sha256": "8547062ceade03fdc90f4ece2250078ca55481a5a062fa15189667d8840fb4b4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-13_modelo.png": {
+      "bytes": 150101,
+      "sha256": "3bf6e970f50d6f2ac2596e662f74d764917278cdc25d645fc8489685e19bb9b5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-13_panel.png": {
+      "bytes": 296357,
+      "sha256": "44bd61c554e9d00104484bde2b6553fb5424d5399963750a73c2e26906eef077"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-13_sala.png": {
+      "bytes": 314252,
+      "sha256": "7e2a027cdc23da7a754f071688f1be0e489a38cec17400a011fa49bf454e0a0f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-13_seguimiento.png": {
+      "bytes": 362751,
+      "sha256": "77951f13d279f525512e7b7429f10fa149974897b9864fd68e6cadcde5e1594e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-14_390px_experimentos.png": {
+      "bytes": 48517,
+      "sha256": "fdbbf68170881d89c11b54680fd3cbb39813ad8a03fb147e0e6e27bd01509614"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-14_390px_modelo.png": {
+      "bytes": 53977,
+      "sha256": "4984404cc4015c46dccb5691df537c080f1c6c00bb09255661ecd24a2f39bc2d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-14_390px_panel.png": {
+      "bytes": 109559,
+      "sha256": "35420e33068ce92e00895503adc820b3bcf3abc89a74928e5b3fd79bfa5c49c7"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-14_390px_sala.png": {
+      "bytes": 63553,
+      "sha256": "a52dcbc7327070b8044d8b6b191ec222438874b00a5f0fd7824667177450129f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-14_390px_sala_conversacion.png": {
+      "bytes": 40274,
+      "sha256": "e6280324d713a854a85b9d3bc0e8a72717fbb95443785f44caa84d5b69c77aff"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-14_390px_seguimiento.png": {
+      "bytes": 112225,
+      "sha256": "e20dfcd7b94820655f8b800a6511e239105f24ca636b7b60482136fb1b70fe72"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-15_api_version_2.png": {
+      "bytes": 34860,
+      "sha256": "5dda78e02428ce318d61efddac1f1397f7ffbaf2f274bd49aaec15a3429db23a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-15_exportado_malformado.png": {
+      "bytes": 34768,
+      "sha256": "0c58fe77ebe0d18b9235bbc78e8c2eedcd0eb2b217a76e9db3a4a248d1047dc3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-15_exportado_version_1_99.png": {
+      "bytes": 296344,
+      "sha256": "4d0c97b5e308aba2ffd2ad8b9a050f22bd8cc61230a7b32bd340c8529c2505db"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-15_exportado_version_2.png": {
+      "bytes": 34860,
+      "sha256": "5dda78e02428ce318d61efddac1f1397f7ffbaf2f274bd49aaec15a3429db23a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-16a_experimentos_fresa_exportado.png": {
+      "bytes": 108482,
+      "sha256": "c74556db968cb068c9ab87812398a44b2b4486267bffd45bee8fceb6ae2cbdfa"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-16b_experimentos_pollo_exportado.png": {
+      "bytes": 108483,
+      "sha256": "ee84ecbd0f1304d086ddd0783fd9bc05463cdebd465ed37e1fcec129eb8e4a8c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-16c_experimentos_fresa_api.png": {
+      "bytes": 108412,
+      "sha256": "25eba17e52ecf9b5b92de3ea2aa1d45e7f79ccee5c6a16f75f791a0cae9397c4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-17_fallo_proveedor_plantilla.png": {
+      "bytes": 75566,
+      "sha256": "070c58eb1c4e33595f8b0a7e46e3f7fbea50b2d98cdf515948a6112be864772a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-18_entorno_pruebas_bloquea.png": {
+      "bytes": 75525,
+      "sha256": "727f0b182cfdfd252d311701e399eab6c843f28c85e993b20bd8ba941a70e762"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-20_sala_429_visible.png": {
+      "bytes": 302810,
+      "sha256": "dfa44969eb90f0e16ae5706c29ab611aca56d06d3b26bbeded0d05ec57a47576"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-21_fuentes_locales_espanol.png": {
+      "bytes": 286019,
+      "sha256": "4486e0870fa4b44405fbe188c7c54364e8589318382fe62b5f5260561310ea9c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_ag_dev_02/S-23_sala_campana_sin_fuga.png": {
+      "bytes": 81006,
+      "sha256": "02316e8d4a9bab114856f1cc3b1921746f5ae3d79970280f7d4ad8a5ea6ff794"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-01_sala_sin_api.png": {
+      "bytes": 75205,
+      "sha256": "2e0205d171f57b7b0a6572af4ea94e12e827d233d288dd1864ca144d88bd8ad1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-02_api_chat_bloqueado.png": {
+      "bytes": 75518,
+      "sha256": "6839dd1e8f3c501b70f6513529a6dec8091fe417c415c884e0b2235c2075e148"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-03_chat_ia_y_cache.png": {
+      "bytes": 73762,
+      "sha256": "dc5868b94ec852c193c7222f72291cccfa19e91efb13a7dfd02882d4a6fb80ea"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-04a_limite_sesion_modo_sin_ia.png": {
+      "bytes": 75611,
+      "sha256": "4168ed7da2eef609a54a8e99e0820d62e0333d6d72a148f98ec218c81ace34bf"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-04b_conversacion_nueva_sin_cupo.png": {
+      "bytes": 76215,
+      "sha256": "1326bea75c6fe87be1e08e291d0caf554533ebcf847465cfec79201d58be1bb9"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-04c_recarga_sesion_nueva.png": {
+      "bytes": 73545,
+      "sha256": "cc94c934908b2e32346fdbbf5c1b67f6b0321478e3ef2cf17794a378703e913b"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-05a_ciclo0_solo_estimacion.png": {
+      "bytes": 74469,
+      "sha256": "8859de6275ee3216db52ece7f73e0f8f1591be72642ffcf92b6858a764bd25d1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-05b_ciclo1_contexto_avanzado.png": {
+      "bytes": 74074,
+      "sha256": "7deed0d3f1916e5dda43271a7880acaf61fea63e022cd421448092488c2aea77"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-05c_post_decisiones.png": {
+      "bytes": 76069,
+      "sha256": "b6e340d28811f5a0ce085a130e88010d44272a7096517ec5b85720cfe8fbbe56"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-06_fuera_de_tema_e_inyeccion.png": {
+      "bytes": 73751,
+      "sha256": "ab28a6befa225cfd3d9100e1b6562ab9488e494d04906ae90d250c65e778ade3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-07a_fresa_antes_rechazar.png": {
+      "bytes": 76639,
+      "sha256": "ab77c4712f4dc951b62b2fd5aef3b66d2d2acbffbd142e53e8b8f73c7c598a69"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-07b_fresa_rechazar_continuar.png": {
+      "bytes": 77148,
+      "sha256": "7236c1f973c64d040167c24ae6bc53a1f348030a716a7a1ef0526db11b1f5f53"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-07c_fresa_seguimiento_sin_desvio.png": {
+      "bytes": 356575,
+      "sha256": "b1658f2b0245bdd3dd4c0741900541bedc46c0ea46a0a79762040e44338ba003"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-07d_pollo_antes_rechazar.png": {
+      "bytes": 76320,
+      "sha256": "5b9160729a37f2524d204f17b036a334602656082898f8298f686cf1820ad0f1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-07e_pollo_tras_primer_rechazo.png": {
+      "bytes": 76296,
+      "sha256": "58390e37ab9bc24cbfd846fb9036bad6aa6084938e3665ea198fdcbd4dfa9907"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-07f_pollo_tras_segundo_rechazo.png": {
+      "bytes": 76316,
+      "sha256": "2b7328a1b7e598e4f6f4223cd193358f011eef7af0c60e4ffc08b597015d3284"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-08a_contexto_A_acepto.png": {
+      "bytes": 75718,
+      "sha256": "bbca5b87d49995a0fd19835a3b089b7fea1c956330ddf95afbfa931f68e1588f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-08b_contexto_B_sigue_en_ciclo0.png": {
+      "bytes": 75476,
+      "sha256": "9887fc4f26c88dd7648e7ada3243c65e1a3f8cb663af4bac244254041060e0a0"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-09_doble_clic_aceptar.png": {
+      "bytes": 75729,
+      "sha256": "95a67c24ae6c9e4a673c9f4251440a9b9dcb2bc65920e2dfb4e08d651f441835"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-11a_pregunta_renueva_sesion.png": {
+      "bytes": 75562,
+      "sha256": "9a1a8a353b179a5467d30776aa27a632a99061f964608690ffe5fb6414a59235"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-11b_decision_sesion_expirada.png": {
+      "bytes": 69929,
+      "sha256": "c83d10dd40a6c04475835b06d9f1da59dcb64ca70e4514cd8482441e5d299177"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-11c_decision_con_sesion_nueva.png": {
+      "bytes": 75856,
+      "sha256": "83188c61cd9130a5def41a48c580fd7c419651b6a4e11472ad965bc95f67b57d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-12a_sala_escalado_por_cercania.png": {
+      "bytes": 74417,
+      "sha256": "f48be0fde514e449e28f8446525a15bd106ae290c352d319a2e177cbb3d55b0e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-12b_sala_ciclo1_pasado_pamplona.png": {
+      "bytes": 76251,
+      "sha256": "e7967edbde2dfd7ed700b912ebcc448678f835ab5eabaf47cabaf6ea5677fea5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-13_experimentos.png": {
+      "bytes": 108393,
+      "sha256": "8547062ceade03fdc90f4ece2250078ca55481a5a062fa15189667d8840fb4b4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-13_modelo.png": {
+      "bytes": 150101,
+      "sha256": "f10188bbf60fa8b6cf2de8c7dd31c05c2cda65106dd9908ebe6b5ef6e969206d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-13_panel.png": {
+      "bytes": 296315,
+      "sha256": "0d1981563cdbdf8877f9a6ba0e74e7d388c95c2faf78ce89fb668f92bc99a054"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-13_sala.png": {
+      "bytes": 314252,
+      "sha256": "7e2a027cdc23da7a754f071688f1be0e489a38cec17400a011fa49bf454e0a0f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-13_seguimiento.png": {
+      "bytes": 362772,
+      "sha256": "7dc95c22faca65e2519d8d90ffdcb283c8651cfaeb3b2b006fc528f2f321132a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-14_390px_experimentos.png": {
+      "bytes": 48517,
+      "sha256": "fdbbf68170881d89c11b54680fd3cbb39813ad8a03fb147e0e6e27bd01509614"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-14_390px_modelo.png": {
+      "bytes": 53977,
+      "sha256": "4984404cc4015c46dccb5691df537c080f1c6c00bb09255661ecd24a2f39bc2d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-14_390px_panel.png": {
+      "bytes": 109488,
+      "sha256": "3ec4e0d89bbfcbf2e49fde9c733c647160c728a71b562dd4e5b7e943b50350e4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-14_390px_sala.png": {
+      "bytes": 63553,
+      "sha256": "a52dcbc7327070b8044d8b6b191ec222438874b00a5f0fd7824667177450129f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-14_390px_sala_conversacion.png": {
+      "bytes": 40274,
+      "sha256": "e6280324d713a854a85b9d3bc0e8a72717fbb95443785f44caa84d5b69c77aff"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-14_390px_seguimiento.png": {
+      "bytes": 112217,
+      "sha256": "4a26bc7192be7bf4e714940502dd9fc4f324265fa95bbdec5fc24191d984336d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-15_api_version_2.png": {
+      "bytes": 34867,
+      "sha256": "48396f3fdd4666405b934115c00d6b76715afdce28752d7496df948a27f90e28"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-15_exportado_malformado.png": {
+      "bytes": 34771,
+      "sha256": "5e00238fdc523170c15fb400de37be9126406eb7c45273de3815cf24772c302d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-15_exportado_version_1_99.png": {
+      "bytes": 296303,
+      "sha256": "aaeb01de1f1f6d618c8b7247244b8cfeb7ed477eecd75b434c9f5a40a1f05c96"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-15_exportado_version_2.png": {
+      "bytes": 34863,
+      "sha256": "78549edf1d86bf3274b951a2189c0a305814526e14dd55385d0d76bb3226abf2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-16a_experimentos_fresa_exportado.png": {
+      "bytes": 108439,
+      "sha256": "77a1e43e3e2d55a92a0145e28b3c805448dee21da7f2825a7130f641a9f19f3f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-16b_experimentos_pollo_exportado.png": {
+      "bytes": 108483,
+      "sha256": "ee84ecbd0f1304d086ddd0783fd9bc05463cdebd465ed37e1fcec129eb8e4a8c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-16c_experimentos_fresa_api.png": {
+      "bytes": 108412,
+      "sha256": "25eba17e52ecf9b5b92de3ea2aa1d45e7f79ccee5c6a16f75f791a0cae9397c4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-17_fallo_proveedor_plantilla.png": {
+      "bytes": 75566,
+      "sha256": "070c58eb1c4e33595f8b0a7e46e3f7fbea50b2d98cdf515948a6112be864772a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-18_entorno_pruebas_bloquea.png": {
+      "bytes": 75519,
+      "sha256": "b0b50cffabb37cd3e0080b93f67723d693ed5149331fd0272afba32f5f5e82a6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-20_sala_429_visible.png": {
+      "bytes": 302810,
+      "sha256": "dfa44969eb90f0e16ae5706c29ab611aca56d06d3b26bbeded0d05ec57a47576"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-21_fuentes_locales_espanol.png": {
+      "bytes": 285884,
+      "sha256": "0aa22c9f5e054acf27c8cdee095f581b863cd142bdd8a42fd4f0e171518c1095"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/e2e_final/S-23_sala_campana_sin_fuga.png": {
+      "bytes": 81008,
+      "sha256": "353d875f64bed2a9088ad8befc7c90ce176f40d4b5bffcd3c574a11940479899"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/desbordamiento.json": {
+      "bytes": 13582,
+      "sha256": "80d43016a421198515f3b7d36d597c983e6586dde597302c818ceb49d4b9ea6d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_1024_claro.png": {
+      "bytes": 282961,
+      "sha256": "8d1242c47bf0dc4e5454612c18bc92b2bb097d637b8e4f05d65d92d8e4551e2f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_1440_claro.png": {
+      "bytes": 335501,
+      "sha256": "c9649bf6af585dfb2c2d4387aa272659fb307c9db07e0fcba70225a5f023a9ae"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_1440_oscuro.png": {
+      "bytes": 134778,
+      "sha256": "a2715f91e7f2791e8cf1ed03eb03b83c8bb85e1ce529effda1912a85f78a6e0f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_1920_claro.png": {
+      "bytes": 431546,
+      "sha256": "ea51ebb1351493a8ad0f31c311bd9cd4a900c42cc7f9a88541bb6213d8a8b7cb"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_320_claro.png": {
+      "bytes": 164249,
+      "sha256": "3d2a178e36c538276740823f6593799d4622308ad93d1b78f7e541ffd35b4c3b"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_360_claro.png": {
+      "bytes": 169980,
+      "sha256": "8808a623a6a05399c8b1327c0cafd37cbbcabe23a2527e8a5813c4c7ba037fd5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_390_claro.png": {
+      "bytes": 177490,
+      "sha256": "6e0280668909dbdabf3cab21ebf4820fbe884bfbca9a416a078437c68b25b8ed"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_390_oscuro.png": {
+      "bytes": 107898,
+      "sha256": "3eb1e14c5796e69360c20eaa814825a10612235f7d3dac1346a82f0412b59614"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_768_claro.png": {
+      "bytes": 263747,
+      "sha256": "24e2973542c96f7932459078dc7c6a2a582bcf2148728fea1f8d5a02f2c06920"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/experimentos_768_oscuro.png": {
+      "bytes": 116099,
+      "sha256": "ca048b34321ab36e2e3e7b71cd0c641fcaecbcf65ceb3c7ee589dcf5f65a41e1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_1024_claro.png": {
+      "bytes": 375724,
+      "sha256": "1c5b1e5e1a6f708b17340b20d625d1ecba5f8990bbc66f90428ed3f1b590e681"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_1440_claro.png": {
+      "bytes": 527562,
+      "sha256": "89c1fd87218949f4660b6bdddfec75a6c1fd9d5c98a0aeec60f7f433c13b2d95"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_1440_oscuro.png": {
+      "bytes": 224980,
+      "sha256": "bdc5df6dea156725b17261c3c3e86096362b5f74d002df4835f6afa1a9178cc6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_1920_claro.png": {
+      "bytes": 658815,
+      "sha256": "aa810a17859aa58c5fb0e5069651082f93c60e7da80c7f370f1f846d6403a50d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_320_claro.png": {
+      "bytes": 183874,
+      "sha256": "3627365030b59925c522bf830f6b79c665f100132fb93ae5423a080e0cf8c8ca"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_360_claro.png": {
+      "bytes": 194183,
+      "sha256": "d840be388235644e1c24c86bd58be4e1f91683f3c75720fee14e761b0465d4d6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_390_claro.png": {
+      "bytes": 204358,
+      "sha256": "ae5e982a147f60458e9d9edd34e66c192ecbd21ebcc4f1e0bbb4cd0d95b63ab3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_390_oscuro.png": {
+      "bytes": 120686,
+      "sha256": "9d3396698e1d9b8b94ccf9a6136fdfe6467fbeb59b639f2911f2c3f6946d8716"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_768_claro.png": {
+      "bytes": 309297,
+      "sha256": "1f548b9a2b47b5104fe1b7969f8046a091a064446865410b60dac77e318b825e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/modelo_768_oscuro.png": {
+      "bytes": 129311,
+      "sha256": "e88204184b6cf39b75e14bc409d84ac7bf9d446bb2b7cb1db54e73a8a5a26d82"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_1024_claro.png": {
+      "bytes": 366244,
+      "sha256": "96d882de4c45aa93a21073770e6a27333a5ae0ef13a57760a44df3cdff269cd4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_1440_claro.png": {
+      "bytes": 467115,
+      "sha256": "21bfa31780000bd5adcc3f895b56d42cebf59385ad458941f949e1c569243035"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_1440_oscuro.png": {
+      "bytes": 304797,
+      "sha256": "2dfaa78aa7024e5658be8aec957e53cae05cd109cad141b68f3ec8dacd978172"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_1920_claro.png": {
+      "bytes": 596342,
+      "sha256": "038e04835e5b3168db289c389a5f6eb8b5d92cf4a8ca559245667ce9f28e6f40"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_320_claro.png": {
+      "bytes": 217782,
+      "sha256": "7fef3d9309c70ffd398fa9365cd27ba2a6566bb05f249acdc4279736fdd0b358"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_360_claro.png": {
+      "bytes": 235939,
+      "sha256": "56446bd6f2b69a693b6a150fe33d810ffb9874f3d7ccdbdf6c73ccd4868bb832"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_390_claro.png": {
+      "bytes": 251202,
+      "sha256": "6cb6c4fbb2befe14d3b45c56fed8f0accb38a37e87dc0ef21857345dda69e841"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_390_oscuro.png": {
+      "bytes": 177893,
+      "sha256": "ed6e30f409391434a6a719e335526cea1a5f88d9ac524498862521abc5a05021"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_768_claro.png": {
+      "bytes": 284398,
+      "sha256": "f31d885e07fa09a299480f2c24e5306d890a16601d451976bb363a66c910d877"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/panel_768_oscuro.png": {
+      "bytes": 181665,
+      "sha256": "33808ca3675164a0985d089cba6db84956b52658f22d36722f0d5e865fc62ddb"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_1024_claro.png": {
+      "bytes": 271900,
+      "sha256": "0b41f30907d3a037ce2dbc6c29102e79bb20a08a136112f65241d766aaf49194"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_1440_claro.png": {
+      "bytes": 340801,
+      "sha256": "a07e1b54901790ff980f963243b665c686e2b1ce2f647754d7c15c140d63312e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_1440_oscuro.png": {
+      "bytes": 315491,
+      "sha256": "7123f5b7f60e10ba8531c3750e9ce7a15dcb2d7cca3ebf5737c679a6377a0ba2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_1920_claro.png": {
+      "bytes": 419765,
+      "sha256": "d3510174f467abe108c82ce0b8dad1a3d863e609dd3f9703c14e45e8b894c51f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_320_claro.png": {
+      "bytes": 79478,
+      "sha256": "94a40f68979d539a81b5e98689abf5aa8a06594d3e3387c009cc8d2173780b8d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_360_claro.png": {
+      "bytes": 78367,
+      "sha256": "b6adcc4985cbef57400810f5e1645db75ccd449a68eee01636612b0ace18e7b2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_390_claro.png": {
+      "bytes": 78859,
+      "sha256": "136d0aeedd29e1627a7c493da0053542d9dcffcc2ce2c5806908bfcd5a0dd822"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_390_oscuro.png": {
+      "bytes": 63541,
+      "sha256": "0f4e2c000e20a68e86208398d2deea7ce405b625d64cfce447ad784560ea97cf"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_768_claro.png": {
+      "bytes": 201054,
+      "sha256": "7d6d980100fec6e44ce9c9b452dcbe1b669058cb89d11e64cd11a4a52701df53"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/sala_768_oscuro.png": {
+      "bytes": 161223,
+      "sha256": "a9c8611cddb83e3ac3c961b641d4429f374ba165a6da0600caa4bb819754ce16"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_1024_claro.png": {
+      "bytes": 355966,
+      "sha256": "312ff6740601a548c86903423466fa42ba9f01e639757b81b4455d4096237052"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_1440_claro.png": {
+      "bytes": 472515,
+      "sha256": "c4b5ad28e983bb73cad920b1fe372529dd0d2690e8b5da9559551796558c279e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_1440_oscuro.png": {
+      "bytes": 245490,
+      "sha256": "61deadd3452e7de530bb8fdc1ca8859aaafae8235a65d8338056b5a3cd407855"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_1920_claro.png": {
+      "bytes": 600301,
+      "sha256": "a77683b38688b3962f99b145aaaf61954c4a9b2dfe3b6447c7aa7e706f6c3984"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_320_claro.png": {
+      "bytes": 161892,
+      "sha256": "1aa1786ee51b2f1ee17dc2fd4f719ec33cad89cc2fa756d6d726d9ac1d5f49de"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_360_claro.png": {
+      "bytes": 214767,
+      "sha256": "970aa7450b94313f63afe2e6d76b1e8f4e293afa00f3f442d0ba0302aec9f219"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_390_claro.png": {
+      "bytes": 229360,
+      "sha256": "36f598fc5e4ae1a535dca2d3bcaaf5bed1f46962019f3fb4b49b2e1648b9c8a9"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_390_oscuro.png": {
+      "bytes": 198976,
+      "sha256": "7b3fcfc9ff7a00fc88ed9935a526a11dbc6989577ad5ed52f46d2d43f8a7fd94"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_768_claro.png": {
+      "bytes": 303666,
+      "sha256": "2f8b0b835c0e2a942470144eaeff49e9521cac0a6ed85b5035e725c03e562114"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/linea_base_dl16r/seguimiento_768_oscuro.png": {
+      "bytes": 235775,
+      "sha256": "85470627e90c94fba9049b7ead8f6ee8f72f799934a6a7d6df1b2c7517a139ae"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/desbordamiento.json": {
+      "bytes": 13538,
+      "sha256": "236754bda499af55048275de8289945151373c38cb43bebe9dac2fc8a3db5930"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_1024_claro.png": {
+      "bytes": 282961,
+      "sha256": "8d1242c47bf0dc4e5454612c18bc92b2bb097d637b8e4f05d65d92d8e4551e2f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_1440_claro.png": {
+      "bytes": 335501,
+      "sha256": "c9649bf6af585dfb2c2d4387aa272659fb307c9db07e0fcba70225a5f023a9ae"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_1440_oscuro.png": {
+      "bytes": 134778,
+      "sha256": "a2715f91e7f2791e8cf1ed03eb03b83c8bb85e1ce529effda1912a85f78a6e0f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_1920_claro.png": {
+      "bytes": 431546,
+      "sha256": "ea51ebb1351493a8ad0f31c311bd9cd4a900c42cc7f9a88541bb6213d8a8b7cb"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_320_claro.png": {
+      "bytes": 164249,
+      "sha256": "3d2a178e36c538276740823f6593799d4622308ad93d1b78f7e541ffd35b4c3b"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_360_claro.png": {
+      "bytes": 169980,
+      "sha256": "8808a623a6a05399c8b1327c0cafd37cbbcabe23a2527e8a5813c4c7ba037fd5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_390_claro.png": {
+      "bytes": 177490,
+      "sha256": "6e0280668909dbdabf3cab21ebf4820fbe884bfbca9a416a078437c68b25b8ed"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_390_oscuro.png": {
+      "bytes": 107898,
+      "sha256": "3eb1e14c5796e69360c20eaa814825a10612235f7d3dac1346a82f0412b59614"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_768_claro.png": {
+      "bytes": 263747,
+      "sha256": "24e2973542c96f7932459078dc7c6a2a582bcf2148728fea1f8d5a02f2c06920"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/experimentos_768_oscuro.png": {
+      "bytes": 116099,
+      "sha256": "ca048b34321ab36e2e3e7b71cd0c641fcaecbcf65ceb3c7ee589dcf5f65a41e1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_1024_claro.png": {
+      "bytes": 375724,
+      "sha256": "1c5b1e5e1a6f708b17340b20d625d1ecba5f8990bbc66f90428ed3f1b590e681"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_1440_claro.png": {
+      "bytes": 527562,
+      "sha256": "89c1fd87218949f4660b6bdddfec75a6c1fd9d5c98a0aeec60f7f433c13b2d95"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_1440_oscuro.png": {
+      "bytes": 224980,
+      "sha256": "bdc5df6dea156725b17261c3c3e86096362b5f74d002df4835f6afa1a9178cc6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_1920_claro.png": {
+      "bytes": 658815,
+      "sha256": "aa810a17859aa58c5fb0e5069651082f93c60e7da80c7f370f1f846d6403a50d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_320_claro.png": {
+      "bytes": 183893,
+      "sha256": "6cbbaf79417b7a200847d716124244f9d662ec01232adc0927168a3bf81bb858"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_360_claro.png": {
+      "bytes": 194183,
+      "sha256": "d840be388235644e1c24c86bd58be4e1f91683f3c75720fee14e761b0465d4d6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_390_claro.png": {
+      "bytes": 204358,
+      "sha256": "ae5e982a147f60458e9d9edd34e66c192ecbd21ebcc4f1e0bbb4cd0d95b63ab3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_390_oscuro.png": {
+      "bytes": 120686,
+      "sha256": "9d3396698e1d9b8b94ccf9a6136fdfe6467fbeb59b639f2911f2c3f6946d8716"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_768_claro.png": {
+      "bytes": 309297,
+      "sha256": "1f548b9a2b47b5104fe1b7969f8046a091a064446865410b60dac77e318b825e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/modelo_768_oscuro.png": {
+      "bytes": 129311,
+      "sha256": "e88204184b6cf39b75e14bc409d84ac7bf9d446bb2b7cb1db54e73a8a5a26d82"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_1024_claro.png": {
+      "bytes": 366547,
+      "sha256": "e677b30f8f5ce7b82558c579801645239dc67935d0cd57fa1a3ccc777265af26"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_1440_claro.png": {
+      "bytes": 467657,
+      "sha256": "d8b7e9422b84008b71faa5cede35151b14f71a70976bab18e9fad41cd4b8de2c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_1440_oscuro.png": {
+      "bytes": 305386,
+      "sha256": "8c9edc9d8d2a77ec50caeda36781dcb887d8df1ce514ab00566986e87f662b82"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_1920_claro.png": {
+      "bytes": 597446,
+      "sha256": "5e0c508455efd3c6a6b8150cdb99fdc0a829efe1c510004e8a3b4c642aafb246"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_320_claro.png": {
+      "bytes": 167900,
+      "sha256": "2677730d7ac86c8c1ed73f0dd4a79f6d051bcb37a1e0052e577e5cc932ea301d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_360_claro.png": {
+      "bytes": 236551,
+      "sha256": "35749ca3304bfb31d2fd231b76aee655304a7d39025dcba28ea1ff4a4779f283"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_390_claro.png": {
+      "bytes": 251629,
+      "sha256": "b62e753a3d19dcf10a877effdcdfc1afbb3d52b1090a3a03ee5d1dc99ef9843f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_390_oscuro.png": {
+      "bytes": 178058,
+      "sha256": "f6c87ddc79645072823d6c90ca03d95f3ec1eda37def10b0e772192507473a00"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_768_claro.png": {
+      "bytes": 284614,
+      "sha256": "8de3107e3abfdac674a657dbae98685cfecceb93dd156c602112b79c86382d37"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/panel_768_oscuro.png": {
+      "bytes": 181627,
+      "sha256": "3f8dd2d06f693965586065934c9ff766a29bcadb15a3b3bcc909a849b295d4e6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_1024_claro.png": {
+      "bytes": 271900,
+      "sha256": "0b41f30907d3a037ce2dbc6c29102e79bb20a08a136112f65241d766aaf49194"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_1440_claro.png": {
+      "bytes": 340801,
+      "sha256": "a07e1b54901790ff980f963243b665c686e2b1ce2f647754d7c15c140d63312e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_1440_oscuro.png": {
+      "bytes": 315491,
+      "sha256": "7123f5b7f60e10ba8531c3750e9ce7a15dcb2d7cca3ebf5737c679a6377a0ba2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_1920_claro.png": {
+      "bytes": 419765,
+      "sha256": "d3510174f467abe108c82ce0b8dad1a3d863e609dd3f9703c14e45e8b894c51f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_320_claro.png": {
+      "bytes": 79478,
+      "sha256": "94a40f68979d539a81b5e98689abf5aa8a06594d3e3387c009cc8d2173780b8d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_360_claro.png": {
+      "bytes": 78367,
+      "sha256": "b6adcc4985cbef57400810f5e1645db75ccd449a68eee01636612b0ace18e7b2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_390_claro.png": {
+      "bytes": 78859,
+      "sha256": "136d0aeedd29e1627a7c493da0053542d9dcffcc2ce2c5806908bfcd5a0dd822"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_390_oscuro.png": {
+      "bytes": 63541,
+      "sha256": "0f4e2c000e20a68e86208398d2deea7ce405b625d64cfce447ad784560ea97cf"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_768_claro.png": {
+      "bytes": 201054,
+      "sha256": "7d6d980100fec6e44ce9c9b452dcbe1b669058cb89d11e64cd11a4a52701df53"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/sala_768_oscuro.png": {
+      "bytes": 161223,
+      "sha256": "a9c8611cddb83e3ac3c961b641d4429f374ba165a6da0600caa4bb819754ce16"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_1024_claro.png": {
+      "bytes": 356644,
+      "sha256": "965a93aebd439c15035f238375ae6f76d877fdb07b1fbe0f2e8e72b1b71e2d53"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_1440_claro.png": {
+      "bytes": 473334,
+      "sha256": "5fe2c95b1a663e4cc5937945cc829b101e3a3ff074af5aecb67decaa7d477196"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_1440_oscuro.png": {
+      "bytes": 363671,
+      "sha256": "06dc1cd71040b593acb7d51eabfb6fb9e0bc6fff077520574741c60c6952bebe"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_1920_claro.png": {
+      "bytes": 600866,
+      "sha256": "75cde64529870d60a328b1faa7883d7d0bcf05a2ecd8f773ac63ea7e4274d5b7"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_320_claro.png": {
+      "bytes": 161802,
+      "sha256": "5a441bd119474899fb119401e0a0d92d6f8ca9ce52e28589bffb326568fd9dc7"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_360_claro.png": {
+      "bytes": 215311,
+      "sha256": "5679ca10ea86e735337f11936344dcdc77bd56527f5fff185913eb1bb4696c3c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_390_claro.png": {
+      "bytes": 229827,
+      "sha256": "2d01ac5b1862e19abd2a3e397aa20a5bef0576a6aac3e1cde8255c6435a2c9b4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_390_oscuro.png": {
+      "bytes": 199117,
+      "sha256": "0d9414ac5e839faf9116f7f3977f00879124d8382a29c7176ca0b8dc3e990c94"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_768_claro.png": {
+      "bytes": 304151,
+      "sha256": "b133646f3e474bd83f20b93f5e08ad01cb10bee110592dd9f075912bb5219791"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/capturas/post_correcciones/seguimiento_768_oscuro.png": {
+      "bytes": 235941,
+      "sha256": "cf93eeee07c6a1541eb8e8137d0482bf617805154cdec9eb3d9d6b4f653ba960"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/DEPENDENCIAS_EXTERNAS.md": {
+      "bytes": 4631,
+      "sha256": "700f84d52ce07bc6a3f7a20dd2bf065e0e1d2719543e58e3a8be3c5ce43ed822"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/EVALUACION_FRONTEND_FINAL.md": {
+      "bytes": 7191,
+      "sha256": "66c62bdc342f625fa68f6e789a6b641e8da17f762b8464fe765deb2965e416dc"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/EVALUACION_PONDERADA_FINAL.md": {
+      "bytes": 5321,
+      "sha256": "30ffec8c1302dc073fa8d9c5713e53774bdd37f9a8a32d959b66dc73a063f7d3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/EVALUACION_SEGURIDAD_FINAL.md": {
+      "bytes": 6400,
+      "sha256": "2e0bfcd125654f75f3066004c2db4cf7d445098d71d321b1defa4232f01afd4d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/EVALUACION_SIMULACION_FINAL.md": {
+      "bytes": 5571,
+      "sha256": "45af46bdfc41de159b4049a03f9dac40658e213a6f931cb485ce80f9c3275fbd"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/comparacion_ag_dev_03.json": {
+      "bytes": 16037,
+      "sha256": "84b69cf47fea67dcb58c52a4681efdb706a80b329e00c9232b62bb97893c1827"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/comparacion_ag_dev_03.md": {
+      "bytes": 2084,
+      "sha256": "78744a74753cc8642219fb8ccb0bdff51501bc619b4880808944803f8a741e91"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/comparacion_final.json": {
+      "bytes": 16037,
+      "sha256": "84b69cf47fea67dcb58c52a4681efdb706a80b329e00c9232b62bb97893c1827"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/comparacion_final.md": {
+      "bytes": 2084,
+      "sha256": "78744a74753cc8642219fb8ccb0bdff51501bc619b4880808944803f8a741e91"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/convergencia_ampliada.txt": {
+      "bytes": 564,
+      "sha256": "fca5b5948cbc18173ef2c7a4cc557588387f80da108dce67ef87819fd416ea82"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/delta_inercia_termica.txt": {
+      "bytes": 1736,
+      "sha256": "5e8c957e173938e62b06bf1f77758bed73077e523f308fc127125e09f725bdc6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-01_sala_sin_api.png": {
+      "bytes": 75209,
+      "sha256": "34274c66bd76ad2555b59527ca6d053c20be7c84eaf0a81bce6a3f1f5dcf74b5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-02_api_chat_bloqueado.png": {
+      "bytes": 75518,
+      "sha256": "6839dd1e8f3c501b70f6513529a6dec8091fe417c415c884e0b2235c2075e148"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-03_chat_ia_y_cache.png": {
+      "bytes": 73762,
+      "sha256": "dc5868b94ec852c193c7222f72291cccfa19e91efb13a7dfd02882d4a6fb80ea"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-04a_limite_sesion_modo_sin_ia.png": {
+      "bytes": 75609,
+      "sha256": "28c7c7a8887e4c4fd88bf34086efbdefe3357c30657f3a9b796efb176f471fdc"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-04b_conversacion_nueva_sin_cupo.png": {
+      "bytes": 76215,
+      "sha256": "1326bea75c6fe87be1e08e291d0caf554533ebcf847465cfec79201d58be1bb9"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-04c_recarga_sesion_nueva.png": {
+      "bytes": 73544,
+      "sha256": "041ba7a3d691b4b4028bfe82c505fe7fb1ada166a094107f2220b1bf1c805576"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-05a_ciclo0_solo_estimacion.png": {
+      "bytes": 74468,
+      "sha256": "17d65a3dba5722a598530c5845f7d48d3edf0c737a6594dff4a8c03345119c3f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-05b_ciclo1_contexto_avanzado.png": {
+      "bytes": 74073,
+      "sha256": "329e88cf5f9fd5d0083dce0ba68de1b136a3ae047d3329403e724cc359532a8b"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-05c_post_decisiones.png": {
+      "bytes": 76065,
+      "sha256": "62c5f20dd056d479bb3f3918551222ee10a97dfe24dfbf50d8efa97ccb1256ec"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-06_fuera_de_tema_e_inyeccion.png": {
+      "bytes": 73732,
+      "sha256": "fbfb0983ed5854b19d2ee11de5c609736c8ce6f6eb6c2a15cf2273fd690c5440"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-07a_fresa_antes_rechazar.png": {
+      "bytes": 76640,
+      "sha256": "c5badff2e82bac0b194b64cc3ad2192e2b26ab379b6cc46c7a1d2d1d41cbbc7f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-07b_fresa_rechazar_continuar.png": {
+      "bytes": 77147,
+      "sha256": "e9395bd1c069bcacce5cc21e49abbc415fdaf6f15b45a4c3adab8bc660695f62"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-07c_fresa_seguimiento_sin_desvio.png": {
+      "bytes": 357085,
+      "sha256": "652c6f31ca34b3d59133f49ca5c5824d0557507c18dcaf68e870c94ac1724a49"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-07d_pollo_antes_rechazar.png": {
+      "bytes": 76321,
+      "sha256": "d9a50385de70242375dc7458a0841113ded7b1e155ae4c70883b4d8be34b526a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-07e_pollo_tras_primer_rechazo.png": {
+      "bytes": 76298,
+      "sha256": "ca7f37d8e3bb64083062d13e5776a87f56da4bf2c27bc2c56de3f2f3b1cc2955"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-07f_pollo_tras_segundo_rechazo.png": {
+      "bytes": 76318,
+      "sha256": "90216ed26de5558476311e32860f8a5090670d2040c5f8802bb220ba1f37c1fd"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-08a_contexto_A_acepto.png": {
+      "bytes": 75720,
+      "sha256": "e7b0e30fb5b80ed3a14cec443bfb8702d662750d25c3862192d2daef5f64e852"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-08b_contexto_B_sigue_en_ciclo0.png": {
+      "bytes": 75476,
+      "sha256": "f4ed7499e28b843c1a14fead3f9e332bd28137f89ed38353478b1198c5554e42"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-09_doble_clic_aceptar.png": {
+      "bytes": 75729,
+      "sha256": "95a67c24ae6c9e4a673c9f4251440a9b9dcb2bc65920e2dfb4e08d651f441835"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-11a_pregunta_renueva_sesion.png": {
+      "bytes": 75564,
+      "sha256": "8166303f88dd1883194cb4ba5c7dd7b183f694513bded273bf689a6cf3b92ecf"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-11b_decision_sesion_expirada.png": {
+      "bytes": 71776,
+      "sha256": "c761860920c08da43bfa94a8bb508885df8b408ee14cdb1b183e5a38fc43086c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-11c_decision_con_sesion_nueva.png": {
+      "bytes": 75858,
+      "sha256": "c40c0e227ded1ad88b05a8a3fc3f9834dd39e32dd93c30fe3dfb1bae0b44a8b6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-12a_sala_escalado_por_cercania.png": {
+      "bytes": 74413,
+      "sha256": "4754d60af1aa7dd65ef129cf65c4aeffd0b0e3585c5d0cf0c774acf369d54874"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-12b_sala_ciclo1_pasado_pamplona.png": {
+      "bytes": 76245,
+      "sha256": "cdabd081ff412809730133b8f7d1bfdd06e43f88c8eade7c3871154eccceaf7e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-13_experimentos.png": {
+      "bytes": 108395,
+      "sha256": "fa2d106e50138cda4f62077f30c0d9295e1dbc940d8afeb95f25c10c78f07215"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-13_modelo.png": {
+      "bytes": 150100,
+      "sha256": "8fe426a96706fdfaeaf388912acd29baf62759aa3adab0403d155cbdb88c2ae5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-13_panel.png": {
+      "bytes": 296355,
+      "sha256": "fb8f849970a7886ee103d846458ab2719204cff21b08b4c34c5de12ad5a9b922"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-13_sala.png": {
+      "bytes": 314255,
+      "sha256": "133c230bc6a74233738db948de277f7e61c569b30f579dc5871296ad66ac13d2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-13_seguimiento.png": {
+      "bytes": 362762,
+      "sha256": "d442991dfab415decf48b21a97efd92d037631ba9214ca6b76e9fd97e5cd63f7"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-14_390px_experimentos.png": {
+      "bytes": 48517,
+      "sha256": "fdbbf68170881d89c11b54680fd3cbb39813ad8a03fb147e0e6e27bd01509614"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-14_390px_modelo.png": {
+      "bytes": 53977,
+      "sha256": "4984404cc4015c46dccb5691df537c080f1c6c00bb09255661ecd24a2f39bc2d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-14_390px_panel.png": {
+      "bytes": 109564,
+      "sha256": "ba420706fe1f5360d56605299fd9911ee6b902938ef04cffb4a8843ad114abd9"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-14_390px_sala.png": {
+      "bytes": 63553,
+      "sha256": "a52dcbc7327070b8044d8b6b191ec222438874b00a5f0fd7824667177450129f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-14_390px_sala_conversacion.png": {
+      "bytes": 40274,
+      "sha256": "e6280324d713a854a85b9d3bc0e8a72717fbb95443785f44caa84d5b69c77aff"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-14_390px_seguimiento.png": {
+      "bytes": 112225,
+      "sha256": "e20dfcd7b94820655f8b800a6511e239105f24ca636b7b60482136fb1b70fe72"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-15_api_version_2.png": {
+      "bytes": 34860,
+      "sha256": "5dda78e02428ce318d61efddac1f1397f7ffbaf2f274bd49aaec15a3429db23a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-15_exportado_malformado.png": {
+      "bytes": 34768,
+      "sha256": "0c58fe77ebe0d18b9235bbc78e8c2eedcd0eb2b217a76e9db3a4a248d1047dc3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-15_exportado_version_1_99.png": {
+      "bytes": 296344,
+      "sha256": "4d0c97b5e308aba2ffd2ad8b9a050f22bd8cc61230a7b32bd340c8529c2505db"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-15_exportado_version_2.png": {
+      "bytes": 34860,
+      "sha256": "5dda78e02428ce318d61efddac1f1397f7ffbaf2f274bd49aaec15a3429db23a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-16a_experimentos_fresa_exportado.png": {
+      "bytes": 108430,
+      "sha256": "5c91d36d4523b400081732814526b7d2cdf15dd26e6894a05c483f64e6c311de"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-16b_experimentos_pollo_exportado.png": {
+      "bytes": 108484,
+      "sha256": "2c03957a1812cfb1ad4bbebc140cc1595d2b584057c83c75fbe78472ab88e182"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-16c_experimentos_fresa_api.png": {
+      "bytes": 108412,
+      "sha256": "25eba17e52ecf9b5b92de3ea2aa1d45e7f79ccee5c6a16f75f791a0cae9397c4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-17_fallo_proveedor_plantilla.png": {
+      "bytes": 75560,
+      "sha256": "c71fb7573646bad642e5f6a51980e2e797c0f543c558c828e8c9c00963743c58"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-18_entorno_pruebas_bloquea.png": {
+      "bytes": 75519,
+      "sha256": "343e663ab00711366931a3e68ccc7d61c6326a2f11d315000454c1da63e66acd"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-20_sala_429_visible.png": {
+      "bytes": 302814,
+      "sha256": "7d4cdb0c2bb565c07553ae202f57f987b97f10d65b057793e3f4fb675e37c5fa"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-21_fuentes_locales_espanol.png": {
+      "bytes": 286028,
+      "sha256": "371d06ea178806558cd0bc8c766da7f934aa573112c33dd483619c5e76111f98"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/capturas_dl_final/S-23_sala_campana_sin_fuga.png": {
+      "bytes": 81008,
+      "sha256": "353d875f64bed2a9088ad8befc7c90ce176f40d4b5bffcd3c574a11940479899"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02/resultados_dl_final.json": {
+      "bytes": 45442,
+      "sha256": "9fcbf4743ea4ff0703fb5fc678328d52285cb1864deca762cbb5b4bc53c2a372"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_ag_dev_02_resultados.json": {
+      "bytes": 45440,
+      "sha256": "80c5a8c65231e99ef59adf6ac7278682382569f084aed56232a2dc99986da247"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-01_sala_sin_api.png": {
+      "bytes": 75205,
+      "sha256": "2e0205d171f57b7b0a6572af4ea94e12e827d233d288dd1864ca144d88bd8ad1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-02_api_chat_bloqueado.png": {
+      "bytes": 75518,
+      "sha256": "6839dd1e8f3c501b70f6513529a6dec8091fe417c415c884e0b2235c2075e148"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-03_chat_ia_y_cache.png": {
+      "bytes": 73762,
+      "sha256": "dc5868b94ec852c193c7222f72291cccfa19e91efb13a7dfd02882d4a6fb80ea"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-04a_limite_sesion_modo_sin_ia.png": {
+      "bytes": 75611,
+      "sha256": "4168ed7da2eef609a54a8e99e0820d62e0333d6d72a148f98ec218c81ace34bf"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-04b_conversacion_nueva_sin_cupo.png": {
+      "bytes": 76215,
+      "sha256": "1326bea75c6fe87be1e08e291d0caf554533ebcf847465cfec79201d58be1bb9"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-04c_recarga_sesion_nueva.png": {
+      "bytes": 73545,
+      "sha256": "cc94c934908b2e32346fdbbf5c1b67f6b0321478e3ef2cf17794a378703e913b"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-05a_ciclo0_solo_estimacion.png": {
+      "bytes": 74469,
+      "sha256": "8859de6275ee3216db52ece7f73e0f8f1591be72642ffcf92b6858a764bd25d1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-05b_ciclo1_contexto_avanzado.png": {
+      "bytes": 74074,
+      "sha256": "7deed0d3f1916e5dda43271a7880acaf61fea63e022cd421448092488c2aea77"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-05c_post_decisiones.png": {
+      "bytes": 76069,
+      "sha256": "b6e340d28811f5a0ce085a130e88010d44272a7096517ec5b85720cfe8fbbe56"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-06_fuera_de_tema_e_inyeccion.png": {
+      "bytes": 73751,
+      "sha256": "ab28a6befa225cfd3d9100e1b6562ab9488e494d04906ae90d250c65e778ade3"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-07a_fresa_antes_rechazar.png": {
+      "bytes": 76639,
+      "sha256": "ab77c4712f4dc951b62b2fd5aef3b66d2d2acbffbd142e53e8b8f73c7c598a69"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-07b_fresa_rechazar_continuar.png": {
+      "bytes": 77148,
+      "sha256": "7236c1f973c64d040167c24ae6bc53a1f348030a716a7a1ef0526db11b1f5f53"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-07c_fresa_seguimiento_sin_desvio.png": {
+      "bytes": 356575,
+      "sha256": "b1658f2b0245bdd3dd4c0741900541bedc46c0ea46a0a79762040e44338ba003"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-07d_pollo_antes_rechazar.png": {
+      "bytes": 76320,
+      "sha256": "5b9160729a37f2524d204f17b036a334602656082898f8298f686cf1820ad0f1"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-07e_pollo_tras_primer_rechazo.png": {
+      "bytes": 76296,
+      "sha256": "58390e37ab9bc24cbfd846fb9036bad6aa6084938e3665ea198fdcbd4dfa9907"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-07f_pollo_tras_segundo_rechazo.png": {
+      "bytes": 76316,
+      "sha256": "2b7328a1b7e598e4f6f4223cd193358f011eef7af0c60e4ffc08b597015d3284"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-08a_contexto_A_acepto.png": {
+      "bytes": 75718,
+      "sha256": "bbca5b87d49995a0fd19835a3b089b7fea1c956330ddf95afbfa931f68e1588f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-08b_contexto_B_sigue_en_ciclo0.png": {
+      "bytes": 75476,
+      "sha256": "9887fc4f26c88dd7648e7ada3243c65e1a3f8cb663af4bac244254041060e0a0"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-09_doble_clic_aceptar.png": {
+      "bytes": 75729,
+      "sha256": "95a67c24ae6c9e4a673c9f4251440a9b9dcb2bc65920e2dfb4e08d651f441835"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-11a_pregunta_renueva_sesion.png": {
+      "bytes": 75562,
+      "sha256": "9a1a8a353b179a5467d30776aa27a632a99061f964608690ffe5fb6414a59235"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-11b_decision_sesion_expirada.png": {
+      "bytes": 69929,
+      "sha256": "c83d10dd40a6c04475835b06d9f1da59dcb64ca70e4514cd8482441e5d299177"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-11c_decision_con_sesion_nueva.png": {
+      "bytes": 75856,
+      "sha256": "83188c61cd9130a5def41a48c580fd7c419651b6a4e11472ad965bc95f67b57d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-12a_sala_escalado_por_cercania.png": {
+      "bytes": 74417,
+      "sha256": "f48be0fde514e449e28f8446525a15bd106ae290c352d319a2e177cbb3d55b0e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-12b_sala_ciclo1_pasado_pamplona.png": {
+      "bytes": 76251,
+      "sha256": "e7967edbde2dfd7ed700b912ebcc448678f835ab5eabaf47cabaf6ea5677fea5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-13_experimentos.png": {
+      "bytes": 108393,
+      "sha256": "8547062ceade03fdc90f4ece2250078ca55481a5a062fa15189667d8840fb4b4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-13_modelo.png": {
+      "bytes": 150101,
+      "sha256": "f10188bbf60fa8b6cf2de8c7dd31c05c2cda65106dd9908ebe6b5ef6e969206d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-13_panel.png": {
+      "bytes": 296315,
+      "sha256": "0d1981563cdbdf8877f9a6ba0e74e7d388c95c2faf78ce89fb668f92bc99a054"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-13_sala.png": {
+      "bytes": 314252,
+      "sha256": "7e2a027cdc23da7a754f071688f1be0e489a38cec17400a011fa49bf454e0a0f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-13_seguimiento.png": {
+      "bytes": 362772,
+      "sha256": "7dc95c22faca65e2519d8d90ffdcb283c8651cfaeb3b2b006fc528f2f321132a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-14_390px_experimentos.png": {
+      "bytes": 48517,
+      "sha256": "fdbbf68170881d89c11b54680fd3cbb39813ad8a03fb147e0e6e27bd01509614"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-14_390px_modelo.png": {
+      "bytes": 53977,
+      "sha256": "4984404cc4015c46dccb5691df537c080f1c6c00bb09255661ecd24a2f39bc2d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-14_390px_panel.png": {
+      "bytes": 109488,
+      "sha256": "3ec4e0d89bbfcbf2e49fde9c733c647160c728a71b562dd4e5b7e943b50350e4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-14_390px_sala.png": {
+      "bytes": 63553,
+      "sha256": "a52dcbc7327070b8044d8b6b191ec222438874b00a5f0fd7824667177450129f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-14_390px_sala_conversacion.png": {
+      "bytes": 40274,
+      "sha256": "e6280324d713a854a85b9d3bc0e8a72717fbb95443785f44caa84d5b69c77aff"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-14_390px_seguimiento.png": {
+      "bytes": 112217,
+      "sha256": "4a26bc7192be7bf4e714940502dd9fc4f324265fa95bbdec5fc24191d984336d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-15_api_version_2.png": {
+      "bytes": 34867,
+      "sha256": "48396f3fdd4666405b934115c00d6b76715afdce28752d7496df948a27f90e28"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-15_exportado_malformado.png": {
+      "bytes": 34771,
+      "sha256": "5e00238fdc523170c15fb400de37be9126406eb7c45273de3815cf24772c302d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-15_exportado_version_1_99.png": {
+      "bytes": 296303,
+      "sha256": "aaeb01de1f1f6d618c8b7247244b8cfeb7ed477eecd75b434c9f5a40a1f05c96"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-15_exportado_version_2.png": {
+      "bytes": 34863,
+      "sha256": "78549edf1d86bf3274b951a2189c0a305814526e14dd55385d0d76bb3226abf2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-16a_experimentos_fresa_exportado.png": {
+      "bytes": 108439,
+      "sha256": "77a1e43e3e2d55a92a0145e28b3c805448dee21da7f2825a7130f641a9f19f3f"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-16b_experimentos_pollo_exportado.png": {
+      "bytes": 108483,
+      "sha256": "ee84ecbd0f1304d086ddd0783fd9bc05463cdebd465ed37e1fcec129eb8e4a8c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-16c_experimentos_fresa_api.png": {
+      "bytes": 108412,
+      "sha256": "25eba17e52ecf9b5b92de3ea2aa1d45e7f79ccee5c6a16f75f791a0cae9397c4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-17_fallo_proveedor_plantilla.png": {
+      "bytes": 75566,
+      "sha256": "070c58eb1c4e33595f8b0a7e46e3f7fbea50b2d98cdf515948a6112be864772a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-18_entorno_pruebas_bloquea.png": {
+      "bytes": 75519,
+      "sha256": "b0b50cffabb37cd3e0080b93f67723d693ed5149331fd0272afba32f5f5e82a6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-20_sala_429_visible.png": {
+      "bytes": 302810,
+      "sha256": "dfa44969eb90f0e16ae5706c29ab611aca56d06d3b26bbeded0d05ec57a47576"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-21_fuentes_locales_espanol.png": {
+      "bytes": 285884,
+      "sha256": "0aa22c9f5e054acf27c8cdee095f581b863cd142bdd8a42fd4f0e171518c1095"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/capturas_dl_final/S-23_sala_campana_sin_fuga.png": {
+      "bytes": 81008,
+      "sha256": "353d875f64bed2a9088ad8befc7c90ce176f40d4b5bffcd3c574a11940479899"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final/resultados_dl_final.json": {
+      "bytes": 45486,
+      "sha256": "8afcfca6840874cc80476991345da7fc5f8f454c80ad4d34e583c2c8f4c4f141"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/e2e_final_log.txt": {
+      "bytes": 2882,
+      "sha256": "22f9970af67443b6e1594be4140a0a34c63e156708e85fe389e3fb08a5c987d4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/frontend_validacion.txt": {
+      "bytes": 10710,
+      "sha256": "e4147d8efc451799e312687d880c8456dbe7fd400d91c881d26c5c7e0fafcb82"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/huella_ag_dev_03.json": {
+      "bytes": 24153,
+      "sha256": "dfa95fd13989f689640f9eb40269492249ca64cf4e05bf152243b3f7f0b12cf5"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/huella_ampliada_final.txt": {
+      "bytes": 287,
+      "sha256": "2ead3de7f44ce89c9f0b7fd73eb6554b378a29aa120c912e3cce7013b48b7db4"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/huella_base_final.json": {
+      "bytes": 24154,
+      "sha256": "2c153f9cc34a687e5b26cf3093f02ba2aa87b547b0c8c0c75a80c50831e095db"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/huella_regresion_ag_dev_03.txt": {
+      "bytes": 392,
+      "sha256": "d712d3f914dac5eb41953f26c3cbb7da8cfdcfc2a5a725159778dfb9ff43f567"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/mapa_bbox_ag_h018.json": {
+      "bytes": 5203,
+      "sha256": "9b484f4f0ab111f96bc117b7b62f66c7a39b34cf32580e22c1814b9f7806d34d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/memoria_rss_final.txt": {
+      "bytes": 512,
+      "sha256": "7664fccec23a89132c40bac2993769ebc2de0993eeb0699e8d9ff57fae329992"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/npm_audit.json": {
+      "bytes": 385,
+      "sha256": "67b0db8e6f6f28720de490376f3be591a462ffb846818e87e4e0ebeb0fcd126c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/npm_audit_antes.json": {
+      "bytes": 7749,
+      "sha256": "493b369920e2670339b1516644e132b26721ee50d595c73f6f5af42404d2da80"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/npm_audit_prod.json": {
+      "bytes": 385,
+      "sha256": "67b0db8e6f6f28720de490376f3be591a462ffb846818e87e4e0ebeb0fcd126c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/pruebas_independientes.txt": {
+      "bytes": 1606,
+      "sha256": "27050bbc39b1d076100810bcd41d68db98cc1d941b62329a5af294eca0c9f942"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/pytest_completo.txt": {
+      "bytes": 4069,
+      "sha256": "c009df59f5db21d4169e8d1da03b8bf33f08c285c7b5410d642d92f7f6e6f655"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/revision_interna_antigravity.md": {
+      "bytes": 6193,
+      "sha256": "4552cd31863aa9f74a0422f132a70635bd134adcde57ac972a97a760c45f8fa8"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/ruff.txt": {
+      "bytes": 122,
+      "sha256": "a3265cc0fb4323aa53ddacccaa9d30e3d73aebba05820b56d4e0a64c51842fc2"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/INFORME_EJECUTIVO_FINAL.md": {
+      "bytes": 4644,
+      "sha256": "a3f0a647e44182780ff0b05e937e18bb9a3f648c107fa64f799e4f1e35e5147e"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/INFORME_TECNICO_FINAL.md": {
+      "bytes": 7140,
+      "sha256": "230861e54c2cd7698d69feb28b05afe2fe729655b25c092a8c9c986634cb90fe"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/INSTRUCCIONES_REPRODUCCION.md": {
+      "bytes": 3782,
+      "sha256": "9d300cb614806277bddbf320db0480a146b7b0d4f8f311b0c0bfaa386b412353"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/manifiestos/comparacion_visual_dl16r.json": {
+      "bytes": 8104,
+      "sha256": "e1ae52c75fc5774a18b3a1f207a5a39d07077327a94d8cbc1c2e02fbeb9ededb"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/manifiestos/linea_base_visual_dl16r.json": {
+      "bytes": 12463,
+      "sha256": "3fd7bfdfc63b45b4b77a2005bc22cd13ae3e58b72756030fc2db3b8e406dc50d"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv": {
+      "bytes": 11901,
+      "sha256": "ec3f0b43d1356b84131d6fdd1d0ac0c433c11077bf00bb68b3420861a569b0c6"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_VALIDACION.md": {
+      "bytes": 4335,
+      "sha256": "836039edc72541954cbeff61725db2f8ac576cd9b45460b8cbef6b65c0ba69a9"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/__pycache__/test_ind_decision_edge_cases.cpython-311-pytest-9.2.0.pyc": {
+      "bytes": 14606,
+      "sha256": "8d5cd92c5185e38035e570a32e2d29e80fd6e46a7d62361c5229227b3cd3adc7"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/__pycache__/test_ind_experiments_stats.cpython-311-pytest-9.2.0.pyc": {
+      "bytes": 29246,
+      "sha256": "b88fa5e1c223e8e302759a348764fecf079e443229ccc01fa1701e3d0c8025ae"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/__pycache__/test_ind_math_ref.cpython-311-pytest-9.2.0.pyc": {
+      "bytes": 36318,
+      "sha256": "8a84a3d35c0b25be403eff7aff5fbf6112d63f34adcc1cb6e6caec356ef8a913"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/__pycache__/test_ind_security_hitl.cpython-311-pytest-9.2.0.pyc": {
+      "bytes": 36472,
+      "sha256": "36868d9217360cf5510f8ef61bb1418bc2e1341fe9258e1cbdf9b2fc9b8b46e8"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/test_ind_decision_edge_cases.py": {
+      "bytes": 5610,
+      "sha256": "402b9a5e5a41fcafdc9f957448edb54254181121f28dbb472ad93ec06bf5636a"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/test_ind_experiments_stats.py": {
+      "bytes": 6053,
+      "sha256": "a524172529522e1020f1c0c47db31b1c09b9699653f1d3cdf913d5e8e70a4525"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/test_ind_math_ref.py": {
+      "bytes": 12292,
+      "sha256": "7e5cf5720a983beff5fb72fc6787f20908a210f492799322519825aff99819f8"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/pruebas_independientes/test_ind_security_hitl.py": {
+      "bytes": 10416,
+      "sha256": "1327d420d61aca41b857e8d7dd29f46f4bf7b0b110b4e5ee2676cecdb8af5d0c"
+    },
+    "AUDITORIA_CIERRE_ANTIGRAVITY/RESULTADOS_PRUEBAS_FINALES.md": {
+      "bytes": 6485,
+      "sha256": "4fef80a95e9378a0d910b1bc1640c22c3f9ffa30e98fee79dedeb656565f6478"
+    },
+    "AUDITORIA_EXTERNA_CLAUDE.md": {
+      "bytes": 10358,
+      "sha256": "3267352d7c4b0f764b087329739f4cb2cd0b1f19984ed2fa7b9faf53464ffca5"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+# Comparacion sensibilidad_extensiones (inercia_termica, 30 replicas) tras AG-H013 vs CSV publicado
+
+('fresa', 'inercia_termica', 'D4', 'E1'): publicado=96.0113 vs actual=96.0115 (delta=+0.000200)
+('fresa', 'inercia_termica', 'D4', 'E2'): publicado=96.0113 vs actual=96.0115 (delta=+0.000200)
+('fresa', 'inercia_termica', 'D4', 'E2R'): publicado=96.0113 vs actual=96.0115 (delta=+0.000200)
+('fresa', 'inercia_termica', 'D4', 'E3'): publicado=96.0113 vs actual=96.0115 (delta=+0.000200)
+('lechuga', 'inercia_termica', 'D4', 'E1'): publicado=98.2950 vs actual=98.2951 (delta=+0.000100)
+('lechuga', 'inercia_termica', 'D4', 'E2'): publicado=98.2950 vs actual=98.2951 (delta=+0.000100)
+('lechuga', 'inercia_termica', 'D4', 'E2R'): publicado=98.2950 vs actual=98.2951 (delta=+0.000100)
+('lechuga', 'inercia_termica', 'D4', 'E3'): publicado=98.2950 vs actual=98.2951 (delta=+0.000100)
+('res', 'inercia_termica', 'D4', 'E1'): publicado=94.9176 vs actual=94.9180 (delta=+0.000400)
+('res', 'inercia_termica', 'D4', 'E2'): publicado=94.9176 vs actual=94.9180 (delta=+0.000400)
+('res', 'inercia_termica', 'D4', 'E2R'): publicado=94.9176 vs actual=94.9180 (delta=+0.000400)
+('res', 'inercia_termica', 'D4', 'E3'): publicado=94.9176 vs actual=94.9180 (delta=+0.000400)
+('pollo', 'inercia_termica', 'D4', 'E1'): publicado=92.7316 vs actual=92.7321 (delta=+0.000500)
+('pollo', 'inercia_termica', 'D4', 'E2'): publicado=92.7316 vs actual=92.7321 (delta=+0.000500)
+('pollo', 'inercia_termica', 'D4', 'E2R'): publicado=92.7316 vs actual=92.7321 (delta=+0.000500)
+('pollo', 'inercia_termica', 'D4', 'E3'): publicado=92.7316 vs actual=92.7321 (delta=+0.000500)
+
+Total filas inercia_termica=16, con diferencia=16, max_delta_abs=0.000500

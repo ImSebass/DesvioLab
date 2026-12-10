@@ -1,0 +1,215 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "resultados": [
+    {
+      "ancho": 390,
+      "incidente": {
+        "left": 199.703125,
+        "right": 340.703125,
+        "top": 827.28125,
+        "bottom": 851.28125,
+        "width": 141,
+        "height": 24,
+        "text": "Bloqueo vial · c = 0"
+      },
+      "pamplona": {
+        "left": 263.765625,
+        "right": 328.765625,
+        "top": 776.484375,
+        "bottom": 812.625,
+        "width": 65,
+        "height": 36.140625,
+        "text": "Pamplonakm 80"
+      },
+      "bucaramanga": {
+        "left": 119.125,
+        "right": 203.125,
+        "top": 855.125,
+        "bottom": 891.265625,
+        "width": 84,
+        "height": 36.140625,
+        "text": "Bucaramangakm 200"
+      },
+      "cucuta": {
+        "left": 216.4375,
+        "right": 266.4375,
+        "top": 617.125,
+        "bottom": 653.265625,
+        "width": 50,
+        "height": 36.140625,
+        "text": "Cúcutakm 0"
+      },
+      "overlap_pamplona_px2": 0,
+      "overlap_bucaramanga_px2": 0,
+      "overlap_cucuta_px2": 0
+    },
+    {
+      "ancho": 768,
+      "incidente": {
+        "left": 555.421875,
+        "right": 696.421875,
+        "top": 464.578125,
+        "bottom": 488.578125,
+        "width": 141,
+        "height": 24,
+        "text": "Bloqueo vial · c = 0"
+      },
+      "pamplona": {
+        "left": 619.484375,
+        "right": 684.484375,
+        "top": 413.78125,
+        "bottom": 449.921875,
+        "width": 65,
+        "height": 36.140625,
+        "text": "Pamplonakm 80"
+      },
+      "bucaramanga": {
+        "left": 474.84375,
+        "right": 558.84375,
+        "top": 492.421875,
+        "bottom": 528.5625,
+        "width": 84,
+        "height": 36.140625,
+        "text": "Bucaramangakm 200"
+      },
+      "cucuta": {
+        "left": 572.15625,
+        "right": 622.15625,
+        "top": 254.421875,
+        "bottom": 290.5625,
+        "width": 50,
+        "height": 36.140625,
+        "text": "Cúcutakm 0"
+      },
+      "overlap_pamplona_px2": 0,
+      "overlap_bucaramanga_px2": 0,
+      "overlap_cucuta_px2": 0
+    },
+    {
+      "ancho": 1024,
+      "incidente": {
+        "left": 709.03125,
+        "right": 850.03125,
+        "top": 475.578125,
+        "bottom": 499.578125,
+        "width": 141,
+        "height": 24,
+        "text": "Bloqueo vial · c = 0"
+      },
+      "pamplona": {
+        "left": 773.09375,
+        "right": 838.09375,
+        "top": 424.78125,
+        "bottom": 460.921875,
+        "width": 65,
+        "height": 36.140625,
+        "text": "Pamplonakm 80"
+      },
+      "bucaramanga": {
+        "left": 628.453125,
+        "right": 712.453125,
+        "top": 503.421875,
+        "bottom": 539.5625,
+        "width": 84,
+        "height": 36.140625,
+        "text": "Bucaramangakm 200"
+      },
+      "cucuta": {
+        "left": 725.765625,
+        "right": 775.765625,
+        "top": 265.421875,
+        "bottom": 301.5625,
+        "width": 50,
+        "height": 36.140625,
+        "text": "Cúcutakm 0"
+      },
+      "overlap_pamplona_px2": 0,
+      "overlap_bucaramanga_px2": 0,
+      "overlap_cucuta_px2": 0
+    },
+    {
+      "ancho": 1440,
+      "incidente": {
+        "left": 1043.296875,
+        "right": 1184.296875,
+        "top": 524.328125,
+        "bottom": 548.328125,
+        "width": 141,
+        "height": 24,
+        "text": "Bloqueo vial · c = 0"
+      },
+      "pamplona": {
+        "left": 1114.90625,
+        "right": 1179.90625,
+        "top": 463.0625,
+        "bottom": 499.203125,
+        "width": 65,
+        "height": 36.140625,
+        "text": "Pamplonakm 80"
+      },
+      "bucaramanga": {
+        "left": 937.21875,
+        "right": 1021.21875,
+        "top": 559.6875,
+        "bottom": 595.828125,
+        "width": 84,
+        "height": 36.140625,
+        "text": "Bucaramangakm 200"
+      },
+      "cucuta": {
+        "left": 1077.34375,
+        "right": 1127.34375,
+        "top": 267.296875,
+        "bottom": 303.4375,
+        "width": 50,
+        "height": 36.140625,
+        "text": "Cúcutakm 0"
+      },
+      "overlap_pamplona_px2": 0,
+      "overlap_bucaramanga_px2": 0,
+      "overlap_cucuta_px2": 0
+    },
+    {
+      "ancho": 1920,
+      "incidente": {
+        "left": 1326.96875,
+        "right": 1467.96875,
+        "top": 563.546875,
+        "bottom": 587.546875,
+        "width": 141,
+        "height": 24,
+        "text": "Bloqueo vial · c = 0"
+      },
+      "pamplona": {
+        "left": 1404.921875,
+        "right": 1469.921875,
+        "top": 493.5,
+        "bottom": 529.640625,
+        "width": 65,
+        "height": 36.140625,
+        "text": "Pamplonakm 80"
+      },
+      "bucaramanga": {
+        "left": 1199.515625,
+        "right": 1283.515625,
+        "top": 605.1875,
+        "bottom": 641.328125,
+        "width": 84,
+        "height": 36.140625,
+        "text": "Bucaramangakm 200"
+      },
+      "cucuta": {
+        "left": 1375.53125,
+        "right": 1425.53125,
+        "top": 267.1875,
+        "bottom": 303.328125,
+        "width": 50,
+        "height": 36.140625,
+        "text": "Cúcutakm 0"
+      },
+      "overlap_pamplona_px2": 0,
+      "overlap_bucaramanga_px2": 0,
+      "overlap_cucuta_px2": 0
+    }
+  ]
+}

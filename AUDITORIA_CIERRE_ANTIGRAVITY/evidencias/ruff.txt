@@ -1,0 +1,5 @@
+=== ruff check . (exit 0) ===
+All checks passed!
+
+=== ruff format --check . (exit 0) ===
+196 files already formatted

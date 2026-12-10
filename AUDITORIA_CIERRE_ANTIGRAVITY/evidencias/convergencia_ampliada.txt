@@ -1,0 +1,11 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\jusec\.gemini\antigravity\worktrees\DesvioLab\desviolab_audit_fix_program
+configfile: pyproject.toml
+plugins: anyio-4.16.0, cov-7.1.0
+collected 51 items
+
+tests\test_convergencia_ampliada.py .................................... [ 70%]
+...............                                                          [100%]
+
+============================= 51 passed in 58.44s =============================

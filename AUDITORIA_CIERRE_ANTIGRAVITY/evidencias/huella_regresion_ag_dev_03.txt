@@ -1,0 +1,4 @@
+Huella base da06e4a: c3cce6f54d6b55c4738d385797cf18cca2f3ea3dcc23dd236bd111460e0680ba (269 casos)
+Huella actual AG-DEV-03: f086e2bf9445af06213919e665d88d4abfffc125c57d04201e71b752cbd873a7 (269 casos)
+Identicos: 261/269
+Cambiados: 8 -> ['fresa-D4-E1-ext', 'fresa-D4-E3-ext', 'lechuga-D4-E1-ext', 'lechuga-D4-E3-ext', 'res-D4-E1-ext', 'res-D4-E3-ext', 'pollo-D4-E1-ext', 'pollo-D4-E3-ext']

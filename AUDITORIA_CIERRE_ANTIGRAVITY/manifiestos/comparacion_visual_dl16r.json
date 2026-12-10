@@ -1,0 +1,190 @@
+{
+  "commit_base": "da06e4a526271f4cf0b0ff69b746b9fc35b5b4f4",
+  "etiqueta_base": "baseline/visual-dl16r-da06e4a",
+  "nota_comparacion": "Hashes de blob Git exactos (normalizados a LF conforme .gitattributes/index).",
+  "total_archivos_visuales": 35,
+  "identicos": 32,
+  "cambiados": [
+    "web/frontend/src/components/MapaCorredor.tsx",
+    "web/frontend/src/views/Panel.tsx",
+    "web/frontend/src/views/Sala.tsx"
+  ],
+  "sin_cambios_en_styles_o_fuentes": true,
+  "detalle": {
+    "web/frontend/index.html": {
+      "base_blob": "8e78a6109bd76eef6e8a47d695a25ad920784a26",
+      "actual_blob": "8e78a6109bd76eef6e8a47d695a25ad920784a26",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/LEEME.md": {
+      "base_blob": "167f380665ef4330e247ed35801ef4390f51e99e",
+      "actual_blob": "167f380665ef4330e247ed35801ef4390f51e99e",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/inter/InterVariable.woff2": {
+      "base_blob": "5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212",
+      "actual_blob": "5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/inter/LICENSE.txt": {
+      "base_blob": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+      "actual_blob": "9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/inter/SHA256SUMS": {
+      "base_blob": "5109a36d9d91b7fe7137e17a75d36dbddce3b301",
+      "actual_blob": "5109a36d9d91b7fe7137e17a75d36dbddce3b301",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/jetbrains-mono/AUTHORS.txt": {
+      "base_blob": "881494169b733b2e13dcaba544f2fa1e5c85b89b",
+      "actual_blob": "881494169b733b2e13dcaba544f2fa1e5c85b89b",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/jetbrains-mono/JetBrainsMono-Medium.woff2": {
+      "base_blob": "669d04cdf2d841e79bbf13d46d90e280ecbfe82d",
+      "actual_blob": "669d04cdf2d841e79bbf13d46d90e280ecbfe82d",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/jetbrains-mono/JetBrainsMono-Regular.woff2": {
+      "base_blob": "40da427651937ac3b65ea6842f9448a810f719c6",
+      "actual_blob": "40da427651937ac3b65ea6842f9448a810f719c6",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/jetbrains-mono/JetBrainsMono-SemiBold.woff2": {
+      "base_blob": "5ead7b0d6fc3c2e270fddf05f27d02d72250c566",
+      "actual_blob": "5ead7b0d6fc3c2e270fddf05f27d02d72250c566",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/jetbrains-mono/OFL.txt": {
+      "base_blob": "8bee4148c1d54dbf5dae6d6c117fc80414266abb",
+      "actual_blob": "8bee4148c1d54dbf5dae6d6c117fc80414266abb",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/jetbrains-mono/SHA256SUMS": {
+      "base_blob": "1395aed2f779e81a3f2de6e71b442c725121e4b5",
+      "actual_blob": "1395aed2f779e81a3f2de6e71b442c725121e4b5",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/urbanist/AUTHORS.txt": {
+      "base_blob": "e242081a1bcae676628a939578f37b54bc312088",
+      "actual_blob": "e242081a1bcae676628a939578f37b54bc312088",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/urbanist/OFL.txt": {
+      "base_blob": "43172385b412f188cf84e988b04188b269ac89d5",
+      "actual_blob": "43172385b412f188cf84e988b04188b269ac89d5",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/urbanist/SHA256SUMS": {
+      "base_blob": "d47b9f045031695e1c9c2ca59016f39c499e71bc",
+      "actual_blob": "d47b9f045031695e1c9c2ca59016f39c499e71bc",
+      "identico": true
+    },
+    "web/frontend/src/assets/fuentes/urbanist/Urbanist-Variable.woff2": {
+      "base_blob": "b17524b19f3f09eba0c994eb3579edb921de7605",
+      "actual_blob": "b17524b19f3f09eba0c994eb3579edb921de7605",
+      "identico": true
+    },
+    "web/frontend/src/components/Graficas.tsx": {
+      "base_blob": "e1e0d402302b17c4a0eac84d32991ef8a17b2db2",
+      "actual_blob": "e1e0d402302b17c4a0eac84d32991ef8a17b2db2",
+      "identico": true
+    },
+    "web/frontend/src/components/MapaCorredor.tsx": {
+      "base_blob": "20fd499d69712308bafc2f9c9f6169352518a4af",
+      "actual_blob": "cfafbad7667dfc4efc283ff38901d7dcd4bc7864",
+      "identico": false
+    },
+    "web/frontend/src/components/Shell.tsx": {
+      "base_blob": "872bf32d795a958fb2818858f534fff178508ba1",
+      "actual_blob": "872bf32d795a958fb2818858f534fff178508ba1",
+      "identico": true
+    },
+    "web/frontend/src/components/TablaCorridas.tsx": {
+      "base_blob": "ac1e686032f536cfc2b69e37dd870f2697bd6596",
+      "actual_blob": "ac1e686032f536cfc2b69e37dd870f2697bd6596",
+      "identico": true
+    },
+    "web/frontend/src/components/ui.tsx": {
+      "base_blob": "ab783eead5a94e9b154befb7d4c8db06f4ea67ca",
+      "actual_blob": "ab783eead5a94e9b154befb7d4c8db06f4ea67ca",
+      "identico": true
+    },
+    "web/frontend/src/styles/app.css": {
+      "base_blob": "67c71babac94419be8efd61b52037b769e2c617a",
+      "actual_blob": "67c71babac94419be8efd61b52037b769e2c617a",
+      "identico": true
+    },
+    "web/frontend/src/styles/experimentos.css": {
+      "base_blob": "07e8d04d46f762c83c0839b47f6dcd69bcf4fd3e",
+      "actual_blob": "07e8d04d46f762c83c0839b47f6dcd69bcf4fd3e",
+      "identico": true
+    },
+    "web/frontend/src/styles/fuentes.css": {
+      "base_blob": "0954c25cb344fb3f9702f4e941d61b9650df659c",
+      "actual_blob": "0954c25cb344fb3f9702f4e941d61b9650df659c",
+      "identico": true
+    },
+    "web/frontend/src/styles/modelo.css": {
+      "base_blob": "49e99ff384d0b9b2746c08385c7eaca6e4a85feb",
+      "actual_blob": "49e99ff384d0b9b2746c08385c7eaca6e4a85feb",
+      "identico": true
+    },
+    "web/frontend/src/styles/panel.css": {
+      "base_blob": "08f8f4116fc546eaf53d3da3c86d809712317956",
+      "actual_blob": "08f8f4116fc546eaf53d3da3c86d809712317956",
+      "identico": true
+    },
+    "web/frontend/src/styles/sala.css": {
+      "base_blob": "d0612ebcae81f72f9344ba111d738e373cf979e9",
+      "actual_blob": "d0612ebcae81f72f9344ba111d738e373cf979e9",
+      "identico": true
+    },
+    "web/frontend/src/styles/seguimiento.css": {
+      "base_blob": "0c9a9c5d985d91e22e52c8d4cb818d15edd37a55",
+      "actual_blob": "0c9a9c5d985d91e22e52c8d4cb818d15edd37a55",
+      "identico": true
+    },
+    "web/frontend/src/styles/tokens.css": {
+      "base_blob": "fb17c582998d21fa02abf1cbaa0629015737c466",
+      "actual_blob": "fb17c582998d21fa02abf1cbaa0629015737c466",
+      "identico": true
+    },
+    "web/frontend/src/styles/tokens.test.ts": {
+      "base_blob": "e8ff7fa699b4354f5b7918077cf1537d152afd12",
+      "actual_blob": "e8ff7fa699b4354f5b7918077cf1537d152afd12",
+      "identico": true
+    },
+    "web/frontend/src/styles/vistas.css": {
+      "base_blob": "a96f738c8a487bf2e45b2174ee66f176d22e3db1",
+      "actual_blob": "a96f738c8a487bf2e45b2174ee66f176d22e3db1",
+      "identico": true
+    },
+    "web/frontend/src/views/Experimentos.tsx": {
+      "base_blob": "6775515e24c292036d71f3a7714bf30f372c8224",
+      "actual_blob": "6775515e24c292036d71f3a7714bf30f372c8224",
+      "identico": true
+    },
+    "web/frontend/src/views/Modelo.tsx": {
+      "base_blob": "7df04e0aa6e0eab9917a6c00067d184ff3264de5",
+      "actual_blob": "7df04e0aa6e0eab9917a6c00067d184ff3264de5",
+      "identico": true
+    },
+    "web/frontend/src/views/Panel.tsx": {
+      "base_blob": "c986b1f2b7b3e8cc0cbdd50da8f988c4cc9186f7",
+      "actual_blob": "63a2a650167d2639d9f76e635a27e523b348b3a3",
+      "identico": false
+    },
+    "web/frontend/src/views/Sala.tsx": {
+      "base_blob": "a3688e67fee51ca5b7d732082c6c3ab0af34b236",
+      "actual_blob": "61631b6707b3a0cc528d44af64649d2921cb6933",
+      "identico": false
+    },
+    "web/frontend/src/views/Seguimiento.tsx": {
+      "base_blob": "8a6bfe88bed43e8a1917c1ae41450e16106fa2a9",
+      "actual_blob": "8a6bfe88bed43e8a1917c1ae41450e16106fa2a9",
+      "identico": true
+    }
+  }
+}
