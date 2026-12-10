@@ -68,7 +68,7 @@ def test_cabeceras_manipuladas_no_crean_identidades_arbitrarias(valor: str) -> N
     """Basura o entradas vacías: cuenta el par (el proxy), nunca una clave inventada por el cliente."""
     r = _solicitud("10.0.0.2", x_forwarded_for=valor)
     resultado = cliente_de_solicitud(r, confiar_proxy=True)
-    assert resultado in {"10.0.0.2", "1.1.1.1"}
+    assert resultado == "10.0.0.2"
     assert len(resultado) <= 64
 
 

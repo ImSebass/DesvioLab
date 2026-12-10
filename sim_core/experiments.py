@@ -177,7 +177,7 @@ def ejecutar_experimento_producto(
             celdas.append(_construir_celda(producto, esc, est, corridas_celda))
             series_valor[est] = [c.indicadores.valor_recuperado_pct for c in corridas_celda]
 
-        if {"E1", "E2", "E3"} <= set(lista_estrategias):
+        if len(lista_estrategias) >= 2:
             pruebas.append(
                 evaluar_escenario(
                     producto=producto,
@@ -631,7 +631,7 @@ def analisis_sensibilidad(
                 "media_valor_e3_pct": _media3([c.indicadores.valor_recuperado_pct for c in corridas_th]),
                 "pct_escalados": round(
                     100.0
-                    * sum(1 for c in corridas_th if c.decisiones and c.decisiones[-1].escalado)
+                    * sum(1 for c in corridas_th if any(d.escalado for d in c.decisiones))
                     / len(corridas_th),
                     1,
                 ),

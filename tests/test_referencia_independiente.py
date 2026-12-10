@@ -68,6 +68,7 @@ class Referencia:
     segmentos: list[Segmento] = field(default_factory=list)
     final: np.ndarray = field(default_factory=lambda: np.zeros(10))
     eventos: dict[str, float] = field(default_factory=dict)
+    q0: float = Q0_NOMINAL
 
     def estado(self, t: float) -> np.ndarray:
         for s in self.segmentos:
@@ -78,7 +79,7 @@ class Referencia:
     def indicadores(self) -> dict[str, float]:
         y = self.final
         e, r, w, se, sr = y[E], y[R], y[W], y[SE], y[SR]
-        valor = 100.0 * (se + ALPHA * sr) / (I0_KG * Q0_NOMINAL)
+        valor = 100.0 * (se + ALPHA * sr) / (I0_KG * self.q0)
         masa = e + r
         qm = (se + sr) / masa if masa > 1e-6 else None
         return {
@@ -86,7 +87,7 @@ class Referencia:
             "desperdicio_pct": 100.0 * w / I0_KG,
             "inventario_aprovechado_pct": 100.0 * masa / I0_KG,
             "indice_resiliencia": y[IRI],
-            "perdida_calidad_pp": 100.0 * (Q0_NOMINAL - qm) if qm is not None else 100.0 * Q0_NOMINAL,
+            "perdida_calidad_pp": 100.0 * (self.q0 - qm) if qm is not None else 100.0 * self.q0,
         }
 
 
@@ -98,13 +99,21 @@ def _k(temp_c: float, k_ref: float, ea_kj: float) -> float:
 
 
 def resolver_referencia(
-    producto: ProductoId, escenario: EscenarioId, estrategia: EstrategiaId, tf: float = TF_H
+    producto: ProductoId,
+    escenario: EscenarioId,
+    estrategia: EstrategiaId,
+    tf: float = TF_H,
+    *,
+    q0: float = Q0_NOMINAL,
+    inicio_h: float = INICIO_NOMINAL_H,
+    duracion_h: float | None = None,
 ) -> Referencia:
     """Integra el caso nominal por tramos con solve_ivp y eventos; E1 nunca desvía, E2 con Q_est miope."""
     prod = PRODUCTOS[producto]
     esc = ESCENARIOS[escenario]
-    ini = INICIO_NOMINAL_H if esc.tiene_disrupcion else None
-    fin = ini + esc.duracion_nominal_h if ini is not None else None
+    ini = inicio_h if esc.tiene_disrupcion else None
+    dur = duracion_h if duracion_h is not None else esc.duracion_nominal_h
+    fin = ini + dur if ini is not None else None
 
     def c_via(t: float) -> float:
         """c(t) del tramo afectado: solo D1–D3 la reducen (ventana [ini, fin))."""
@@ -133,10 +142,10 @@ def resolver_referencia(
                 tau = d_pre / V0_KMH + d_post / (V0_KMH * c)
         return q * math.exp(-_k(temp(t), prod.k_ref_h, prod.ea_kj_mol) * tau)
 
-    ref = Referencia()
+    ref = Referencia(q0=q0)
     t = 0.0
     y = np.zeros(10)
-    y[I_], y[Q] = I0_KG, Q0_NOMINAL
+    y[I_], y[Q] = I0_KG, q0
     delta = phi = a_e = a_d = 0
     x_desvio = 0.0
     pasado_lp = False  # X >= L_P (c_ef = c(t) en lugar de 1)
@@ -178,7 +187,7 @@ def resolver_referencia(
                 f_w,
                 f_e * s[Q],
                 f_d * s[Q],
-                (p_dest * s[I_] * s[Q] + s[SE] + ALPHA * s[SR]) / (I0_KG * Q0_NOMINAL) / tf,
+                (p_dest * s[I_] * s[Q] + s[SE] + ALPHA * s[SR]) / (I0_KG * q0) / tf,
             ]
 
         eventos: list[tuple[str, object]] = []
@@ -269,7 +278,16 @@ def resolver_referencia(
 
 CASOS: list[tuple[ProductoId, EscenarioId, EstrategiaId]] = [
     (p, e, s)
-    for p, e in (("fresa", "D0"), ("fresa", "D1"), ("fresa", "D3"), ("fresa", "D4"), ("pollo", "D4"))
+    for p, e in (
+        ("fresa", "D0"),
+        ("fresa", "D1"),
+        ("fresa", "D2"),
+        ("fresa", "D3"),
+        ("fresa", "D4"),
+        ("lechuga", "D3"),
+        ("res", "D4"),
+        ("pollo", "D4"),
+    )
     for s in ("E1", "E2")
 ]
 
@@ -355,18 +373,15 @@ def test_calidad_en_la_malla_comun(
     )
 
 
+@pytest.mark.parametrize("dt_h", [0.03125, 0.25])
 @pytest.mark.parametrize(("producto", "escenario", "estrategia"), CASOS)
 def test_estados_en_la_malla_comun(
-    referencias: dict, producto: ProductoId, escenario: EscenarioId, estrategia: EstrategiaId
+    referencias: dict, producto: ProductoId, escenario: EscenarioId, estrategia: EstrategiaId, dt_h: float
 ) -> None:
-    """X, Y, I, E, R, W, S_E y S_R (escalados por L o I0) vs la referencia, con dt = 0,03125 h.
-
-    Con dt = 0,25 h el cruce de L_P en D1 retrasa la llegada ~0,012 h (defecto documentado en
-    `verificacion_numerica.md`); con un paso más fino la diferencia cabe en la tolerancia.
-    """
+    """X, Y, I, E, R, W, S_E y S_R (escalados por L o I0) vs la referencia, en dt=0,03125 h y dt=0,25 h."""
     ref = referencias[(producto, escenario, estrategia)]
     corrida = simular(
-        ConfigCorrida(producto=producto, escenario=escenario, estrategia=estrategia, dt_h=0.03125),
+        ConfigCorrida(producto=producto, escenario=escenario, estrategia=estrategia, dt_h=dt_h),
         nominal=True,
     )
     escalas = {X: L_KM, Y: L_KM, I_: I0_KG, E: I0_KG, R: I0_KG, W: I0_KG, SE: I0_KG, SR: I0_KG}
@@ -385,17 +400,18 @@ def test_estados_en_la_malla_comun(
         }
         for i, esc in escalas.items():
             peor[i] = max(peor[i], abs(valores[i] - y[i]) / esc)
-    assert max(peor.values()) < RTOL_COMPARACION, f"{producto}-{escenario}-{estrategia}: {peor}"
+    assert max(peor.values()) < RTOL_COMPARACION, f"{producto}-{escenario}-{estrategia} dt={dt_h}: {peor}"
 
 
+@pytest.mark.parametrize("dt_h", [0.03125, 0.25])
 @pytest.mark.parametrize(("producto", "escenario", "estrategia"), CASOS)
 def test_instantes_de_los_eventos(
-    referencias: dict, producto: ProductoId, escenario: EscenarioId, estrategia: EstrategiaId
+    referencias: dict, producto: ProductoId, escenario: EscenarioId, estrategia: EstrategiaId, dt_h: float
 ) -> None:
-    """Decisión de E2 y llegadas: mismo instante que la referencia con dt = 0,03125 h (tolerancia 2e-3 h)."""
+    """Decisión de E2 y llegadas: mismo instante que la referencia en dt=0,03125 h y dt=0,25 h (tol 2e-3 h)."""
     ref = referencias[(producto, escenario, estrategia)]
     corrida = simular(
-        ConfigCorrida(producto=producto, escenario=escenario, estrategia=estrategia, dt_h=0.03125),
+        ConfigCorrida(producto=producto, escenario=escenario, estrategia=estrategia, dt_h=dt_h),
         nominal=True,
     )
     pares = {
@@ -408,6 +424,47 @@ def test_instantes_de_los_eventos(
         assert (t_sim is None) == (t_ref is None), f"{nombre}: simulador {t_sim} vs referencia {t_ref}"
         if t_sim is not None and t_ref is not None:
             assert abs(t_sim - t_ref) < 2e-3, f"{nombre}: simulador {t_sim} vs referencia {t_ref}"
+
+
+def test_referencia_rechazo_en_transito_phi_uno() -> None:
+    """AG-H014: verifica cruce de Q < Q_min,D en tránsito (phi = 1) contra solve_ivp en dt = 0,25 h."""
+    ref = resolver_referencia("pollo", "D3", "E1", q0=0.60, inicio_h=1.0, duracion_h=45.0)
+    assert "rechazo_q" in ref.eventos
+    corrida = simular(
+        ConfigCorrida(
+            producto="pollo",
+            escenario="D3",
+            estrategia="E1",
+            q0=0.60,
+            inicio_disrupcion_h=1.0,
+            duracion_disrupcion_h=45.0,
+        ),
+        nominal=True,
+    )
+    assert corrida.estado == "perdido"
+    t_sim = _evento(corrida, "rechazo")
+    assert t_sim is not None
+    assert abs(t_sim - ref.eventos["rechazo_q"]) < 2e-3
+    _comparar_indicadores(corrida, ref.indicadores(), "pollo-D3-E1-phi1")
+
+
+def test_referencia_desvio_retorno_pasado_pamplona() -> None:
+    """AG-H014: verifica desvío con retorno desde X > L_P (km 105 → km 80) contra solve_ivp en dt = 0,25 h."""
+    ref = resolver_referencia("fresa", "D3", "E2", inicio_h=3.5)
+    assert "decision" in ref.eventos and "llegada_pamplona" in ref.eventos
+    corrida = simular(
+        ConfigCorrida(
+            producto="fresa",
+            escenario="D3",
+            estrategia="E2",
+            inicio_disrupcion_h=3.5,
+        ),
+        nominal=True,
+    )
+    assert corrida.estado == "rescatado"
+    assert abs((_evento(corrida, "decision") or -1.0) - ref.eventos["decision"]) < 2e-3
+    assert abs((_evento(corrida, "llegada_pamplona") or -1.0) - ref.eventos["llegada_pamplona"]) < 2e-3
+    _comparar_indicadores(corrida, ref.indicadores(), "fresa-D3-E2-retorno")
 
 
 def test_la_referencia_reproduce_la_solucion_analitica_de_d1() -> None:

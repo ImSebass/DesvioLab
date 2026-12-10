@@ -368,3 +368,37 @@ def test_lmm_varianza_no_finita_no_da_p(campos: dict[str, object], monkeypatch: 
     assert lmm.motivo is not None and "no finito" in lmm.motivo
     for v in (lmm.var_residual, lmm.var_replica):
         assert v is None or math.isfinite(v)
+
+
+def test_calcular_estadistico_bordes_y_no_finitos() -> None:
+    """AG-H014/AG-H020: validación directa de calcular_estadistico con vacío, 1 elemento, normal y NaN/inf."""
+    vacio = stats.calcular_estadistico([])
+    assert vacio.media == 0.0 and vacio.de == 0.0
+    uno = stats.calcular_estadistico([75.12349])
+    assert uno.media == 75.1235 and uno.ic95_inf == uno.ic95_sup == 75.1235
+    normal = stats.calcular_estadistico([10.0, 20.0, 30.0])
+    assert normal.media == 20.0 and normal.mediana == 20.0 and normal.de == 10.0
+    for bad in ([1.0, float("nan"), 3.0], [1.0, float("inf")]):
+        with pytest.raises(ValueError, match="finitos"):
+            stats.calcular_estadistico(bad)
+
+
+def test_friedman_rechaza_menos_de_dos_estrategias() -> None:
+    """AG-H020: prueba_friedman_kendall devuelve None con motivo cuando k < 2."""
+    chi2, p, w, motivo = stats.prueba_friedman_kendall({"E1": [10.0, 20.0, 30.0]})
+    assert chi2 is None and p is None and w is None
+    assert motivo is not None and "k = 1" in motivo
+
+
+def test_experimento_calcula_pruebas_con_subconjunto_sin_e3() -> None:
+    """AG-H020: ejecutar_experimento_producto ejecuta pruebas si len(estrategias) >= 2 aunque falte E3."""
+    from sim_core.experiments import ejecutar_experimento_producto
+
+    exp, _ = ejecutar_experimento_producto(
+        "fresa",
+        replicas=3,
+        escenarios=("D3",),
+        estrategias=("E1", "E2", "E2R"),
+    )
+    assert len(exp.pruebas) == 1
+    assert len(exp.pruebas[0].pares) == 3

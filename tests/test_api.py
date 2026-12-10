@@ -109,11 +109,13 @@ def test_usar_llm_bloqueado(cliente: TestClient, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "0")
     assert cliente.post("/api/simular", json=_config(usar_llm=True)).status_code == 422
 
-    # Con la variable activa la petición pasa la barrera; E2 no invoca al agente, así que no hay red.
+    # Con la variable activa la petición pasa la barrera; E3 con usar_llm=True ejerce la ruta LLM sin red
+    # (en entorno pruebas o sin clave degrada al sustituto).
     monkeypatch.setenv("DESVIOLAB_PERMITIR_LLM", "1")
-    respuesta = cliente.post("/api/simular", json=_config(usar_llm=True))
+    respuesta = cliente.post("/api/simular", json=_config(estrategia="E3", usar_llm=True))
     assert respuesta.status_code == 200
     assert respuesta.json()["config"]["usar_llm"] is True
+    assert respuesta.json()["config"]["estrategia"] == "E3"
 
 
 def test_limite_corridas(monkeypatch: pytest.MonkeyPatch) -> None:

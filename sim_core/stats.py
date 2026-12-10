@@ -42,12 +42,6 @@ logger = logging.getLogger(__name__)
 _ERRORES_NUMERICOS = (ValueError, ArithmeticError, np.linalg.LinAlgError)
 
 
-PARES_ESTRATEGIAS: tuple[tuple[EstrategiaId, EstrategiaId], ...] = (
-    ("E2", "E1"),
-    ("E3", "E1"),
-    ("E3", "E2"),
-)
-
 # Orden canónico de las estrategias (CLAUDE.md §6 y §7): E2R se compara con E1 y E2, y E3 con las tres
 ORDEN_ESTRATEGIAS: tuple[EstrategiaId, ...] = ("E1", "E2", "E2R", "E3")
 
@@ -62,7 +56,7 @@ def estrategias_presentes(
 def pares_estrategias(presentes: Sequence[EstrategiaId]) -> list[tuple[EstrategiaId, EstrategiaId]]:
     """Comparaciones por pares (a, b): primero cada una frente a E1, luego frente a E2 y luego frente a E2R.
 
-    Con E1, E2 y E3 son las 3 de siempre (PARES_ESTRATEGIAS); con E2R, 6 (CLAUDE.md §7, T-56).
+    Con E1, E2 y E3 son 3 pares; con E2R, 6 (CLAUDE.md §7, T-56).
     """
     return [(a, b) for i, b in enumerate(presentes) for a in presentes[i + 1 :]]
 
@@ -77,6 +71,8 @@ def _cuantil_t_975(gl: int) -> float:
 def calcular_estadistico(valores: Sequence[float]) -> Estadistico:
     """Calcula media, desviación estándar muestral, IC 95 % y mediana."""
     datos = [float(v) for v in valores]
+    if not all(math.isfinite(v) for v in datos):
+        raise ValueError("calcular_estadistico requiere valores finitos")
     n = len(datos)
     if n == 0:
         return Estadistico(media=0.0, de=0.0, ic95_inf=0.0, ic95_sup=0.0, mediana=0.0)
@@ -144,6 +140,10 @@ def prueba_friedman_kendall(
     estrategias = estrategias_presentes(series_por_estrategia)
     listas = [[float(v) for v in series_por_estrategia[e]] for e in estrategias]
     k = len(estrategias)
+    if k < 2:
+        motivo = f"Friedman requiere al menos 2 estrategias (k = {k})"
+        logger.warning(motivo)
+        return None, None, None, motivo
     n = len(listas[0]) if listas else 0
     if n < 2 or any(len(lst) != n for lst in listas):
         motivo = f"Friedman requiere al menos 2 réplicas pareadas por estrategia (n = {n})"
@@ -350,6 +350,8 @@ def _componentes_no_validos(var_residual: float, var_replica: float, var_respues
 
 
 def _varianza_muestral(valores: Sequence[float]) -> float:
+    if not all(math.isfinite(v) for v in valores):
+        raise ValueError("_varianza_muestral requiere valores finitos")
     n = len(valores)
     if n < 2:
         return 0.0

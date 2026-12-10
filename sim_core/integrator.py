@@ -12,6 +12,7 @@ Características:
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -63,11 +64,13 @@ class ResultadoIntegracion:
     eventos: list[Evento]
     estado_final: list[float]
     latches: Latches
+    recortes_q: int = 0
 
 
 # H-17 (DL-09): contador de recortes que cambian el valor más que la tolerancia (diagnóstico; no altera
-# el resultado). Lo lee tests/test_recortes.py.
+# el resultado). Lo lee tests/test_recortes.py; protegido por candado para ejecución paralela (AG-H010).
 TOL_RECORTE = 1e-12
+_CANDADO_RECORTES = threading.Lock()
 RECORTES_ACTIVOS: dict[str, int] = {"q": 0}
 
 
@@ -82,28 +85,34 @@ def paso_rk4(
     l_p_km: float = L_P_KM,
     tau_u_h: float = TAU_U_H,
     tau_w_h: float = TAU_W_H,
+    contador_recortes: list[int] | None = None,
 ) -> list[float]:
     """Avanza el vector de estado un paso `h` mediante Runge-Kutta de 4.º orden (RK4).
 
-    Se evalúa dentro de un subintervalo suave donde el régimen discreto (latches, c, T) es constante.
+    Se evalúa dentro de un subintervalo suave donde el régimen discreto (latches, c) es constante.
+    Cuando `tau_termico_h > 0` (AG-H013), evalúa `k(T(t))` en cada etapa temporal del método RK4.
     """
     if h <= 0.0:
         return list(estado)
 
-    # Evaluamos temperatura y capacidad en el punto medio del subintervalo suave
     t_eval = t_h + 0.5 * h
-    temp_c = perfil.temperatura_c(t_eval)
     c_tramo = perfil.capacidad_tramo_afectado(t_eval)
-    k_h = calcular_k(temp_c, producto)
+    if perfil.tau_termico_h > 0.0:
+        k_h1 = calcular_k(perfil.temperatura_c(t_h), producto)
+        k_h_mid = calcular_k(perfil.temperatura_c(t_eval), producto)
+        k_h4 = calcular_k(perfil.temperatura_c(t_h + h), producto)
+    else:
+        temp_c = perfil.temperatura_c(t_eval)
+        k_h1 = k_h_mid = k_h4 = calcular_k(temp_c, producto)
     # Defecto A (DL-09): el régimen de la vía (antes o después de L_P) es parte del régimen discreto del
-    # subintervalo, como c y T: se fija con la X inicial y no cambia entre etapas. El cruce de L_P es un
-    # evento que parte el paso (bisección), así que ninguna etapa lo atraviesa con c < 1.
+    # subintervalo, como c y T: se fija con la X inicial y no cambia entre etapas. La tolerancia 1e-9 km
+    # (~1 µm) evita re-detecciones tras el cruce de L_P biseccionado (AG-H017).
     afectado = estado[IDX_X] >= l_p_km - 1e-9
 
     k1 = derivadas(
         estado,
         latches,
-        k_h=k_h,
+        k_h=k_h1,
         c_tramo_afectado=c_tramo,
         v0_kmh=v0_kmh,
         l_p_km=l_p_km,
@@ -115,7 +124,7 @@ def paso_rk4(
     k2 = derivadas(
         y2,
         latches,
-        k_h=k_h,
+        k_h=k_h_mid,
         c_tramo_afectado=c_tramo,
         v0_kmh=v0_kmh,
         l_p_km=l_p_km,
@@ -127,7 +136,7 @@ def paso_rk4(
     k3 = derivadas(
         y3,
         latches,
-        k_h=k_h,
+        k_h=k_h_mid,
         c_tramo_afectado=c_tramo,
         v0_kmh=v0_kmh,
         l_p_km=l_p_km,
@@ -139,7 +148,7 @@ def paso_rk4(
     k4 = derivadas(
         y4,
         latches,
-        k_h=k_h,
+        k_h=k_h4,
         c_tramo_afectado=c_tramo,
         v0_kmh=v0_kmh,
         l_p_km=l_p_km,
@@ -158,7 +167,10 @@ def paso_rk4(
     if abs(q_recortada - nuevo[IDX_Q]) > TOL_RECORTE:
         # H-17: el recorte de Q no debería actuar nunca (dQ/dt = −k·Q mantiene Q en [0, 1]); se cuenta
         # para que una prueba detecte si alguna vez oculta un error numérico.
-        RECORTES_ACTIVOS["q"] += 1
+        with _CANDADO_RECORTES:
+            RECORTES_ACTIVOS["q"] += 1
+        if contador_recortes is not None:
+            contador_recortes[0] += 1
     nuevo[IDX_Q] = q_recortada
     return nuevo
 
@@ -176,6 +188,7 @@ def localizar_evento_biseccion(
     l_p_km: float = L_P_KM,
     tau_u_h: float = TAU_U_H,
     tau_w_h: float = TAU_W_H,
+    contador_recortes: list[int] | None = None,
 ) -> tuple[float, list[float]]:
     """Localiza el instante `t_ev` en [t_a, t_b] donde `fn_evento(t, estado)` cruza de < 0 a >= 0.
 
@@ -194,6 +207,7 @@ def localizar_evento_biseccion(
         l_p_km=l_p_km,
         tau_u_h=tau_u_h,
         tau_w_h=tau_w_h,
+        contador_recortes=contador_recortes,
     )
 
     for _ in range(60):
@@ -211,6 +225,7 @@ def localizar_evento_biseccion(
             l_p_km=l_p_km,
             tau_u_h=tau_u_h,
             tau_w_h=tau_w_h,
+            contador_recortes=contador_recortes,
         )
         if fn_evento(t_mid, estado_mid) >= 0.0:
             t_hi = t_mid
@@ -345,6 +360,7 @@ class _Integracion:
         self.serie: list[PuntoSerie] = []
         self._disr_inicio_registrado = False
         self._disr_fin_registrado = False
+        self._recortes_q = [0]
 
     # --- utilidades -------------------------------------------------------------------------------
 
@@ -363,6 +379,7 @@ class _Integracion:
             l_p_km=L_P_KM,
             tau_u_h=self.tau_u_h,
             tau_w_h=self.tau_w_h,
+            contador_recortes=self._recortes_q,
         )
 
     def registrar(self, t: float) -> None:
@@ -414,7 +431,7 @@ class _Integracion:
         if q < self.q_min_d and self.latches.activar_rechazo():
             self._evento(t, "rechazo", f"Rechazo en Pamplona: Q={q:.3f} < Q_min,D={self.q_min_d:.2f}")
 
-    def procesar_eventos_puntuales(self, t: float) -> None:
+    def procesar_eventos_puntuales(self, t: float, *, cruce_rechazo_q: bool = False) -> None:
         estado, latches = self.estado, self.latches
 
         # 1. Eventos exógenos de inicio / fin de disrupción o falla de frío
@@ -438,13 +455,12 @@ class _Integracion:
                 estado[IDX_Y] = dist_obj
                 self._llegada_pamplona(t)
 
-        # 4. Rechazo en tránsito si Q cae bajo Q_min,D antes de llegar al destino
+        # 4. Rechazo en tránsito si Q cae bajo Q_min,D antes de llegar al destino (AG-H017)
         if (
             latches.a_e == 0
             and latches.a_d == 0
             and latches.phi == 0
-            and estado[IDX_Q] < self.q_min_d + 1e-9
-            and estado[IDX_Q] <= self.q_min_d
+            and (estado[IDX_Q] < self.q_min_d or (cruce_rechazo_q and estado[IDX_Q] <= self.q_min_d))
             and latches.activar_rechazo()
         ):
             self._evento(
@@ -531,20 +547,43 @@ class _Integracion:
         # (f) Activación continua de alerta (Q_est cruza Q_d hacia abajo)
         if en_ruta and latches.phi == 0 and not ctrl.alerta_registrada:
             t_mid = t + 0.5 * h
-            k_mid = calcular_k(self.perfil.temperatura_c(t_mid), self.cinetica_decision)
             c_mid = self.perfil.capacidad_tramo_afectado(t_mid)
-            q_est_a = q_est(estado[IDX_Q], estado[IDX_X], k_mid, c_mid, latches.a_e, v0_kmh=v0)
-            q_est_b = q_est(estado_prop[IDX_Q], estado_prop[IDX_X], k_mid, c_mid, latches.a_e, v0_kmh=v0)
             q_d = self.q_d
-            if q_est_a >= q_d and q_est_b < q_d:
-                candidatos.append(
-                    (
-                        "alerta_q_est",
-                        lambda _t, y, km=k_mid, cm=c_mid: (
-                            q_d - q_est(y[IDX_Q], y[IDX_X], km, cm, latches.a_e, v0_kmh=v0)
-                        ),
+            if self.perfil.tau_termico_h > 0.0:
+                k_a = calcular_k(self.perfil.temperatura_c(t), self.cinetica_decision)
+                k_b = calcular_k(self.perfil.temperatura_c(t + h), self.cinetica_decision)
+                q_est_a = q_est(estado[IDX_Q], estado[IDX_X], k_a, c_mid, latches.a_e, v0_kmh=v0)
+                q_est_b = q_est(estado_prop[IDX_Q], estado_prop[IDX_X], k_b, c_mid, latches.a_e, v0_kmh=v0)
+                if q_est_a >= q_d and q_est_b < q_d:
+                    candidatos.append(
+                        (
+                            "alerta_q_est",
+                            lambda _t, y, cm=c_mid: (
+                                q_d
+                                - q_est(
+                                    y[IDX_Q],
+                                    y[IDX_X],
+                                    calcular_k(self.perfil.temperatura_c(_t), self.cinetica_decision),
+                                    cm,
+                                    latches.a_e,
+                                    v0_kmh=v0,
+                                )
+                            ),
+                        )
                     )
-                )
+            else:
+                k_mid = calcular_k(self.perfil.temperatura_c(t_mid), self.cinetica_decision)
+                q_est_a = q_est(estado[IDX_Q], estado[IDX_X], k_mid, c_mid, latches.a_e, v0_kmh=v0)
+                q_est_b = q_est(estado_prop[IDX_Q], estado_prop[IDX_X], k_mid, c_mid, latches.a_e, v0_kmh=v0)
+                if q_est_a >= q_d and q_est_b < q_d:
+                    candidatos.append(
+                        (
+                            "alerta_q_est",
+                            lambda _t, y, km=k_mid, cm=c_mid: (
+                                q_d - q_est(y[IDX_Q], y[IDX_X], km, cm, latches.a_e, v0_kmh=v0)
+                            ),
+                        )
+                    )
         return candidatos
 
     def ajustar_frontera(self, nombre: str, estado: list[float]) -> None:
@@ -583,6 +622,7 @@ class _Integracion:
                 l_p_km=L_P_KM,
                 tau_u_h=self.tau_u_h,
                 tau_w_h=self.tau_w_h,
+                contador_recortes=self._recortes_q,
             )
             if t_ev < t_primero or not nombre_primero:
                 t_primero, estado_primero, nombre_primero = t_ev, est_ev, nombre_ev
@@ -616,6 +656,7 @@ class _Integracion:
                 h = t_destino - t_actual
                 estado_prop = self._paso(t_actual, self.estado, h)
                 candidatos = self.candidatos_evento(t_actual, self.estado, estado_prop, h)
+                nombre = ""
                 if candidatos:
                     t_ev, estado_ev, nombre = self.primer_evento(t_actual, t_destino, estado_prop, candidatos)
                     self.ajustar_frontera(nombre, estado_ev)
@@ -624,12 +665,16 @@ class _Integracion:
                 else:
                     t_actual = t_destino
                     self.estado = estado_prop
-                self.procesar_eventos_puntuales(t_actual)
+                self.procesar_eventos_puntuales(t_actual, cruce_rechazo_q=(nombre == "rechazo_q"))
                 self.registrar(t_actual)
 
         self._evento(tf_h, "fin_simulacion", "Fin del horizonte de simulación")
         return ResultadoIntegracion(
-            serie=self.serie, eventos=self.eventos, estado_final=self.estado, latches=self.latches
+            serie=self.serie,
+            eventos=self.eventos,
+            estado_final=self.estado,
+            latches=self.latches,
+            recortes_q=self._recortes_q[0],
         )
 
 

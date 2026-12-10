@@ -98,3 +98,11 @@ def test_bloqueo_permanente_e1_detenido_sin_error() -> None:
     assert res.estado == "detenido"
     assert res.indicadores.destino_final == "en_transito"
     assert math.isclose(res.serie[-1].x_km, 80.0, abs_tol=1e-4)
+
+
+def test_q0_exacto_en_q_min_d_no_rechaza_en_t_cero() -> None:
+    """AG-H017: con q0 == Q_MIN_D (0.50 exacto), en t=0 se cumple Q < Q_min,D == False y no rechaza en t=0."""
+    res = simular(ConfigCorrida(producto="fresa", escenario="D0", estrategia="E1", semilla=42, q0=0.50))
+    assert res.serie[0].phi == 0
+    rechazos = [ev for ev in res.eventos if ev.tipo == "rechazo"]
+    assert rechazos and rechazos[0].t_h > 0.0

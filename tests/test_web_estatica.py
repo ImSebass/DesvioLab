@@ -60,3 +60,31 @@ def test_fuentes_locales_existen_con_licencia_e_integridad() -> None:
     for familia in ("jetbrains-mono", "urbanist"):
         assert (_FUENTES / familia / "AUTHORS.txt").is_file()
     assert "fuentes.css" in (RAIZ / "web/frontend/src/main.tsx").read_text(encoding="utf-8")
+
+
+def test_codigo_fuente_y_dist_sin_fuentes_ni_cdn_externos() -> None:
+    """AG-H014: src/**/*.{ts,tsx}, vite.config.ts y dist/ no cargan Google Fonts ni CDNs externos."""
+    archivos = [
+        RAIZ / "web/frontend/vite.config.ts",
+        *[
+            p
+            for p in sorted((RAIZ / "web/frontend/src").rglob("*.ts*"))
+            if not p.name.endswith(".test.ts") and not p.name.endswith(".test.tsx")
+        ],
+    ]
+    dist_dir = RAIZ / "web/frontend/dist"
+    if dist_dir.is_dir():
+        archivos.extend(sorted(p for ext in ("*.html", "*.css", "*.js") for p in dist_dir.rglob(ext)))
+    permitidos = (
+        "http://www.w3.org/",
+        "https://desviolab-api.onrender.com",
+        "https://github.com/",
+        "https://react.dev/",
+    )
+    for archivo in archivos:
+        texto = archivo.read_text(encoding="utf-8")
+        assert "fonts.googleapis" not in texto and "fonts.gstatic" not in texto, archivo
+        externos = [
+            u for u in _HOSTS_EXTERNOS.findall(texto) if not any(u.startswith(ok) for ok in permitidos)
+        ]
+        assert not externos, (archivo, externos)

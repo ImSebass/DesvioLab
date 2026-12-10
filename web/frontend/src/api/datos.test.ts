@@ -186,7 +186,7 @@ describe('resiliencia 401 en simular() (AG-H005)', () => {
   };
   const corrida = {
     run_id: 'fresa-D3-E3-r007', config: cfg,
-    parametros: { producto: 'fresa', nombre: 'Fresa', ea_kj_mol: 36.7, k_ref_h: 0.004, vida_util_4c_d: 7.2, fuente: 'ref' },
+    parametros: { producto: 'fresa', nombre: 'Fresa', ea_kj_mol: 35.1, k_ref_h: 0.0041, vida_util_4c_d: 7.2, fuente: 'ref' },
     q0: 0.85, inicio_disrupcion_h: 2, duracion_disrupcion_h: 36,
     serie: [punto], eventos: [], recomendaciones: [], decisiones: [],
     indicadores: { valor_recuperado_pct: 90, desperdicio_pct: 0, inventario_aprovechado_pct: 100, perdida_calidad_pp: 10, indice_resiliencia: 0.9, calidad_media: 0.75, hubo_desvio: false, desvio_innecesario: null, acierto_recomendacion: null, acierto_recomendacion_ex_post: null },

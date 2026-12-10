@@ -92,6 +92,39 @@ def test_inercia_termica_reduce_la_perdida_en_d4() -> None:
     assert max(p.temp_c for p in lento.serie) < 15.0
 
 
+def test_inercia_termica_converge_t_decision_y_calidad() -> None:
+    """AG-H013: pollo D4+E2 con tau_termico_h=3.0 y q0=0.78 bisecta la alerta térmica y converge en dt."""
+    ext = Extensiones(tau_termico_h=3.0)
+    c_grueso = simular(
+        ConfigCorrida(
+            producto="pollo",
+            escenario="D4",
+            estrategia="E2",
+            semilla=42,
+            replica=0,
+            q0=0.78,
+            dt_h=0.25,
+        ),
+        extensiones=ext,
+    )
+    c_fino = simular(
+        ConfigCorrida(
+            producto="pollo",
+            escenario="D4",
+            estrategia="E2",
+            semilla=42,
+            replica=0,
+            q0=0.78,
+            dt_h=0.015625,
+        ),
+        extensiones=ext,
+    )
+    assert c_grueso.indicadores.t_decision_h is not None
+    assert c_fino.indicadores.t_decision_h is not None
+    assert abs(c_grueso.indicadores.t_decision_h - c_fino.indicadores.t_decision_h) < 1e-4
+    assert abs(c_grueso.serie[-1].q - c_fino.serie[-1].q) < 1e-5
+
+
 # --- Costo del desvío ----------------------------------------------------------------------------
 
 
