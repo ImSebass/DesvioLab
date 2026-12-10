@@ -16,7 +16,7 @@ El diseño visual vigente correspondiente a la identidad original restaurada (`D
 
 ## Flujo y commits
 
-Trabajo por macrofases y hallazgos trazables (`AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv` → implementación + pruebas → verificación → auditoría interna → paquete de cierre).
+Trabajo por macrofases y hallazgos trazables (matriz externa de auditoría `AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv` → implementación + pruebas → verificación → auditoría interna → paquete de cierre `AUDITORIA_CIERRE_ANTIGRAVITY/`).
 
 Commits en español, en imperativo y empezando por el identificador de fase o tarea (`AG-DEV-01: ...`, `AG-CIERRE: ...`); el cuerpo explica el porqué y cita los hallazgos correspondientes. Remoto: repositorio **privado** en GitHub (`CLAUDE.md` §9.2 regla 10); no realizar `push`, despliegues ni `merge` en `main` sin autorización expresa del propietario.
 

@@ -65,7 +65,7 @@ rediseño.
 
 ## ADR-08 — Gobernanza definitiva: Antigravity como desarrollador único y auditorías externas posteriores (2026-12-10)
 
-**Contexto.** Concluida la auditoría inicial sobre `da06e4a` (`AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv`), el
+**Contexto.** Concluida la auditoría inicial sobre `da06e4a` (artefacto externo de auditoría `AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv`), el
 propietario definió una nueva asignación de responsabilidades para cerrar el desarrollo del proyecto.
 **Decisión.** **Antigravity** asume de forma exclusiva la responsabilidad principal del desarrollo,
 corrección, optimización, pruebas, documentación y finalización (`AG-DEV-01` a `AG-DEV-04`).

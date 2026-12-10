@@ -89,7 +89,7 @@ revisión de Codex o el E2E de Antigravity (punto de control, CLAUDE.md §9.1).
 
 ## 5. Programa de corrección y cierre Antigravity (`AG-DEV-01` a `AG-DEV-04`, `v1.0.0-ag1`, 2026-12-10)
 
-Basado en la auditoría sobre `da06e4a` (`AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv`, hallazgos `AG-H001` a `AG-H024`), ejecutado íntegramente por Antigravity manteniendo congelado el diseño visual `DL-16R` (`ADR-07`).
+Basado en la auditoría sobre `da06e4a` (artefacto externo de auditoría `AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv`, hallazgos `AG-H001` a `AG-H024`), ejecutado íntegramente por Antigravity manteniendo congelado el diseño visual `DL-16R` (`ADR-07`).
 
 | Macrofase | Estado | Alcance y hallazgos |
 |---|---|---|

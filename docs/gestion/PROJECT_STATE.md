@@ -21,7 +21,7 @@
 
 Los conteos exactos y registros crudos de la ejecución integral se archivan en `AUDITORIA_CIERRE_ANTIGRAVITY/RESULTADOS_PRUEBAS_FINALES.md` y `AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/`. En síntesis:
 
-- `pytest` completo y malla `DESVIOLAB_CONVERGENCIA_COMPLETA=1`: aprobados sin fallos (las únicas omisiones corresponden a los 8 casos pesados cuando no se activa la variable completa y el contraste externo con Vensim en `test_vensim.py`, B-01).
+- `pytest` completo: **686 aprobadas, 9 omitidas** (solo los 8 casos pesados cuando no se activa `DESVIOLAB_CONVERGENCIA_COMPLETA=1` y el contraste externo con Vensim en `test_vensim.py`, B-01); malla ampliada (`DESVIOLAB_CONVERGENCIA_COMPLETA=1`): **51/51** aprobadas; pruebas independientes adaptadas: **14/14** aprobadas.
 - `huella_regresion.py --ampliada` (375 casos sin inercia térmica): `366bfa29cd2fa18d55f1b6d5b83ff55c50a4195d86eba2f4f482e0510b3c1e26` — **idéntica bit a bit** a la línea base `da06e4a`.
 - `huella_regresion.py` (269 casos): 261/269 idénticos bit a bit; solo cambian los 8 casos `*-D4-*-ext` con inercia térmica `tau_termico_h=3.0` (`AG-H013`).
 - `ruff check .` y `ruff format --check .`: limpios en todos los archivos Python.

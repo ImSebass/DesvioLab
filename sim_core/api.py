@@ -80,6 +80,7 @@ MAX_CORRIDAS_MEMORIA = 500
 # T-60: despliegue con la web en otro dominio (GitHub Pages) y la API en un servidor gratuito (Render)
 VAR_CORS_ORIGENES = "DESVIOLAB_CORS_ORIGENES"
 VAR_MAX_CORRIDAS = "DESVIOLAB_MAX_CORRIDAS"
+VAR_MAX_SIMULACIONES = "DESVIOLAB_MAX_SIMULACIONES"
 ORIGENES_LOCALES = (
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -161,6 +162,15 @@ def max_corridas_entorno() -> int:
     except ValueError:
         return MAX_CORRIDAS_MEMORIA
     return valor if MIN_CORRIDAS_MEMORIA <= valor <= MAX_CORRIDAS_MEMORIA else MAX_CORRIDAS_MEMORIA
+
+
+def max_simulaciones_entorno() -> int:
+    """Concurrencia máxima en DESVIOLAB_MAX_SIMULACIONES (1–64); defecto MAX_SIMULACIONES_SIMULTANEAS."""
+    try:
+        valor = int(os.environ.get(VAR_MAX_SIMULACIONES, "").strip())
+    except ValueError:
+        return MAX_SIMULACIONES_SIMULTANEAS
+    return valor if 1 <= valor <= 64 else MAX_SIMULACIONES_SIMULTANEAS
 
 
 class ColisionRunId(Exception):
@@ -766,7 +776,11 @@ def create_app(
     datos = (
         gestor
         if gestor is not None
-        else GestorSimulacionAPI(precalentar=True, max_corridas=max_corridas_entorno())
+        else GestorSimulacionAPI(
+            precalentar=True,
+            max_corridas=max_corridas_entorno(),
+            max_simulaciones=max_simulaciones_entorno(),
+        )
     )
     app = FastAPI(title="DesvioLab API", version=c.CONTRACT_VERSION)
 

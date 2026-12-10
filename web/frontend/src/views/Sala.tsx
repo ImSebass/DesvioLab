@@ -45,6 +45,10 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
     : ultimaHumana ? recDe(ultimaHumana.t_alerta_h) : corrida.recomendaciones[0];
   const instante = ciclo?.t_alerta_h ?? rec?.t_h ?? null;
   const puedeDecidir = origen === 'api' && ciclo !== undefined && rec !== undefined;
+  // AG-H006: el cierre de KPIs finales y «Ver seguimiento» dependen de que exista ciclo pendiente
+  // en servidor, incluso si la sesión expiró (401) mientras esperaba la decisión k.
+  const cicloPendiente = origen === 'api' && corrida.config.estrategia === 'E3'
+    && (cargandoLote || k < corrida.decisiones.length);
   // H-11: el escalamiento por cercanía solo aplica ANTES de llegar a Pamplona (X < L_P). La regla la
   // aplica el servidor; aquí solo se muestra (DL-07: el navegador no es la autoridad del escalamiento).
   const xActual = puntoEn(corrida.serie, instante ?? 0).x_km;
@@ -271,7 +275,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       {error && <p className="sala-error negativo" role="alert">{error}</p>}
       {!tieneConversacion && <div className="sugerencias">{sugerencias.map(s => <button key={s} type="button" className="boton" disabled={ocupado || cargandoLote} onClick={() => void enviar(s)}>{s}</button>)}</div>}
     </div>
-    {tieneConversacion && <Reporte corrida={corrida} navegar={navegar} oculto={puedeDecidir} />}
+    {tieneConversacion && <Reporte corrida={corrida} navegar={navegar} oculto={cicloPendiente} />}
   </div>;
 }
 

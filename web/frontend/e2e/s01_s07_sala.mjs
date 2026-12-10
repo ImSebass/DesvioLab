@@ -1507,6 +1507,10 @@ async function main() {
         //    cargar el lote (una pregunta) emite la sesión nueva y le entrega el ciclo; la decisión se registra.
         const sesionesAntes2 = tab.llamadas('/api/sesiones').length;
         const botonesTrasExpirar = await tab.evalJS(`document.querySelectorAll('.recomendacion-botones button').length`);
+        const reporteOcultoTrasExpirar = await tab.evalJS(`(() => {
+          const btnSeg = [...document.querySelectorAll('.sala-reporte button')].find(x => x.textContent?.includes('Ver seguimiento'));
+          return !document.querySelector('.reporte-kpis') && !!btnSeg && btnSeg.disabled;
+        })()`);
         await tab.enviarPreguntaSala('Revisar estado del lote');
         const dec2 = await tab.decidir('Aceptar');
         ctx.capturas.push(await tab.screenshot('S-11c_decision_con_sesion_nueva.png'));
@@ -1519,6 +1523,7 @@ async function main() {
           sesionesTrasDecision: tab.llamadas('/api/sesiones').length - sesionesAntes2,
           decisionConSesionNueva: dec2.status,
           botonesTrasExpirar,
+          reporteOcultoTrasExpirar,
           decision: dec2.cuerpo.decisiones?.[0],
         };
       } finally {
@@ -1538,7 +1543,7 @@ async function main() {
         uiAvisaSesionExpirada: ui.decisionTrasReinicio === 401 && ui.errorTrasReinicio === 'La sesión de la Sala expiró. Vuelve a cargar el lote para empezar de nuevo.',
         uiRenuevaSesionAlPreguntar: ui.preguntasTrasReinicio.join(',') === '401,200' && ui.sesionesTrasPregunta === 1 && ui.chip === 'Modo sin IA: respuestas predefinidas',
         uiDecideConSesionNueva: ui.sesionesTrasDecision === 1 && ui.decisionConSesionNueva === 200 && ui.decision?.aceptada === true,
-        uiDetieneElRelojAlExpirar: ui.botonesTrasExpirar === 0,
+        uiDetieneElRelojAlExpirar: ui.botonesTrasExpirar === 0 && ui.reporteOcultoTrasExpirar === true,
       };
     });
 

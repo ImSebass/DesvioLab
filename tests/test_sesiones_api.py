@@ -397,3 +397,19 @@ def test_ag_h004_cercania_pamplona_fuerza_aceptada_true(cliente: TestClient, rel
     assert d0["motivo_escalamiento"] == "a_menos_de_10km_pamplona"
     assert d0["aceptada"] is True
     assert d0["accion_tomada"] == d0["accion_recomendada"]
+
+
+def test_max_simulaciones_entorno_lee_y_acota(monkeypatch: pytest.MonkeyPatch) -> None:
+    """DESVIOLAB_MAX_SIMULACIONES se aplica en el rango 1..64 y si no es válido usa el defecto."""
+    from sim_core.api import MAX_SIMULACIONES_SIMULTANEAS, max_simulaciones_entorno
+
+    monkeypatch.delenv("DESVIOLAB_MAX_SIMULACIONES", raising=False)
+    assert max_simulaciones_entorno() == MAX_SIMULACIONES_SIMULTANEAS
+    monkeypatch.setenv("DESVIOLAB_MAX_SIMULACIONES", "4")
+    assert max_simulaciones_entorno() == 4
+    monkeypatch.setenv("DESVIOLAB_MAX_SIMULACIONES", "0")
+    assert max_simulaciones_entorno() == MAX_SIMULACIONES_SIMULTANEAS
+    monkeypatch.setenv("DESVIOLAB_MAX_SIMULACIONES", "999")
+    assert max_simulaciones_entorno() == MAX_SIMULACIONES_SIMULTANEAS
+    monkeypatch.setenv("DESVIOLAB_MAX_SIMULACIONES", "invalido")
+    assert max_simulaciones_entorno() == MAX_SIMULACIONES_SIMULTANEAS
