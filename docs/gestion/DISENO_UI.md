@@ -1,10 +1,29 @@
 # DISENO_UI.md — Sistema de diseño del sitio de simulación DesvioLab
 
+> **APROBADO Y CONGELADO DEFINITIVAMENTE (`DL-16R`, 2026-12-10, ADR-07).** Por decisión expresa del
+> propietario, el diseño visual original restaurado en `v1.0.0-rc.4` (commit `da06e4a`, etiqueta local
+> `baseline/visual-dl16r-da06e4a`, descrito en §0–§9 y §R.0) queda **definitivamente congelado**. Ningún
+> agente tiene autorización para realizar un nuevo rediseño, cambiar paleta, tipografía, fondos, tarjetas,
+> navegación o lenguaje visual. Solo se permiten cambios mínimos funcionales o geométricos indispensables
+> verificados frente a la línea base visual de 70 combinaciones.
+
 > **Vigente desde rc.4 (2026-12-09): el sistema original (§0–§9).** Por decisión expresa del propietario, la web volvió
 > al diseño anterior al rediseño DL-16 (referencia visual: commit `59aa375`; capturas en
 > `web/frontend/e2e/reportes/capturas_rediseno/antes/`). El rediseño «Kilómetro» (§R.H, al final) queda como historial y
 > no es la interfaz vigente. Todas las mejoras funcionales, de seguridad, de accesibilidad y científicas posteriores se
 > conservan (§R.0).
+
+## R.0bis Correcciones funcionales sobre la base congelada (`AG-DEV-02`, 2026-12-10)
+
+Conservando 100 % la identidad estética de `DL-16R` (0 cambios en `src/styles/` ni fuentes):
+- **Mapa (`MapaCorredor.tsx`, `AG-H018`):** se ajustó la coordenada de anclaje del distintivo de incidente
+  (`km 91` → `km 118`), eliminando el solapamiento con la etiqueta `Pamplona km 80` sin rozar `Bucaramanga
+  km 200` (`0 px²` de intersección verificados por CDP en `390, 768, 1024, 1440, 1920 px`).
+- **Panel (`Panel.tsx`, `AG-H018`):** codificación `encodeURIComponent(corrida.run_id)` en enlace `Seguir lote`.
+- **Sala IA y navegación (`App.tsx`, `Sala.tsx`, `datos.ts`, `AG-H004`, `AG-H005`, `AG-H006`, `AG-H012`):**
+  ocultado de `Rechazar` en escalamiento por cercanía `< 10 km`, deshabilitado temporal de `Ver seguimiento` y
+  filtrado de eventos futuros en campana mientras existe ciclo pendiente, reintento único transparente ante
+  HTTP 401 en `simular()`, y resincronización de `decisionesInteractivas` al ciclo 0 tras renovación por 401.
 
 ## R.0 Restauración visual (rc.4)
 

@@ -85,4 +85,18 @@ revisión de Codex o el E2E de Antigravity (punto de control, CLAUDE.md §9.1).
 |---|---|---|---|
 | DL-16R | El propietario rechaza el rediseño de DL-16 y pide volver al diseño original sin perder las mejoras técnicas | **Hecho** | `DISENO_UI.md` §R.0; `auditoria/final/verificacion_rc4/`; `web/frontend/e2e/reportes/2026-12-09_rc4_restauracion_E2E.md`; auditoría interna `auditoria/final/auditoria_restauracion_visual_rc4.md` |
 
-La fila de DL-16 de la §1 se conserva como historial. Su rediseño ya no es la interfaz vigente.
+**Recuento histórico (`rc.3`, 2026-12-09):** 14 actividades DL hechas y 4 dependientes externas; 26 hallazgos históricos (14 RESUELTO, 7 MITIGADO, 5 BLOQUEADO_EXTERNO).
+
+## 5. Programa de corrección y cierre Antigravity (`AG-DEV-01` a `AG-DEV-04`, `v1.0.0-ag1`, 2026-12-10)
+
+Basado en la auditoría sobre `da06e4a` (`AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv`, hallazgos `AG-H001` a `AG-H024`), ejecutado íntegramente por Antigravity manteniendo congelado el diseño visual `DL-16R` (`ADR-07`).
+
+| Macrofase | Estado | Alcance y hallazgos |
+|---|---|---|
+| `AG-DEV-01` | Hecho (`9f0bd86`) | Seguridad LLM, presupuesto, privacidad, estabilidad/concurrencia API (`AG-H001..H003`, `AG-H007..H011`, `AG-H019`, `AG-H021`) |
+| `AG-DEV-02` | Hecho (`c062a9c`) | Escalamiento `< 10 km`, resiliencia HTTP 401, aislamiento futuro Sala IA, resincronización ciclo `k`, mapa sin solapamiento (`AG-H004..H006`, `AG-H012`, `AG-H018`) |
+| `AG-DEV-03` | Hecho (`cf8b2ff`) | Integrador térmico `tau_termico_h > 0`, candado en recortes, frontera `Q < Q_min,D`, estadística/experimentos y endurecimiento de pruebas (`AG-H010`, `AG-H013`, `AG-H014`, `AG-H017`, `AG-H020`) |
+| `AG-DEV-04` | Hecho | Workflows CI/Pages, actualización `vitest@5.1.2` (`0` vulns npm), empaquetado `1.0.0`, gobernanza y documentación (`AG-H015`, `AG-H016`, `AG-H019`, `AG-H022`, `AG-H023`, `AG-H024`) |
+
+El detalle completo hallazgo por hallazgo (`AG-H001`..`AG-H024`) vive en `AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv`.
+Nota de `rc.4` / `DL-19`: el diseño visual vigente en producción y en el programa actual usa las fuentes locales originales (**Urbanist, Inter y JetBrains Mono**, OFL 1.1), conservando `rc.3` (Barlow) solo como referencia histórica en §3.

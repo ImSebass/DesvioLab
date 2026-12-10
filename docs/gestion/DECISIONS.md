@@ -48,3 +48,31 @@ Hay que confirmar antes si la institución tiene una política de propiedad inte
 
 **Decisión.** Diferir. No hay fallo observado y un refactor puede romper la reproducción byte a byte de los
 resultados publicados; requiere una regeneración completa planificada (§9.2 regla 5).
+
+## ADR-07 — Aprobación y congelación definitiva del diseño visual DL-16R (2026-12-10)
+
+**Contexto.** En `v1.0.0-rc.4` (`da06e4a`) se restauró la identidad visual original de DesvioLab (`DISENO_UI.md`
+§R.0). El propietario expresó satisfacción total con esa interfaz.
+**Decisión.** El diseño visual vigente (`DL-16R`, etiqueta `baseline/visual-dl16r-da06e4a`) queda
+**expresamente aprobado y congelado de forma definitiva**. Se prohíbe cualquier nuevo rediseño estético,
+cambio de paleta, tipografía, fondos, degradados, distribución de vistas o componentes basado en preferencias
+de los agentes. Las intervenciones sobre el frontend quedan estrictamente restringidas a correcciones
+funcionales, de seguridad, sesión, accesibilidad o superposiciones objetivas (como `AG-H018`: mover el
+ancla de `.mapa-incidente` en `MapaCorredor.tsx` al `km 118`), verificadas contra la línea base visual en
+70 combinaciones (7 anchos × 5 vistas × temas claro/oscuro).
+**Consecuencias.** Ninguna sesión o agente posterior debe tratar la interfaz de DesvioLab como candidata a
+rediseño.
+
+## ADR-08 — Gobernanza definitiva: Antigravity como desarrollador único y auditorías externas posteriores (2026-12-10)
+
+**Contexto.** Concluida la auditoría inicial sobre `da06e4a` (`AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv`), el
+propietario definió una nueva asignación de responsabilidades para cerrar el desarrollo del proyecto.
+**Decisión.** **Antigravity** asume de forma exclusiva la responsabilidad principal del desarrollo,
+corrección, optimización, pruebas, documentación y finalización (`AG-DEV-01` a `AG-DEV-04`).
+**Claude Code** deja de participar en el desarrollo ordinario y realizará la **auditoría técnica externa e
+independiente** tras la entrega (`AUDITORIA_EXTERNA_CLAUDE.md` y `AUDITORIA_CIERRE_ANTIGRAVITY/`).
+**Gemini** podrá realizar una auditoría científica y metodológica complementaria. Las contribuciones
+históricas de Claude Code en código, historial y documentación se conservan intactas.
+**Consecuencias.** La dirección técnica y orquestación recaen en Antigravity (`CLAUDE.md` §9.1); las reglas de
+validación interna (`§12` de la directiva) garantizan revisión separada del contexto implementador sin
+presentarse nunca como auditoría externa.

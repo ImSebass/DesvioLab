@@ -105,16 +105,18 @@ def cambios_nucleo_desde(commit: str, raiz: Path = RAIZ) -> list[str] | None:
     return sorted(linea for linea in salida.splitlines() if linea.strip())
 
 
-def traducir_commit(commit: str | None, raiz: Path = RAIZ) -> str | None:
+def traducir_commit(
+    commit: str | None, raiz: Path = RAIZ, mapa_saneamiento: Path | None = None
+) -> str | None:
     """Hash vigente de un commit citado en un metadatos.json anterior al saneamiento del historial.
 
     El saneamiento de 2026-12-08 reescribió la rama de consolidación; los metadatos.json conservan el hash
     con el que se generaron (solo export.py los escribe). `auditoria/final/mapa_hashes_saneamiento.txt`
-    traduce los hashes cortos antiguos a los nuevos.
+    (u otra ruta en `mapa_saneamiento`) traduce los hashes cortos antiguos a los nuevos.
     """
     if not commit:
         return commit
-    mapa = raiz / "auditoria" / "final" / "mapa_hashes_saneamiento.txt"
+    mapa = mapa_saneamiento or (raiz / "auditoria" / "final" / "mapa_hashes_saneamiento.txt")
     if mapa.exists():
         for linea in mapa.read_text(encoding="utf-8").splitlines():
             partes = linea.split()

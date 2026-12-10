@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "desviolab"
-version = "0.1.0"
+version = "1.0.0"
 description = "Simulación híbrida (dinámica de sistemas + agentes de IA) del desvío inteligente de perecederos en el corredor Cúcuta–Pamplona–Bucaramanga (Industria 5.0)."
 readme = "CLAUDE.md"
 requires-python = ">=3.11"

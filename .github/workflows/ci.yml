@@ -29,6 +29,8 @@ jobs:
       - name: pytest (sin las pruebas marcadas slow)
         # usar_llm=false en todo el trabajo automatizado (CLAUDE.md §9.2 regla 7): sin claves de API
         run: python -m pytest -q -m "not slow"
+      - name: Integridad de resultados exportados
+        run: python scripts/comparar_resultados.py --salida /tmp/comparacion_ci
 
   web:
     runs-on: ubuntu-latest
@@ -51,3 +53,7 @@ jobs:
         run: npm test
       - name: vite build
         run: npm run build
+      - name: vite build (ruta GitHub Pages)
+        env:
+          VITE_API_URL: https://desviolab-api.onrender.com
+        run: npm run build -- --base=/DesvioLab/

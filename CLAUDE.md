@@ -1,8 +1,8 @@
 # CLAUDE.md — DesvioLab
 
 > Archivo maestro del proyecto. Es la **fuente única de verdad** para las ecuaciones, los parámetros y las reglas de trabajo.
-> Lo leen Claude Code, Codex CLI y Antigravity CLI antes de tocar código. Si algo del código contradice este archivo, gana este archivo
-> (o se corrige este archivo primero, con una entrada en la §11 *Registro de cambios*).
+> Lo leen Antigravity (desarrollador principal) y los auditores externos (Claude Code / Gemini). Si algo del código contradice este archivo, gana este archivo
+> (o se corrige este archivo primero, con una entrada en la §11 *Registro de cambios* / `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`).
 
 **Proyecto:** *Modelo de Simulación para la Resiliencia Operativa: Estrategias de Desvío Inteligente de Productos Perecederos bajo el Enfoque de la Industria 5.0.*
 Semillero GIDAC · Grupo A&C · Sede Villa del Rosario · Duración 12 semanas.
@@ -33,77 +33,65 @@ Fuente: `Propuesta Final.docx`, **externa al repositorio** (contiene datos perso
 6. **`auditoria/`** — Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Índice en `auditoria/README.md`.
 7. **`material/`** — Material local **no versionado** (propuesta, guías de estudio, póster); solo se versiona su `README.md`.
 
-Árbol del repositorio (archivos versionados; actualizado el 2026-12-03, T-54):
+Árbol del repositorio (archivos versionados; actualizado el 2026-12-10, `AG-DEV-04`):
 
 ```
 DesvioLab/
-├── CLAUDE.md                 # este archivo (dueño: Claude Code)
-├── AGENTS.md                 # instrucciones operativas para los agentes (dueño: Claude Code)
-├── README.md                 # instalación y uso (dueño: Claude Code)
-├── pyproject.toml            # paquete sim_core; extras api, llm, dev; configuración de pytest y ruff
+├── CLAUDE.md                 # este archivo (fuente única de verdad)
+├── AGENTS.md                 # instrucciones operativas para agentes (Antigravity principal)
+├── README.md                 # instalación y uso
+├── AUDITORIA_EXTERNA_CLAUDE.md  # paquete de verificación independiente para Claude Code
+├── AUDITORIA_CIERRE_ANTIGRAVITY/ # evidencias, manifiestos, capturas e informes de cierre
+├── pyproject.toml            # paquete sim_core (1.0.0); extras api, llm, dev; pytest y ruff
 ├── requirements.lock         # versiones fijadas del entorno de referencia (T-15)
-├── render.yaml               # API en el plan gratuito de Render (T-60)
-├── .github/workflows/        # ci.yml (T-14) y pages.yml (web en GitHub Pages, T-60)
-├── auditoria/                # README (índice), AUDITORIA_INICIAL, BACKLOG_MEJORAS, PLAN_AUTONOMO, PLAN_QA_E2E, CONVENCIONES, VALIDACION_DOCUMENTACION, PARA_EL_DOCENTE, revisiones/
+├── render.yaml               # API en el plan gratuito de Render (T-60, AS-01R, AG-DEV-01)
+├── .github/workflows/        # ci.yml (integridad + build Pages) y pages.yml (gating workflow_run)
+├── auditoria/                # auditoría inicial, backlog, QA/E2E, convenciones y reportes históricos
 ├── docs/
 │   ├── README.md             # índice de la documentación
 │   ├── 01_revision_prisma/   # protocolo y matrices de la revisión sistemática
 │   ├── 02_modelo_matematico/ # modelo matemático y guía de contraste con Vensim
-│   ├── 03_arquitectura_hitl/ # arquitectura tecnológica, protocolo humano–IA y calibración del agente (calibracion_agente.md)
-│   ├── 04_resultados_articulo/  # informe final, artículo, datos/, figuras/, sensibilidad/ y evidencia/ (T-46)
-│   ├── 05_entregables/       # fuentes/ (adenda, resumen para el docente, anexo V&V, referencias APA 7) y plantilla/; los .docx/.pdf no se versionan (T-53)
-│   └── gestion/
-│       ├── TABLERO.md        # checklist + contratos + bitácora (archivo compartido, ver §9.1)
-│       ├── DISENO_UI.md      # sistema de diseño del sitio
-│       ├── REGISTRO_CAMBIOS_ESPEC.md  # registro de cambios de este archivo (§11) y estados anteriores (H-23)
-│       └── referencias_ui/   # Referencia1..4.png — referencias visuales (solo lectura)
-├── material/                 # NO versionado salvo README.md: propuesta/ (Propuesta Final .docx/.pdf, fuera del historial desde T-04), guias/, poster/
+│   ├── 03_arquitectura_hitl/ # arquitectura tecnológica, protocolo humano–IA y calibración del agente
+│   ├── 04_resultados_articulo/  # informe final, artículo, datos/, figuras/, sensibilidad/ y evidencia/
+│   ├── 05_entregables/       # fuentes APA 7 y plantilla; los .docx/.pdf no se versionan
+│   └── gestion/              # TABLERO, DISENO_UI (congelado DL-16R), DECISIONS, MODEL_MATRIX, VALIDATION_MATRIX, BLOCKERS, HANDOFF, CHANGELOG, PROJECT_STATE, TASK_QUEUE, ROADMAP, REGISTRO_CAMBIOS_ESPEC
+├── material/                 # NO versionado salvo README.md: propuesta/, guias/, poster/
 ├── sim_core/
 │   ├── __init__.py
-│   ├── contracts.py          # contratos JSON compartidos (dueño: Claude Code)
+│   ├── contracts.py          # contratos JSON compartidos (1.8.0)
 │   ├── params.py             # productos, escenarios, estrategias, constantes y supuestos
 │   ├── model.py              # ecuaciones (1)–(12), estado, derivadas, (7') y Q_est_rep
-│   ├── integrator.py         # RK4 + localización de eventos por bisección
-│   ├── disruptions.py        # c(t), T(t) y muestreo de la corrida (Q0, inicio, duración, ε, τ_H, tirada de aceptación)
+│   ├── integrator.py         # RK4 + bisección (evaluación térmica por etapa cuando tau_termico_h > 0)
+│   ├── disruptions.py        # c(t), T(t) y muestreo de la corrida
 │   ├── strategies.py         # E1, E2, E2R, E3 (+ operador, escalamiento)
 │   ├── acierto.py            # A_n ex ante (§3.6, T-56)
 │   ├── extensiones.py        # extensiones activables de §5.1 (T-57; apagadas por defecto)
-│   ├── agent_llm.py          # agente LLM (temp 0, caché, semilla, log JSON)
+│   ├── agent_llm.py          # agente LLM (permiso explícito, LRU acotado, logs seguros)
 │   ├── agent_surrogate.py    # agente sustituto por reglas (mismo contrato)
-│   ├── asistente.py          # asistente conversacional de la Sala IA (T-47; explica, no decide)
+│   ├── asistente.py          # asistente conversacional de la Sala IA (redacción PII, sin fugas futuras)
 │   ├── trust.py              # ecuación (12), campañas de 40 viajes
 │   ├── metrics.py            # indicadores y ecuación (8)
 │   ├── simulate.py           # API pública: simular(ConfigCorrida) -> ResultadoCorrida, resumir_corrida
-│   ├── experiments.py        # factorial 3×5×30, números aleatorios comunes, calibración y sensibilidad
+│   ├── experiments.py        # factorial 4×5×30, números aleatorios comunes, calibración y sensibilidad
 │   ├── stats.py              # Friedman, Wilcoxon-Holm, tamaños del efecto, LMM
 │   ├── telemetry.py          # emulador de telemetría (mensajes MQTT simulados; usa datos/corredor.geojson)
 │   ├── export.py             # escribe JSON para web/public/data/
-│   ├── api.py                # FastAPI: expone los contratos por HTTP (sim_core.api:app)
-│   ├── sesiones.py           # sesiones de la Sala y límites de uso de la API (DL-04)
-│   ├── contador_diario.py    # tope diario persistente del asistente entre procesos (AI-09, rc.3)
-│   ├── presupuesto.py        # reserva de presupuesto antes de cada llamada a un LLM (DL-05)
-│   ├── privacidad.py         # redacción de credenciales, seudónimos, registro mínimo y retención (DL-06)
-│   ├── entorno.py            # carga de .env sin permisos DESVIOLAB_PERMITIR_* y bloqueo de salida en pruebas (DL-06)
-│   ├── identidad.py          # experiment_id y manifiesto SHA-256 de los resultados (DL-15, H-08, H-21)
+│   ├── api.py                # FastAPI: 12 endpoints, sesiones, reloj, idempotencia y límites
+│   ├── sesiones.py           # sesiones de la Sala, cuota diaria por cliente y límites de la API
+│   ├── contador_diario.py    # tope diario persistente del asistente entre procesos
+│   ├── presupuesto.py        # reserva de presupuesto antes de cada llamada a un LLM
+│   ├── privacidad.py         # redacción de credenciales/PII, seudónimos HMAC, registro mínimo y retención
+│   ├── entorno.py            # carga de .env sin permisos DESVIOLAB_PERMITIR_* y bloqueo de salida en pruebas
+│   ├── identidad.py          # experiment_id y manifiesto SHA-256 de los resultados
 │   └── datos/corredor.geojson  # trazado del corredor (fuente única; export.py publica la copia de la web)
-├── scripts/
-│   ├── correr_experimentos.py   # factorial de los 4 productos, estadística, figuras y export
-│   ├── explorar_frontera.py     # frontera Q0 × duración en D3, E3 en ambos modos de rechazo
-│   ├── generar_documentos.py    # entregables .docx/.pdf en APA 7 desde los Markdown (T-53; pandoc, python-docx, Word)
-│   ├── calibrar_agente_llm.py   # calibración con LLM real (T-47): sin --ejecutar solo estima el costo
-│   ├── regenerar_todo.sh        # regeneración completa, cada paso desde un árbol limpio y con su commit (DL-09)
-│   ├── comparar_resultados.py   # comparación celda a celda con la línea base T-58 y búsqueda de NaN/inf
-│   ├── manifiesto_resultados.py # manifiesto SHA-256 de datos, figuras, sensibilidades y web
-│   ├── huella_regresion.py      # oráculo de regresión de 269 casos para refactorizaciones (DL-15)
-│   ├── web/                     # capturas por CDP de la web en 7 anchos y 2 temas (DL-16)
-│   └── simulink/                # diagrama de bloques (T-59): construir_diagrama_desviolab.m (MATLAB, no ejecutado) y esquema_bloques.py (esquema equivalente en PNG)
-├── tests/                    # pytest (§8); fixtures/vensim/ con los CSV de regresión y contraste
+├── scripts/                  # correr_experimentos, explorar_frontera, generar_documentos, calibrar_agente_llm, regenerar_todo, comparar_resultados, manifiesto_resultados, huella_regresion, web/capturas_cdp, simulink/
+├── tests/                    # pytest (§8) y tests de regresión/endurecimiento
 └── web/
-    ├── package.json          # atajos: npm run dev | build | preview → web/frontend
+    ├── package.json          # atajos: npm run dev | build | preview | lint | typecheck | test
     ├── README.md             # desarrollo local de la web
-    ├── frontend/             # Vite + React + TypeScript: src/{views,components,api,types,styles,data}; contracts.ts en src/types/
-    ├── backend/              # main.py (alias de sim_core.api), generar_fixtures.py, generar_catalogo.py (catálogo de la web, H-22), mock.py, geografia.py
-    └── public/               # publicDir de Vite: data/ (JSON de export.py; data/mock/ = fixtures) e img/ (Fig. 1 y 2)
+    ├── frontend/             # Vite 7 + React 19 + TypeScript 6 + Vitest 5; diseño congelado DL-16R
+    ├── backend/              # main.py, generar_fixtures.py, generar_catalogo.py, mock.py, geografia.py
+    └── public/               # publicDir de Vite: data/ (JSON de export.py; data/mock/ = fixtures) e img/
 ```
 No versionados (ver `.gitignore`): `.env`, `.venv/`, `logs/` (registro JSONL del agente), `material/` (salvo su README), `node_modules/`, `web/frontend/dist/`, los .docx/.pdf de `docs/05_entregables/` y cachés.
 
@@ -407,11 +395,11 @@ Ciclo de decisión E3 (Fase 4): **Detección → Alerta → Recomendación → D
 
 **Sesiones de la Sala y autoridad del servidor — regla (DL-04, 2026-12-08; contrato 1.8.0; hallazgos H-01, H-02, H-11, H-12, H-20).**
 
-- **Tres identidades separadas** (`docs/gestion/DECISIONS.md`, ADR-01): `run_id` identifica la corrida canónica (§5) y **ninguna decisión humana la modifica**; `sesion_id` identifica una instancia interactiva emitida por el servidor (`POST /api/sesiones`, `secrets.token_urlsafe(32)`), y las decisiones humanas y la corrida reanudada viven dentro de ella; `experiment_id` (pendiente, H-08) identificará la configuración científica efectiva.
+- **Tres identidades separadas** (`docs/gestion/DECISIONS.md`, ADR-01): `run_id` identifica la corrida canónica (§5) y **ninguna decisión humana la modifica**; `sesion_id` identifica una instancia interactiva emitida por el servidor (`POST /api/sesiones`, `secrets.token_urlsafe(32)`), y las decisiones humanas y la corrida reanudada viven dentro de ella; `experiment_id` (`sim_core/identidad.py`, H-08) calcula la huella SHA-256 de la configuración efectiva (se registra en manifiestos y metadatos; no se añadió a `ResultadoCorrida` para preservar compatibilidad con el contrato `1.8.0`).
 - `POST /api/decision` exige la cabecera `X-Sesion-DesvioLab` y `POST /api/sala/preguntar` el campo `sesion_id`, ambos de una sesión viva (si no, HTTP 401). Dos usuarios sobre el mismo `run_id` deciden de forma independiente. `POST /api/simular` con sesión reinicia solo las decisiones de esa sesión.
-- **El servidor es la autoridad de la respuesta humana:** el navegador propone `aceptada` y el instante; el servidor fija `accion_tomada` (regla de t48a), `actor`, `escalado`, `motivo_escalamiento` y `confianza_operador`. Si la respuesta llega con `retardo_h ≥ 2` h, la resuelve el supervisor aplicando la recomendación (`sin_respuesta_2h`); si el ciclo se abrió con el camión antes de Pamplona (`X < L_P`) a ≤ 10 km, el supervisor (`a_menos_de_10km_pamplona`). Una vez pasada Pamplona no hay escalamiento por cercanía (corrige el `Math.abs` de la web, solicitud 14).
-- Idempotencia: repetir la misma decisión (mismos instantes a 1e-6 h, misma aceptación y acción recomendada, incluida `null`) devuelve la misma corrida (I5).
-- **Límites (SUPUESTOS de operación, no del modelo):** sesiones en memoria con caducidad por inactividad (`DESVIOLAB_SESION_TTL_MIN`, 120 min), máximo global (`DESVIOLAB_MAX_SESIONES`, 200), 20 por cliente y 5 corridas por sesión; cubeta de fichas por cliente (`DESVIOLAB_LIMITE_SOLICITUDES_MIN`, 300/min; simular y decidir 10, preguntar 5, crear sesión 20) → 429 con `Retry-After`; cuerpo > 64 KiB → 413; 2 simulaciones simultáneas con espera de 30 s → 503. Detrás de un proxy de confianza (`DESVIOLAB_CONFIAR_PROXY=1`) el cliente es la última IP de `X-Forwarded-For`. Un reinicio del servidor cierra las sesiones (riesgo residual, `docs/gestion/BLOCKERS.md`).
+- **El servidor es la autoridad de la respuesta humana:** el navegador propone `aceptada` y el instante; el servidor fija `accion_tomada` (regla de t48a), `actor`, `escalado`, `motivo_escalamiento` y `confianza_operador`. Si la respuesta llega con `retardo_h ≥ 2` h, la resuelve el supervisor aplicando la recomendación (`sin_respuesta_2h` y `aceptada = true`); si el ciclo se abrió con el camión antes de Pamplona (`X < L_P`) a ≤ 10 km, el supervisor (`a_menos_de_10km_pamplona` y `aceptada = true`, AG-H004). Una vez pasada Pamplona no hay escalamiento por cercanía (corrige el `Math.abs` de la web, solicitud 14).
+- Idempotencia (`AG-H007`): la clave de idempotencia preserva los valores declarados originalmente por el cliente junto con la decisión normalizada en sesión (`sesion.declaradas`), de modo que reintentar exactamente un `POST /api/decision` previamente acotado o escalado devuelve la misma corrida (HTTP 200) sin error `422` falso.
+- **Límites (SUPUESTOS de operación, no del modelo):** sesiones en memoria con caducidad por inactividad (`DESVIOLAB_SESION_TTL_MIN`, 120 min en local / 60 min en Render), máximo global (`DESVIOLAB_MAX_SESIONES`, 200 en local / 100 en Render), 20 por cliente y `DESVIOLAB_MAX_CORRIDAS_SESION` corridas por sesión (por defecto 2, `AG-H009`); cubeta de fichas por cliente (`DESVIOLAB_LIMITE_SOLICITUDES_MIN`, 300/min; simular y decidir 10, preguntar 5, crear sesión 20, lecturas batch no cacheadas 50/10) → 429 con `Retry-After`; tope diario por cliente/IP (`DESVIOLAB_CHAT_MAX_DIA_CLIENTE`, 60); cuerpo > 64 KiB → 413; simulaciones simultáneas (`DESVIOLAB_MAX_SIMULACIONES`, 4 en local) con espera de 30 s → 503. Las rutas batch no cacheadas (`/api/experimentos/{p}`, `/api/confianza/{p}`) se ejecutan fuera del candado global `RLock` (`AG-H003`). Detrás de un proxy de confianza (`DESVIOLAB_CONFIAR_PROXY=1`), el cliente se extrae del salto derecho correspondiente en `X-Forwarded-For` o cabecera de borde configurada (p. ej. `cf-connecting-ip`). Un reinicio del servidor cierra las sesiones (riesgo residual, `docs/gestion/BLOCKERS.md`).
 - **Autoridad temporal del servidor (AI-06, rc.3, 2026-12-09). SUPUESTO de operación.** El servidor anota cuándo entrega cada ciclo `k` a cada sesión (al simular con sesión, al responder una pregunta de la Sala o al devolver la decisión `k − 1`) y mide el retardo real `r_srv` con su reloj, a la escala de la Sala (`DESVIOLAB_SALA_SEGUNDOS_POR_HORA`, 60 s reales por hora simulada). Si el ciclo no se entregó a esa sesión, HTTP 422. El retardo declarado `r_cli = t_decision_h − t_alerta_h` es una propuesta: si difiere de `r_srv` en más que `tol` = `DESVIOLAB_SALA_TOLERANCIA_RELOJ_S` (5 s reales), se registra `r_srv` (futuro o retroactivo, sin error, para no penalizar a un participante cuyo reloj de la Sala arrancó en otro momento; auditoría de rc.3, RC3-01). Si `r_srv ≥ 2` h, el supervisor aplica la recomendación en `t_alerta_h + 2` exactas (`sin_respuesta_2h`, RC3-03). `DESVIOLAB_RELOJ_DECISIONES=cliente` desactiva el control (solo protocolos locales con moderador; se ignora con `DESVIOLAB_CONFIAR_PROXY=1`; cualquier otro valor es `servidor`). **Riesgo residual (RC3-02):** volver a cargar el lote con la misma sesión descarta sus decisiones y reinicia el reloj del ciclo 0 (queda en el registro del servidor).
 - **Tope diario persistente del asistente (AI-09, rc.3).** `sim_core/contador_diario.py`: un archivo por día UTC en `DESVIOLAB_CONTADORES_DIR` (por defecto `logs/contadores/`), con bloqueo exclusivo entre procesos (archivo de bloqueo, recuperación tras 30 s) y escritura atómica. Lo comparten los procesos y los reinicios **sobre el mismo disco**; si no se puede leer o escribir, se responde con la plantilla (`contador_no_disponible`): falla cerrada. El cupo diario no se devuelve si el proveedor falla (cada intento cuenta); el de la sesión sí. En Render gratuito el disco es efímero: el tope se reinicia con cada despliegue o reinicio (riesgo residual, `BLOCKERS.md`).
 - **IP del cliente tras un proxy (AS-01, rc.3).** Por defecto, la dirección del par de la conexión. Con `DESVIOLAB_CONFIAR_PROXY=1`, las cabeceras solo se leen si el par es una dirección privada, local o del espacio compartido 100.64.0.0/10; primero `DESVIOLAB_CABECERA_IP_CLIENTE` (p. ej. `cf-connecting-ip`), luego la entrada de `X-Forwarded-For` número `DESVIOLAB_PROXIES_DE_CONFIANZA` (1–5, por defecto 1) contando desde la derecha; nunca la entrada izquierda. Un valor que no es una IP, o una cadena más corta que los saltos declarados, cuenta como el par. **En Render (AS-01R, comprobado en producción el 2026-12-09):** con una `X-Forwarded-For` falsa se eludía el límite de sesiones por cliente. Un diagnóstico temporal con huellas SHA-256 mostró la causa: Uvicorn, con sus cabeceras de proxy activas, sustituía la dirección del par por la entrada izquierda de `X-Forwarded-For` (que fija el cliente), así que la API la tomaba como identidad sin leer ninguna cabecera. Cloudflare, delante de Render, fija `cf-connecting-ip` con la IP real (también con una `X-Forwarded-For` falsa) y rechaza con 403 las solicitudes que la traen. `render.yaml` arranca Uvicorn con `--no-proxy-headers` (el par es el proxy interno de Render) y usa `DESVIOLAB_CABECERA_IP_CLIENTE=cf-connecting-ip`. Verificado: 20 sesiones y después 429, también con `X-Forwarded-For` o `True-Client-IP` falsas. `DESVIOLAB_DIAGNOSTICO_XFF=1` reactiva el diagnóstico (solo huellas, nunca IP en claro).
@@ -419,7 +407,7 @@ Ciclo de decisión E3 (Fase 4): **Detección → Alerta → Recomendación → D
 **Presupuesto y privacidad de los LLM — regla (DL-05 y DL-06, 2026-12-08).** Antes de cada intento al proveedor se reserva el peor caso (`sim_core/presupuesto.py`); sin uso informado se carga la reserva completa. El límite de salida (`DESVIOLAB_LLM_MAX_TOKENS`, 1 024) se envía en cada solicitud y solo se considera una cota efectiva en `api.openai.com` (`max_completion_tokens` incluye el razonamiento); con otro proveedor la calibración pagada queda bloqueada (código 6 del script). Tope de llamadas por proceso `DESVIOLAB_LLM_MAX_LLAMADAS` (200) y de preguntas del asistente por día `DESVIOLAB_CHAT_MAX_DIA` (300). Todo texto que se registra o se devuelve pasa por `privacidad.redactar`. El registro de la Sala es **mínimo por defecto** (`DESVIOLAB_SALA_REGISTRO=minimo`: sin texto literal, solo huellas SHA-256, longitudes y la sesión seudonimizada con HMAC); `investigacion` guarda el texto redactado. `DESVIOLAB_REGISTROS_RETENCION_DIAS` purga los JSONL. El contexto del asistente identifica el lote con un identificador opaco, nunca con el `run_id` (que lleva la réplica y, con sobrescrituras, su huella).
 
 Agentes:
-- **LLM** (`agent_llm.py`): solo ante alertas, temperatura 0, semilla fija, caché por hash del `EstadoAgente` separada por cliente, identidad del cliente y modelo (FIX06 y FIX13: una respuesta en caché nunca se sirve ni se registra como de otro cliente u otro modelo; el cliente HTTP se identifica por su endpoint y un cliente inyectado por su `cliente_id` explícito, y **sin `cliente_id` (o con uno vacío o de solo espacios) un cliente inyectado no usa la caché**; cada línea del log lleva `cliente` y `cliente_id`, que para el cliente HTTP es `sanear_url(url)`: solo `esquema://host[:puerto]` con esquema http/https, host válido y puerto válido, o `<url inválida>`; la misma función sanea las URL de los mensajes de error y el cliente no conecta con una URL inválida (FIX13 definitivo). Nunca usuario, contraseña, ruta ni consulta: la URL completa solo se usa en la clave de la caché en memoria), registro JSON de cada interacción (`logs/agente/*.jsonl`). Variables de entorno (plantilla en `.env.example`, cargada desde `.env` si está python-dotenv): `DESVIOLAB_LLM_API_KEY` (u `OPENAI_API_KEY`), `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` (por defecto `gpt-4o-mini`) y `DESVIOLAB_PERMITIR_LLM` (`1` para que la API HTTP acepte `usar_llm=true`, T-07). `DESVIOLAB_LLM_TIMEOUT_S` (opcional, por defecto 15 s; T-51, para modelos con razonamiento). Con un modelo con razonamiento, la salida facturable se cuenta como `total_tokens − prompt_tokens`. La clave nunca va en el repo.
+- **LLM** (`agent_llm.py`): solo ante alertas, temperatura 0, semilla fija, caché LRU acotada (`MAX_ENTRADAS_CACHE = 1000`, `OrderedDict` + `Lock`, `AG-H010`) por hash del `EstadoAgente` separada por cliente, identidad del cliente y modelo (FIX06 y FIX13: una respuesta en caché nunca se sirve ni se registra como de otro cliente u otro modelo; el cliente HTTP se identifica por su endpoint y un cliente inyectado por su `cliente_id` explícito, y **sin `cliente_id` (o con uno vacío o de solo espacios) un cliente inyectado no usa la caché**; cada línea del log lleva `cliente` y `cliente_id`, que para el cliente HTTP es `sanear_url(url)`), registro JSON de cada interacción (`logs/agente/*.jsonl`, protegido por `Lock` con purga diaria UTC y redacción de PII/credenciales, `AG-H011`). Seguridad de salida (`AG-H001`, `AG-H002`): `agent_llm.py` **no ejecuta `cargar_env()` al importarse** (lo invocan el arranque de la API y CLI), exige `DESVIOLAB_PERMITIR_LLM=1` dentro de `recomendar_llm()` y `_llamar_api_openai_compatible()`, y rechaza tokens negativos en `usage` (aplicando reserva conservadora en `PresupuestoLLM`). Variables de entorno (plantilla en `.env.example`): `DESVIOLAB_LLM_API_KEY` (u `OPENAI_API_KEY`), `DESVIOLAB_LLM_API_URL`, `DESVIOLAB_LLM_MODEL` (por defecto `gpt-4o-mini`) y `DESVIOLAB_PERMITIR_LLM` (`1` para habilitar, `0`/ausente degrada al sustituto o devuelve 422 en `/api/simular`). `DESVIOLAB_LLM_TIMEOUT_S` (por defecto 15 s). Con un modelo con razonamiento, la salida facturable se cuenta como `total_tokens − prompt_tokens`. La clave nunca va en el repo.
 - **Sustituto** (`agent_surrogate.py`): reglas de valor esperado con **el mismo contrato** (`EstadoAgente → RecomendacionAgente`). Las réplicas Monte Carlo usan el sustituto. Calibración: 15 corridas LLM vs. sustituto, **acuerdo ≥ 80 %**. **Resultado con LLM real (T-49, 2026-11-26): no superada.** Con `gemini-3.1-flash-lite`, el acuerdo fue 7/15 (47 %) y κ = 0: el LLM desvía en todos los casos porque no usa `q_est_reporte`. No se reajustó el sustituto. Los resultados de E3 son de la regla de valor esperado, y el sustituto no queda validado como sustituto de ese LLM (`docs/03_arquitectura_hitl/calibracion_agente.md` §6).
 - **Operador simulado**: acepta con `p = C_n` tras `τ_H`. Modo interactivo: un humano del semillero toma el rol desde la web (sesiones con consentimiento informado).
 
@@ -500,63 +488,48 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | Reproducibilidad | `test_reproducibility.py` | misma semilla ⇒ resultados idénticos byte a byte |
 | Contraste Vensim (E1, E2) | `test_vensim.py` (opcional) | diferencias < 1 % vs. CSV exportado de Vensim PLE |
 | Lint, formato y CI (T-14) | `pyproject.toml` (`[tool.ruff.lint]`), `web/frontend/eslint.config.js`, `.github/workflows/ci.yml` | `ruff check .`, `ruff format --check .`, `npm run lint` y `npm run typecheck` en 0 |
-| API HTTP (T-09) | `test_api.py` | los 10 endpoints, `X-Contract-Version`, 404/409/422/500 y el flujo simular → decisión → corrida reanudada; cobertura de `sim_core/api.py` ≥ 85 % (`pytest --cov=sim_core.api`) |
+| API HTTP (T-09) | `test_api.py` | los 12 endpoints (`/api/salud`, `/api/sesiones`, `/api/parametros`, `/api/simular`, `/api/corridas`, `/api/corridas/{run_id}`, `/api/experimentos/{producto}`, `/api/confianza/{producto}`, `/api/agente/recomendar`, `/api/decision`, `/api/sala/preguntar`, `/api/telemetria/{run_id}`), `X-Contract-Version`, 401/404/409/413/422/429/500/503 y el flujo simular → decisión → corrida reanudada; cobertura de `sim_core/api.py` ≥ 85 % (`pytest --cov=sim_core.api`) |
 
-Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v1) están en `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`, «Estados anteriores de las pruebas». El estado vigente está en `docs/gestion/PROJECT_STATE.md`.
-
-**Estado al 2026-12-08 (cierre de `v1.0.0-rc.2`):** corregidos los defectos A y B (`b17ccfc`); los 5 xfail pasan sin marca. Además, `test_aislamiento_entorno.py` y las pruebas de las correcciones de la auditoría interna (AI-01, AI-02, AI-07, AI-08) (bloque C: `.env` no habilita proveedores y el modo de pruebas bloquea la salida). Total: **556 casos: 547 aprobados, 9 omitidos, 0 xfail, 0 fallos**; la malla completa (`DESVIOLAB_CONVERGENCIA_COMPLETA=1`) da 123 aprobadas sin omisiones. `test_export_de_r007_identico_byte_a_byte_al_publicado` pasa con los datos regenerados. Vitest: 71 (incluye el contraste WCAG de los tokens, `styles/tokens.test.ts`). E2E local (Node + CDP, servidor y API reales): `web/frontend/e2e/s01_s07_sala.mjs` y su reporte `web/frontend/e2e/reportes/2026-12-08_dl_final_E2E.md`.
-
-**Estado al 2026-12-09 (cierre de `v1.0.0-rc.3`):** además, `test_reloj_decisiones.py` (AI-06), `test_contador_diario.py` (AI-09) y `test_ip_cliente.py` (AS-01). Total: **601 casos: 592 aprobados, 9 omitidos, 0 xfail, 0 fallos**; malla completa 123 aprobadas. Vitest: 73. E2E local: 23 de 23 (`web/frontend/e2e/reportes/2026-12-09_rc3_E2E.md`). Evidencia en `auditoria/final/verificacion_rc3/`.
+Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v1) están en `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`, «Estados anteriores de las pruebas». El estado vigente se consolida en `docs/gestion/PROJECT_STATE.md` y `AUDITORIA_CIERRE_ANTIGRAVITY/RESULTADOS_PRUEBAS_FINALES.md`.
 
 ---
 
-## 9. Reglas de división de trabajo (multi-agente)
+## 9. Reglas de división de trabajo y gobernanza
 
-### 9.1 Roles y propiedad de carpetas (desde el 2026-11-24, T-37)
+### 9.1 Roles y responsabilidades (Directiva del propietario, 2026-12-10, ADR-08)
 
-| Agente | Rol | Es dueño de (escribe) | Solo lee |
-|---|---|---|---|
-| **Claude Code** | Hace todo el trabajo del proyecto: especificación, implementación (código y pruebas unitarias), documentación e integración en `main` | Todo el repositorio, salvo `web/frontend/e2e/**` y los reportes de Codex en `auditoria/revisiones/` | todo |
-| **Codex CLI** | Revisor y tester: revisa los diffs integrados y ejecuta las pruebas; **no escribe código** | Solo sus reportes de revisión en `auditoria/revisiones/` | todo |
-| **Antigravity CLI** | QA funcional y pruebas E2E según `auditoria/PLAN_QA_E2E.md`. Reporta cada fallo con una línea en `docs/gestion/TABLERO.md` §5; **no modifica el código de producción** | `web/frontend/e2e/**` (pruebas E2E y reportes en `web/frontend/e2e/reportes/`) | todo |
+| Agente / Entidad | Rol | Responsabilidad y alcance |
+|---|---|---|
+| **Antigravity** | **Desarrollador único principal** | Todo el desarrollo, corrección, optimización, pruebas (incluyendo `sim_core/`, `tests/`, `web/`, `scripts/`, `.github/`), documentación, mantenimiento y paquete de cierre (`AUDITORIA_CIERRE_ANTIGRAVITY/`, `AUDITORIA_EXTERNA_CLAUDE.md`). Revisor interno separado en el cierre (sin presentarse como auditoría externa). |
+| **Claude Code** | **Auditor técnico externo independiente** (y autor histórico) | No participa en el desarrollo ordinario tras la directiva de 2026-12-10. Realizará la auditoría técnica externa independiente al concluir Antigravity. Sus contribuciones históricas en el repositorio y reportes previos se conservan íntegras. |
+| **Gemini** | **Auditor científico y metodológico complementario** | Auditoría científica y metodológica complementaria posterior sobre resultados, ecuaciones y limitaciones. |
 
-**Divisiones `tNNa`/`tNNb`:** se mantienen solo como orden interno de una tarea: primero la spec (`CLAUDE.md`, `sim_core/contracts.py`, backlog) en `tNNa`, después el código en `tNNb`. Ambas las hace Claude Code; `tNNa` se integra antes que `tNNb`.
-
-**Archivo compartido `docs/gestion/TABLERO.md`:** Claude Code es dueño de su estructura y marca las tareas; Antigravity añade una línea por fallo en §5. Codex no escribe en el tablero: sus hallazgos y peticiones van en su reporte de `auditoria/revisiones/` y Claude Code los traslada al tablero o al backlog.
-
-#### Flujo de trabajo por tarea: spec → implementación → integración → (punto de control: revisión y E2E) → cierre
-
-1. **Spec (Claude Code).** La tarea está definida en `auditoria/BACKLOG_MEJORAS.md` (descripción, archivos, criterios de aceptación, pruebas y flujos E2E). Si cambia ecuaciones, supuestos o contratos, primero se actualiza `CLAUDE.md` o `sim_core/contracts.py`.
-2. **Implementación (Claude Code).** Rama `tNN-descripcion` desde `main` (o `tNNa-…`/`tNNb-…`); la tarea se marca `[~]` en `docs/gestion/TABLERO.md` antes de empezar. Solo lo especificado, con sus pruebas unitarias.
-3. **Integración (Claude Code).** Con la definición de terminado (§9.2 regla 9) en verde: `merge --no-ff` en `main`, borrado de la rama, tarea marcada `[x] revisión y E2E pendientes` y entrada en §11.
-4. **Punto de control (por lotes).** Codex revisa los diffs integrados desde el punto anterior y ejecuta las pruebas, y deja su reporte en `auditoria/revisiones/`; Antigravity ejecuta los flujos E2E indicados en las tareas del lote. Los hallazgos vuelven como tareas o correcciones de Claude Code. Las tareas sin impacto funcional llevan "E2E: no aplica".
-5. **Cierre.** Cuando la revisión y el E2E del lote están en verde, la tarea pasa a `[x]` sin la marca de pendientes.
+*(Histórico T-37 / rc.4: el esquema multiagente Claude Code + Codex CLI + Antigravity QA quedó documentado en `REGISTRO_CAMBIOS_ESPEC.md`; las carpetas históricas de `auditoria/revisiones/` y `web/frontend/e2e/reportes/` no se eliminan ni reescriben.)*
 
 ### 9.2 Reglas
 
-1. **Cada agente escribe solo en lo suyo** (§9.1). Codex pide cambios en su reporte de `auditoria/revisiones/`; Antigravity, con su línea por fallo en `docs/gestion/TABLERO.md` §5 o en su reporte de `web/frontend/e2e/reportes/`. Claude Code los traslada a *Solicitudes* o al backlog. **Los reportes de Codex y de Antigravity no los edita nadie más** (tampoco Claude Code): las resoluciones de cada hallazgo van en un archivo aparte, `auditoria/revisiones/AAAA-MM-DD_resoluciones_loteN.md`, con una tabla (reporte, hallazgo, commit de la corrección, nota) que remite a los reportes (FIX10).
-2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web. Cambiarlo = subir `CONTRACT_VERSION` (semver), replicarlo en `web/frontend/src/types/contracts.ts` en la misma tarea (`tests/test_contracts_ts.py` falla si los dos lados no coinciden, T-13) y dejar nota en el tablero. El código no infiere campos que no estén en el contrato.
-3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido "ajustar" constantes para que una gráfica se vea mejor. Todo supuesto nuevo se marca `# SUPUESTO:` en código y se agrega a §2/§5 aquí.
-4. **Antes de empezar una tarea** se marca `[~]` en `docs/gestion/TABLERO.md`; al integrarla, `[x] revisión y E2E pendientes` + archivo(s) tocados; tras el punto de control, `[x]`. Una tarea a la vez.
-5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`. Ese directorio (salvo `mock/`) solo lo escribe `sim_core/export.py` (directamente o vía `scripts/correr_experimentos.py`); nadie lo edita a mano. `web/public/data/mock/` conserva los fixtures históricos que genera `web/backend/generar_fixtures.py`. La regeneración completa de los datos se hace una sola vez, en la fase prevista del plan; una tarea solo regenera lo que su spec pida expresamente.
-6. **Idioma:** identificadores de dominio en español sin tildes (`calidad`, `desvio`, `inventario`), código y comentarios en español; nombres de símbolos de la propuesta se respetan (`Q_est`, `k_ref`, `S_E`).
-7. **Reproducibilidad:** los datos se escriben siempre en UTF-8 con LF (`sim_core.export.escribir_texto` y `escribir_csv`, FIX14), idénticos byte a byte en Windows y en Linux; sin aleatoriedad sin semilla; sin llamadas a la API LLM en tests (usar el sustituto o caché; `tests/conftest.py` borra en cada prueba las claves y permisos que cargue un `.env` real y bloquea `urlopen`, FIX19); `usar_llm=false` en todo el trabajo automatizado.
-8. **Secretos:** claves en `.env` (en `.gitignore`); nunca en código, logs ni JSON exportado.
-9. **Definición de terminado (para integrar):** `python -m pytest -q` en verde; `ruff check .` y `ruff format --check .` sin errores (reglas fijadas en `pyproject.toml`, T-14); `npm run build`, `npm run lint` y `npm test` en verde si se toca `web/`; sin `NaN`/`inf` en las salidas JSON; contrato validado; tablero y registro de cambios (§11) actualizados. La revisión de Codex y el E2E de Antigravity se hacen por lotes en los puntos de control (§9.1, paso 4).
-10. **Commits y ramas:** una rama por tarea desde `main` (`tNN-descripcion`); cada commit empieza por el ID (`T-02: …`); integración con `merge --no-ff` y borrado de la rama al integrar. Remoto: repositorio **privado** en GitHub (decisión del equipo, T-60, 2026-12-04); se hace `push` de `main` tras integrar. Nunca se suben `.env`, `material/` ni `.claude/`.
+1. **Integridad histórica y diseño visual congelado (ADR-07):** los reportes históricos de Codex y Antigravity y las capturas de `v1.0.0-rc.4` no se editan ni eliminan. El diseño visual vigente (`DL-16R`, etiqueta `baseline/visual-dl16r-da06e4a`) queda **aprobado y congelado**: prohibido cualquier rediseño estético.
+2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web (`CONTRACT_VERSION = "1.8.0"`). Cambiarlo exige subir versión semver y replicar en `web/frontend/src/types/contracts.ts` (`tests/test_contracts_ts.py` lo valida).
+3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido ajustar constantes para mejorar una gráfica. Todo supuesto nuevo se marca `# SUPUESTO:` y se añade en §2/§5.
+4. **Trazabilidad:** todo hallazgo de auditoría o cambio de especificación se registra con trazabilidad en `AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv` y `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`.
+5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`, escritos solo desde `sim_core/export.py` (salvo `web/public/data/mock/` de `generar_fixtures.py`). No editar `web/public/data/` a mano.
+6. **Idioma:** identificadores de dominio en español sin tildes, código, documentación y comunicación al propietario en español.
+7. **Reproducibilidad:** datos en UTF-8 con LF, idénticos byte a byte en Windows y Linux; sin aleatoriedad sin semilla; `usar_llm=false` en automatización y pruebas (`tests/conftest.py` aísla `.env` y bloquea `urlopen`, y `agent_llm.py` bloquea red sin `DESVIOLAB_PERMITIR_LLM=1`).
+8. **Secretos:** claves solo en `.env` (ignorado por git) o entorno de despliegue; nunca en código, logs (redactados por `sim_core/privacidad.py`) ni JSON exportado.
+9. **Definición de terminado:** `python -m pytest -q`, `ruff check .`, `ruff format --check .`, `npm --prefix web run typecheck`, `npm --prefix web run lint`, `npm --prefix web test`, `npm --prefix web run build` y build Pages en verde; cero `NaN`/`inf` (`scripts/comparar_resultados.py`); contratos validados; consistencia visual DL-16R verificada; gobernanza y registro actualizados.
+10. **Commits y publicación:** trabajar localmente en la rama asignada; **no hacer `push`, despliegues ni `merge` en `main`** salvo autorización expresa del propietario. Nunca subir `.env` ni `material/`.
 
 ### 9.3 Stack
 
-Stack real (verificado contra `pyproject.toml` y `web/frontend/package.json` el 2026-11-24):
+Stack real (actualizado en `AG-DEV-04`, 2026-12-10):
 
-- `sim_core`: Python ≥ 3.11. Dependencias base: NumPy, SciPy, pandas, Matplotlib y statsmodels. Extras: `api` (FastAPI + Uvicorn), `llm` (python-dotenv) y `dev` (pytest, pytest-cov, ruff, httpx). El cliente del agente LLM usa `urllib` de la biblioteca estándar (sin SDK del proveedor). Ruff: `line-length = 110`, `target-version = "py311"`. Sin dependencias de UI.
-- `web/frontend`: Node.js ≥ 22.12 (`engines` en `package.json`), Vite 7, React 19, TypeScript 6 y KaTeX (ecuaciones de la vista Modelo). **Sin Recharts ni Leaflet:** las gráficas son SVG propios (`components/Graficas.tsx` y `views/Experimentos.tsx`) y el mapa es un esquema local en SVG sobre `corredor.geojson`, sin teselas externas (solicitud 8). CSS con variables (tokens de `DISENO_UI.md`), sin frameworks CSS. La tipografía original (Urbanist, Inter y JetBrains Mono, OFL 1.1) se sirve desde el propio sitio (`src/assets/fuentes/`; S-19 desde rc.3, diseño original restaurado en rc.4), sin Google Fonts.
-- `web/backend`: `requirements.txt` = `-e .[api]` (usa el mismo paquete `sim_core`).
+- `sim_core` (`1.0.0`): Python ≥ 3.11. Dependencias base: NumPy, SciPy, pandas, Matplotlib y statsmodels. Extras: `api` (FastAPI + Uvicorn), `llm` (python-dotenv) y `dev` (pytest, pytest-cov, ruff, httpx). El cliente LLM usa `urllib` de la biblioteca estándar. Ruff: `line-length = 110`, `target-version = "py311"`.
+- `web/frontend`: Node.js ≥ 22.12, Vite 7.3.8, React 19, TypeScript 6, KaTeX 0.19.1 y Vitest 5. **Sin Recharts ni Leaflet:** gráficas SVG propias y mapa local esquemático sobre `corredor.geojson`. Tipografía local original (Urbanist, Inter y JetBrains Mono, OFL 1.1) sin Google Fonts. Diseño visual congelado `DL-16R`.
+- `web/backend`: `requirements.txt` = `-e .[api]` (LF).
 - Comandos:
-  - Python: `pip install -r requirements.lock` (versiones fijadas, T-15; o `pip install -e ".[api,dev]"`) · `python -m pytest -q` · `ruff check .` · `ruff format --check .` · `uvicorn sim_core.api:app --reload --port 8000`.
-  - Web (una vez): `npm --prefix web/frontend ci`. Después: `npm --prefix web run dev` (Vite en `127.0.0.1:5173`, con proxy de `/api` a `127.0.0.1:8000`) · `npm --prefix web run build` (`tsc --noEmit` + `vite build` → `web/frontend/dist/`) · `npm --prefix web test` (Vitest) · `npm --prefix web run lint` (ESLint 9) · `npm --prefix web run typecheck` (`tsc --noEmit`).
-  - CI (T-14): `.github/workflows/ci.yml` ejecuta `ruff check`, `ruff format --check`, `pytest -m "not slow"`, `tsc`, ESLint, Vitest y `vite build` en cada PR y push a `main`.
-  - Publicación (T-60): `.github/workflows/pages.yml` publica la web en GitHub Pages en cada push a `main` (subruta `/DesvioLab/`, `404.html` para los enlaces directos); `render.yaml` despliega la API en el plan gratuito de Render (sin claves; `DESVIOLAB_CORS_ORIGENES`, `DESVIOLAB_MAX_CORRIDAS`).
+  - Python: `pip install -r requirements.lock` · `python -m pytest -q` · `ruff check .` · `ruff format --check .` · `uvicorn sim_core.api:app --reload --port 8000`.
+  - Web: `npm --prefix web/frontend ci` · `npm --prefix web run dev` · `npm --prefix web run typecheck` · `npm --prefix web run lint` · `npm --prefix web test` · `npm --prefix web run build`.
+  - CI: `.github/workflows/ci.yml` añade integridad de exportados (`scripts/comparar_resultados.py`) y build Pages (`--base=/DesvioLab/`); `.github/workflows/pages.yml` está condicionado al éxito de `CI` (`workflow_run`). `render.yaml` ajusta `DESVIOLAB_MAX_SESIONES=100`, `DESVIOLAB_SESION_TTL_MIN=60`, `DESVIOLAB_MAX_CORRIDAS_SESION=2`, `DESVIOLAB_CHAT_MAX_DIA_CLIENTE=60`.
 
 ---
 
