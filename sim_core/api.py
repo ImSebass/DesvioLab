@@ -487,7 +487,7 @@ class GestorSimulacionAPI:
         if retardo >= ESCALAMIENTO_TIEMPO_MAX_H - 1e-9:
             actor, motivo, aceptada = "supervisor", "sin_respuesta_2h", True
         elif cerca:
-            actor, motivo = "supervisor", "a_menos_de_10km_pamplona"
+            actor, motivo, aceptada = "supervisor", "a_menos_de_10km_pamplona", True
         else:
             actor, motivo = "operador", None
         if aceptada is None:

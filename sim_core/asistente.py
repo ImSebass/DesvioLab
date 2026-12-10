@@ -183,7 +183,7 @@ def construir_contexto_sala(
     q_rep = (
         q_est_reporte(
             q=punto.q,
-            t_h=t,
+            t_h=punto.t_h,
             x_km=punto.x_km,
             k_h=k_nom,
             c_actual=punto.c,
@@ -253,7 +253,13 @@ def construir_contexto_sala(
             "capacidad_reportada": reporte.capacidad_reportada,
         },
         "historial": historial,
-        "eventos": _eventos_visibles(corrida, t, visibles),
+        "eventos": _eventos_visibles(
+            corrida,
+            t,
+            visibles,
+            t_alerta_pendiente=t_alerta_pendiente,
+            ocultar_post_decision=(t_alerta_pendiente is not None and punto.delta == 0 and punto.phi == 0),
+        ),
         "recomendaciones_agente": [
             {
                 "t_h": _r(r.t_h, 3),
@@ -281,8 +287,15 @@ def construir_contexto_sala(
     }
 
 
-def _eventos_visibles(corrida: ResultadoCorrida, t: float, decisiones_visibles: int) -> list[dict[str, Any]]:
-    """Eventos hasta t (tipo e instante), sin los de decisión y escalamiento posteriores a las visibles (T-55)."""
+def _eventos_visibles(
+    corrida: ResultadoCorrida,
+    t: float,
+    decisiones_visibles: int,
+    *,
+    t_alerta_pendiente: float | None = None,
+    ocultar_post_decision: bool = False,
+) -> list[dict[str, Any]]:
+    """Eventos hasta t (tipo e instante), sin los de decisión, escalamiento ni efectos posteriores a las visibles (T-55, AG-H006)."""
     salida: list[dict[str, Any]] = []
     decisiones = 0
     for e in corrida.eventos:
@@ -293,6 +306,13 @@ def _eventos_visibles(corrida: ResultadoCorrida, t: float, decisiones_visibles: 
                 continue
             if e.tipo == "decision":
                 decisiones += 1
+        elif (
+            ocultar_post_decision
+            and t_alerta_pendiente is not None
+            and e.tipo in ("llegada_pamplona", "rechazo")
+            and e.t_h >= t_alerta_pendiente - 1e-9
+        ):
+            continue
         salida.append({"t_h": _r(e.t_h, 2), "tipo": e.tipo})
     return salida
 

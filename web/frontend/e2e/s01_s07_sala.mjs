@@ -34,7 +34,9 @@ const __dirname = path.dirname(__filename);
 const RAIZ = path.resolve(__dirname, '..', '..', '..');
 const DIST_DIR = path.join(RAIZ, 'web', 'frontend', 'dist');
 const PUBLIC_DIR = path.join(RAIZ, 'web', 'public');
-const REPORTES_DIR = path.join(__dirname, 'reportes');
+const REPORTES_DIR = process.env.DESVIOLAB_E2E_OUT?.trim()
+  ? path.resolve(RAIZ, process.env.DESVIOLAB_E2E_OUT.trim())
+  : path.join(__dirname, 'reportes');
 const CAPTURAS_DIR = path.join(REPORTES_DIR, 'capturas_dl_final');
 const SALIDA_JSON = path.join(REPORTES_DIR, 'resultados_dl_final.json');
 const PYTHON_VENV = path.join(RAIZ, '.venv', 'Scripts', 'python.exe');
@@ -1228,12 +1230,14 @@ async function main() {
       const ref = (await api(B.base, `/api/corridas/${ID_REF}`)).json;
       const cerca = (await api(B.base, `/api/corridas/${ID_CERCA}`)).json;
       // a) el escalamiento por 2 h sin respuesta lo mide ahora el reloj del servidor: ver S-22 (rc.3)
-      // b) ciclo abierto a 9,24 km antes de Pamplona: supervisor por cercanía
+      // b) ciclo abierto a 9,24 km antes de Pamplona: supervisor por cercanía (incluso si aceptada=false, AG-H004)
       const s2 = await crearSesion(B.base);
+      const s2b = await crearSesion(B.base);
       const s3 = await crearSesion(B.base);
-      await Promise.all([entregar(B.base, s2, cerca), entregar(B.base, s3, ref)]);
+      await Promise.all([entregar(B.base, s2, cerca), entregar(B.base, s2b, cerca), entregar(B.base, s3, ref)]);
       await esperarHorasSim(0.1);
       const cercana = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(cerca, 0, { aceptada: true }), headers: { 'X-Sesion-DesvioLab': s2 } });
+      const cercanaRechazo = await api(B.base, '/api/decision', { method: 'POST', body: decisionPara(cerca, 0, { aceptada: false }), headers: { 'X-Sesion-DesvioLab': s2b } });
       // c) el navegador no puede autoasignarse «supervisor» lejos de Pamplona y a tiempo
       const forzada = await api(B.base, '/api/decision', {
         method: 'POST',
@@ -1261,18 +1265,46 @@ async function main() {
         await tab.close();
       }
       const c0 = cercana.json?.decisiones?.[0];
+      const cr0 = cercanaRechazo.json?.decisiones?.[0];
       const f0 = forzada.json?.decisiones?.[0];
       const p1 = pasado.json?.decisiones?.[1];
-      ctx.evidencia = { cercania: c0, forzada: f0, pasadoPamplona: p1, ui: { escalamientoAntes: ui.antes.escalamiento, rolAntes: ui.antes.rol, decision: ui.decision, escalamientoDespues: ui.despues.escalamiento, rolDespues: ui.despues.rol } };
+      ctx.evidencia = { cercania: c0, cercaniaRechazoForzado: cr0, forzada: f0, pasadoPamplona: p1, ui: { botonesAntes: ui.antes.botones, escalamientoAntes: ui.antes.escalamiento, rolAntes: ui.antes.rol, decision: ui.decision, escalamientoDespues: ui.despues.escalamiento, rolDespues: ui.despues.rol } };
       return {
-        cercaniaAntesDePamplona: cercana.status === 200 && c0.actor === 'supervisor' && c0.motivo_escalamiento === 'a_menos_de_10km_pamplona' && c0.escalado === true,
+        cercaniaAntesDePamplona: cercana.status === 200 && c0.actor === 'supervisor' && c0.motivo_escalamiento === 'a_menos_de_10km_pamplona' && c0.escalado === true && c0.aceptada === true,
+        cercaniaFuerzaAceptadaTrue: cercanaRechazo.status === 200 && cr0.actor === 'supervisor' && cr0.aceptada === true && cr0.accion_tomada === cr0.accion_recomendada,
         navegadorNoSeAutoasignaSupervisor: forzada.status === 200 && f0.actor === 'operador' && f0.escalado === false && f0.motivo_escalamiento === null,
         confianzaLaPoneElSimulador: f0.confianza_operador !== 0.99,
         sinEscalamientoPasadoPamplona: pasado.status === 200 && p1.actor === 'operador' && p1.escalado === false,
+        uiOcultaRechazarEnCercania: !ui.antes.botones.includes('Rechazar') && ui.antes.botones.includes('Aceptar'),
         uiMuestraEscalamiento: ui.antes.escalamiento === 'Escalado al supervisor · A 9,2 km de Pamplona' && ui.antes.rol === 'Supervisor',
         uiRegistraSupervisor: ui.status === 200 && ui.decision.actor === 'supervisor' && ui.decision.motivo_escalamiento === 'a_menos_de_10km_pamplona',
         uiCiclo1SinEscalamiento: ui.despues.rol === 'Operador' && /^Se escala en \d+ h \d+ min simulados$/.test(ui.despues.escalamiento),
       };
+    });
+
+    await flujo('S-23', 'Aislamiento temporal en Sala IA: campana global y Ver seguimiento sin fuga futura (AG-H006)', async (ctx) => {
+      const tab = await abrir('S-23');
+      try {
+        await tab.goto(`${W}/sala?lote=${ID_CERCA}`);
+        await tab.esperarSala();
+        await tab.enviarPreguntaSala('Revisar estado del lote');
+        const btnSeguimientoDeshabilitado = await tab.evalJS(`(() => {
+          const b = [...document.querySelectorAll('.sala-reporte button')].find(x => x.textContent?.includes('Ver seguimiento'));
+          return !!b && b.disabled;
+        })()`);
+        await tab.evalJS(`document.querySelector('.alerta-nav button')?.click()`);
+        await tab.waitFor(`!!document.querySelector('dialog.dialogo')`, 5000, 'diálogo notificaciones');
+        const textoCampana = await tab.evalJS(`document.querySelector('dialog.dialogo')?.textContent || ''`);
+        ctx.capturas.push(await tab.screenshot('S-23_sala_campana_sin_fuga.png'));
+        ctx.evidencia = { btnSeguimientoDeshabilitado, textoCampana };
+        return {
+          verSeguimientoDeshabilitadoMientrasPendiente: btnSeguimientoDeshabilitado === true,
+          campanaSinEscalamientoFuturo: !/Escalamiento/i.test(textoCampana),
+          campanaSinDuracionReal: !/duración\s+\d/i.test(textoCampana),
+        };
+      } finally {
+        await tab.close();
+      }
     });
 
     await flujo('S-13', 'Navegación por las 5 vistas con la barra superior (y atrás del navegador)', async (ctx) => {
@@ -1508,6 +1540,28 @@ async function main() {
         uiDecideConSesionNueva: ui.sesionesTrasDecision === 1 && ui.decisionConSesionNueva === 200 && ui.decision?.aceptada === true,
         uiDetieneElRelojAlExpirar: ui.botonesTrasExpirar === 0,
       };
+    });
+
+    await flujo('S-24', 'Sincronización de ciclo k al renovar sesión tras reinicio con decisiones previas (AG-H012)', async (ctx) => {
+      const tab = await abrir('S-24');
+      try {
+        await tab.goto(`${W}/sala?lote=${ID_REF}`);
+        await tab.esperarSala();
+        await tab.enviarPreguntaSala('Revisar estado inicial');
+        const d0 = await tab.decidir('Rechazar');
+        await usarServidor(8016, { DESVIOLAB_PERMITIR_CHAT: '0', DESVIOLAB_ENTORNO: 'pruebas' });
+        const msgReinicio = await tab.enviarPreguntaSala('¿Qué pasó con el lote?');
+        const dTrasReinicio = await tab.decidir('Aceptar');
+        ctx.evidencia = { d0Status: d0.status, avisoReinicio: msgReinicio.respuesta, dTrasReinicioStatus: dTrasReinicio.status, decisionesTras: dTrasReinicio.cuerpo?.decisiones?.length };
+        return {
+          primeraDecision200: d0.status === 200,
+          avisaReinicioAlCiclo0: /ciclo 0/i.test(msgReinicio.respuesta),
+          decideTrasRenovacionSin422: dTrasReinicio.status === 200 && dTrasReinicio.cuerpo?.decisiones?.[0]?.aceptada === true,
+        };
+      } finally {
+        await tab.close();
+        await usarServidor(8011, { DESVIOLAB_PERMITIR_CHAT: '0', DESVIOLAB_ENTORNO: 'pruebas' });
+      }
     });
 
     // ==================================================================================

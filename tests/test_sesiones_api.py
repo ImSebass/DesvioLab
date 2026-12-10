@@ -381,3 +381,19 @@ def test_ag_h009_tope_diario_chat_por_cliente(monkeypatch: pytest.MonkeyPatch, t
         json={"run_id": corrida["run_id"], "t_h": 1.0, "sesion_id": s3, "pregunta": "p 2"},
     )
     assert r3.status_code == 429
+
+
+def test_ag_h004_cercania_pamplona_fuerza_aceptada_true(cliente: TestClient, reloj: RelojFalso) -> None:
+    """AG-H004: si el ciclo se abrió a <=10 km antes de Pamplona, aceptada=False se normaliza a True."""
+    sesion = _sesion(cliente)
+    cfg = {"producto": "fresa", "escenario": "D3", "estrategia": "E3", "semilla": 57, "replica": 15}
+    cerca = _abrir(cliente, sesion, cfg)
+    reloj.avanzar_horas_sim(0.1)
+    r = cliente.post("/api/decision", json=_respuesta(cerca, 0, False, retardo=0.1), headers=sesion)
+    assert r.status_code == 200
+    d0 = r.json()["decisiones"][0]
+    assert d0["actor"] == "supervisor"
+    assert d0["escalado"] is True
+    assert d0["motivo_escalamiento"] == "a_menos_de_10km_pamplona"
+    assert d0["aceptada"] is True
+    assert d0["accion_tomada"] == d0["accion_recomendada"]

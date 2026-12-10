@@ -75,6 +75,17 @@ export default function App() {
   const corrida = visible?.datos;
   const t = corrida && tiempo?.id === corrida.run_id ? tiempo.t : corrida && cursorInicial(corrida);
   const punto = corrida?.serie.length && t !== undefined ? puntoEn(corrida.serie, t) : undefined;
+  const humanasSala = visible?.decisionesInteractivas?.length ?? 0;
+  const cicloPendienteSala = vista === 'sala' && visible?.origen === 'api' && corrida?.config.estrategia === 'E3'
+    ? corrida.decisiones[humanasSala] : undefined;
+  const tiposAlerta = ['alerta', 'inicio_disrupcion', 'inicio_falla_frio', 'escalamiento'];
+  const eventosAlertas = (corrida?.eventos ?? []).filter(e => {
+    if (!tiposAlerta.includes(e.tipo)) return false;
+    if (!cicloPendienteSala) return true;
+    if (e.t_h > cicloPendienteSala.t_alerta_h + 1e-9) return false;
+    if (e.tipo === 'escalamiento' && e.t_h >= cicloPendienteSala.t_alerta_h - 1e-9) return false;
+    return true;
+  });
 
   useEffect(() => {
     const cambio = () => setRuta(rutaActual());
@@ -139,7 +150,8 @@ export default function App() {
   const cambiarTiempo = (t: number) => { if (corrida) setTiempo({ id: corrida.run_id, t }); };
   return <div className={`app app--${vista}`}>
     <a className="salto" href="#contenido">Saltar al contenido</a>
-    <TopNav vista={vista} tema={tema} alternar={alternar} alerta={!!punto?.alerta} navegar={navegar}
+    <TopNav vista={vista} tema={tema} alternar={alternar} alerta={cicloPendienteSala && corrida
+      ? puntoEn(corrida.serie, cicloPendienteSala.t_alerta_h).alerta : !!punto?.alerta} navegar={navegar}
       abrirConfig={abrirConfig} abrirAlertas={() => setDialogo('alertas')} buscar={() => setDialogo('buscar')} />
     <div className="shell">
       <Sidebar config={config} actualizar={setConfig} simular={() => void simularDesdeConfig()} ocupado={ocupado}
@@ -170,10 +182,16 @@ export default function App() {
       simular={() => void simularDesdeConfig()} ocupado={ocupado} aviso={aviso?.error ? aviso.texto : undefined} />}
     {dialogo === 'buscar' && <Buscar cerrar={() => setDialogo(undefined)} navegar={navegar} revision={revision} />}
     {dialogo === 'alertas' && <Dialogo titulo="Notificaciones del lote" cerrar={() => setDialogo(undefined)}>
-      {corrida && corrida.eventos.some(e => ['alerta','inicio_disrupcion','inicio_falla_frio','escalamiento'].includes(e.tipo))
-        ? corrida.eventos.filter(e => ['alerta','inicio_disrupcion','inicio_falla_frio','escalamiento'].includes(e.tipo)).map((e,i) => <button key={i}
-          className="resultado-busqueda" onClick={() => { cambiarTiempo(e.t_h); setDialogo(undefined); navegar(rutaLote(corrida.run_id)); }}>
-          <Icono nombre="alerta" /><span><b>{nombresEvento[e.tipo]} · {horas(e.t_h)}</b><small>{e.detalle}</small></span></button>)
+      {corrida && eventosAlertas.length
+        ? eventosAlertas.map((e, i) => <button key={i}
+          className="resultado-busqueda" onClick={() => {
+            if (cicloPendienteSala) { setDialogo(undefined); return; }
+            cambiarTiempo(e.t_h); setDialogo(undefined); navegar(rutaLote(corrida.run_id));
+          }}>
+          <Icono nombre="alerta" /><span><b>{nombresEvento[e.tipo]} · {horas(e.t_h)}</b><small>
+            {cicloPendienteSala && (e.tipo === 'inicio_disrupcion' || e.tipo === 'inicio_falla_frio')
+              ? `${corrida.config.escenario} · Disrupción en curso` : e.detalle}
+          </small></span></button>)
         : <Vacio titulo="Sin notificaciones" detalle="Las alertas e incidentes del lote aparecerán aquí." />}
     </Dialogo>}
   </div>;

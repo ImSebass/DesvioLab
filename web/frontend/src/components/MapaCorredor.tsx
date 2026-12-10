@@ -124,7 +124,7 @@ function LienzoMapa({ geo, corrida, punto, seguimiento, expandir }: {
   const posterior = entre(tramos, L_P_KM, L_KM);
   const rojo = punto.c < 1;
   const frio = punto.temp_c > 4;
-  const incidente = proyectar(enKm(tramos, 91));
+  const incidente = proyectar(enKm(tramos, 118));
   const rotulos: { x: number; y: number; ancho: number }[] = [];
   const poblados = localidades.flatMap(([nombre, coord]) => {
     const [x, y] = proyectar(coord);

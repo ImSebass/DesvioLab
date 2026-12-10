@@ -149,10 +149,24 @@ export async function obtenerTelemetria(id: string, origen: Fuente<unknown>['ori
 export async function simular(config: ConfigCorrida) {
   // Con una sesión, volver a simular el lote reinicia solo las decisiones de esta sesión, y el servidor
   // anota desde cuándo corre el primer ciclo (rc.3: mide el retardo de la decisión con su propio reloj).
+  // AG-H005: si la sesión en memoria expiró (401), olvida la sesión y reintenta una vez con una nueva.
   // Sin API la sesión no se obtiene y se usan los datos exportados.
-  const sesion = sesionConocida ?? await sesionSala().catch(() => null);
-  const cabeceras: Record<string, string> = sesion ? { [CABECERA_SESION]: sesion } : {};
-  const fuente = await disponibles<ResultadoCorrida>(() => envio('/api/simular', config, cabeceras), async () => {
+  const fuente = await disponibles<ResultadoCorrida>(async () => {
+    for (const renovar of [false, true]) {
+      const sesion = sesionConocida ?? await sesionSala(renovar).catch(() => null);
+      const cabeceras: Record<string, string> = sesion ? { [CABECERA_SESION]: sesion } : {};
+      try {
+        return await envio<ResultadoCorrida>('/api/simular', config, cabeceras);
+      } catch (error) {
+        if (error instanceof ErrorHttp && error.codigo === 401 && !renovar) {
+          olvidarSesion();
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new ErrorHttp(401, 'No se pudo renovar la sesión del servidor.');
+  }, async () => {
     // Solo se exportan corridas canónicas (semilla 42 + réplica, sin sobrescrituras; CLAUDE.md §5).
     // El sufijo -s{semilla} reproduce el run_id del núcleo; si hay sobrescrituras (-x{hash8}),
     // la comparación de config de abajo rechaza la corrida y se pide conectar el simulador.

@@ -156,6 +156,13 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       }
       const inicio = Date.now();
       const sesionRenovada = ia !== null && sesionVigente() !== sesionAntes;
+      if (sesionRenovada && k > 0 && !nuevaCorrida) {
+        const reiniciada = await simular(lote.config);
+        lote = reiniciada.datos;
+        fuente = reiniciada.origen;
+        recomendacion = lote.recomendaciones[0];
+        respuesta += '\n\n(La sesión expiró en el servidor y se renovó; el lote se reinició desde el ciclo 0.)';
+      }
       actualizar(id, s => ({ ...s, lote: lote.run_id,
         mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria, modo, modelo: ia?.modelo, cache: ia?.desde_cache }],
         // rc.3: el servidor mide el retardo desde que entrega el ciclo a SU sesión; con una sesión nueva
@@ -188,7 +195,8 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
     try {
       const resultado = await registrarDecision(decision);
       const aplicada = resultado.decisiones[k];
-      if (!aplicada || aplicada.aceptada !== aceptar) {
+      const esperada = motivos ? true : aceptar;
+      if (!aplicada || aplicada.aceptada !== esperada) {
         throw new Error('El simulador no confirmó la decisión en esta corrida.');
       }
       cambiarCorrida(resultado, aplicada);
@@ -290,10 +298,10 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
     <div className="confianza-agente"><span>Confianza del agente</span><Barra valor={rec.confianza_agente*100} /><b>{fraccion(rec.confianza_agente)}</b></div>
     {disponible && !decision && <div className="recomendacion-botones">
       <button className="boton primario" disabled={ocupado} onClick={aceptar}><Icono nombre="verificar" tamano={16} /> Aceptar</button>
-      <button className="boton" disabled={ocupado} onClick={rechazar} title={textoRechazo(rec.accion)}>Rechazar</button>
+      {!cercaPamplona && minutos > 0 && <button className="boton" disabled={ocupado} onClick={rechazar} title={textoRechazo(rec.accion)}>Rechazar</button>}
       <button className="boton texto" aria-expanded={info} onClick={() => setInfo(!info)}>{info ? 'Menos información' : 'Más información'}</button>
     </div>}
-    {disponible && !decision && <p className="recomendacion-rechazo">{textoRechazo(rec.accion)}</p>}
+    {disponible && !decision && !cercaPamplona && minutos > 0 && <p className="recomendacion-rechazo">{textoRechazo(rec.accion)}</p>}
     {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ {pctEntero(Q_MIN_E)}. Pamplona acepta Q ≥ {pctEntero(Q_MIN_D)} y paga el {pctEntero(ALPHA)} del precio inicial. La decisión es suya: aceptar ejecuta la recomendación del agente; rechazar no hace lo contrario, mantiene la ruta actual.</p>}
     <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
       {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
@@ -320,6 +328,8 @@ function Reporte({ corrida, navegar, oculto }: { corrida: ResultadoCorrida; nave
     <h3>Análisis de situación</h3>
     {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{alerta.detalle} · {horas(alerta.t_h)}</p></div> :
       <Vacio titulo="Sin alertas" detalle="La corrida está disponible para inspección." />}
-    <Enlace ruta={`/seguimiento/${encodeURIComponent(corrida.run_id)}`} navegar={navegar} className="boton">Ver seguimiento</Enlace>
+    {oculto
+      ? <button type="button" className="boton" disabled title="Disponible al cerrar los ciclos de decisión">Ver seguimiento</button>
+      : <Enlace ruta={`/seguimiento/${encodeURIComponent(corrida.run_id)}`} navegar={navegar} className="boton">Ver seguimiento</Enlace>}
   </aside>;
 }

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { baseConfig } from '../dominio';
 import { CONTRACT_VERSION } from '../types/contracts';
-import { ErrorHttp, ausente, obtenerParametros, olvidarSesion, preguntarSala, registrarDecision } from './datos';
-import { DatosInvalidos, validarCorrida } from './validar';
+import { ErrorHttp, ausente, obtenerParametros, olvidarSesion, preguntarSala, registrarDecision, simular } from './datos';
+import { DatosInvalidos, validarCorrida, validarLista, validarRespuestaSala, validarSesion } from './validar';
 
 const exportado = [{ producto: 'fresa', origen: 'exportado' }];
 const delApi = [{ producto: 'fresa', origen: 'api' }];
@@ -160,5 +161,56 @@ describe('validación de corridas en tiempo de ejecución (H-16)', () => {
     expect(() => validarCorrida({ ...buena, serie: [{ ...punto, q: null }] })).toThrow(DatosInvalidos);
     expect(() => validarCorrida({ ...buena, decisiones: undefined })).toThrow(DatosInvalidos);
     expect(() => validarCorrida({ ...buena, indicadores: { ...buena.indicadores, indice_resiliencia: Infinity } })).toThrow(DatosInvalidos);
+  });
+
+  it('valida respuestas de sala, sesiones y listas', () => {
+    const resp = {
+      run_id: 'fresa-D3-E3-r007', t_h: 1, ciclo: 0, respuesta: 'ok', fuente: 'plantilla',
+      modelo: null, desde_cache: false, preguntas_restantes: 20, version: CONTRACT_VERSION,
+    };
+    expect(validarRespuestaSala(resp)).toEqual(resp);
+    expect(() => validarRespuestaSala({ ...resp, fuente: 'otro' })).toThrow(DatosInvalidos);
+    expect(() => validarSesion({ sesion_id: '', expira_en_s: 10 })).toThrow(DatosInvalidos);
+    expect(() => validarSesion({ sesion_id: 'abc', expira_en_s: Number.NaN })).toThrow(DatosInvalidos);
+    expect(() => validarLista({ no: 'lista' }, 'corridas')).toThrow(DatosInvalidos);
+  });
+});
+
+describe('resiliencia 401 en simular() (AG-H005)', () => {
+  const cabeceras = { 'X-Contract-Version': CONTRACT_VERSION };
+  const sesion = { sesion_id: 'S'.repeat(43), expira_en_s: 7200, preguntas_por_sesion: 20, version: CONTRACT_VERSION };
+  const cfg = { ...baseConfig, producto: 'fresa' as const, escenario: 'D3' as const, estrategia: 'E3' as const, semilla: 49, replica: 7 };
+  const punto = {
+    t_h: 0, x_km: 0, y_km: 0, inventario_kg: 1000, entregado_kg: 0, rescatado_kg: 0, perdido_kg: 0,
+    s_e: 0, s_r: 0, q: 0.85, q_est: 0.8, c: 1, temp_c: 4, k_h: 0.004, delta: 0, phi: 0, alerta: false, valor_rel: 1,
+  };
+  const corrida = {
+    run_id: 'fresa-D3-E3-r007', config: cfg,
+    parametros: { producto: 'fresa', nombre: 'Fresa', ea_kj_mol: 36.7, k_ref_h: 0.004, vida_util_4c_d: 7.2, fuente: 'ref' },
+    q0: 0.85, inicio_disrupcion_h: 2, duracion_disrupcion_h: 36,
+    serie: [punto], eventos: [], recomendaciones: [], decisiones: [],
+    indicadores: { valor_recuperado_pct: 90, desperdicio_pct: 0, inventario_aprovechado_pct: 100, perdida_calidad_pp: 10, indice_resiliencia: 0.9, calidad_media: 0.75, hubo_desvio: false, desvio_innecesario: null, acierto_recomendacion: null, acierto_recomendacion_ex_post: null },
+    estado: 'entregado', version: CONTRACT_VERSION,
+  };
+
+  afterEach(() => olvidarSesion());
+
+  it('renueva la sesión y reintenta POST /api/simular una vez cuando recibe HTTP 401', async () => {
+    let intentosSim = 0;
+    const espia = vi.fn(async (ruta: string) => {
+      if (ruta === '/api/sesiones') return respuesta(sesion, 200, cabeceras);
+      if (ruta === '/api/simular') {
+        return ++intentosSim === 1
+          ? respuesta({ error: 'La sesión expiró' }, 401, cabeceras)
+          : respuesta(corrida, 200, cabeceras);
+      }
+      throw new TypeError('Failed to fetch');
+    });
+    vi.stubGlobal('fetch', espia);
+    const res = await simular(cfg);
+    expect(res.origen).toBe('api');
+    expect(res.datos.run_id).toBe('fresa-D3-E3-r007');
+    expect(espia.mock.calls.filter(([r]) => r === '/api/sesiones')).toHaveLength(2);
+    expect(espia.mock.calls.filter(([r]) => r === '/api/simular')).toHaveLength(2);
   });
 });

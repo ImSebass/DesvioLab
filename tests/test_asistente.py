@@ -694,3 +694,25 @@ def test_h02_tope_global_diario(
     assert [r.fuente for r in fuentes] == ["llm", "llm", "plantilla", "plantilla"]
     assert fuentes[-1].motivo_plantilla == "limite_global"
     assert len(falso.llamadas) == 2
+
+
+def test_ag_h006_no_filtra_llegada_ni_rechazo_en_t_alerta_pendiente() -> None:
+    """AG-H006: con ciclo pendiente en X == L_P, llegada_pamplona y rechazo del mismo instante no se filtran."""
+    from dataclasses import replace
+
+    from sim_core.contracts import Evento
+
+    corrida = simular(ConfigCorrida(producto="fresa", escenario="D3", estrategia="E3", semilla=49, replica=7))
+    t_alerta = corrida.decisiones[0].t_alerta_h
+    simulada = replace(
+        corrida,
+        eventos=[
+            *corrida.eventos,
+            Evento(t_h=round(t_alerta, 6), tipo="llegada_pamplona", detalle="simulada"),
+            Evento(t_h=round(t_alerta, 6), tipo="rechazo", detalle="simulado"),
+        ],
+    )
+    ctx = construir_contexto_sala(simulada, t_alerta, ciclo_pendiente=0)
+    tipos = {e["tipo"] for e in ctx["eventos"]}
+    assert "llegada_pamplona" not in tipos
+    assert "rechazo" not in tipos

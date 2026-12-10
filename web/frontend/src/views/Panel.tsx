@@ -23,7 +23,7 @@ export function Panel({ corrida, punto, navegar, cambiarTiempo, abrirConfig, rev
   return <>
     <Encabezado titulo="Panel de simulación" subtitulo="Corredor Cúcuta–Pamplona–Bucaramanga">
       <span className="chip etiqueta-fuente"><i />{etiquetaFuente[origen]}</span>
-      <Enlace className="boton" ruta={`/seguimiento/${corrida.run_id}`} navegar={navegar}>
+      <Enlace className="boton" ruta={`/seguimiento/${encodeURIComponent(corrida.run_id)}`} navegar={navegar}>
         <Icono nombre="mapa" tamano={16} /> Seguir lote
       </Enlace>
     </Encabezado>
