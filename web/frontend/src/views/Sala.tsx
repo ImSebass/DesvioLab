@@ -13,6 +13,21 @@ export function parrafos(texto: string): string[] {
   const partes = texto.split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
   return partes.length ? partes : [texto];
 }
+/**
+ * CL-AUD-06: el asistente con IA cita cada dato con su ruta en el contexto, p. ej.
+ * «[estado_actual.q]». La cita se valida en el servidor (CL-IA-05) pero ensucia la
+ * lectura: se quita del texto visible y se conserva en un desplegable «Datos citados».
+ */
+const PATRON_CITA = /\s*\[([A-Za-z_][A-Za-z0-9_]*(?:\[[^\]\n]*\])*(?:\.[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]\n]*\])*)*)\]/g;
+export function separarCitas(texto: string): { texto: string; citas: string[] } {
+  const citas: string[] = [];
+  const limpio = texto.replace(PATRON_CITA, (cita, ruta: string) => {
+    if (!ruta.includes('.') && !ruta.includes('_')) return cita;
+    if (!citas.includes(ruta)) citas.push(ruta);
+    return '';
+  });
+  return { texto: limpio, citas };
+}
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
 // T-47: 'ia' = respuesta del asistente con LLM; 'plantilla' = respuesta predefinida (modo sin IA)
 type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[]; modo?: 'ia' | 'plantilla'; modelo?: string | null; cache?: boolean };
@@ -265,7 +280,10 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
           <div className="mensaje-agente"><span className="cuadro-icono"><Icono nombre="ia" tamano={16} /></span>
             <div><b>Asistente DesvíoLab</b>{m.modo === 'plantilla' ? <span className="chip modo-asistente" title="El asistente con IA no está disponible; esta respuesta es una plantilla calculada con los datos del lote.">Modo sin IA: respuestas predefinidas</span>
               : m.modo === 'ia' && <span className="chip modo-asistente" title="Respuesta generada por un modelo de lenguaje con los datos del lote en el instante de la decisión. La decisión es suya.">IA{m.modelo ? ` · ${m.modelo}` : ''}{m.cache ? ' · caché' : ''}</span>}
-              {parrafos(m.respuesta).map((p, j) => <p key={j}>{p}</p>)}</div></div>
+              {(() => { const { texto, citas } = separarCitas(m.respuesta); return <>
+                {parrafos(texto).map((p, j) => <p key={j}>{p}</p>)}
+                {citas.length > 0 && <details className="mensaje-telemetria"><summary>Datos citados · {citas.length}</summary>
+                  <pre>{citas.join('\n')}</pre></details>}</>; })()}</div></div>
         </div>)}
         {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
           decision={ciclo ? undefined : ultimaHumana} minutos={restante} distancia={distancia} cercaPamplona={cercaPamplona}
