@@ -143,6 +143,29 @@ def test_cl02_respuesta_sin_proveedor_devuelve_la_reserva(
     assert r.fuente == "llm"
 
 
+def test_cl02_respuesta_no_verificada_cuenta_contra_el_cliente(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """CL-IA-05 + CL-02: si el LLM respondió pero la validación lo rechaza, hubo llamada al proveedor."""
+    monkeypatch.setenv("DESVIOLAB_CHAT_MAX_DIA_CLIENTE", "2")
+    monkeypatch.setenv("DESVIOLAB_CHAT_MAX_DIA", "100")
+    intentos: list[int] = []
+
+    def inventa(*_a: object) -> RespuestaProveedor:
+        intentos.append(1)
+        return RespuestaProveedor("La calidad del lote es 12,345 % [estado_actual.q].", 1, 1)
+
+    gestor = _gestor_chat(tmp_path, inventa)
+    run_id = next(iter(gestor.corridas))
+    sesion = gestor.crear_sesion("s").sesion_id
+    for i in range(2):
+        r = gestor.preguntar_sala(PreguntaSala(run_id, 1.0, sesion, f"p {i}"), cliente="203.0.113.12")
+        assert r.fuente == "plantilla" and r.motivo_plantilla == "respuesta_no_verificada"
+    with pytest.raises(api_mod.LimiteExcedido):
+        gestor.preguntar_sala(PreguntaSala(run_id, 1.0, sesion, "p 2"), cliente="203.0.113.12")
+    assert len(intentos) == 2
+
+
 # --- CL-03: un lote que parte en Q_min,D se rechaza en t = 0⁺ y sin depender de dt ------------------------
 
 

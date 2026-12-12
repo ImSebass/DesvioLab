@@ -637,7 +637,7 @@ class GestorSimulacionAPI:
                 self._chat_por_cliente.devolver(cliente)  # type: ignore[arg-type]
             raise
         intento_proveedor = (respuesta.fuente == "llm" and not respuesta.desde_cache) or (
-            respuesta.motivo_plantilla == "error_proveedor"
+            respuesta.motivo_plantilla in ("error_proveedor", "respuesta_no_verificada")
         )
         if reservado and not intento_proveedor:
             self._chat_por_cliente.devolver(cliente)  # type: ignore[arg-type]
