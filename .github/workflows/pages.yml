@@ -11,10 +11,12 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# CL-08 (auditoría externa Claude, 2026-12-12): el repositorio es público, así que un fork puede abrir un PR
+# desde una rama llamada «main» y la CI corre sobre él; con solo `branches: [main]`, este flujo construía y
+# publicaba el código del fork. Ahora: solo pushes del propio repositorio, permisos de escritura solo en el
+# trabajo que publica y `npm ci --ignore-scripts` (la construcción no necesita scripts de instalación).
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -22,7 +24,12 @@ concurrency:
 
 jobs:
   construir:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      ) }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,7 +43,7 @@ jobs:
           node-version: "22.12"
           cache: npm
           cache-dependency-path: web/frontend/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: vite build en la subruta del repositorio
         env:
           VITE_API_URL: ${{ vars.DESVIOLAB_API_URL || 'https://desviolab-api.onrender.com' }}
@@ -50,6 +57,9 @@ jobs:
   publicar:
     needs: construir
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.despliegue.outputs.page_url }}

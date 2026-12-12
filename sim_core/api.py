@@ -81,6 +81,14 @@ MAX_CORRIDAS_MEMORIA = 500
 VAR_CORS_ORIGENES = "DESVIOLAB_CORS_ORIGENES"
 VAR_MAX_CORRIDAS = "DESVIOLAB_MAX_CORRIDAS"
 VAR_MAX_SIMULACIONES = "DESVIOLAB_MAX_SIMULACIONES"
+# CL-01 (auditoría externa Claude, 2026-12-12): tope de pasos de integración por simulación en la API pública.
+# Sin él, una corrida de 20 000 pasos (el máximo de `validar_config_corrida`) retiene ~12 MB y devuelve ~6 MB de
+# JSON, y unas decenas de ellas agotan los 512 MB de Render Free. 1440 pasos = 360 h con dt = 0,25 h (5 veces el
+# horizonte de 72 h del caso base). Los scripts locales siguen admitiendo 20 000 pasos.
+VAR_MAX_PASOS_API = "DESVIOLAB_MAX_PASOS_API"
+MAX_PASOS_API = 1440
+# CL-01: la LRU también se acota por puntos de serie retenidos (una corrida base de 72 h tiene unos 291)
+PUNTOS_POR_CORRIDA_PRESUPUESTO = 320
 ORIGENES_LOCALES = (
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -173,6 +181,15 @@ def max_simulaciones_entorno() -> int:
     return valor if 1 <= valor <= 64 else MAX_SIMULACIONES_SIMULTANEAS
 
 
+def max_pasos_api_entorno() -> int:
+    """CL-01: pasos máximos por simulación en la API (DESVIOLAB_MAX_PASOS_API, 288–20000); defecto 1440."""
+    try:
+        valor = int(os.environ.get(VAR_MAX_PASOS_API, "").strip())
+    except ValueError:
+        return MAX_PASOS_API
+    return valor if 288 <= valor <= 20000 else MAX_PASOS_API
+
+
 class ColisionRunId(Exception):
     """Otra configuración ya ocupa este run_id (colisión del sufijo -x{hash8}, CLAUDE.md §5) → 409."""
 
@@ -239,6 +256,7 @@ class GestorSimulacionAPI:
         asistente: AsistenteSala | None = None,
         sesiones: GestorSesiones | None = None,
         max_simulaciones: int = MAX_SIMULACIONES_SIMULTANEAS,
+        max_pasos: int | None = None,
     ) -> None:
         self.candado = RLock()
         # DL-04 (H-01): las decisiones humanas viven en sesiones aisladas, no en la corrida global
@@ -246,6 +264,10 @@ class GestorSimulacionAPI:
         self._simulaciones = BoundedSemaphore(max(1, int(max_simulaciones)))
         self.parametros = dict(CATALOGO_PRODUCTOS)
         self.max_corridas = int(max_corridas)
+        # CL-01: tope de pasos por simulación y presupuesto de puntos de serie retenidos en la LRU
+        self.max_pasos = int(max_pasos) if max_pasos is not None else max_pasos_api_entorno()
+        self.max_puntos = self.max_corridas * PUNTOS_POR_CORRIDA_PRESUPUESTO
+        self._puntos = 0
         self.corridas: OrderedDict[str, c.ResultadoCorrida] = OrderedDict()
         self.experimentos_cache: dict[c.ProductoId, c.ResultadoExperimento] = {}
         self.confianza_cache: dict[c.ProductoId, c.CampanaConfianza] = {}
@@ -300,10 +322,18 @@ class GestorSimulacionAPI:
         """Guarda la corrida como la más reciente y expulsa las más antiguas por encima del límite."""
         with self.candado:
             self._verificar_sin_colision(corrida)
+            previa = self.corridas.get(corrida.run_id)
+            if previa is not None:
+                self._puntos -= len(previa.serie)
             self.corridas[corrida.run_id] = corrida
+            self._puntos += len(corrida.serie)
             self.corridas.move_to_end(corrida.run_id)
-            while len(self.corridas) > self.max_corridas:
-                self.corridas.popitem(last=False)
+            # CL-01: expulsa por número de corridas y por puntos retenidos; la recién guardada siempre queda
+            while len(self.corridas) > 1 and (
+                len(self.corridas) > self.max_corridas or self._puntos > self.max_puntos
+            ):
+                _, expulsada = self.corridas.popitem(last=False)
+                self._puntos -= len(expulsada.serie)
 
     def ejecutar_simulacion(
         self, config: c.ConfigCorrida, sesion_id: str | None = None
@@ -311,6 +341,12 @@ class GestorSimulacionAPI:
         if config.usar_llm and not llm_permitido():
             raise c.ContratoInvalido(
                 f"usar_llm=true está deshabilitado en la API; se habilita con {VAR_PERMITIR_LLM}=1"
+            )
+        pasos = config.tf_h / config.dt_h if config.dt_h > 0 else math.inf
+        if pasos > self.max_pasos:
+            raise c.ContratoInvalido(
+                f"La API admite como máximo {self.max_pasos} pasos por simulación (tf_h / dt_h); "
+                "para corridas más largas usa sim_core en local"
             )
         sesion = self.sesiones.obtener(sesion_id) if sesion_id else None
         corrida = self._simular(config)
@@ -589,8 +625,25 @@ class GestorSimulacionAPI:
         debe ser una emitida por el servidor (H-02: el cupo no se renueva inventando identificadores).
         """
         sesion = self.sesiones.obtener(pregunta.sesion_id.strip())
-        if cliente and self.asistente._permitido():
-            self._chat_por_cliente.verificar(cliente, max_chat_cliente_dia())
+        # CL-02: el tope diario por cliente se reserva de forma atómica antes de responder y se devuelve solo si
+        # no hubo intento al proveedor. Los errores del proveedor también cuentan, como en el cupo global (RC3-06).
+        reservado = bool(cliente) and self.asistente._permitido()
+        if reservado:
+            self._chat_por_cliente.reservar(cliente, max_chat_cliente_dia())  # type: ignore[arg-type]
+        try:
+            respuesta = self._responder_sala(sesion, pregunta)
+        except BaseException:
+            if reservado:
+                self._chat_por_cliente.devolver(cliente)  # type: ignore[arg-type]
+            raise
+        intento_proveedor = (respuesta.fuente == "llm" and not respuesta.desde_cache) or (
+            respuesta.motivo_plantilla == "error_proveedor"
+        )
+        if reservado and not intento_proveedor:
+            self._chat_por_cliente.devolver(cliente)  # type: ignore[arg-type]
+        return respuesta
+
+    def _responder_sala(self, sesion: Any, pregunta: c.PreguntaSala) -> c.RespuestaSala:
         base = self.obtener_corrida(pregunta.run_id)
         with sesion.candado:
             corrida = sesion.corridas.get(base.run_id, base)
@@ -606,8 +659,6 @@ class GestorSimulacionAPI:
         respuesta = self.asistente.responder(
             corrida, pregunta, t_contexto=t_contexto, ciclo=humanas if pendiente is not None else None
         )
-        if cliente and respuesta.fuente == "llm" and not respuesta.desde_cache:
-            self._chat_por_cliente.registrar(cliente)
         if pendiente is not None:
             # rc.3 (AI-06): la sesión ve el ciclo pendiente desde esta respuesta
             with sesion.candado:
@@ -673,8 +724,28 @@ def _diagnosticar_cabeceras_ip(request: Request, par: str | None) -> None:
     )
 
 
+def identidad_limites(ip: str) -> str:
+    """CL-05: identidad de un cliente para los límites: IPv4 tal cual; IPv6 agrupada por su prefijo /64.
+
+    Un hogar o un servidor con IPv6 suele recibir un /64 completo, así que contar cada dirección por
+    separado permitía rotar direcciones y saltarse la cubeta, el tope de sesiones por cliente y el tope
+    diario del chat. Las direcciones IPv4 mapeadas en IPv6 (::ffff:a.b.c.d) cuentan como su IPv4.
+    """
+    try:
+        direccion = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if isinstance(direccion, ipaddress.IPv6Address):
+        if direccion.ipv4_mapped is not None:
+            return str(direccion.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{direccion}/64", strict=False))
+    return str(direccion)
+
+
 def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
-    """IP del cliente para los límites de uso y las sesiones (DL-04; auditado en rc.3, AS-01).
+    """Identidad del cliente (su IP, IPv6 agrupada por /64, CL-05) para los límites de uso y las sesiones.
+
+    Se obtiene la IP del cliente para los límites de uso y las sesiones (DL-04; auditado en rc.3, AS-01).
 
     - Por defecto (`DESVIOLAB_CONFIAR_PROXY` distinto de 1): la dirección del par de la conexión. Las
       cabeceras se ignoran, así que un cliente no puede suplantar a otro.
@@ -690,6 +761,10 @@ def cliente_de_solicitud(request: Request, confiar_proxy: bool) -> str:
     - Un valor que no es una IP, o una cadena más corta que los saltos declarados, no se usa como
       identidad: cuenta el par (el proxy), que es la opción conservadora (comparten cubeta).
     """
+    return identidad_limites(_ip_de_solicitud(request, confiar_proxy))
+
+
+def _ip_de_solicitud(request: Request, confiar_proxy: bool) -> str:
     par = request.client.host if request.client else None
     respaldo = (par or "desconocido")[:64]
     if os.environ.get("DESVIOLAB_DIAGNOSTICO_XFF", "") == "1":
@@ -815,7 +890,14 @@ def create_app(
                 return JSONResponse(
                     {"error": str(exc)}, 429, headers={**cabeceras, "Retry-After": str(exc.reintentar_s)}
                 )
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as exc:  # noqa: BLE001
+            # CL-06: el manejador de Exception de Starlette corre fuera de CORSMiddleware, así que su 500 llegaba
+            # al navegador sin Access-Control-Allow-Origin; la web (otro dominio) no podía leerlo y lo trataba
+            # como «sin API» (lo que T-17 quería evitar). Aquí el 500 se forma dentro de la capa CORS.
+            _log.exception("Error interno no controlado en la API: %s", exc)
+            return JSONResponse({"error": "Error interno del simulador"}, 500, headers=cabeceras)
         for clave, valor in cabeceras.items():
             response.headers[clave] = valor
         return response

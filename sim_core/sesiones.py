@@ -269,6 +269,33 @@ class ContadorChatClienteDia:
                     300,
                 )
 
+    def reservar(self, cliente: str, maximo: int) -> None:
+        """CL-02: comprueba y cuenta en un solo paso bajo el candado (verificar + registrar no era atómico).
+
+        Una ráfaga de preguntas en paralelo pasaba toda la comprobación antes de que se contara la primera.
+        """
+        hoy = datetime.now(UTC).date().isoformat()
+        clave = (hoy, cliente)
+        with self._candado:
+            usadas = self._conteos.get(clave, 0)
+            if usadas >= maximo:
+                raise LimiteExcedido(
+                    "Alcanzaste el límite diario de consultas al asistente desde este cliente",
+                    300,
+                )
+            self._conteos[clave] = usadas + 1
+            self._conteos.move_to_end(clave)
+            while len(self._conteos) > self._max_clientes:
+                self._conteos.popitem(last=False)
+
+    def devolver(self, cliente: str) -> None:
+        """CL-02: devuelve una reserva que no llegó al proveedor (caché, plantilla o error antes de llamar)."""
+        hoy = datetime.now(UTC).date().isoformat()
+        clave = (hoy, cliente)
+        with self._candado:
+            if self._conteos.get(clave, 0) > 0:
+                self._conteos[clave] -= 1
+
     def registrar(self, cliente: str) -> None:
         hoy = datetime.now(UTC).date().isoformat()
         clave = (hoy, cliente)
