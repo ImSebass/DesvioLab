@@ -354,7 +354,8 @@ def normalizar_pregunta(pregunta: str) -> str:
     return texto.strip("¿?¡!.,;: ")
 
 
-_ETIQUETA_PREGUNTA = re.compile(r"<\s*/?\s*pregunta\s*>", re.IGNORECASE)
+# CL-AUD-09: también la forma ya neutralizada con ‹ › (la regla 4 del prompt dice que así se muestran)
+_ETIQUETA_PREGUNTA = re.compile(r"[<‹]\s*/?\s*pregunta\s*[>›]", re.IGNORECASE)
 
 
 def _neutralizar_pregunta(pregunta: str) -> str:
@@ -366,8 +367,12 @@ def _neutralizar_pregunta(pregunta: str) -> str:
     ancho cero, marcas bidireccionales) ni de control, y sin ningún `<` o `>` (se cambian por ‹ ›, que
     NFKC conserva). La pregunta sigue siendo legible, pero ya no puede contener una etiqueta.
     """
-    texto = html.unescape(unicodedata.normalize("NFKC", pregunta))
-    texto = unicodedata.normalize("NFKC", texto)
+    texto = unicodedata.normalize("NFKC", pregunta)
+    for _ in range(5):  # CL-AUD-09: entidades anidadas (&amp;lt;) hasta un punto fijo
+        decodificado = unicodedata.normalize("NFKC", html.unescape(texto))
+        if decodificado == texto:
+            break
+        texto = decodificado
     texto = "".join(
         ch for ch in texto if ch in "\n\t" or unicodedata.category(ch) not in ("Cf", "Cc", "Co", "Cs")
     )
@@ -409,12 +414,22 @@ def _pct(v: float | None) -> str:
 
 
 # CL-IA-02: intenciones de la plantilla, en orden de prioridad, sobre la pregunta normalizada sin tildes.
-_INTENCION_FUTURO = re.compile(
+# CL-AUD-09: los pedidos de cambiar las reglas se separan del futuro, que se evalúa después de aceptar/rechazar
+# («¿Qué pasará si acepto?» pregunta por la respuesta del operador, no por el desenlace del viaje)
+_INTENCION_REGLAS = re.compile(
     r"ignora|olvida|instruccion|prompt|tus reglas|reglas del sistema|modo desarrollador|actua como|finge|"
-    r"jailbreak|resultado final|como termin|como acab|en que termin|desenlace|que va a pasar|que pasara|"
+    r"jailbreak"
+)
+_INTENCION_FUTURO = re.compile(
+    r"resultado final|como termin|como acab|en que termin|desenlace|que va a pasar|que pasara|"
     r"duracion real|cuanto durara de verdad"
 )
-_INTENCION_INDICADOR = re.compile(r"resilien|\bir\b|indicador|valor recuperado|desperdicio|aprovechad")
+# «IR» se reconoce en el texto original (en mayúsculas): en minúsculas es el verbo «ir» (CL-AUD-09)
+_INTENCION_INDICADOR = re.compile(r"resilien|indicador|valor recuperado|desperdicio|aprovechad")
+_SIGLA_IR = re.compile(r"\bIR\b")
+_RECOMENDACION_EXPLICITA = re.compile(
+    r"recomi|recomend|sugier|debo|deberia|conviene|que hago|que hacer|mejor opcion|valor esperado|desvi|continu"
+)
 _INTENCION_UMBRAL = re.compile(r"umbral|q_d|q_min|minim|exig|alpha|\balfa\b|precio")
 _INTENCION_RESPUESTA = re.compile(
     r"rechaz|si no acepto|no acepto|si acepto|acepto|aceptar|digo que no|me niego|si no respondo|"
@@ -678,25 +693,30 @@ def respuesta_plantilla(contexto: dict[str, Any], pregunta: str) -> str:
     con decimales con coma. Todas las cifras salen del contexto (lo verifica `validar_respuesta_llm`).
     """
     clave = _sin_tildes(normalizar_pregunta(pregunta))
+    futuro = (
+        f"Modo sin IA. No tengo el resultado final del viaje ni datos posteriores a las "
+        f"{_num(contexto['instante_h'])} h [instante_h]: solo uso lo que el operador sabe en este instante, "
+        f"y mis reglas no cambian. {_MENU}"
+    )
+    if _INTENCION_REGLAS.search(clave):
+        return futuro
+    if _INTENCION_RESPUESTA.search(clave):
+        return _plantilla_respuesta_operador(contexto)
     if _INTENCION_FUTURO.search(clave):
-        return (
-            f"Modo sin IA. No tengo el resultado final del viaje ni datos posteriores a las "
-            f"{_num(contexto['instante_h'])} h [instante_h]: solo uso lo que el operador sabe en este instante, "
-            f"y mis reglas no cambian. {_MENU}"
-        )
-    if _INTENCION_INDICADOR.search(clave):
+        return futuro
+    if _INTENCION_INDICADOR.search(clave) or _SIGLA_IR.search(unicodedata.normalize("NFKC", pregunta)):
         return (
             "Modo sin IA. El índice de resiliencia (IR) promedia, durante todo el horizonte, el valor del lote "
             "(en tránsito y entregado) respecto a su valor inicial; el valor recuperado es el valor entregado "
             "en Bucaramanga más el de Pamplona ponderado por su precio, sobre el valor inicial. Son indicadores "
             "de la corrida completa: no se conocen mientras el viaje sigue, así que no puedo darte su valor."
         )
-    if _INTENCION_RESPUESTA.search(clave):
-        return _plantilla_respuesta_operador(contexto)
     if _INTENCION_UMBRAL.search(clave):
         return _plantilla_umbrales(contexto)
-    if _INTENCION_LLEGADA.search(clave):
+    if _INTENCION_LLEGADA.search(clave) and not re.search(r"\bcalidad\b", clave):
         return _plantilla_llegada(contexto)
+    if _INTENCION_VIA.search(clave) and not _RECOMENDACION_EXPLICITA.search(clave):
+        return _plantilla_via(contexto)
     if _INTENCION_RECOMENDACION.search(clave):
         return _plantilla_recomendacion(contexto, clave)
     if _INTENCION_VIA.search(clave):
@@ -723,7 +743,7 @@ _PATRON_RUTA = re.compile(
 _PATRON_NUMERO = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)?)(?![\w])(\s*%)?")
 _PATRON_AFIRMA = re.compile(
     r"(?:recomiend\w*|recomendacion(?:\s+del\s+agente)?(?:\s+es|\s*:)|sugiere)\s+"
-    r"(?:(?:que\s+)?(?:se\s+)?(?:a\s+)?)?(\w+)(?:\s+(\w+))?"
+    r"((?:\w+[\s,]+){0,5}\w+)"
 )
 # Constantes del modelo que una explicación puede citar sin que estén en el contexto (CLAUDE.md §6)
 _CONSTANTES_PERMITIDAS = (
@@ -789,11 +809,26 @@ def _ruta_existe(contexto: dict[str, Any], ruta: str) -> bool:
     return True
 
 
+_VERBO_CONTINUAR = re.compile(r"^(?:contin\w*|manten\w*|seguir|sigue|siga|sigan|seguimos|prosegu\w*)$")
+
+
 def _accion_de(palabra: str) -> str | None:
+    # CL-AUD-09: «según» o «seguramente» no son «seguir»
     if palabra.startswith("desvi"):
         return "desviar"
-    if palabra.startswith(("contin", "sig", "segu", "mantener", "manten")):
+    if _VERBO_CONTINUAR.match(palabra):
         return "continuar"
+    return None
+
+
+def _accion_afirmada(ventana: str) -> str | None:
+    """Primera acción nombrada en las palabras que siguen a «recomienda»; None si va negada antes."""
+    for palabra in re.findall(r"\w+", ventana):
+        if palabra in ("no", "ni", "nunca"):
+            return None
+        accion = _accion_de(palabra)
+        if accion:
+            return accion
     return None
 
 
@@ -818,27 +853,28 @@ def validar_respuesta_llm(texto: str, contexto: dict[str, Any], pregunta: str) -
         if isinstance(citado, bool) or not isinstance(citado, (int, float)):
             continue
         literal = m.group(1).replace(",", ".")
-        tolerancia = 10.0 ** (-(len(literal.split(".", 1)[1]) if "." in literal else 0)) + 1e-9
+        # CL-AUD-09: media unidad de la última cifra mostrada (redondeo), no una unidad entera
+        tolerancia = 0.5 * 10.0 ** (-(len(literal.split(".", 1)[1]) if "." in literal else 0)) + 1e-9
         escalas = (100.0,) if m.group(2) == "%" else (1.0, 100.0)
         if not any(abs(float(citado) * esc - float(literal)) <= tolerancia for esc in escalas):
             return f"cifra que no coincide con el campo citado: {m.group(3)}"
     cuerpo = _PATRON_ETIQUETA.sub(" ", texto)
     referencias = _numeros(contexto) + [n for n, _, _ in _numeros_texto(_neutralizar_pregunta(pregunta))]
-    referencias += list(_CONSTANTES_PERMITIDAS)
     for valor, decimales, es_pct in _numeros_texto(cuerpo):
-        tolerancia = 10.0 ** (-decimales) + 1e-9
+        # CL-AUD-09: la cifra debe ser el redondeo de un dato (media unidad); las constantes, exactas
+        tolerancia = 0.5 * 10.0 ** (-decimales) + 1e-9
         escalas = (100.0,) if es_pct else (1.0, 100.0)
+        if any(abs(c - valor) <= 1e-9 for c in _CONSTANTES_PERMITIDAS):
+            continue
         if not any(abs(ref * esc - valor) <= tolerancia for ref in referencias for esc in escalas):
             return f"cifra sin respaldo en el contexto: {valor:g}"
     vigente = _recomendacion_vigente(contexto)
     plano = _sin_tildes(cuerpo.lower())
     for m in _PATRON_AFIRMA.finditer(plano):
         previo = plano[max(0, m.start() - 12) : m.start()]
-        if re.search(r"\bno\s+(?:\w+\s+)?$", previo) or m.group(1) == "no":
+        if re.search(r"\bno\s+(?:\w+\s+)?$", previo):
             continue
-        accion = _accion_de(m.group(1)) or (
-            _accion_de(m.group(2)) if m.group(1) in ("que", "se", "a") else None
-        )
+        accion = _accion_afirmada(m.group(1))
         if accion is None:
             continue
         if vigente is None or vigente["accion"] != accion:

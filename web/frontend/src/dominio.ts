@@ -55,7 +55,7 @@ export function vidaRemanente(q: number, k_h: number, umbral = Q_MIN_E) {
 export const textoVida = (h: number) => Number.isFinite(h) ? h >= 48 ? `${formatear(h / 24, 1)} d` : horas(Math.round(h * 10) / 10) : 'sin límite';
 export const kmActual = (p: PuntoSerie) => p.delta ? p.x_km + (p.x_km < L_P_KM ? p.y_km : -p.y_km) : p.x_km;
 // Instante en que el camión llega a su destino (Pamplona o Bucaramanga); sin llegada, el horizonte tf_h.
-// La reproducción del seguimiento termina aquí: después el lote ya no se mueve (CL-15).
+// La reproducción del seguimiento termina aquí: después el lote ya no se mueve (CL-AUD-04).
 export function finRecorrido(c: ResultadoCorrida): number {
   const llegada = c.eventos.find(e => e.tipo === 'llegada_pamplona' || e.tipo === 'llegada_bucaramanga');
   return llegada ? Math.min(llegada.t_h, c.config.tf_h) : c.config.tf_h;
@@ -104,5 +104,13 @@ export const detalleEscenario = Object.fromEntries(
  * convierte solo al mostrar; el dato exportado y la huella de regresión no cambian.
  */
 export function decimalesEs(texto: string): string {
-  return texto.replace(/(\d)\.(\d)/g, '$1,$2');
+  return texto.replace(/(?<![\d.])(\d+)\.(\d+)(?![.\d])/g, '$1,$2');
+}
+
+/**
+ * CL-AUD-09: al pulsar reproducir, vuelve a 0 si la reproducción se detuvo en la llegada o ya llegó al horizonte.
+ * Si el usuario arrastró el cursor más allá de la llegada, sigue desde ahí hasta el horizonte.
+ */
+export function reiniciaReproduccion(t: number, fin: number, horizonte: number): boolean {
+  return t >= horizonte || Math.abs(t - fin) < 1e-6;
 }

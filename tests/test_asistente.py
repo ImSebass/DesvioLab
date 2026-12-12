@@ -54,8 +54,9 @@ def corrida_d3() -> ResultadoCorrida:
 
 
 class ClienteFalso:
+    # CL-AUD-09: sin cifra, porque el validador exige el redondeo exacto y la calidad cambia con el instante
     def __init__(
-        self, texto: str = "La calidad actual es 0,80 [estado_actual.q]. La decisión es suya."
+        self, texto: str = "La calidad actual está en el campo [estado_actual.q]. La decisión es suya."
     ) -> None:
         self.texto = texto
         self.llamadas: list[tuple[list[dict[str, str]], str, float, int]] = []

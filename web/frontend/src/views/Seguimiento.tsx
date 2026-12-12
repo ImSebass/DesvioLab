@@ -5,7 +5,7 @@ import { MapaCorredor } from '../components/MapaCorredor';
 import { Enlace, type Navegar } from '../components/Shell';
 import { TablaCorridas } from '../components/TablaCorridas';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Estado, Icono, Kpi, Tarjeta, Vacio, useDatos } from '../components/ui';
-import { decimalesEs, destinoAccion, estadoEn, finRecorrido, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
+import { decimalesEs, destinoAccion, reiniciaReproduccion, estadoEn, finRecorrido, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type MensajeTelemetria, type PuntoSerie, type ResultadoCorrida } from '../types/contracts';
 
 const pestañas = ['General', 'Telemetría', 'Agente IA', 'Decisiones'] as const;
@@ -37,7 +37,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
   useEffect(() => {
     if (!activo) return;
     let previo = performance.now(), tiempo = punto.t_h;
-    // Termina al llegar al destino; si se arrastró el cursor más allá, sigue hasta el horizonte (CL-15).
+    // Termina al llegar al destino; si se arrastró el cursor más allá, sigue hasta el horizonte (CL-AUD-04).
     const limite = tiempo < fin ? fin : horizonte;
     const reloj = window.setInterval(() => {
       const ahora = performance.now();
@@ -98,7 +98,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
           <MapaCorredor corrida={corrida} punto={punto} seguimiento />
           <div className="reproductor">
             <BotonIcono className="reproductor-play" icono={activo ? 'pausa' : 'play'} etiqueta={activo ? 'Pausar reproducción' : 'Reproducir corrida'}
-              onClick={() => { if (!activo && punto.t_h >= fin) cambiarTiempo(0); setActivo(!activo); }} />
+              onClick={() => { if (!activo && reiniciaReproduccion(punto.t_h, fin, horizonte)) cambiarTiempo(0); setActivo(!activo); }} />
             <div className="reproductor-tiempo"><label htmlFor="tiempo-ruta"><span>Tiempo simulado</span><TextoHora t={punto.t_h} /></label>
               <input id="tiempo-ruta" type="range" min={0} max={horizonte} step={Math.min(.05, horizonte / 100)} value={punto.t_h}
                 onChange={e => saltar(e.target.valueAsNumber)} aria-valuetext={horas(punto.t_h)} />

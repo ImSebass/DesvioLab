@@ -30,7 +30,7 @@ export function separarCitas(texto: string): { texto: string; citas: string[] } 
 }
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
 // T-47: 'ia' = respuesta del asistente con LLM; 'plantilla' = respuesta predefinida (modo sin IA)
-type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[]; modo?: 'ia' | 'plantilla'; modelo?: string | null; cache?: boolean };
+type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[]; modo?: 'ia' | 'plantilla'; modelo?: string | null; cache?: boolean; motivo?: string | null };
 type Sesion = {
   id: number; lote: string; contexto: string; mensajes: Mensaje[]; iniciada?: number;
 };
@@ -195,7 +195,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         respuesta += '\n\n(La sesión expiró en el servidor y se renovó; el lote se reinició desde el ciclo 0.)';
       }
       actualizar(id, s => ({ ...s, lote: lote.run_id,
-        mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria, modo, modelo: ia?.modelo, cache: ia?.desde_cache }],
+        mensajes: [...s.mensajes, { usuario: pregunta, respuesta, telemetria, modo, modelo: ia?.modelo, cache: ia?.desde_cache, motivo: ia?.motivo_plantilla }],
         // rc.3: el servidor mide el retardo desde que entrega el ciclo a SU sesión; con una sesión nueva
         // (p. ej., tras reiniciarse el servidor) el reloj de respuesta vuelve a empezar aquí.
         iniciada: nuevaCorrida || (sesionRenovada && recomendacion) ? (recomendacion ? inicio : undefined)
@@ -278,7 +278,9 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
             <summary>Telemetría · {m.telemetria.length} mensajes</summary><pre>{JSON.stringify(m.telemetria, null, 2)}</pre>
           </details>}</div>
           <div className="mensaje-agente"><span className="cuadro-icono"><Icono nombre="ia" tamano={16} /></span>
-            <div><b>Asistente DesvíoLab</b>{m.modo === 'plantilla' ? <span className="chip modo-asistente" title="El asistente con IA no está disponible; esta respuesta es una plantilla calculada con los datos del lote.">Modo sin IA: respuestas predefinidas</span>
+            <div><b>Asistente DesvíoLab</b>{m.modo === 'plantilla' ? (m.motivo === 'respuesta_no_verificada'
+                ? <span className="chip modo-asistente" title="La respuesta de la IA citaba datos que no se pudieron verificar con el lote; se muestra en su lugar una plantilla calculada con los datos del lote.">Respuesta verificada sin IA</span>
+                : <span className="chip modo-asistente" title="El asistente con IA no está disponible; esta respuesta es una plantilla calculada con los datos del lote.">Modo sin IA: respuestas predefinidas</span>)
               : m.modo === 'ia' && <span className="chip modo-asistente" title="Respuesta generada por un modelo de lenguaje con los datos del lote en el instante de la decisión. La decisión es suya.">IA{m.modelo ? ` · ${m.modelo}` : ''}{m.cache ? ' · caché' : ''}</span>}
               {(() => { const { texto, citas } = separarCitas(m.respuesta); return <>
                 {parrafos(texto).map((p, j) => <p key={j}>{p}</p>)}

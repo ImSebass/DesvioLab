@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { L_KM, L_P_KM, MODO_RECHAZO, decimalesEs, finRecorrido, kmActual, textoRechazo } from './dominio';
+import { L_KM, L_P_KM, MODO_RECHAZO, decimalesEs, reiniciaReproduccion, finRecorrido, kmActual, textoRechazo } from './dominio';
 import type { PuntoSerie, ResultadoCorrida } from './types/contracts';
 
 const punto = (x_km: number, y_km: number, delta: 0 | 1) => ({ x_km, y_km, delta }) as PuntoSerie;
@@ -86,5 +86,22 @@ describe('decimalesEs (CL-AUD-07)', () => {
   });
   it('no toca puntos que no separan decimales', () => {
     expect(decimalesEs('Fin del tramo. Ver E2R.')).toBe('Fin del tramo. Ver E2R.');
+  });
+});
+
+describe('reiniciaReproduccion (CL-AUD-09)', () => {
+  it('vuelve a 0 si se detuvo en la llegada o en el horizonte', () => {
+    expect(reiniciaReproduccion(34.642, 34.642, 72)).toBe(true);
+    expect(reiniciaReproduccion(72, 34.642, 72)).toBe(true);
+  });
+  it('sigue desde el cursor antes de la llegada o si se arrastró más allá', () => {
+    expect(reiniciaReproduccion(10, 34.642, 72)).toBe(false);
+    expect(reiniciaReproduccion(50, 34.642, 72)).toBe(false);
+  });
+});
+
+describe('decimalesEs con números de versión (CL-AUD-09)', () => {
+  it('no convierte versiones con dos puntos', () => {
+    expect(decimalesEs('API 1.8.0 y 2.5 h')).toBe('API 1.8.0 y 2,5 h');
   });
 });

@@ -628,19 +628,20 @@ class GestorSimulacionAPI:
         # CL-02: el tope diario por cliente se reserva de forma atómica antes de responder y se devuelve solo si
         # no hubo intento al proveedor. Los errores del proveedor también cuentan, como en el cupo global (RC3-06).
         reservado = bool(cliente) and self.asistente._permitido()
+        dia_reserva: str | None = None
         if reservado:
-            self._chat_por_cliente.reservar(cliente, max_chat_cliente_dia())  # type: ignore[arg-type]
+            dia_reserva = self._chat_por_cliente.reservar(cliente, max_chat_cliente_dia())  # type: ignore[arg-type]
         try:
             respuesta = self._responder_sala(sesion, pregunta)
         except BaseException:
             if reservado:
-                self._chat_por_cliente.devolver(cliente)  # type: ignore[arg-type]
+                self._chat_por_cliente.devolver(cliente, dia_reserva)  # type: ignore[arg-type]
             raise
         intento_proveedor = (respuesta.fuente == "llm" and not respuesta.desde_cache) or (
             respuesta.motivo_plantilla in ("error_proveedor", "respuesta_no_verificada")
         )
         if reservado and not intento_proveedor:
-            self._chat_por_cliente.devolver(cliente)  # type: ignore[arg-type]
+            self._chat_por_cliente.devolver(cliente, dia_reserva)  # type: ignore[arg-type]
         return respuesta
 
     def _responder_sala(self, sesion: Any, pregunta: c.PreguntaSala) -> c.RespuestaSala:

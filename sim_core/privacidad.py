@@ -47,7 +47,9 @@ _PATRONES = (
         r"(?i)(\"(?:api[_-]?key|apikey|token|access_token|secret|password|passwd|clave|contrase[ñn]a)\"\s*:\s*\")"
         r"[^\"]+"
     ),
-    re.compile(r"(?i)(\b(?:password|passwd|pwd|secret|clave|contrase[ñn]a)\s*[=:]\s*)[^\s,;\"'&]+"),
+    re.compile(r"(?i)(\b(?:password|passwd|pwd|secret|contrase[ñn]a)\s*[=:]\s*)[^\s,;\"'&]+"),
+    # CL-AUD-09: «clave» solo con «=»: «Punto clave: …» es castellano corriente, no un secreto
+    re.compile(r"(?i)(\bclave\s*=\s*)[^\s,;\"'&]+"),
     re.compile(r"(?i)((?:\b(?:c[ée]dula|cc|documento|nit)\b|\bc\.\s?c\.)[^\d\n]{0,15})\d[\d.\s-]{5,14}\d"),
     # Celular colombiano de 10 dígitos sin separadores ni prefijo (3XX XXX XXXX)
     re.compile(r"(?<![\d.,])3\d{2}[\s.-]?\d{3}[\s.-]?\d{4}(?![\d.,]\d)"),
