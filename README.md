@@ -1,5 +1,7 @@
 # DesvíoLab
 
+> English summary: [`README.en.md`](README.en.md).
+
 Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0. Semillero GIDAC · Grupo A&C.
 
 Corredor Cúcuta → Pamplona → Bucaramanga (200 km). Un camión refrigerado lleva un lote perecedero (fresa, lechuga, carne de res o pollo). Durante el viaje puede ocurrir una disrupción vial o una falla de frío (D0–D4). El simulador compara cuatro estrategias de decisión:
@@ -135,9 +137,9 @@ Cada intercambio queda en `logs/sala/conversaciones.jsonl` (no versionado). Por 
 
 El sitio y la API se publican gratis, cada uno por su lado:
 
-- **Sitio:** https://imsebass.github.io/DesvioLab/ · **API:** https://desviolab-api.onrender.com/api/salud (documentación interactiva en `/docs`) · **Código:** repositorio privado `ImSebass/DesvioLab`.
+- **Sitio:** https://imsebass.github.io/DesvioLab/ · **API:** https://desviolab-api.onrender.com/api/salud (documentación interactiva en `/docs`) · **Código:** repositorio público `ImSebass/DesvioLab`.
 
-- **Web: GitHub Pages.** El repositorio es privado; Pages publica desde él gracias a GitHub Pro (Student Developer Pack). `.github/workflows/pages.yml` compila `web/frontend` en cada push a `main` con la subruta del repositorio (`--base=/DesvioLab/`) y copia `index.html` como `404.html` para que funcionen los enlaces directos (`/seguimiento/…`, `/sala`). Usa los datos ya exportados en `web/public/data/` (no los regenera).
+- **Web: GitHub Pages.** El repositorio es público y Pages publica desde él. `.github/workflows/pages.yml` compila `web/frontend` en cada push a `main` con la subruta del repositorio (`--base=/DesvioLab/`) y copia `index.html` como `404.html` para que funcionen los enlaces directos (`/seguimiento/…`, `/sala`). Usa los datos ya exportados en `web/public/data/` (no los regenera).
 - **API: Render, plan gratuito** (`render.yaml`, «New → Blueprint» en el panel de Render). Se duerme tras 15 min sin uso y tarda hasta un minuto en despertar; mientras tanto la web muestra los datos exportados y reintenta sola. `DESVIOLAB_CORS_ORIGENES` admite el origen de GitHub Pages y `DESVIOLAB_MAX_CORRIDAS` = 200 ajusta la memoria a 512 MB.
 - **URL de la API en la web:** variable del repositorio `DESVIOLAB_API_URL` (Settings → Secrets and variables → Actions → Variables); sin ella, `https://desviolab-api.onrender.com`. En la web, `VITE_API_URL` (`web/frontend/src/rutas.ts`).
 - **Agente de decisión sin LLM:** `usar_llm` sigue bloqueado en el servidor publicado. La API no tiene autenticación: cualquiera puede lanzar simulaciones, con los límites de entrada de T-07. Ver el aviso de [`web/README.md`](web/README.md).
