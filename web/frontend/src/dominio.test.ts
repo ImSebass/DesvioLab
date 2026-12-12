@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { L_KM, L_P_KM, MODO_RECHAZO, kmActual, textoRechazo } from './dominio';
-import type { PuntoSerie } from './types/contracts';
+import { L_KM, L_P_KM, MODO_RECHAZO, decimalesEs, reiniciaReproduccion, finRecorrido, kmActual, textoRechazo } from './dominio';
+import type { PuntoSerie, ResultadoCorrida } from './types/contracts';
 
 const punto = (x_km: number, y_km: number, delta: 0 | 1) => ({ x_km, y_km, delta }) as PuntoSerie;
 
@@ -63,5 +63,45 @@ describe('catálogo generado (H-22)', () => {
     const { CONTRATO_CATALOGO } = await import('./catalogo.generado');
     const { CONTRACT_VERSION } = await import('./types/contracts');
     expect(CONTRATO_CATALOGO).toBe(CONTRACT_VERSION);
+  });
+});
+
+describe('finRecorrido (CL-15: el seguimiento termina al llegar)', () => {
+  const corrida = (eventos: { tipo: string; t_h: number }[]) => ({ config: { tf_h: 72 }, eventos } as unknown as ResultadoCorrida);
+  it('termina en la llegada a Bucaramanga, no en el horizonte', () => {
+    expect(finRecorrido(corrida([{ tipo: 'despacho', t_h: 0 }, { tipo: 'llegada_bucaramanga', t_h: 34.64 }, { tipo: 'fin_simulacion', t_h: 72 }]))).toBe(34.64);
+  });
+  it('termina en la llegada a Pamplona si el lote se desvió', () => {
+    expect(finRecorrido(corrida([{ tipo: 'decision', t_h: 2 }, { tipo: 'llegada_pamplona', t_h: 5.5 }]))).toBe(5.5);
+  });
+  it('sin llegada dentro del horizonte, termina en tf_h', () => {
+    expect(finRecorrido(corrida([{ tipo: 'despacho', t_h: 0 }, { tipo: 'fin_simulacion', t_h: 72 }]))).toBe(72);
+  });
+});
+
+describe('decimalesEs (CL-AUD-07)', () => {
+  it('convierte el punto decimal de los textos del motor en coma', () => {
+    expect(decimalesEs('Bloqueo vial total (derrumbe) (duración 28.99 h)')).toBe('Bloqueo vial total (derrumbe) (duración 28,99 h)');
+    expect(decimalesEs('Q_est=0.000 < Q_d=0.75; α=0.70')).toBe('Q_est=0,000 < Q_d=0,75; α=0,70');
+  });
+  it('no toca puntos que no separan decimales', () => {
+    expect(decimalesEs('Fin del tramo. Ver E2R.')).toBe('Fin del tramo. Ver E2R.');
+  });
+});
+
+describe('reiniciaReproduccion (CL-AUD-09)', () => {
+  it('vuelve a 0 si se detuvo en la llegada o en el horizonte', () => {
+    expect(reiniciaReproduccion(34.642, 34.642, 72)).toBe(true);
+    expect(reiniciaReproduccion(72, 34.642, 72)).toBe(true);
+  });
+  it('sigue desde el cursor antes de la llegada o si se arrastró más allá', () => {
+    expect(reiniciaReproduccion(10, 34.642, 72)).toBe(false);
+    expect(reiniciaReproduccion(50, 34.642, 72)).toBe(false);
+  });
+});
+
+describe('decimalesEs con números de versión (CL-AUD-09)', () => {
+  it('no convierte versiones con dos puntos', () => {
+    expect(decimalesEs('API 1.8.0 y 2.5 h')).toBe('API 1.8.0 y 2,5 h');
   });
 });

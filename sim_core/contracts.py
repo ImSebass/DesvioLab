@@ -419,7 +419,8 @@ class RespuestaSala:
     modelo: str | None
     desde_cache: bool
     preguntas_restantes: int
-    # chat_deshabilitado | sin_clave | url_invalida | limite_sesion | error_proveedor | None
+    # chat_deshabilitado | sin_clave | url_invalida | limite_sesion | error_proveedor
+    # | respuesta_no_verificada (CL-IA-05: el LLM respondió, pero la validación la rechazó) | None
     motivo_plantilla: str | None = None
     version: str = CONTRACT_VERSION
 

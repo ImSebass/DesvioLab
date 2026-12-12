@@ -539,7 +539,9 @@ class _Integracion:
             latches.a_e == 0
             and latches.a_d == 0
             and latches.phi == 0
-            and estado[IDX_Q] > q_min_d + 1e-12
+            # CL-03: un lote que parte justo en Q_min,D (Q0 = 0,50 en pollo) cae por debajo en t = 0⁺; con «>»
+            # se rechazaba un paso tarde y el instante dependía de dt (§3.2 «en cualquier momento», §3.8)
+            and estado[IDX_Q] >= q_min_d
             and estado_prop[IDX_Q] <= q_min_d
         ):
             candidatos.append(("rechazo_q", lambda _t, y: q_min_d - y[IDX_Q]))

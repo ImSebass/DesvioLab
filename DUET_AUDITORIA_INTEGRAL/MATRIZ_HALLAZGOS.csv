@@ -1,0 +1,39 @@
+id,area,gravedad,archivo,hallazgo,estado,prueba
+CL-01,backend,alta,sim_core/api.py,Sin tope de pasos ni presupuesto de puntos en la cache (memoria en Render Free),corregido,tests/test_auditoria_claude.py
+CL-02,backend,media,sim_core/sesiones.py;sim_core/api.py,Cupo diario por cliente no atomico,corregido,tests/test_auditoria_claude.py
+CL-03,matematica,media,sim_core/integrator.py,q0 igual a Q_min_D no se detectaba como rechazo,corregido,tests/test_auditoria_claude.py
+CL-04,matematica,media,sim_core/simulate.py,dt_h mayor que 1 h inestable,corregido,tests/test_auditoria_claude.py
+CL-05,seguridad,media-baja,sim_core/api.py,IPv6 del mismo /64 eludia limites,corregido,tests/test_ip_cliente.py
+CL-06,backend,baja,sim_core/api.py,500 sin cabeceras CORS,corregido,tests/test_auditoria_claude.py
+CL-07,privacidad,baja,sim_core/privacidad.py,Huecos en la redaccion de secretos y datos personales,corregido,tests/test_auditoria_claude.py
+CL-08,infraestructura,baja,.github/workflows/pages.yml,Permisos amplios y construccion tras CI de fork,corregido,revision del flujo
+CL-09,frontend,alta,web/frontend/src/api/datos.ts,Corte a los 7 s mostraba Modo sin IA,corregido,web/frontend/src/api/datos.test.ts
+CL-10,frontend,media,web/frontend/src/api/datos.ts,Errores al crear sesion se tragaban,corregido,web/frontend/src/api/datos.test.ts
+CL-11,frontend,media,web/frontend/src/components/Shell.tsx,Dialogo perdia el foco,corregido,revision de codigo
+CL-12,frontend,media,web/frontend/src/views/Sala.tsx,Carrera de sesion al simular,corregido,revision de codigo
+CL-13,frontend,baja,web/frontend/src/views/Sala.tsx,Sin limite visible; IME; saltos de linea,corregido,revision de codigo
+CL-14,accesibilidad,baja,web/frontend/src/views/Sala.tsx,Cuenta regresiva anunciada cada segundo,corregido,revision de codigo
+CL-AUD-04,frontend,media,web/frontend/src/views/Seguimiento.tsx,Reproduccion seguia hasta 72 h tras la llegada,corregido,web/frontend/src/dominio.test.ts
+CL-IA-01,ia,media,sim_core/asistente.py,Contexto del ciclo pendiente perdia el estado con la alerta,corregido,tests/test_sala_ia_cl.py
+CL-IA-02,ia,media,sim_core/asistente.py,Plantilla devolvia el mismo resumen a casi todo,corregido,tests/test_sala_ia_cl.py
+CL-IA-04,seguridad,media,sim_core/asistente.py,Imitaciones del delimitador de la pregunta,corregido,tests/test_sala_ia_cl.py
+CL-IA-05,ia,alta,sim_core/asistente.py,Respuesta del LLM sin verificacion,corregido,tests/test_sala_ia_cl.py
+CL-AUD-05,backend,baja,sim_core/api.py,Respuesta rechazada devolvia el cupo,corregido,tests/test_auditoria_claude.py
+CL-AUD-06,frontend,baja,web/frontend/src/views/Sala.tsx,Citas del LLM en bruto en pantalla (produccion),corregido,web/frontend/src/views/Sala.test.ts
+CL-AUD-07,frontend,baja,web/frontend/src/dominio.ts,Punto decimal en textos del motor,corregido,web/frontend/src/dominio.test.ts
+CL-AUD-08,accesibilidad,baja,web/frontend/src/components/Graficas.tsx,aria-label en div sin rol,corregido,revision de codigo
+CL-AUD-09a,ia,media,sim_core/asistente.py,Validador con tolerancia de una unidad y constantes con holgura,corregido,tests/test_revision_independiente.py
+CL-AUD-09b,ia,media,sim_core/asistente.py,Plantillas mal enrutadas (ir/IR; futuro antes que aceptar),corregido,tests/test_revision_independiente.py
+CL-AUD-09c,ia,baja,sim_core/asistente.py,Segun leido como seguir,corregido,tests/test_revision_independiente.py
+CL-AUD-09d,privacidad,baja,sim_core/privacidad.py,clave: redactaba castellano corriente,corregido,tests/test_revision_independiente.py
+CL-AUD-09e,seguridad,baja,sim_core/asistente.py,Delimitador con entidades anidadas o comillas angulares,corregido,tests/test_revision_independiente.py
+CL-AUD-09f,frontend,baja,web/frontend/src/views/Seguimiento.tsx,Reinicio de la reproduccion tras arrastrar,corregido,web/frontend/src/dominio.test.ts
+CL-AUD-09g,frontend,baja,web/frontend/src/views/Sala.tsx,Respuesta no verificada mostrada como Modo sin IA,corregido,revision de codigo
+CL-AUD-09h,backend,baja,sim_core/sesiones.py,Cupo devuelto al dia equivocado tras medianoche UTC,corregido,tests/test_revision_independiente.py
+R-01,frontend,baja,web/frontend/src/views/Panel.tsx,Panel mezcla indicadores finales con estado en transito,pendiente,
+R-02,frontend,baja,web/frontend/src/views/Experimentos.tsx,Estadistica muestra D0 por defecto,pendiente,
+R-03,frontend,baja,web/frontend/src/components/MapaCorredor.tsx,Distintivo del mapa toca el zoom cerca de 390 px,pendiente,
+R-04,frontend,baja,web/frontend/src/components/ui.tsx,Info de KPI solo con title (sin efecto al tocar),pendiente,
+R-05,ia,media,sim_core/asistente.py,Validador heuristico no detecta parafrasis,pendiente,
+R-06,infraestructura,baja,.github/workflows,Acciones fijadas por etiqueta y no por SHA,pendiente,
+R-07,backend,baja,sim_core/api.py,422 exponen nombres internos,pendiente,

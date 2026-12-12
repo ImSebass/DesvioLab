@@ -23,7 +23,7 @@ export function TablaCorridas({ navegar, actual, revision, filtros = {}, busqued
   const porPagina = soloTodas ? 8 : 5;
   const maximo = Math.max(0, Math.ceil(resultados.length / porPagina) - 1);
   const visible = Math.min(pagina, maximo);
-  return <Tarjeta className="tabla-corridas" titulo="Corridas" accion={!soloTodas && <div className="segmentado filtro-estrategia" aria-label="Filtrar corridas por estrategia">
+  return <Tarjeta className="tabla-corridas" titulo="Corridas" accion={!soloTodas && <div className="segmentado filtro-estrategia" role="group" aria-label="Filtrar corridas por estrategia">
     <button aria-pressed={!estrategia} onClick={() => { setEstrategia(undefined); setPagina(0); }}>Todas</button>
     {ESTRATEGIAS.map(e => <button key={e} aria-pressed={estrategia === e} onClick={() => { setEstrategia(e); setPagina(0); }}>{e}</button>)}
   </div>}>

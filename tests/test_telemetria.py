@@ -41,9 +41,13 @@ def test_geojson_incompleto_falla(tmp_path: Path) -> None:
 
 
 def test_except_exception_solo_en_agent_llm() -> None:
-    """Criterio de T-10: la única captura amplia del núcleo es la documentada del agente LLM."""
+    """Criterio de T-10: las capturas amplias del núcleo son solo las documentadas.
+
+    agent_llm.py: el agente LLM cae al sustituto ante cualquier fallo. api.py (CL-06): el middleware de límites
+    convierte un error no controlado en el 500 con `{"error": …}` dentro de la capa CORS.
+    """
     raiz = Path(telemetry.__file__).resolve().parent
     con_captura = sorted(
         p.name for p in raiz.glob("*.py") if "except Exception" in p.read_text(encoding="utf-8")
     )
-    assert con_captura == ["agent_llm.py"]
+    assert con_captura == ["agent_llm.py", "api.py"]

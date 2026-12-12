@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { baseConfig } from '../dominio';
 import { CONTRACT_VERSION } from '../types/contracts';
-import { ErrorHttp, ausente, obtenerParametros, olvidarSesion, preguntarSala, registrarDecision, simular } from './datos';
+import { ESPERA_OPERACION_MS, ErrorHttp, TiempoAgotado, ausente, obtenerParametros, olvidarSesion, preguntarSala, registrarDecision, simular } from './datos';
 import { DatosInvalidos, validarCorrida, validarLista, validarRespuestaSala, validarSesion } from './validar';
 
 const exportado = [{ producto: 'fresa', origen: 'exportado' }];
@@ -212,5 +212,44 @@ describe('resiliencia 401 en simular() (AG-H005)', () => {
     expect(res.datos.run_id).toBe('fresa-D3-E3-r007');
     expect(espia.mock.calls.filter(([r]) => r === '/api/sesiones')).toHaveLength(2);
     expect(espia.mock.calls.filter(([r]) => r === '/api/simular')).toHaveLength(2);
+  });
+});
+
+describe('auditoría externa Claude (CL-09, CL-10)', () => {
+  const sesionOk = () => respuesta({ sesion_id: 'a'.repeat(43), expira_en_s: 3600, preguntas_por_sesion: 10, version: CONTRACT_VERSION },
+    200, { 'X-Contract-Version': CONTRACT_VERSION });
+
+  it('CL-09: la Sala espera al asistente lo que tarda el servidor, no 7 s', async () => {
+    olvidarSesion();
+    const esperas: number[] = [];
+    const original = AbortSignal.timeout.bind(AbortSignal);
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => { esperas.push(ms); return original(ms); });
+    vi.stubGlobal('fetch', vi.fn(async (ruta: string) => ruta === '/api/sesiones' ? sesionOk()
+      : respuesta({ error: 'x' }, 422, { 'X-Contract-Version': CONTRACT_VERSION })));
+    await expect(preguntarSala({ run_id: 'fresa-D3-E3-r007', t_h: 1, pregunta: 'hola' })).rejects.toThrow('x');
+    expect(esperas.at(-1)).toBe(ESPERA_OPERACION_MS);
+    expect(ESPERA_OPERACION_MS).toBeGreaterThanOrEqual(30_000);
+    vi.restoreAllMocks();
+  });
+
+  it('CL-09: un tiempo agotado del asistente es un error visible, no «Modo sin IA»', async () => {
+    olvidarSesion();
+    vi.stubGlobal('fetch', vi.fn(async (ruta: string) => {
+      if (ruta === '/api/sesiones') return sesionOk();
+      throw new DOMException('signal timed out', 'TimeoutError');
+    }));
+    const promesa = preguntarSala({ run_id: 'fresa-D3-E3-r007', t_h: 1, pregunta: 'hola' });
+    await expect(promesa).rejects.toBeInstanceOf(TiempoAgotado);
+    expect(ausente(new TiempoAgotado('x'))).toBe(false);
+  });
+
+  it('CL-10: un 429 al crear la sesión se muestra y no se simula sin sesión', async () => {
+    olvidarSesion();
+    const espia = vi.fn(async (ruta: string) => ruta === '/api/sesiones'
+      ? respuesta({ error: 'Demasiadas solicitudes; espera un momento' }, 429, { 'X-Contract-Version': CONTRACT_VERSION })
+      : respuesta(exportado));
+    vi.stubGlobal('fetch', espia);
+    await expect(simular({ ...baseConfig, escenario: 'D3' })).rejects.toThrow('Demasiadas solicitudes');
+    expect(espia.mock.calls.map(c => c[0])).not.toContain('/api/simular');
   });
 });

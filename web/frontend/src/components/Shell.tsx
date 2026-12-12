@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type ConfigCorrida } from '../types/contracts';
 import { baseConfig, nombresEscenario, nombresEstrategia, nombresProducto } from '../dominio';
 import { BotonIcono, Icono, type Glifo } from './ui';
@@ -27,10 +27,16 @@ export function Enlace({ ruta, navegar, children, ...props }: {
 
 export function Dialogo({ titulo, cerrar, children, className = '' }: { titulo: string; cerrar: () => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // CL-11: el foco vuelve al control que abrió el diálogo. Con useEffect, close() corría con el <dialog> ya
+  // desmontado y el foco caía en <body>; useLayoutEffect cierra antes de desmontar y devuelve el foco.
+  useLayoutEffect(() => {
     const dialogo = ref.current;
+    const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     dialogo?.showModal();
-    return () => dialogo?.close();
+    return () => {
+      if (dialogo?.open) dialogo.close();
+      if (previo?.isConnected) previo.focus();
+    };
   }, []);
   return <dialog ref={ref} className={`dialogo ${className}`} aria-label={titulo} onCancel={evento => { evento.preventDefault(); cerrar(); }}
     onClick={evento => { if (evento.target === evento.currentTarget) cerrar(); }}>

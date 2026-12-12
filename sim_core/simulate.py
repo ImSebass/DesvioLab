@@ -62,6 +62,10 @@ _SOBRESCRITURAS_OPCIONALES = (
     "error_reporte",
 )
 _DT_H_CANONICO = ConfigCorrida.dt_h
+# CL-04 (auditoría externa Claude, 2026-12-12): RK4 es inestable para dt/τ > 2,785 y los flujos de descargue y
+# descarte tienen τ_u = τ_W = 1 h (§2). Con dt ≥ 3 h el inventario quedaba negativo y E superaba I0 sin que el
+# balance de masa lo detectara. 1 h deja margen; todos los resultados publicados usan dt ≤ 0,5 h.
+DT_MAX_H = 1.0
 _TF_H_CANONICO = ConfigCorrida.tf_h
 
 
@@ -143,6 +147,8 @@ def validar_config_corrida(config: ConfigCorrida) -> None:
         raise ContratoInvalido("Se requiere 0 < dt_h <= tf_h")
     if config.tf_h > 720.0 or (config.tf_h / config.dt_h) > 20000:
         raise ContratoInvalido("Horizonte o número de pasos excede el límite permitido")
+    if config.dt_h > DT_MAX_H:
+        raise ContratoInvalido(f"dt_h no puede superar {DT_MAX_H} h (estabilidad de RK4 con τ_u = τ_W = 1 h)")
 
     for val, nombre in (
         (config.q0, "q0"),

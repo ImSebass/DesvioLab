@@ -35,8 +35,23 @@ function verificar(datos: unknown, versionCabecera?: string | null) {
   }
 }
 
-async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
-  const respuesta = await fetch(resolver(ruta), { signal: AbortSignal.timeout(7000), ...opciones });
+/** CL-09: el simulador sigue trabajando, pero tarda más que el tiempo de espera del navegador. */
+export class TiempoAgotado extends Error {}
+// CL-09: las lecturas esperan 7 s (una API dormida cae pronto a los datos exportados); las operaciones de la
+// Sala esperan lo que el servidor puede tardar: hasta 20 s el asistente y hasta 30 s por un hueco del simulador.
+const ESPERA_LECTURA_MS = 7000;
+export const ESPERA_OPERACION_MS = 35_000;
+
+async function json<T>(ruta: string, opciones?: RequestInit, esperaMs = ESPERA_LECTURA_MS, agotadoVisible = false): Promise<T> {
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(resolver(ruta), { signal: AbortSignal.timeout(esperaMs), ...opciones });
+  } catch (error) {
+    if (agotadoVisible && error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new TiempoAgotado('El simulador está tardando más de lo normal en responder. Inténtalo de nuevo en unos segundos.');
+    }
+    throw error;
+  }
   const esJson = respuesta.headers.get('content-type')?.includes('application/json');
   if (!respuesta.ok) {
     // FIX08: la cabecera se lee antes de decodificar; un cuerpo truncado no oculta que respondió el simulador
@@ -53,8 +68,8 @@ async function json<T>(ruta: string, opciones?: RequestInit): Promise<T> {
 }
 
 function lectura<T>(ruta: string) { return json<T>(ruta); }
-function envio<T>(ruta: string, cuerpo: object, cabeceras: Record<string, string> = {}) {
-  return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabeceras }, body: JSON.stringify(cuerpo) });
+function envio<T>(ruta: string, cuerpo: object, cabeceras: Record<string, string> = {}, esperaMs = ESPERA_LECTURA_MS, agotadoVisible = false) {
+  return json<T>(ruta, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cabeceras }, body: JSON.stringify(cuerpo) }, esperaMs, agotadoVisible);
 }
 
 // DL-04 (H-01): la sesión interactiva la emite el servidor; las decisiones y preguntas de esta pestaña van
@@ -81,6 +96,8 @@ export function ausente(error: unknown) {
   if (error instanceof VersionIncompatible) return false;
   // H-16: datos con forma inválida son un error visible, no una API ausente
   if (error instanceof DatosInvalidos) return false;
+  // CL-09: el simulador respondió antes y sigue trabajando; no es una API ausente
+  if (error instanceof TiempoAgotado) return false;
   if (!(error instanceof ErrorHttp)) return true;
   if (error.codigo >= 500) return !error.desdeApi;
   if ([404, 405].includes(error.codigo)) return !(error.desdeApi && error.conMensaje);
@@ -153,10 +170,16 @@ export async function simular(config: ConfigCorrida) {
   // Sin API la sesión no se obtiene y se usan los datos exportados.
   const fuente = await disponibles<ResultadoCorrida>(async () => {
     for (const renovar of [false, true]) {
-      const sesion = sesionConocida ?? await sesionSala(renovar).catch(() => null);
+      // CL-10: solo se simula sin sesión si la API no está; un 429 u otro error del simulador se muestra
+      // (antes se ignoraba, la Sala habilitaba Aceptar/Rechazar y la decisión fallaba con 422).
+      const sesion = sesionConocida ?? await sesionSala(renovar).catch(error => {
+        if (ausente(error)) return null;
+        throw error;
+      });
       const cabeceras: Record<string, string> = sesion ? { [CABECERA_SESION]: sesion } : {};
       try {
-        return await envio<ResultadoCorrida>('/api/simular', config, cabeceras);
+        // Un tiempo agotado aquí sigue contando como API ausente (despertar Render en frío usa los exportados)
+        return await envio<ResultadoCorrida>('/api/simular', config, cabeceras, ESPERA_OPERACION_MS);
       } catch (error) {
         if (error instanceof ErrorHttp && error.codigo === 401 && !renovar) {
           olvidarSesion();
@@ -192,7 +215,7 @@ export class SesionExpirada extends Error {}
 export async function registrarDecision(decision: DecisionOperador) {
   try {
     const sesion = await sesionSala();
-    return validarCorrida(await envio<ResultadoCorrida>('/api/decision', decision, { [CABECERA_SESION]: sesion }));
+    return validarCorrida(await envio<ResultadoCorrida>('/api/decision', decision, { [CABECERA_SESION]: sesion }, ESPERA_OPERACION_MS, true));
   } catch (error) {
     if (error instanceof ErrorHttp && error.codigo === 401) {
       // La sesión expiró (o el servidor se reinició): sus decisiones anteriores ya no existen en el servidor
@@ -210,7 +233,7 @@ export async function preguntarSala(pregunta: Omit<PreguntaSala, 'sesion_id'>): 
   for (const renovar of [false, true]) {
     try {
       const sesion_id = await sesionSala(renovar);
-      return validarRespuestaSala(await envio<RespuestaSala>('/api/sala/preguntar', { ...pregunta, sesion_id }));
+      return validarRespuestaSala(await envio<RespuestaSala>('/api/sala/preguntar', { ...pregunta, sesion_id }, {}, ESPERA_OPERACION_MS, true));
     } catch (error) {
       if (error instanceof ErrorHttp && error.codigo === 401 && !renovar) continue;
       if (ausente(error)) return null;

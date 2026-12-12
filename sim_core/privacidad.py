@@ -19,6 +19,7 @@ import os
 import re
 import secrets
 import threading
+import unicodedata
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -38,7 +39,44 @@ _PATRONES = (
         r"(?<!\d)(?:\+\d{1,3}[\s.-]?\(?\d{2,4}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}"
         r"|\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4})(?!\d)"
     ),
+    # CL-07 (auditoría externa Claude, 2026-12-12): formas que antes pasaban sin redactar
+    re.compile(r"(?i)\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"),
+    re.compile(r"(?i)\bBasic\s+[A-Za-z0-9+/=]{8,}"),
+    re.compile(r"(?i)(\b(?:x-api-key|api-key|authorization)\s*:\s*)[^\s,;\"']+"),
+    re.compile(
+        r"(?i)(\"(?:api[_-]?key|apikey|token|access_token|secret|password|passwd|clave|contrase[ñn]a)\"\s*:\s*\")"
+        r"[^\"]+"
+    ),
+    re.compile(r"(?i)(\b(?:password|passwd|pwd|secret|contrase[ñn]a)\s*[=:]\s*)[^\s,;\"'&]+"),
+    # CL-AUD-09: «clave» solo con «=»: «Punto clave: …» es castellano corriente, no un secreto
+    re.compile(r"(?i)(\bclave\s*=\s*)[^\s,;\"'&]+"),
+    re.compile(r"(?i)((?:\b(?:c[ée]dula|cc|documento|nit)\b|\bc\.\s?c\.)[^\d\n]{0,15})\d[\d.\s-]{5,14}\d"),
+    # Celular colombiano de 10 dígitos sin separadores ni prefijo (3XX XXX XXXX)
+    re.compile(r"(?<![\d.,])3\d{2}[\s.-]?\d{3}[\s.-]?\d{4}(?![\d.,]\d)"),
 )
+# CL-07: números de tarjeta (13–19 dígitos, con espacios o guiones) que superan la verificación de Luhn
+_PATRON_TARJETA = re.compile(r"(?<![\d.,])\d(?:[ -]?\d){12,18}(?![\d])")
+
+
+def _luhn_valido(digitos: str) -> bool:
+    total = 0
+    for i, ch in enumerate(reversed(digitos)):
+        d = int(ch)
+        if i % 2 == 1:
+            d *= 2
+            if d > 9:
+                d -= 9
+        total += d
+    return total % 10 == 0
+
+
+def _redactar_tarjetas(texto: str) -> str:
+    def sustituir(m: re.Match[str]) -> str:
+        digitos = re.sub(r"\D", "", m.group(0))
+        return MARCA_REDACTADA if 13 <= len(digitos) <= 19 and _luhn_valido(digitos) else m.group(0)
+
+    return _PATRON_TARJETA.sub(sustituir, texto)
+
 
 VAR_MODO_REGISTRO_SALA = "DESVIOLAB_SALA_REGISTRO"
 VAR_RETENCION_DIAS = "DESVIOLAB_REGISTROS_RETENCION_DIAS"
@@ -72,9 +110,11 @@ def redactar(texto: str | None) -> str | None:
     """Texto sin credenciales. Nunca lanza; None se devuelve tal cual."""
     if texto is None:
         return None
-    salida = str(texto)
+    # CL-07: NFKC convierte variantes de ancho completo (ＡＩｚａ…) a su forma ASCII antes de buscar patrones
+    salida = unicodedata.normalize("NFKC", str(texto))
     for secreto in _secretos_configurados():
         salida = salida.replace(secreto, MARCA_REDACTADA)
+    salida = _redactar_tarjetas(salida)
     for patron in _PATRONES:
         if patron.groups == 2:
             salida = patron.sub(lambda m: f"{m.group(1)}{MARCA_REDACTADA}{m.group(2)}", salida)

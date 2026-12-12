@@ -73,7 +73,22 @@ def test_cabeceras_manipuladas_no_crean_identidades_arbitrarias(valor: str) -> N
 
 
 def test_ipv6_y_puertos_se_normalizan() -> None:
-    assert cliente_de_solicitud(_solicitud("::1", x_forwarded_for="[2001:db8::1]:443"), True) == "2001:db8::1"
+    # CL-05: una IPv6 cuenta por su prefijo /64
+    assert (
+        cliente_de_solicitud(_solicitud("::1", x_forwarded_for="[2001:db8::1]:443"), True) == "2001:db8::/64"
+    )
+
+
+def test_cl05_ipv6_del_mismo_64_comparten_identidad() -> None:
+    a = cliente_de_solicitud(_solicitud("::1", x_forwarded_for="2001:db8:1:2::a"), True)
+    b = cliente_de_solicitud(_solicitud("::1", x_forwarded_for="2001:db8:1:2:ffff::b"), True)
+    otro = cliente_de_solicitud(_solicitud("::1", x_forwarded_for="2001:db8:1:3::a"), True)
+    assert a == b == "2001:db8:1:2::/64"
+    assert otro != a
+
+
+def test_cl05_ipv4_mapeada_cuenta_como_ipv4() -> None:
+    assert cliente_de_solicitud(_solicitud("::ffff:203.0.113.7"), False) == "203.0.113.7"
     assert (
         cliente_de_solicitud(_solicitud("127.0.0.1", x_forwarded_for="198.51.100.9:5000"), True)
         == "198.51.100.9"

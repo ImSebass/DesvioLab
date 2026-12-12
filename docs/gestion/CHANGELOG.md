@@ -2,6 +2,18 @@
 
 El registro detallado y normativo es `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md` (el antiguo `CLAUDE.md` §11, H-23); este archivo resume por versión.
 
+## Auditoría externa Claude — 2026-12-12 (rama `claude/auditoria-externa-cl01`)
+
+Sin cambios de ecuaciones, parámetros calibrados, contrato (1.8.0) ni resultados: las dos huellas de regresión son idénticas. Diseño DL-16R intacto (sin cambios en estilos, fuentes ni `index.html`). Informe: `auditoria/claude/INFORME_AUDITORIA_CLAUDE.md`.
+
+- **`CL-AUD-01` (API, motor y CI):** tope de pasos por la API y presupuesto de puntos en la caché de corridas (CL-01, agotamiento de memoria en Render Free); cupo diario de chat reservado de forma atómica y contando los errores del proveedor (CL-02); rechazo en `Q_min,D` cuando `q0` cae justo en el umbral (CL-03); `dt_h ≤ 1` h (CL-04); IPv6 agrupada por `/64` para los límites (CL-05); los 500 inesperados llevan cabeceras CORS (CL-06); más patrones de redacción de secretos y datos personales (CL-07); `pages.yml` con permisos mínimos, solo tras CI de un push del propio repositorio y `npm ci --ignore-scripts` (CL-08).
+- **`CL-AUD-02` (frontend):** la Sala espera 35 s al asistente y a las decisiones, y un tiempo agotado se muestra como error en vez de pasar a «Modo sin IA» (CL-09); los errores al crear la sesión se muestran (CL-10); el diálogo devuelve el foco (CL-11); carrera de sesión al simular en la Sala (CL-12); límite de 500 caracteres, IME y saltos de línea (CL-13); el escalamiento no se anuncia cada segundo a lectores de pantalla (CL-14).
+- **`CL-AUD-04` (Seguimiento):** la reproducción termina al llegar el camión a su destino (`finRecorrido`, primer evento `llegada_*`); el horizonte de 72 h y el IR no cambian. Si el cursor se arrastra más allá de la llegada, la reproducción sigue hasta el horizonte.
+- **`CL-IA-01` a `CL-IA-05` (Sala IA):** el contexto del ciclo pendiente conserva el estado del instante de la alerta (CL-IA-01); en modo sin IA, la plantilla responde según la intención de la pregunta y sin tildes (CL-IA-02, CL-IA-03); se neutralizan las imitaciones del delimitador de la pregunta (CL-IA-04); validación determinista de la respuesta del LLM (campos citados, cifras y recomendación) con caída a plantilla (`respuesta_no_verificada`) (CL-IA-05).
+- **`CL-AUD-05`:** una respuesta del LLM rechazada por la validación cuenta contra el cupo diario del cliente (hubo llamada al proveedor).
+- **`CL-AUD-06` a `CL-AUD-08` (frontend):** las citas `[campo]` de la IA pasan a un desplegable «Datos citados» (CL-AUD-06); coma decimal en los textos del motor al mostrarlos (CL-AUD-07); rol accesible en contenedores con `aria-label` (CL-AUD-08).
+- **`CL-AUD-09` (revisión independiente):** el validador exige el redondeo (media unidad) y constantes exactas; «según» no se toma por «seguir»; orden de intenciones de la plantilla (`ir` ≠ IR, aceptar/rechazar antes que el futuro); entidades HTML anidadas y forma ‹ › del delimitador; «clave» solo con `=` en la redacción; el cupo se devuelve al día de la reserva; chip propio para la respuesta de IA no verificada.
+
 ## v1.0.0-ag1 — 2026-12-10 (Programa autónomo Antigravity `AG-DEV-01` a `AG-DEV-04`, rama local `desviolab_audit_fix_program`)
 
 - **Gobernanza y protección visual (`ADR-07`, `ADR-08`):** Antigravity asume como único desarrollador principal del cierre (`AGENTS.md`, `CLAUDE.md` §9); Claude Code queda asignado a la auditoría técnica externa independiente posterior (`AUDITORIA_EXTERNA_CLAUDE.md`). Se aprueba y congela definitivamente el diseño visual `DL-16R` (`baseline/visual-dl16r-da06e4a`).

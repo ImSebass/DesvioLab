@@ -5,7 +5,7 @@ import { MapaCorredor } from '../components/MapaCorredor';
 import { Enlace, type Navegar } from '../components/Shell';
 import { TablaCorridas } from '../components/TablaCorridas';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Estado, Icono, Kpi, Tarjeta, Vacio, useDatos } from '../components/ui';
-import { destinoAccion, estadoEn, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
+import { decimalesEs, destinoAccion, reiniciaReproduccion, estadoEn, finRecorrido, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type MensajeTelemetria, type PuntoSerie, type ResultadoCorrida } from '../types/contracts';
 
 const pestañas = ['General', 'Telemetría', 'Agente IA', 'Decisiones'] as const;
@@ -33,20 +33,23 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
   const [activo, setActivo] = useState(false);
   const [velocidad, setVelocidad] = useState(4);
   const horizonte = corrida.config.tf_h;
+  const fin = finRecorrido(corrida);
   useEffect(() => {
     if (!activo) return;
     let previo = performance.now(), tiempo = punto.t_h;
+    // Termina al llegar al destino; si se arrastró el cursor más allá, sigue hasta el horizonte (CL-AUD-04).
+    const limite = tiempo < fin ? fin : horizonte;
     const reloj = window.setInterval(() => {
       const ahora = performance.now();
-      tiempo = Math.min(horizonte, tiempo + (ahora - previo) / 1000 * velocidad);
+      tiempo = Math.min(limite, tiempo + (ahora - previo) / 1000 * velocidad);
       previo = ahora;
       cambiarTiempo(tiempo);
-      if (tiempo >= horizonte) setActivo(false);
+      if (tiempo >= limite) setActivo(false);
     }, 95);
     return () => window.clearInterval(reloj);
   // La reproducción tiene un cursor de alta resolución mientras el temporizador está activo.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activo, velocidad, horizonte, corrida.run_id]);
+  }, [activo, velocidad, horizonte, fin, corrida.run_id]);
   const saltar = (t: number) => { setActivo(false); cambiarTiempo(t); };
   const retroceso = punto.delta && punto.x_km > L_P_KM ? punto.y_km : 0;
   const perdida = Math.max(0, (corrida.q0 - punto.q) * 100);
@@ -67,7 +70,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
         </div>
       </div>
       <Encabezado titulo="Seguimiento del lote" subtitulo="Ruta, cadena de frío e hitos de decisión">
-        <div className="segmentado vista-mapa" aria-label="Modo de seguimiento">
+        <div className="segmentado vista-mapa" role="group" aria-label="Modo de seguimiento">
           <button aria-pressed={vista === 'mapa'} onClick={() => setVista('mapa')}><Icono nombre="mapa" tamano={15} />Vista mapa</button>
           <button aria-pressed={vista === 'lista'} onClick={() => { setActivo(false); setVista('lista'); }}><Icono nombre="lista" tamano={15} />Vista lista</button>
         </div>
@@ -95,7 +98,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
           <MapaCorredor corrida={corrida} punto={punto} seguimiento />
           <div className="reproductor">
             <BotonIcono className="reproductor-play" icono={activo ? 'pausa' : 'play'} etiqueta={activo ? 'Pausar reproducción' : 'Reproducir corrida'}
-              onClick={() => { if (!activo && punto.t_h >= horizonte) cambiarTiempo(0); setActivo(!activo); }} />
+              onClick={() => { if (!activo && reiniciaReproduccion(punto.t_h, fin, horizonte)) cambiarTiempo(0); setActivo(!activo); }} />
             <div className="reproductor-tiempo"><label htmlFor="tiempo-ruta"><span>Tiempo simulado</span><TextoHora t={punto.t_h} /></label>
               <input id="tiempo-ruta" type="range" min={0} max={horizonte} step={Math.min(.05, horizonte / 100)} value={punto.t_h}
                 onChange={e => saltar(e.target.valueAsNumber)} aria-valuetext={horas(punto.t_h)} />
@@ -143,7 +146,7 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
     <div id="contenido-lote" role="tabpanel" aria-labelledby={`tab-${pestañas.indexOf(tab)}`} className="lote-contenido">
       {tab === 'General' && <>
         <div className="lote-general-titulo"><h3>Temperatura y calidad</h3>
-          {alerta && <button type="button" className="chip incidente-chip" onClick={() => saltar(alerta.t_h)}><Icono nombre="alerta" tamano={13} />{alerta.detalle}</button>}</div>
+          {alerta && <button type="button" className="chip incidente-chip" onClick={() => saltar(alerta.t_h)}><Icono nombre="alerta" tamano={13} />{decimalesEs(alerta.detalle)}</button>}</div>
         <GraficaLineas etiqueta="Temperatura y calidad por hora" altura={110} cursor={punto.t_h} alMover={saltar}
           maxX={corrida.config.tf_h} ejesX={[0, .5, 1].map(v => v * corrida.config.tf_h)} formatoY={v => `${formatear(v,0)} %`}
           ejeDerecho={[0, 10, 20].map(v => ({ y: v * 5, texto: `${v} °C` }))}
@@ -157,7 +160,7 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
       </>}
       {tab === 'Telemetría' && <Telemetria corrida={corrida} punto={punto} origen={origen} revision={revision} />}
       {tab === 'Agente IA' && (corrida.recomendaciones.length ? corrida.recomendaciones.map((r, i) =>
-        <div className="actividad-lote" key={i}><Icono nombre="ia" /><div><h3>{destinoAccion(r.accion)}</h3><p>{r.justificacion}</p>
+        <div className="actividad-lote" key={i}><Icono nombre="ia" /><div><h3>{destinoAccion(r.accion)}</h3><p>{decimalesEs(r.justificacion)}</p>
           <Enlace className="boton texto" ruta={`/sala?lote=${encodeURIComponent(corrida.run_id)}`} navegar={navegar}>Abrir Sala IA</Enlace></div></div>)
         : <Vacio titulo="Sin recomendaciones" detalle="La recomendación se activa ante una alerta en las estrategias E2R y E3." />)}
       {tab === 'Decisiones' && (corrida.decisiones.length ? corrida.decisiones.map((d, i) =>
@@ -184,7 +187,7 @@ function Capacidad({ corrida, t, saltar }: { corrida: ResultadoCorrida; t: numbe
         title={`${nombresEvento[e.tipo]} · ${horas(e.t_h)}`} aria-label={`${nombresEvento[e.tipo]} · ${horas(e.t_h)}`}
         style={{ left: posicion(e.t_h) }} onClick={() => saltar(e.t_h)}><i /></button>)}
     </div>
-    <div className="capacidad-barra" aria-label="Línea de tiempo de capacidad">
+    <div className="capacidad-barra" role="group" aria-label="Línea de tiempo de capacidad">
       {segmentos.map((p, i) => <button type="button" key={p.t_h} title={`${horas(p.t_h)} · Capacidad ${fraccion(p.c)}`}
         style={{ '--tono': p.delta ? 'var(--route-divert)' : p.c < 1 ? 'var(--route-disrupted)' : 'var(--route-normal)',
           opacity: p.c < 1 && !p.delta ? 1 - .6*p.c : 1,
