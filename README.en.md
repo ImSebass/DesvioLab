@@ -2,6 +2,8 @@
 
 > English summary for readers outside the project. The Spanish [`README.md`](README.md) is the main guide, and [`CLAUDE.md`](CLAUDE.md) is the single source of truth for equations, parameters and assumptions. If anything here disagrees with them, they win.
 
+[![CI](https://github.com/ImSebass/DesvioLab/actions/workflows/ci.yml/badge.svg)](https://github.com/ImSebass/DesvioLab/actions/workflows/ci.yml)
+
 **Live site:** https://imsebass.github.io/DesvioLab/ · **API health:** https://desviolab-api.onrender.com/api/salud (free Render plan; the first request can take up to a minute while it wakes up)
 
 ## Problem
