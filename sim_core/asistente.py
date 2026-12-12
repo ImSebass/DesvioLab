@@ -25,7 +25,7 @@ import urllib.parse
 import urllib.request
 from collections import OrderedDict
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import RLock
@@ -33,7 +33,7 @@ from typing import Any
 
 from sim_core.agent_llm import HOST_GEMINI, URL_INVALIDA, sanear_url, tokens_facturables
 from sim_core.contador_diario import ContadorDiario, ContadorNoDisponible
-from sim_core.contracts import ContratoInvalido, PreguntaSala, RespuestaSala, ResultadoCorrida
+from sim_core.contracts import ContratoInvalido, PreguntaSala, PuntoSerie, RespuestaSala, ResultadoCorrida
 from sim_core.disruptions import muestrear_corrida
 from sim_core.entorno import exigir_salida_permitida
 from sim_core.model import calcular_k, q_est_reporte, q_estimada_en_pamplona
@@ -157,12 +157,22 @@ def construir_contexto_sala(
     if ciclo_pendiente is not None and 0 <= ciclo_pendiente < len(corrida.decisiones):
         visibles = ciclo_pendiente
         t_alerta_pendiente = float(corrida.decisiones[ciclo_pendiente].t_alerta_h)
-    puntos = [
-        p
-        for p in corrida.serie
-        if p.t_h <= t + 1e-9
-        and not (t_alerta_pendiente is not None and p.t_h >= t_alerta_pendiente - 1e-9 and p.delta == 1)
-    ] or corrida.serie[:1]
+    puntos: list[PuntoSerie] = []
+    for p in corrida.serie:
+        if p.t_h > t + 1e-9:
+            continue
+        if t_alerta_pendiente is not None and p.t_h >= t_alerta_pendiente - 1e-9 and p.delta == 1:
+            # CL-IA-01: el desvío aplicado en el mismo instante de la alerta (supervisor u operador simulado)
+            # no se revela, pero el punto se conserva: q, x, c, T y q_est (que no depende de δ) son los del
+            # instante de la alerta. Antes se descartaba y el operador veía el estado anterior a la alerta
+            # (vía abierta, sin alerta, a más de 10 km de Pamplona). Un ciclo solo se abre con alerta activa.
+            if abs(p.t_h - t_alerta_pendiente) <= 1e-5 and not any(
+                abs(x.t_h - p.t_h) <= 1e-9 for x in puntos
+            ):
+                puntos.append(replace(p, delta=0, alerta=True))
+            continue
+        puntos.append(p)
+    puntos = puntos or corrida.serie[:1]
     punto = puntos[-1]
     nominal = obtener_producto(cfg.producto)
 
