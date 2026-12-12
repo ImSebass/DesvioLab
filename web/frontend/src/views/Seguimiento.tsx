@@ -5,7 +5,7 @@ import { MapaCorredor } from '../components/MapaCorredor';
 import { Enlace, type Navegar } from '../components/Shell';
 import { TablaCorridas } from '../components/TablaCorridas';
 import { BotonIcono, Carga, Encabezado, ErrorDatos, Estado, Icono, Kpi, Tarjeta, Vacio, useDatos } from '../components/ui';
-import { destinoAccion, estadoEn, finRecorrido, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
+import { decimalesEs, destinoAccion, estadoEn, finRecorrido, formatear, fraccion, horas, nombresEscenario, nombresEvento, nombresEstrategia, nombresProducto, pctEntero, textoVida, vidaRemanente, L_P_KM, Q_MIN_D, Q_MIN_E } from '../dominio';
 import { ESCENARIOS, ESTRATEGIAS, PRODUCTOS, type MensajeTelemetria, type PuntoSerie, type ResultadoCorrida } from '../types/contracts';
 
 const pestañas = ['General', 'Telemetría', 'Agente IA', 'Decisiones'] as const;
@@ -146,7 +146,7 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
     <div id="contenido-lote" role="tabpanel" aria-labelledby={`tab-${pestañas.indexOf(tab)}`} className="lote-contenido">
       {tab === 'General' && <>
         <div className="lote-general-titulo"><h3>Temperatura y calidad</h3>
-          {alerta && <button type="button" className="chip incidente-chip" onClick={() => saltar(alerta.t_h)}><Icono nombre="alerta" tamano={13} />{alerta.detalle}</button>}</div>
+          {alerta && <button type="button" className="chip incidente-chip" onClick={() => saltar(alerta.t_h)}><Icono nombre="alerta" tamano={13} />{decimalesEs(alerta.detalle)}</button>}</div>
         <GraficaLineas etiqueta="Temperatura y calidad por hora" altura={110} cursor={punto.t_h} alMover={saltar}
           maxX={corrida.config.tf_h} ejesX={[0, .5, 1].map(v => v * corrida.config.tf_h)} formatoY={v => `${formatear(v,0)} %`}
           ejeDerecho={[0, 10, 20].map(v => ({ y: v * 5, texto: `${v} °C` }))}
@@ -160,7 +160,7 @@ function TarjetaLote({ corrida, punto, origen, saltar, navegar, revision }: {
       </>}
       {tab === 'Telemetría' && <Telemetria corrida={corrida} punto={punto} origen={origen} revision={revision} />}
       {tab === 'Agente IA' && (corrida.recomendaciones.length ? corrida.recomendaciones.map((r, i) =>
-        <div className="actividad-lote" key={i}><Icono nombre="ia" /><div><h3>{destinoAccion(r.accion)}</h3><p>{r.justificacion}</p>
+        <div className="actividad-lote" key={i}><Icono nombre="ia" /><div><h3>{destinoAccion(r.accion)}</h3><p>{decimalesEs(r.justificacion)}</p>
           <Enlace className="boton texto" ruta={`/sala?lote=${encodeURIComponent(corrida.run_id)}`} navegar={navegar}>Abrir Sala IA</Enlace></div></div>)
         : <Vacio titulo="Sin recomendaciones" detalle="La recomendación se activa ante una alerta en las estrategias E2R y E3." />)}
       {tab === 'Decisiones' && (corrida.decisiones.length ? corrida.decisiones.map((d, i) =>

@@ -3,7 +3,7 @@ import { obtenerCorridas, obtenerExperimento, obtenerTelemetria, preguntarSala, 
 import { buscarCorrida } from '../components/TablaCorridas';
 import { Barra, BotonIcono, Carga, ErrorDatos, Icono, Vacio, useDatos } from '../components/ui';
 import { Enlace, type Navegar } from '../components/Shell';
-import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, textoRechazo, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn, textoVida, vidaRemanente } from '../dominio';
+import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, decimalesEs, textoRechazo, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn, textoVida, vidaRemanente } from '../dominio';
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
 // Mismo tope que el servidor (sim_core/asistente.py, MAX_CARACTERES_PREGUNTA)
@@ -332,7 +332,7 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
       ['Continuar', rec.valor_esperado_continuar, 'var(--route-normal)'],
       ['Desviar', rec.valor_esperado_desviar, 'var(--route-divert)'],
     ].map(([etiqueta, v, color]) => <div key={etiqueta} style={{ '--tono': color } as React.CSSProperties}><span>{etiqueta}</span><b>{fraccion(Number(v))}</b><Barra valor={Number(v)*100} /></div>)}</div>
-    <p>{rec.justificacion}</p>
+    <p>{decimalesEs(rec.justificacion)}</p>
     <p className="recomendacion-vida"><Icono nombre="reloj" tamano={15} />
       {vidaRemanente(punto.q, punto.k_h) > 0
         ? <>Vida útil remanente a la temperatura actual: <b>{textoVida(vidaRemanente(punto.q, punto.k_h))}</b> hasta {pctEntero(Q_MIN_E)} (Bucaramanga) y {textoVida(vidaRemanente(punto.q, punto.k_h, Q_MIN_D))} hasta {pctEntero(Q_MIN_D)} (Pamplona).</>
@@ -366,7 +366,7 @@ function Reporte({ corrida, navegar, oculto }: { corrida: ResultadoCorrida; nave
       ['Resiliencia', formatear(i.indice_resiliencia, 2)], ['Calidad media', i.calidad_media === null ? '—' : fraccion(i.calidad_media)],
     ].map(([etiqueta,v]) => <div key={etiqueta}><span>{etiqueta}</span><strong>{v}</strong></div>)}</div>}
     <h3>Análisis de situación</h3>
-    {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{alerta.detalle} · {horas(alerta.t_h)}</p></div> :
+    {alerta ? <div className="reporte-alerta"><b>Alerta del lote</b><p>{decimalesEs(alerta.detalle)} · {horas(alerta.t_h)}</p></div> :
       <Vacio titulo="Sin alertas" detalle="La corrida está disponible para inspección." />}
     {oculto
       ? <button type="button" className="boton" disabled title="Disponible al cerrar los ciclos de decisión">Ver seguimiento</button>

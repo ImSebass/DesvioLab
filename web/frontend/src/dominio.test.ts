@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { L_KM, L_P_KM, MODO_RECHAZO, finRecorrido, kmActual, textoRechazo } from './dominio';
+import { L_KM, L_P_KM, MODO_RECHAZO, decimalesEs, finRecorrido, kmActual, textoRechazo } from './dominio';
 import type { PuntoSerie, ResultadoCorrida } from './types/contracts';
 
 const punto = (x_km: number, y_km: number, delta: 0 | 1) => ({ x_km, y_km, delta }) as PuntoSerie;
@@ -76,5 +76,15 @@ describe('finRecorrido (CL-15: el seguimiento termina al llegar)', () => {
   });
   it('sin llegada dentro del horizonte, termina en tf_h', () => {
     expect(finRecorrido(corrida([{ tipo: 'despacho', t_h: 0 }, { tipo: 'fin_simulacion', t_h: 72 }]))).toBe(72);
+  });
+});
+
+describe('decimalesEs (CL-AUD-07)', () => {
+  it('convierte el punto decimal de los textos del motor en coma', () => {
+    expect(decimalesEs('Bloqueo vial total (derrumbe) (duración 28.99 h)')).toBe('Bloqueo vial total (derrumbe) (duración 28,99 h)');
+    expect(decimalesEs('Q_est=0.000 < Q_d=0.75; α=0.70')).toBe('Q_est=0,000 < Q_d=0,75; α=0,70');
+  });
+  it('no toca puntos que no separan decimales', () => {
+    expect(decimalesEs('Fin del tramo. Ver E2R.')).toBe('Fin del tramo. Ver E2R.');
   });
 });

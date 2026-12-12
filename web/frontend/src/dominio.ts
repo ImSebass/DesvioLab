@@ -97,3 +97,12 @@ export function describirEscenario(id: EscenarioId): string {
 export const detalleEscenario = Object.fromEntries(
   (Object.keys(ESCENARIOS_CATALOGO) as EscenarioId[]).map(id => [id, describirEscenario(id)]),
 ) as Record<EscenarioId, string>;
+
+/**
+ * CL-AUD-07: los textos que llegan del motor (detalle de eventos, justificación del agente)
+ * usan punto decimal («28.99 h», «α=0.70»). La interfaz usa coma decimal (es-CO), así que se
+ * convierte solo al mostrar; el dato exportado y la huella de regresión no cambian.
+ */
+export function decimalesEs(texto: string): string {
+  return texto.replace(/(\d)\.(\d)/g, '$1,$2');
+}
