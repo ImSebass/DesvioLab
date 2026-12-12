@@ -6,6 +6,13 @@ import { Enlace, type Navegar } from '../components/Shell';
 import { ALPHA, L_P_KM, Q_D, Q_MIN_D, Q_MIN_E, baseConfig, textoRechazo, destinoAccion, formatear, fraccion, horas, nombresEscenario, nombresProducto, pct, pctEntero, puntoEn, textoVida, vidaRemanente } from '../dominio';
 import { ESCENARIOS, PRODUCTOS, type ConfigCorrida, type DecisionOperador, type EscenarioId, type MensajeTelemetria, type ProductoId, type RecomendacionAgente, type ResultadoCorrida } from '../types/contracts';
 
+// Mismo tope que el servidor (sim_core/asistente.py, MAX_CARACTERES_PREGUNTA)
+const MAX_CARACTERES_PREGUNTA = 500;
+/** CL-13: los saltos de línea de la respuesta separan párrafos (la hoja de estilos no conserva \n). */
+export function parrafos(texto: string): string[] {
+  const partes = texto.split(/\n\s*\n/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+  return partes.length ? partes : [texto];
+}
 const sugerencias = ['Simular D3 con fresa', '¿Por qué desviar?', 'Comparar E2 vs E3', 'Explicar el umbral Q_d'];
 // T-47: 'ia' = respuesta del asistente con LLM; 'plantilla' = respuesta predefinida (modo sin IA)
 type Mensaje = { usuario: string; respuesta: string; telemetria?: MensajeTelemetria[]; modo?: 'ia' | 'plantilla'; modelo?: string | null; cache?: boolean };
@@ -124,6 +131,11 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
         const resultado = await simular({ ...baseConfig, producto, escenario });
         lote = resultado.datos;
         fuente = resultado.origen;
+        // CL-12: simular navega a ?lote=<nuevo>; la sesión toma el lote antes de cualquier otra espera
+        // (p. ej., la telemetría). Si no, el efecto de loteSolicitado no la encontraba, abría otra sesión
+        // vacía y la respuesta quedaba escrita en una sesión oculta.
+        const nuevoLote = lote.run_id;
+        actualizar(id, s => ({ ...s, lote: nuevoLote }));
         // T-55 (I2): con un ciclo por decidir, el participante no ve el resultado final del lote
         respuesta = fuente === 'api' && lote.decisiones.length > 0
           ? `Corrida ${lote.run_id} cargada. Tiene un ciclo de decisión pendiente; los indicadores finales se muestran cuando se cierran los ciclos.`
@@ -253,7 +265,7 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
           <div className="mensaje-agente"><span className="cuadro-icono"><Icono nombre="ia" tamano={16} /></span>
             <div><b>Asistente DesvíoLab</b>{m.modo === 'plantilla' ? <span className="chip modo-asistente" title="El asistente con IA no está disponible; esta respuesta es una plantilla calculada con los datos del lote.">Modo sin IA: respuestas predefinidas</span>
               : m.modo === 'ia' && <span className="chip modo-asistente" title="Respuesta generada por un modelo de lenguaje con los datos del lote en el instante de la decisión. La decisión es suya.">IA{m.modelo ? ` · ${m.modelo}` : ''}{m.cache ? ' · caché' : ''}</span>}
-              <p>{m.respuesta}</p></div></div>
+              {parrafos(m.respuesta).map((p, j) => <p key={j}>{p}</p>)}</div></div>
         </div>)}
         {rec && <TarjetaRecomendacion rec={rec} corrida={corrida} disponible={puedeDecidir} origen={origen}
           decision={ciclo ? undefined : ultimaHumana} minutos={restante} distancia={distancia} cercaPamplona={cercaPamplona}
@@ -263,10 +275,13 @@ export function Sala({ corrida, loteSolicitado, origen, decisionesInteractivas, 
       {sesion.contexto && !tieneConversacion && <p className="sala-contexto"><Icono nombre="barras" tamano={16} /> Experimentos · {nombresProducto[productoContexto]}{sesion.contexto !== 'experimentos' && ` · ${sesion.contexto}`}</p>}
       <form className="prompt" onSubmit={mandar}>
         <label className="sr" htmlFor="mensaje-sala">Mensaje al agente</label>
+        {/* CL-13: el servidor rechaza preguntas de más de 500 caracteres; Enter no envía mientras un IME compone */}
         <textarea id="mensaje-sala" rows={tieneConversacion ? 2 : 3} value={texto} onChange={e => setTexto(e.target.value)}
+          maxLength={MAX_CARACTERES_PREGUNTA} aria-describedby="mensaje-sala-limite"
           placeholder="Pregunta por la calidad, la ruta o la decisión del lote…" onKeyDown={e => {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(texto); }
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void enviar(texto); }
           }} />
+        <span id="mensaje-sala-limite" className="sr">Máximo {MAX_CARACTERES_PREGUNTA} caracteres; quedan {MAX_CARACTERES_PREGUNTA - texto.length}.</span>
         {adjunto && <span className="chip adjunto"><Icono nombre="archivo" tamano={15} />telemetría · {corrida.run_id}<BotonIcono icono="cerrar" etiqueta="Quitar telemetría" onClick={() => setAdjunto(false)} /></span>}
         <div className="prompt-pie"><button type="button" className="boton texto" onClick={() => setAdjunto(!adjunto)} aria-pressed={adjunto}><Icono nombre="mas" tamano={15} /> Telemetría del lote</button>
           <button type="submit" className="boton-icono enviar-prompt" title="Enviar mensaje" aria-label="Enviar mensaje" disabled={!texto.trim() || ocupado || cargandoLote}><Icono nombre="enviar" /></button></div>
@@ -286,6 +301,11 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
 }) {
   const [info, setInfo] = useState(false);
   const punto = puntoEn(corrida.serie, rec.t_h ?? 0);
+  const estadoEscala = decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
+    origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :
+    !disponible ? 'La corrida no tiene una alerta pendiente.' : cercaPamplona
+      ? `Escalado al supervisor · A ${formatear(distancia)} km de Pamplona`
+      : minutos ? null : 'Tiempo agotado · Se escala al supervisor';
   return <section className="recomendacion">
     <div className="recomendacion-cabecera"><span className="chip incidente-chip"><Icono nombre="alerta" tamano={15} /> Alerta · {punto.c === 0 ? 'Cierre reportado' : `Q est. ${fraccion(punto.q_est)}`}</span>
       <span className="chip">{rec.fuente === 'llm' ? 'LLM' : 'Agente sustituto'}</span></div>
@@ -307,12 +327,10 @@ function TarjetaRecomendacion({ rec, corrida, disponible, origen, decision, minu
     </div>}
     {disponible && !decision && !cercaPamplona && minutos > 0 && <p className="recomendacion-rechazo">{textoRechazo(rec.accion)}</p>}
     {info && <p className="recomendacion-info">Bucaramanga exige Q ≥ {pctEntero(Q_MIN_E)}. Pamplona acepta Q ≥ {pctEntero(Q_MIN_D)} y paga el {pctEntero(ALPHA)} del precio inicial. La decisión es suya: aceptar ejecuta la recomendación del agente; rechazar no hace lo contrario, mantiene la ruta actual.</p>}
-    <p className="escalamiento" aria-live="polite"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
-      {decision ? `Decisión registrada · ${destinoAccion(decision.accion_tomada)} · ${decision.actor}${decision.aceptada === false ? ' (rechazó la recomendación)' : ''}` :
-        origen === 'exportado' ? 'Conecta el simulador para registrar una decisión.' :
-        !disponible ? 'La corrida no tiene una alerta pendiente.' : cercaPamplona
-          ? `Escalado al supervisor · A ${formatear(distancia)} km de Pamplona`
-          : minutos ? `Se escala en ${Math.floor(minutos/60)} h ${minutos % 60} min simulados` : 'Tiempo agotado · Se escala al supervisor'}</p>
+    {/* CL-14: la cuenta atrás cambia cada segundo; solo los cambios de estado se anuncian al lector de pantalla */}
+    <p className="escalamiento"><Icono nombre={decision ? 'verificar' : 'reloj'} tamano={16} />
+      {estadoEscala ?? `Se escala en ${Math.floor(minutos/60)} h ${minutos % 60} min simulados`}</p>
+    <span className="sr" aria-live="polite">{estadoEscala ?? ''}</span>
     <details><summary>JSON para auditoría</summary><pre>{JSON.stringify(rec, null, 2)}</pre></details>
   </section>;
 }
