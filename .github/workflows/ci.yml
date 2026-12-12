@@ -1,5 +1,5 @@
 # T-14: integración continua. Corre en cada PR y en cada push a main.
-# Remoto privado en GitHub desde T-60 (CLAUDE.md §9.2 regla 10).
+# Remoto en GitHub desde T-60 (público desde DL-19) (CLAUDE.md §9.2 regla 10).
 name: CI
 
 on:
