@@ -8,7 +8,7 @@
 
 Road closures on mountain corridors stretch the transit time of perishable food and can get a load rejected at destination. When a refrigerated truck on the Cúcuta → Pamplona → Bucaramanga corridor (200 km, Colombia) hits a disruption, the carrier can wait or divert to a secondary market (Pamplona) that pays less.
 
-DesvíoLab is a simulation model that asks **when diverting pays off, and for which products**, and separates two effects that are usually mixed up: the value of the *information* a decision uses and the value of the *human* who makes it. It is a research project of Semillero GIDAC · Grupo A&C (Universidad de Pamplona), with a paper draft in `docs/04_resultados_articulo/`.
+DesvíoLab is a simulation model that asks **when diverting pays off, and for which products**, and separates two effects that are usually mixed up: the value of the *information* a decision uses and the value of the *human* who makes it. It is a research project at Universidad de Pamplona, with a paper draft in `docs/04_resultados_articulo/`.
 
 ## What it compares
 
