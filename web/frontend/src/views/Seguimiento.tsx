@@ -70,7 +70,7 @@ export function Seguimiento({ corrida, punto, origen, cambiarTiempo, navegar, ab
         </div>
       </div>
       <Encabezado titulo="Seguimiento del lote" subtitulo="Ruta, cadena de frío e hitos de decisión">
-        <div className="segmentado vista-mapa" aria-label="Modo de seguimiento">
+        <div className="segmentado vista-mapa" role="group" aria-label="Modo de seguimiento">
           <button aria-pressed={vista === 'mapa'} onClick={() => setVista('mapa')}><Icono nombre="mapa" tamano={15} />Vista mapa</button>
           <button aria-pressed={vista === 'lista'} onClick={() => { setActivo(false); setVista('lista'); }}><Icono nombre="lista" tamano={15} />Vista lista</button>
         </div>
@@ -187,7 +187,7 @@ function Capacidad({ corrida, t, saltar }: { corrida: ResultadoCorrida; t: numbe
         title={`${nombresEvento[e.tipo]} · ${horas(e.t_h)}`} aria-label={`${nombresEvento[e.tipo]} · ${horas(e.t_h)}`}
         style={{ left: posicion(e.t_h) }} onClick={() => saltar(e.t_h)}><i /></button>)}
     </div>
-    <div className="capacidad-barra" aria-label="Línea de tiempo de capacidad">
+    <div className="capacidad-barra" role="group" aria-label="Línea de tiempo de capacidad">
       {segmentos.map((p, i) => <button type="button" key={p.t_h} title={`${horas(p.t_h)} · Capacidad ${fraccion(p.c)}`}
         style={{ '--tono': p.delta ? 'var(--route-divert)' : p.c < 1 ? 'var(--route-disrupted)' : 'var(--route-normal)',
           opacity: p.c < 1 && !p.delta ? 1 - .6*p.c : 1,

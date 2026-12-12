@@ -125,7 +125,7 @@ export function Inventario({ punto }: { punto: PuntoSerie }) {
   ] as const;
   const total = Math.max(1, valores.reduce((n, [, , v]) => n + v, 0));
   return <>
-    <div className="barra-inventario" aria-label={valores.map(([, nombre, v]) => `${nombre} ${fraccion(v/total)}`).join(', ')}>
+    <div className="barra-inventario" role="img" aria-label={valores.map(([, nombre, v]) => `${nombre} ${fraccion(v/total)}`).join(', ')}>
       {valores.filter(([, , v]) => v > 0).map(([id, nombre, v]) => <span key={id} title={`${nombre} · ${formatear(v, 0)} kg`}
         style={{ width: fraccionCSS(v/total), background: `var(--${id})` }} />)}
     </div>
