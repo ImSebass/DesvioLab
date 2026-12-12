@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { L_KM, L_P_KM, MODO_RECHAZO, kmActual, textoRechazo } from './dominio';
-import type { PuntoSerie } from './types/contracts';
+import { L_KM, L_P_KM, MODO_RECHAZO, finRecorrido, kmActual, textoRechazo } from './dominio';
+import type { PuntoSerie, ResultadoCorrida } from './types/contracts';
 
 const punto = (x_km: number, y_km: number, delta: 0 | 1) => ({ x_km, y_km, delta }) as PuntoSerie;
 
@@ -63,5 +63,18 @@ describe('catálogo generado (H-22)', () => {
     const { CONTRATO_CATALOGO } = await import('./catalogo.generado');
     const { CONTRACT_VERSION } = await import('./types/contracts');
     expect(CONTRATO_CATALOGO).toBe(CONTRACT_VERSION);
+  });
+});
+
+describe('finRecorrido (CL-15: el seguimiento termina al llegar)', () => {
+  const corrida = (eventos: { tipo: string; t_h: number }[]) => ({ config: { tf_h: 72 }, eventos } as unknown as ResultadoCorrida);
+  it('termina en la llegada a Bucaramanga, no en el horizonte', () => {
+    expect(finRecorrido(corrida([{ tipo: 'despacho', t_h: 0 }, { tipo: 'llegada_bucaramanga', t_h: 34.64 }, { tipo: 'fin_simulacion', t_h: 72 }]))).toBe(34.64);
+  });
+  it('termina en la llegada a Pamplona si el lote se desvió', () => {
+    expect(finRecorrido(corrida([{ tipo: 'decision', t_h: 2 }, { tipo: 'llegada_pamplona', t_h: 5.5 }]))).toBe(5.5);
+  });
+  it('sin llegada dentro del horizonte, termina en tf_h', () => {
+    expect(finRecorrido(corrida([{ tipo: 'despacho', t_h: 0 }, { tipo: 'fin_simulacion', t_h: 72 }]))).toBe(72);
   });
 });
