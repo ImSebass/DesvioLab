@@ -52,8 +52,7 @@ El repositorio es **público**, así que estos archivos no se versionan. Si los 
 | Archivo | ¿Hace falta? | Qué hacer |
 |---|---|---|
 | `.env` | Solo para usar un LLM en local | Copiarlo o volver a poner las claves en el `.env` nuevo. Después: `chmod 600 .env` |
-| `material/` | Para consultar la propuesta, las guías y el póster | Copiar la carpeta. **La propuesta tiene datos personales de los autores** |
-| `docs/05_entregables/*.docx`, `*.pdf` | Para tener los entregables a mano | Copiarlos, o regenerar los `.docx` con `scripts/generar_documentos.py` |
+| `material/propuesta/` | Para consultar la propuesta aprobada | Copiar la carpeta. **Tiene datos personales de los autores** |
 | `logs/` | Solo si se quiere conservar el registro del agente y de la Sala | Copiar la carpeta |
 | `.venv/`, `web/frontend/node_modules/`, `web/frontend/dist/`, cachés | No | **No copiarlos**: los de Windows no sirven en Linux |
 

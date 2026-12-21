@@ -6,7 +6,7 @@
 - **Contrato:** `1.8.0`.
 - **Diseño visual:** `DL-16R`, congelado (`ADR-07`).
 - **Roles:** `CLAUDE.md` §9.1 (`ADR-08`).
-- **Último cambio:** organización del repositorio y soporte para Linux (`ORG-01` a `ORG-04`), sin cambios en el simulador ni en los resultados.
+- **Último cambio:** organización del repositorio y soporte para Linux (`ORG-01` a `ORG-05`), sin cambios en el simulador ni en los resultados.
 
 ## Auditoría externa (2026-12-12)
 
