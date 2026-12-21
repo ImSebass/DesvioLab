@@ -39,7 +39,9 @@ const REPORTES_DIR = process.env.DESVIOLAB_E2E_OUT?.trim()
   : path.join(__dirname, 'reportes');
 const CAPTURAS_DIR = path.join(REPORTES_DIR, 'capturas_dl_final');
 const SALIDA_JSON = path.join(REPORTES_DIR, 'resultados_dl_final.json');
-const PYTHON_VENV = path.join(RAIZ, '.venv', 'Scripts', 'python.exe');
+const PYTHON_VENV = process.platform === 'win32'
+  ? path.join(RAIZ, '.venv', 'Scripts', 'python.exe')
+  : path.join(RAIZ, '.venv', 'bin', 'python');
 const VERSION_CONTRATO = '1.8.0';
 const ID_REF = 'fresa-D3-E3-r007';
 const ID_CERCA = 'fresa-D3-E3-r015'; // ciclo 0 abierto en x ≈ 70,76 km (a 9,24 km antes de Pamplona)
@@ -52,13 +54,20 @@ if (!fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
   throw new Error('Falta web/frontend/dist: ejecuta antes `npm --prefix web run build`.');
 }
 const CHROME_CANDIDATES = [
+  ...(process.env.DESVIOLAB_NAVEGADOR ? [process.env.DESVIOLAB_NAVEGADOR] : []),
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/snap/bin/chromium',
+  '/usr/bin/microsoft-edge',
 ];
 const CHROME_PATH = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
-if (!CHROME_PATH) throw new Error('No se encontró Chrome ni Edge instalado en el sistema.');
+if (!CHROME_PATH) throw new Error('No se encontró Chrome, Chromium ni Edge. Indica su ruta en DESVIOLAB_NAVEGADOR.');
 
 fs.mkdirSync(CAPTURAS_DIR, { recursive: true });
 

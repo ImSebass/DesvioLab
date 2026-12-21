@@ -1,7 +1,8 @@
 """Barrera común de las pruebas (FIX19, CLAUDE.md §9.2 reglas 7 y 8).
 
-`sim_core.agent_llm` carga `.env` al importarse. Con un `.env` real (claves y permisos en 1), una prueba
-podría llamar al proveedor. En cada prueba:
+La API y los scripts cargan `.env` al arrancar. Con un `.env` real (claves, URL y modelos), una prueba
+podría llamar al proveedor o cambiar de resultado según el equipo. En cada prueba:
+- el `.env` de la raíz del proyecto no se lee (ORG-04); los que crea una prueba en su carpeta temporal, sí,
 - se borran del entorno las claves, URL, modelos y permisos de los LLM (una prueba que los necesite los
   fija con `monkeypatch.setenv`), y
 - `urllib.request.urlopen` falla: ninguna prueba sale a la red. Las que prueban el cliente HTTP lo
@@ -13,8 +14,11 @@ podría llamar al proveedor. En cada prueba:
 from __future__ import annotations
 
 import urllib.request
+from pathlib import Path
 
 import pytest
+
+ENV_DEL_PROYECTO = Path(__file__).resolve().parents[1] / ".env"
 
 VARIABLES_LLM = (
     "OPENAI_API_KEY",
@@ -58,6 +62,19 @@ VARIABLES_FIJADAS = ("DESVIOLAB_LIMITE_SOLICITUDES_MIN", "DESVIOLAB_ENTORNO", "D
 def _sin_llm_real(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
     for variable in VARIABLES_LLM + VARIABLES_FIJADAS:
         monkeypatch.delenv(variable, raising=False)
+
+    try:
+        import dotenv
+    except ImportError:  # sin el extra `llm`, cargar_env() no lee ningún archivo
+        pass
+    else:
+        buscar = dotenv.find_dotenv
+
+        def sin_env_del_proyecto(*args: object, **kwargs: object) -> str:
+            ruta = buscar(*args, **kwargs)
+            return "" if ruta and Path(ruta).resolve() == ENV_DEL_PROYECTO else ruta
+
+        monkeypatch.setattr(dotenv, "find_dotenv", sin_env_del_proyecto)
 
     def sin_red(*_a: object, **_k: object) -> None:
         raise AssertionError("las pruebas no pueden llamar a la red (CLAUDE.md §9.2 regla 7)")

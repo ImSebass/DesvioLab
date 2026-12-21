@@ -98,5 +98,5 @@ Basado en la auditoría sobre `da06e4a` (artefacto externo de auditoría `AUDITO
 | `AG-DEV-03` | Hecho (`cf8b2ff`) | Integrador térmico `tau_termico_h > 0`, candado en recortes, frontera `Q < Q_min,D`, estadística/experimentos y endurecimiento de pruebas (`AG-H010`, `AG-H013`, `AG-H014`, `AG-H017`, `AG-H020`) |
 | `AG-DEV-04` | Hecho | Workflows CI/Pages, actualización `vitest@5.1.2` (`0` vulns npm), empaquetado `1.0.0`, gobernanza y documentación (`AG-H015`, `AG-H016`, `AG-H019`, `AG-H022`, `AG-H023`, `AG-H024`) |
 
-El detalle completo hallazgo por hallazgo (`AG-H001`..`AG-H024`) vive en `AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv`.
+El detalle completo hallazgo por hallazgo (`AG-H001`..`AG-H024`) vive en `auditoria/cierre_antigravity/MATRIZ_CIERRE_HALLAZGOS.csv`.
 Nota de `rc.4` / `DL-19`: el diseño visual vigente en producción y en el programa actual usa las fuentes locales originales (**Urbanist, Inter y JetBrains Mono**, OFL 1.1), conservando `rc.3` (Barlow) solo como referencia histórica en §3.

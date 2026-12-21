@@ -1,12 +1,16 @@
-# Estado del proyecto — 2026-12-10 (`v1.0.0-ag1`, cierre técnico Antigravity)
+# Estado del proyecto — 2026-12-21
 
 ## Referencias
 
-- **Rama actual:** `desviolab_audit_fix_program` (trabajo local desde `da06e4a` / `v1.0.0-rc.4`; **sin `push` ni `merge` en `main`**).
-- **Línea base auditada:** `da06e4a` (`v1.0.0-rc.4`, etiqueta visual congelada `baseline/visual-dl16r-da06e4a`).
-- **Etiqueta candidata:** `v1.0.0-ag1`.
-- **Contrato:** `1.8.0` (compatible).
-- **Gobernanza vigente (ADR-08):** **Antigravity** es el único desarrollador principal (`AG-DEV-01`..`04`). **Claude Code** realizará la auditoría técnica externa independiente tras la entrega (`AUDITORIA_EXTERNA_CLAUDE.md`) y **Gemini** la auditoría científica/metodológica complementaria. El diseño visual `DL-16R` está **aprobado y congelado definitivamente** (`ADR-07`).
+- **Rama principal:** `main`, con `v1.0.0-ag1`, la auditoría externa (PR 1) y el resumen en inglés (PR 2). Repositorio público en GitHub.
+- **Contrato:** `1.8.0`.
+- **Diseño visual:** `DL-16R`, congelado (`ADR-07`).
+- **Roles:** `CLAUDE.md` §9.1 (`ADR-08`).
+- **Último cambio:** organización del repositorio y soporte para Linux (`ORG-01` a `ORG-04`), sin cambios en el simulador ni en los resultados.
+
+## Auditoría externa (2026-12-12)
+
+Corrigió 31 hallazgos (`CL-AUD-01` a `CL-AUD-10`, `CL-IA-01` a `CL-IA-05`). Verificación de esa rama: 770 pruebas aprobadas y 9 omitidas, 86/86 de Vitest, 0 vulnerabilidades de npm y las dos huellas de regresión idénticas a las de `v1.0.0-ag1`. Informes: `auditoria/claude/` y `auditoria/integral_duet/`.
 
 ## Programa AG-DEV-01 a AG-DEV-04
 
@@ -17,9 +21,9 @@
 | `AG-DEV-03` | Integrador térmico, frontera `Q_min,D`, estadística y endurecimiento de pruebas | `AG-H010` (recortes), `AG-H013`, `AG-H014`, `AG-H017`, `AG-H020` |
 | `AG-DEV-04` | CI/CD (`ci.yml` + `pages.yml`), Vitest 5 (0 vulns npm), empaquetado 1.0.0, gobernanza y paquete de cierre | `AG-H015`, `AG-H016`, `AG-H019`, `AG-H022`, `AG-H023` (dependencias externas), `AG-H024` |
 
-## Calidad verificada
+## Calidad verificada en `v1.0.0-ag1` (2026-12-10)
 
-Los conteos exactos y registros crudos de la ejecución integral se archivan en `AUDITORIA_CIERRE_ANTIGRAVITY/RESULTADOS_PRUEBAS_FINALES.md` y `AUDITORIA_CIERRE_ANTIGRAVITY/evidencias/`. En síntesis:
+Los conteos exactos y registros crudos de la ejecución integral se archivan en `auditoria/cierre_antigravity/RESULTADOS_PRUEBAS_FINALES.md` y `auditoria/cierre_antigravity/evidencias/`. En síntesis:
 
 - `pytest` completo: **686 aprobadas, 9 omitidas** (solo los 8 casos pesados cuando no se activa `DESVIOLAB_CONVERGENCIA_COMPLETA=1` y el contraste externo con Vensim en `test_vensim.py`, B-01); malla ampliada (`DESVIOLAB_CONVERGENCIA_COMPLETA=1`): **51/51** aprobadas; pruebas independientes adaptadas: **14/14** aprobadas.
 - `huella_regresion.py --ampliada` (375 casos sin inercia térmica): `366bfa29cd2fa18d55f1b6d5b83ff55c50a4195d86eba2f4f482e0510b3c1e26` — **idéntica bit a bit** a la línea base `da06e4a`.

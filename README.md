@@ -1,6 +1,10 @@
 # DesvíoLab
 
+[![CI](https://github.com/ImSebass/DesvioLab/actions/workflows/ci.yml/badge.svg)](https://github.com/ImSebass/DesvioLab/actions/workflows/ci.yml)
+
 > English summary: [`README.en.md`](README.en.md).
+
+**Sitio:** https://imsebass.github.io/DesvioLab/ · **API:** https://desviolab-api.onrender.com/docs (plan gratuito: la primera petición puede tardar hasta un minuto)
 
 Modelo de simulación para la resiliencia operativa: estrategias de desvío inteligente de productos perecederos bajo el enfoque de la Industria 5.0. Semillero GIDAC · Grupo A&C.
 
@@ -15,39 +19,58 @@ La especificación completa (ecuaciones, parámetros y supuestos) está en [`CLA
 
 ## Estructura
 
-| Carpeta | Contenido |
+```
+DesvioLab/
+├── sim_core/     simulador en Python: modelo, estrategias, agentes, Monte Carlo, estadística y API
+├── web/          sitio de simulación: frontend/ (React), backend/ (generadores) y public/ (datos exportados)
+├── tests/        pruebas de verificación y validación (pytest)
+├── scripts/      experimentos, comprobaciones, documentos y preparación del entorno
+├── docs/         documentación por fases, resultados, entregables y gestión
+├── auditoria/    auditorías, backlog, plan de QA y convenciones
+├── material/     material local, no versionado
+├── CLAUDE.md     especificación: ecuaciones, parámetros, supuestos y reglas (fuente única de verdad)
+└── AGENTS.md     instrucciones para agentes de IA
+```
+
+| Necesito… | Voy a… |
 |---|---|
-| `sim_core/` | Simulador en Python: dinámica de sistemas con RK4 y eventos, estrategias E1, E2, E2R y E3, extensiones activables, agentes, Monte Carlo, estadística, API FastAPI |
-| `tests/` | Pruebas de verificación y validación (`python -m pytest -q`) |
-| `scripts/` | `correr_experimentos.py` (diseño factorial, estadística, figuras) y `explorar_frontera.py` (frontera de desvío Q0 × duración del bloqueo en D3); `simulink/` (diagrama de bloques: script de MATLAB sin probar y esquema equivalente) |
-| `web/` | Sitio de simulación: `web/frontend/` (Vite + React + TypeScript), `web/backend/` (alias de compatibilidad de `sim_core.api` y generadores de fixtures históricos), `web/public/data/` (datos exportados por `sim_core`) |
-| `docs/` | Documentación por fases (PRISMA, modelo matemático, arquitectura HITL, resultados y artículo), entregables en Word/PDF y gestión (tablero, diseño de la interfaz). Índice: [`docs/README.md`](docs/README.md) |
-| `auditoria/` | Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Índice: [`auditoria/README.md`](auditoria/README.md) |
-| `material/` | Material local no versionado: propuesta, guías de estudio y póster (ver [`material/README.md`](material/README.md)) |
+| Entender el modelo, sus ecuaciones y supuestos | [`CLAUDE.md`](CLAUDE.md) |
+| Preparar un equipo con Linux o cambiar de PC | [`docs/GUIA_LINUX.md`](docs/GUIA_LINUX.md) |
+| Encontrar un documento, un resultado o un entregable | [`docs/README.md`](docs/README.md) |
+| Saber en qué quedó el proyecto y qué sigue | [`docs/gestion/HANDOFF.md`](docs/gestion/HANDOFF.md) |
+| Saber qué hace cada script | [`scripts/README.md`](scripts/README.md) |
+| Trabajar en el sitio web | [`web/README.md`](web/README.md) |
+| Consultar una auditoría | [`auditoria/README.md`](auditoria/README.md) |
 
 ## Instalación
 
 Requiere Python 3.11 o posterior y Node.js 22.12 o posterior.
 
+**Linux, macOS o WSL:**
+
+```bash
+git clone https://github.com/ImSebass/DesvioLab.git
+cd DesvioLab
+./scripts/preparar_linux.sh        # crea .venv, instala Python y la web, y copia .env.example a .env
+source .venv/bin/activate
+python -m pytest -q
+```
+
+Los requisitos del sistema, los pasos manuales y los problemas frecuentes están en [`docs/GUIA_LINUX.md`](docs/GUIA_LINUX.md).
+
+**Windows (PowerShell):**
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.lock   # versiones fijadas (T-15); o bien pip install -e ".[api,dev]"
+pip install -r requirements.lock
+npm --prefix web/frontend ci
 python -m pytest -q
 ```
 
-En Linux, macOS o WSL (con un Python 3.11 o posterior propio; el `.venv` creado desde Windows no sirve en WSL):
+Un `.venv` o un `node_modules` creados en un sistema no sirven en el otro: se vuelven a crear en cada equipo.
 
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.lock   # versiones fijadas (T-15); o bien pip install -e ".[api,dev]"
-python -m pytest -q
-```
-
-`requirements.lock` fija las versiones del entorno de referencia (Windows, Python 3.11.9) e instala `sim_core` en modo editable con los extras `api`, `llm` y `dev`; con él los resultados se reproducen con las mismas librerías que registra `docs/04_resultados_articulo/datos/metadatos.json`. En Linux instala además `uvloop` (no verificado todavía en Linux).
-
-La web necesita instalar sus dependencias una vez: `npm --prefix web/frontend ci`.
+`requirements.lock` fija las versiones del entorno de referencia (Windows, Python 3.11.9) e instala `sim_core` en modo editable con los extras `api`, `llm` y `dev`. Con él los resultados se reproducen con las mismas librerías que registra `docs/04_resultados_articulo/datos/metadatos.json`. La CI lo instala en Ubuntu con Python 3.11. Sin versiones fijadas: `pip install -e ".[api,llm,dev]"`.
 
 ## Uso
 
@@ -71,23 +94,24 @@ print(r.estado, r.indicadores.valor_recuperado_pct, r.indicadores.desperdicio_pc
 
 ### 2. Reproducir los resultados del informe
 
-```powershell
-$env:PYTHONIOENCODING = "utf-8"
+```bash
 python scripts/correr_experimentos.py       # ~25 min: factorial 4×5×30×4, estadística, campañas, sensibilidad, extensiones, figuras 3–6
 python scripts/explorar_frontera.py         # 12 000 corridas, varias decenas de minutos: frontera Q0 × duración del bloqueo (figura 7)
 python scripts/correr_experimentos.py --q0-recien-cosechado                      # sensibilidad Q0 ~ U(0,95; 1,00)
 python scripts/correr_experimentos.py --q0-recien-cosechado --rechazo contraria  # sensibilidad con rechazo «contraria»
 ```
 
+En Windows, antes: `$env:PYTHONIOENCODING = "utf-8"`. Para regenerarlo todo en orden: `bash scripts/regenerar_todo.sh`, que confirma cada paso en un commit local.
+
 Escriben `web/public/data/` (datos para la web) y `docs/04_resultados_articulo/datos/` y `figuras/`. El caso principal (T-46) usa `Q0 ~ U(0,80; 0,90)` y el rechazo «statu quo»; con `--q0-recien-cosechado` el script escribe en `docs/04_resultados_articulo/sensibilidad/` y no toca la web. Los resultados de T-36 se conservan en `docs/04_resultados_articulo/evidencia/q0_095_100_rechazo_contraria/` (desde T-58 ya no se reproducen byte a byte, porque el diseño incluye E2R y A_n ex ante). Con `--solo-figuras` y `--solo-figura` se rehacen las figuras a partir de los CSV existentes. La semilla base es 42 y la réplica `r` usa la semilla `42 + r` en todas las estrategias (números aleatorios comunes), así que los resultados son reproducibles byte a byte con las versiones de `requirements.lock` (T-15); `docs/04_resultados_articulo/datos/metadatos.json` registra el commit, si el árbol estaba limpio y las versiones de Python, numpy, scipy, pandas, statsmodels y matplotlib usadas.
 
 ### 3. Levantar la API y el sitio web
 
-```powershell
-uvicorn sim_core.api:app --reload --port 8000     # API del simulador real
-cd web
-npm --prefix frontend install
-npm run dev                                       # http://127.0.0.1:5173 (Vite envía /api al puerto 8000)
+En dos terminales, desde la raíz y con el entorno activado:
+
+```bash
+uvicorn sim_core.api:app --reload --port 8000     # terminal 1: API del simulador
+npm --prefix web run dev                          # terminal 2: http://127.0.0.1:5173 (Vite envía /api al puerto 8000)
 ```
 
 Endpoints principales: `GET /api/salud`, `GET /api/parametros`, `POST /api/simular`, `GET /api/corridas`, `GET /api/corridas/{id}`, `GET /api/experimentos/{producto}`, `GET /api/confianza/{producto}`, `GET /api/telemetria/{id}`, `POST /api/agente/recomendar`, `POST /api/sesiones`, `POST /api/decision` y `POST /api/sala/preguntar`. La documentación interactiva queda en `http://127.0.0.1:8000/docs`. La API no tiene autenticación y rechaza `usar_llm=true` (HTTP 422) salvo con `DESVIOLAB_PERMITIR_LLM=1`; antes de exponerla fuera de la máquina, lee el aviso de seguridad de [`web/README.md`](web/README.md). Desde DL-04 (contrato 1.8.0), las decisiones de la Sala y las preguntas al asistente exigen una sesión emitida por el servidor (`POST /api/sesiones`, cabecera `X-Sesion-DesvioLab`): cada sesión decide por su cuenta y la corrida canónica de un `run_id` no cambia nunca. La API limita las solicitudes por cliente (429), el tamaño del cuerpo (413) y las simulaciones simultáneas (503); las variables están en `.env.example`. Los contratos JSON están en `sim_core/contracts.py` y su traducción en `web/frontend/src/types/contracts.ts`.
@@ -106,7 +130,9 @@ Sin backend, el sitio lee `web/public/data/` (datos exportados) y, si faltan, `w
 
 ### 5. Agente LLM (opcional)
 
-Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se copia [`.env.example`](.env.example) a `.env` (que no se versiona) y se completan las variables. `sim_core` lo carga al importarse si está instalado el extra `llm` (`pip install -e ".[llm]"`, python-dotenv); sin él, las variables se toman del entorno.
+Las réplicas Monte Carlo usan el agente sustituto por reglas. Para usar un LLM real se copia [`.env.example`](.env.example) a `.env` (que no se versiona) y se completan las variables. La API y los scripts lo cargan al arrancar si está instalado el extra `llm` (python-dotenv, incluido en `requirements.lock`); sin él, las variables se toman del entorno.
+
+Los permisos `DESVIOLAB_PERMITIR_*` **se ignoran en `.env`** para que tener una clave guardada no baste para salir a la red. Se definen en la consola que arranca la API: `export DESVIOLAB_PERMITIR_CHAT=1` en Linux o `$env:DESVIOLAB_PERMITIR_CHAT = "1"` en PowerShell.
 
 | Variable | Uso |
 |---|---|
@@ -145,15 +171,9 @@ El sitio y la API se publican gratis, cada uno por su lado:
 - **Agente de decisión sin LLM:** `usar_llm` sigue bloqueado en el servidor publicado. La API no tiene autenticación: cualquiera puede lanzar simulaciones, con los límites de entrada de T-07. Ver el aviso de [`web/README.md`](web/README.md).
 - **Asistente de la Sala con Gemini gratis (T-61):** `render.yaml` activa el chat con `gemini-3.1-flash-lite` por la capa compatible con OpenAI. La clave (`DESVIOLAB_CHAT_API_KEY`) se pega en el panel de Render y no está en el repositorio; el proyecto de Google no tiene facturación, así que no puede generar costos: si se agota la cuota del día, la Sala vuelve a las respuestas predefinidas. **No usar con participantes reales:** en el nivel gratuito Google puede usar el contenido para mejorar sus productos (protocolo HITL §8, L11).
 
-## Trabajo multiagente
+## Trabajo con agentes de IA
 
-El proyecto lo construyen tres agentes (reparto vigente desde el 2026-11-24, T-37; detalle en `CLAUDE.md` §9.1):
-
-- **Claude Code** — hace todo el trabajo: especificación, implementación (código y pruebas unitarias), documentación e integración en `main`. Es dueño de todo el repositorio salvo `web/frontend/e2e/` y los reportes de Codex.
-- **Codex CLI** — revisor y tester: revisa los diffs integrados y ejecuta las pruebas en los puntos de control; no escribe código. Deja sus reportes en `auditoria/revisiones/`.
-- **Antigravity CLI** — QA funcional y E2E según `auditoria/PLAN_QA_E2E.md`; no modifica el código de producción. Escribe en `web/frontend/e2e/`.
-
-Flujo por tarea: spec → implementación → integración → punto de control (revisión y E2E por lotes) → cierre. Las tareas están en [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md), las convenciones en [`AGENTS.md`](AGENTS.md) y la coordinación en [`docs/gestion/TABLERO.md`](docs/gestion/TABLERO.md).
+El proyecto se desarrolla con agentes de IA bajo pruebas, revisión y control de versiones. Los roles vigentes están en `CLAUDE.md` §9.1 y las reglas de trabajo en [`AGENTS.md`](AGENTS.md). Las tareas y su historia están en [`docs/gestion/TABLERO.md`](docs/gestion/TABLERO.md) y [`auditoria/BACKLOG_MEJORAS.md`](auditoria/BACKLOG_MEJORAS.md).
 
 ## Desarrollo
 
@@ -163,6 +183,7 @@ Antes de entregar una tarea (definición de terminado, `CLAUDE.md` §9.2 regla 9
 python -m pytest -q
 ruff check .                    # sin errores (reglas fijadas en pyproject.toml, T-14)
 ruff format --check .           # formato
+npm --prefix web run typecheck  # si se tocó web/
 npm --prefix web run build      # si se tocó web/
 npm --prefix web run lint       # ESLint, si se tocó web/
 npm --prefix web test           # pruebas del frontend (Vitest), si se tocó web/

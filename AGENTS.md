@@ -5,7 +5,7 @@ Instrucciones operativas para los agentes. **Antes de tocar nada, lee `CLAUDE.md
 ## Roles (Directiva definitiva del propietario, 2026-12-10, ADR-08)
 
 - **Antigravity:** es el único responsable principal del desarrollo, mantenimiento, implementación, corrección, optimización, pruebas, documentación y finalización de DesvioLab.
-- **Claude Code:** no participa en el desarrollo ordinario; realizará la auditoría técnica externa e independiente al cierre del programa de Antigravity (paquete en `AUDITORIA_EXTERNA_CLAUDE.md` y `AUDITORIA_CIERRE_ANTIGRAVITY/`). Las contribuciones históricas de Claude Code en el repositorio y su historial se conservan íntegras.
+- **Claude Code:** no participa en el desarrollo ordinario; realizará la auditoría técnica externa e independiente al cierre del programa de Antigravity (paquete en `auditoria/AUDITORIA_EXTERNA_CLAUDE.md` y `auditoria/cierre_antigravity/`). Las contribuciones históricas de Claude Code en el repositorio y su historial se conservan íntegras.
 - **Gemini:** auditoría científica y metodológica complementaria tras el cierre técnico.
 
 Tabla completa y reglas de gobernanza: `CLAUDE.md` §9.1 (no se repiten aquí, H-23).
@@ -16,9 +16,9 @@ El diseño visual vigente correspondiente a la identidad original restaurada (`D
 
 ## Flujo y commits
 
-Trabajo por macrofases y hallazgos trazables (matriz externa de auditoría `AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv` → implementación + pruebas → verificación → auditoría interna → paquete de cierre `AUDITORIA_CIERRE_ANTIGRAVITY/`).
+Trabajo por macrofases y hallazgos trazables (matriz externa de auditoría `AUDITORIA_ANTIGRAVITY/MATRIZ_HALLAZGOS.csv` → implementación + pruebas → verificación → auditoría interna → paquete de cierre `auditoria/cierre_antigravity/`). Los paquetes de auditoría van siempre dentro de `auditoria/`, nunca en la raíz.
 
-Commits en español, en imperativo y empezando por el identificador de fase o tarea (`AG-DEV-01: ...`, `AG-CIERRE: ...`); el cuerpo explica el porqué y cita los hallazgos correspondientes. Remoto: repositorio **privado** en GitHub (`CLAUDE.md` §9.2 regla 10); no realizar `push`, despliegues ni `merge` en `main` sin autorización expresa del propietario.
+Commits en español, en imperativo y empezando por el identificador de fase o tarea (`AG-DEV-01: ...`, `AG-CIERRE: ...`); el cuerpo explica el porqué y cita los hallazgos correspondientes. Remoto: repositorio **público** en GitHub (`CLAUDE.md` §9.2 regla 10); no realizar `push`, despliegues ni `merge` en `main` sin autorización expresa del propietario.
 
 ## Definición de terminado (`CLAUDE.md` §9.2 regla 9)
 

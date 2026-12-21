@@ -1,26 +1,32 @@
 # Auditoría y seguimiento de DesvioLab
 
-Índice de la carpeta `auditoria/`. El flujo de trabajo y la propiedad de cada archivo están en [`CLAUDE.md`](../CLAUDE.md) §9.
+Índice de la carpeta `auditoria/`, donde están todas las auditorías del proyecto. Los roles y las reglas de trabajo están en [`CLAUDE.md`](../CLAUDE.md) §9.
+
+## Documentos de trabajo
 
 | Archivo | Contenido |
 |---|---|
 | [`PARA_EL_DOCENTE.md`](PARA_EL_DOCENTE.md) | Resumen de resultados, decisiones pendientes y supuestos por validar con el docente |
 | [`BACKLOG_MEJORAS.md`](BACKLOG_MEJORAS.md) | Tareas por prioridad, con archivos, criterios de aceptación y flujos E2E |
-| [`AUDITORIA_INICIAL.md`](AUDITORIA_INICIAL.md) | Auditoría inicial del proyecto (2026-11-24) |
-| [`CONVENCIONES.md`](CONVENCIONES.md) | Convenciones detectadas: ramas, commits, idioma, propiedad de archivos |
-| [`VALIDACION_DOCUMENTACION.md`](VALIDACION_DOCUMENTACION.md) | Validación de la documentación frente al código, con la columna de cierre |
-| [`PLAN_AUTONOMO.md`](PLAN_AUTONOMO.md) | Plan de trabajo por fases y puntos de control |
-| [`PLAN_QA_E2E.md`](PLAN_QA_E2E.md) | Plan de pruebas E2E en navegador (Antigravity) |
+| [`CONVENCIONES.md`](CONVENCIONES.md) | Convenciones de código, ramas, commits e idioma |
+| [`PLAN_QA_E2E.md`](PLAN_QA_E2E.md) | Plan de pruebas E2E en navegador |
 
-## `revisiones/`
+## Auditorías, en orden
 
-Registro histórico de los puntos de control. **No se editan** (`CLAUDE.md` §9.2 regla 1):
-
-- `AAAA-MM-DD_revision_codex_loteN.md` y `AAAA-MM-DD_verificacion_codex_loteN.md`: reportes de Codex.
-- `AAAA-MM-DD_resoluciones_loteN.md`: cómo resolvió Claude Code cada hallazgo.
-- `T-NN_*.md`: comparativas y notas de tareas concretas.
-- Mapas para leer los registros antiguos: [`T-04_mapa_hashes.md`](revisiones/T-04_mapa_hashes.md) (hashes anteriores a la reescritura del historial) y [`T-54_mapa_rutas.md`](revisiones/T-54_mapa_rutas.md) (rutas anteriores a la reorganización de carpetas).
+| Fecha | Dónde | Qué es |
+|---|---|---|
+| 2026-11-24 | [`AUDITORIA_INICIAL.md`](AUDITORIA_INICIAL.md), [`PLAN_AUTONOMO.md`](PLAN_AUTONOMO.md), [`VALIDACION_DOCUMENTACION.md`](VALIDACION_DOCUMENTACION.md) | Auditoría inicial, plan por fases y contraste de la documentación con el código |
+| 2026-11-24 a 12-08 | [`revisiones/`](revisiones/) | Puntos de control: revisiones de Codex y resoluciones |
+| 2026-12-08 a 12-09 | [`final/`](final/) | Consolidación v1 (rc.1 a rc.4): [`INFORME_CONSOLIDACION.md`](final/INFORME_CONSOLIDACION.md), auditorías internas y evidencia. Aquí escriben `comparar_resultados.py` y `manifiesto_resultados.py` |
+| 2026-12-10 | [`cierre_antigravity/`](cierre_antigravity/) | Paquete de cierre de `v1.0.0-ag1`: [`INFORME_EJECUTIVO_FINAL.md`](cierre_antigravity/INFORME_EJECUTIVO_FINAL.md), [`MATRIZ_CIERRE_HALLAZGOS.csv`](cierre_antigravity/MATRIZ_CIERRE_HALLAZGOS.csv), evidencias, capturas y manifiestos |
+| 2026-12-10 | [`AUDITORIA_EXTERNA_CLAUDE.md`](AUDITORIA_EXTERNA_CLAUDE.md) | Guía preparada para la auditoría externa |
+| 2026-12-12 | [`claude/INFORME_AUDITORIA_CLAUDE.md`](claude/INFORME_AUDITORIA_CLAUDE.md) | Informe de la auditoría externa |
+| 2026-12-12 | [`integral_duet/`](integral_duet/) | Programa integral de auditoría: [`INFORME_FINAL.md`](integral_duet/INFORME_FINAL.md), matriz de hallazgos y un informe por área |
 
 Los reportes E2E de Antigravity están en `web/frontend/e2e/reportes/`.
 
-**Cierre de la consolidación (`final/`):** paquete para la auditoría externa (`AUDITORIA_EXTERNA.md`), informe (`INFORME_CONSOLIDACION.md`), auditorías internas de rc.2 y rc.3 con sus resoluciones, y evidencia de validación (`verificacion_final/` de rc.2 y `verificacion_rc3/`).
+## Reglas
+
+- **Los registros históricos no se editan ni se borran** (`CLAUDE.md` §9.2 regla 1). Las resoluciones van en un archivo aparte.
+- **Una auditoría nueva va en una subcarpeta de `auditoria/`**, nunca en la raíz, y se añade a esta tabla.
+- Los registros antiguos conservan las rutas y los hashes de su momento. Para traducirlos: [`ORG-01_mapa_rutas.md`](revisiones/ORG-01_mapa_rutas.md) (traslado de las auditorías), [`T-54_mapa_rutas.md`](revisiones/T-54_mapa_rutas.md) (reorganización de carpetas) y [`T-04_mapa_hashes.md`](revisiones/T-04_mapa_hashes.md) (historial reescrito).

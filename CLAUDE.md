@@ -30,25 +30,32 @@ Fuente: `Propuesta Final.docx`, **externa al repositorio** (contiene datos perso
 3. **`tests/`** — Pruebas de verificación y validación (Barlas, 1996; Sterman, 2000).
 4. **`scripts/`** — Experimentos completos (`correr_experimentos.py`) y exploración de la frontera de desvío en D3 (`explorar_frontera.py`).
 5. **`docs/`** — Documentación del proyecto por fases (`01_…04_`), entregables en Word/PDF (`05_entregables/`) y gestión (`gestion/`: tablero de tareas y contratos, diseño UI y sus referencias visuales). Índice en `docs/README.md`.
-6. **`auditoria/`** — Auditoría inicial, backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Índice en `auditoria/README.md`.
+6. **`auditoria/`** — Todas las auditorías (inicial, consolidación, cierre y externas), backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Los paquetes de auditoría nuevos van aquí, nunca en la raíz. Índice en `auditoria/README.md`.
 7. **`material/`** — Material local **no versionado** (propuesta, guías de estudio, póster); solo se versiona su `README.md`.
 
-Árbol del repositorio (archivos versionados; actualizado el 2026-12-10, `AG-DEV-04`):
+Árbol del repositorio (archivos versionados; actualizado el 2026-12-21, `ORG-03`):
 
 ```
 DesvioLab/
 ├── CLAUDE.md                 # este archivo (fuente única de verdad)
 ├── AGENTS.md                 # instrucciones operativas para agentes (Antigravity principal)
 ├── README.md                 # instalación y uso
-├── AUDITORIA_EXTERNA_CLAUDE.md  # paquete de verificación independiente para Claude Code
-├── AUDITORIA_CIERRE_ANTIGRAVITY/ # evidencias, manifiestos, capturas e informes de cierre
+├── README.en.md              # resumen en inglés
 ├── pyproject.toml            # paquete sim_core (1.0.0); extras api, llm, dev; pytest y ruff
 ├── requirements.lock         # versiones fijadas del entorno de referencia (T-15)
 ├── render.yaml               # API en el plan gratuito de Render (T-60, AS-01R, AG-DEV-01)
 ├── .github/workflows/        # ci.yml (integridad + build Pages) y pages.yml (gating workflow_run)
-├── auditoria/                # auditoría inicial, backlog, QA/E2E, convenciones y reportes históricos
+├── auditoria/                # todas las auditorías; índice en auditoria/README.md
+│   ├── AUDITORIA_INICIAL.md, BACKLOG_MEJORAS.md, CONVENCIONES.md, PLAN_QA_E2E.md, PARA_EL_DOCENTE.md…
+│   ├── revisiones/           # puntos de control, resoluciones y mapas de rutas y hashes
+│   ├── final/                # consolidación v1 (rc.1 a rc.4) y manifiesto de resultados
+│   ├── cierre_antigravity/   # paquete de cierre v1.0.0-ag1: informes, evidencias, capturas, manifiestos
+│   ├── AUDITORIA_EXTERNA_CLAUDE.md  # guía para la auditoría externa
+│   ├── claude/               # informe de la auditoría externa (2026-12-12)
+│   └── integral_duet/        # programa integral de auditoría (2026-12-12)
 ├── docs/
 │   ├── README.md             # índice de la documentación
+│   ├── GUIA_LINUX.md         # preparar un equipo con Linux y continuar el trabajo
 │   ├── 01_revision_prisma/   # protocolo y matrices de la revisión sistemática
 │   ├── 02_modelo_matematico/ # modelo matemático y guía de contraste con Vensim
 │   ├── 03_arquitectura_hitl/ # arquitectura tecnológica, protocolo humano–IA y calibración del agente
@@ -84,7 +91,7 @@ DesvioLab/
 │   ├── entorno.py            # carga de .env sin permisos DESVIOLAB_PERMITIR_* y bloqueo de salida en pruebas
 │   ├── identidad.py          # experiment_id y manifiesto SHA-256 de los resultados
 │   └── datos/corredor.geojson  # trazado del corredor (fuente única; export.py publica la copia de la web)
-├── scripts/                  # correr_experimentos, explorar_frontera, generar_documentos, calibrar_agente_llm, regenerar_todo, comparar_resultados, manifiesto_resultados, huella_regresion, web/capturas_cdp, simulink/
+├── scripts/                  # README.md (qué hace cada uno), preparar_linux.sh, correr_experimentos, explorar_frontera, generar_documentos, calibrar_agente_llm, regenerar_todo, comparar_resultados, manifiesto_resultados, huella_regresion, web/capturas_cdp, simulink/
 ├── tests/                    # pytest (§8) y tests de regresión/endurecimiento
 └── web/
     ├── package.json          # atajos: npm run dev | build | preview | lint | typecheck | test
@@ -490,7 +497,7 @@ Hipótesis: **H1** E2 y E3 recuperan más valor y desperdician menos que E1 en d
 | Lint, formato y CI (T-14) | `pyproject.toml` (`[tool.ruff.lint]`), `web/frontend/eslint.config.js`, `.github/workflows/ci.yml` | `ruff check .`, `ruff format --check .`, `npm run lint` y `npm run typecheck` en 0 |
 | API HTTP (T-09) | `test_api.py` | los 12 endpoints (`/api/salud`, `/api/sesiones`, `/api/parametros`, `/api/simular`, `/api/corridas`, `/api/corridas/{run_id}`, `/api/experimentos/{producto}`, `/api/confianza/{producto}`, `/api/agente/recomendar`, `/api/decision`, `/api/sala/preguntar`, `/api/telemetria/{run_id}`), `X-Contract-Version`, 401/404/409/413/422/429/500/503 y el flujo simular → decisión → corrida reanudada; cobertura de `sim_core/api.py` ≥ 85 % (`pytest --cov=sim_core.api`) |
 
-Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v1) están en `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`, «Estados anteriores de las pruebas». El estado vigente se consolida en `docs/gestion/PROJECT_STATE.md` y `AUDITORIA_CIERRE_ANTIGRAVITY/RESULTADOS_PRUEBAS_FINALES.md`.
+Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v1) están en `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`, «Estados anteriores de las pruebas». El estado vigente se consolida en `docs/gestion/PROJECT_STATE.md` y `auditoria/cierre_antigravity/RESULTADOS_PRUEBAS_FINALES.md`.
 
 ---
 
@@ -500,7 +507,7 @@ Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v
 
 | Agente / Entidad | Rol | Responsabilidad y alcance |
 |---|---|---|
-| **Antigravity** | **Desarrollador único principal** | Todo el desarrollo, corrección, optimización, pruebas (incluyendo `sim_core/`, `tests/`, `web/`, `scripts/`, `.github/`), documentación, mantenimiento y paquete de cierre (`AUDITORIA_CIERRE_ANTIGRAVITY/`, `AUDITORIA_EXTERNA_CLAUDE.md`). Revisor interno separado en el cierre (sin presentarse como auditoría externa). |
+| **Antigravity** | **Desarrollador único principal** | Todo el desarrollo, corrección, optimización, pruebas (incluyendo `sim_core/`, `tests/`, `web/`, `scripts/`, `.github/`), documentación, mantenimiento y paquete de cierre (`auditoria/cierre_antigravity/`, `auditoria/AUDITORIA_EXTERNA_CLAUDE.md`). Revisor interno separado en el cierre (sin presentarse como auditoría externa). |
 | **Claude Code** | **Auditor técnico externo independiente** (y autor histórico) | No participa en el desarrollo ordinario tras la directiva de 2026-12-10. Realizará la auditoría técnica externa independiente al concluir Antigravity. Sus contribuciones históricas en el repositorio y reportes previos se conservan íntegras. |
 | **Gemini** | **Auditor científico y metodológico complementario** | Auditoría científica y metodológica complementaria posterior sobre resultados, ecuaciones y limitaciones. |
 
@@ -511,7 +518,7 @@ Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v
 1. **Integridad histórica y diseño visual congelado (ADR-07):** los reportes históricos de Codex y Antigravity y las capturas de `v1.0.0-rc.4` no se editan ni eliminan. El diseño visual vigente (`DL-16R`, etiqueta `baseline/visual-dl16r-da06e4a`) queda **aprobado y congelado**: prohibido cualquier rediseño estético.
 2. **Los contratos son la frontera.** `sim_core/contracts.py` define todo lo que cruza entre Python y la web (`CONTRACT_VERSION = "1.8.0"`). Cambiarlo exige subir versión semver y replicar en `web/frontend/src/types/contracts.ts` (`tests/test_contracts_ts.py` lo valida).
 3. **Ecuaciones y parámetros solo salen de este archivo.** Prohibido ajustar constantes para mejorar una gráfica. Todo supuesto nuevo se marca `# SUPUESTO:` y se añade en §2/§5.
-4. **Trazabilidad:** todo hallazgo de auditoría o cambio de especificación se registra con trazabilidad en `AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv` y `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`.
+4. **Trazabilidad:** todo hallazgo de auditoría o cambio de especificación se registra con trazabilidad en `auditoria/cierre_antigravity/MATRIZ_CIERRE_HALLAZGOS.csv` y `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md`.
 5. **Web independiente del backend:** la web funciona sin la API leyendo los JSON exportados en `web/public/data/`, escritos solo desde `sim_core/export.py` (salvo `web/public/data/mock/` de `generar_fixtures.py`). No editar `web/public/data/` a mano.
 6. **Idioma:** identificadores de dominio en español sin tildes, código, documentación y comunicación al propietario en español.
 7. **Reproducibilidad:** datos en UTF-8 con LF, idénticos byte a byte en Windows y Linux; sin aleatoriedad sin semilla; `usar_llm=false` en automatización y pruebas (`tests/conftest.py` aísla `.env` y bloquea `urlopen`, y `agent_llm.py` bloquea red sin `DESVIOLAB_PERMITIR_LLM=1`).

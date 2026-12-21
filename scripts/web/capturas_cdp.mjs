@@ -20,13 +20,15 @@ const ANCHOS = (anchosArg ?? '320,360,390,768,1024,1440,1920').split(',').map(Nu
 const VISTAS = [['panel', '/'], ['seguimiento', '/seguimiento'], ['experimentos', '/experimentos'], ['sala', '/sala'], ['modelo', '/modelo']];
 const TEMAS = ['light', 'dark'];
 const NAVEGADORES = [
+  ...(process.env.DESVIOLAB_NAVEGADOR ? [process.env.DESVIOLAB_NAVEGADOR] : []),
   'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  '/usr/bin/chromium', '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  '/snap/bin/chromium', '/usr/bin/microsoft-edge',
 ];
 const NAVEGADOR = NAVEGADORES.find(p => fs.existsSync(p));
-if (!NAVEGADOR) throw new Error('No se encontró Edge ni Chrome.');
+if (!NAVEGADOR) throw new Error('No se encontró Edge, Chrome ni Chromium. Indica su ruta en DESVIOLAB_NAVEGADOR.');
 const dormir = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(carpeta, { recursive: true });
 

@@ -4,16 +4,16 @@ Aplicación de simulación del corredor Cúcuta–Pamplona–Bucaramanga. El fro
 
 ## Desarrollo local
 
-Usa Python 3.11 o posterior y Node.js 22.12 o posterior. Desde la raíz del repositorio, inicia la API en una terminal.
+Usa Python 3.11 o posterior y Node.js 22.12 o posterior ([preparar un equipo con Linux](../docs/GUIA_LINUX.md)). Desde la raíz del repositorio, inicia la API en una terminal.
 
-```powershell
+```bash
 python -m pip install -e ".[api]"
 python -m uvicorn sim_core.api:app --host 127.0.0.1 --port 8000
 ```
 
 En otra terminal, instala e inicia el frontend.
 
-```powershell
+```bash
 cd web/frontend
 npm ci
 npm run dev
@@ -35,7 +35,7 @@ Vite envía `/api` al motor por el puerto 8000. El motor guarda en memoria, mien
 
 Desde `web/frontend/`:
 
-```powershell
+```bash
 npm run build
 npm run preview
 ```

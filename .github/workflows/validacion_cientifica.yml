@@ -1,5 +1,5 @@
 # DL-17 (H-19): validación científica completa y auditoría de dependencias.
-# Manual (Actions → «Validación científica» → Run workflow) para no consumir minutos del repositorio privado
+# Manual (Actions → «Validación científica» → Run workflow) porque tarda varios minutos y no hace falta en cada push
 # en cada push. Si el equipo lo decide, se puede añadir una ejecución semanal:
 #   schedule:
 #     - cron: "0 6 * * 1"

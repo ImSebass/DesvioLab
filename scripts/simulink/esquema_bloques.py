@@ -4,7 +4,7 @@ Lo dibuja Matplotlib, sin MATLAB, para que la web y los documentos tengan la fig
 `construir_diagrama_desviolab.m`. Cuando exista `web/public/img/diagrama_bloques_simulink.png`, la web
 muestra esa imagen y este esquema queda como respaldo.
 
-Uso: .venv/Scripts/python.exe scripts/simulink/esquema_bloques.py
+Uso: python scripts/simulink/esquema_bloques.py
 Salida: web/public/img/diagrama_bloques_esquema.png y docs/02_modelo_matematico/figuras/ (misma imagen).
 """
 
