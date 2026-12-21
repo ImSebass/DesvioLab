@@ -31,6 +31,14 @@ def test_env_aporta_claves_pero_no_permisos(tmp_path: Path, monkeypatch: pytest.
         os.environ.pop("DESVIOLAB_CHAT_API_KEY", None)
 
 
+def test_las_pruebas_no_leen_el_env_del_proyecto(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ORG-04: con un `.env` real en la raíz, los scripts que lo cargan no cambian el resultado de las pruebas."""
+    monkeypatch.chdir(Path(__file__).resolve().parents[1])
+    antes = dict(os.environ)
+    assert entorno.cargar_env() is False
+    assert dict(os.environ) == antes
+
+
 def test_env_no_pisa_el_entorno(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / ".env").write_text("DESVIOLAB_CHAT_MODEL=modelo-del-archivo\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)

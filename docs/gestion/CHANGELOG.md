@@ -2,13 +2,14 @@
 
 El registro detallado y normativo es `docs/gestion/REGISTRO_CAMBIOS_ESPEC.md` (el antiguo `CLAUDE.md` §11, H-23); este archivo resume por versión.
 
-## Organización del repositorio — 2026-12-21 (`ORG-01` a `ORG-03`)
+## Organización del repositorio — 2026-12-21 (`ORG-01` a `ORG-04`)
 
 Sin cambios en el simulador, el contrato (1.8.0), los resultados ni la web.
 
 - **`ORG-01`:** las auditorías de la raíz pasan a `auditoria/` sin borrar archivos. Rutas antiguas y nuevas: `auditoria/revisiones/ORG-01_mapa_rutas.md`.
 - **`ORG-02`:** `scripts/preparar_linux.sh`; el E2E y las capturas funcionan en Linux; LF fijado en `.sh`, `.mjs`, `.html`, `.svg` y `.yaml`.
 - **`ORG-03`:** `docs/GUIA_LINUX.md`, `scripts/README.md`, README e índices reescritos, y documentos de gestión puestos al día tras integrar la auditoría externa.
+- **`ORG-04`:** las pruebas ya no leen el `.env` de la raíz. Con uno que apuntaba a Gemini fallaban tres pruebas de `calibrar_agente_llm.py` que en la CI, sin `.env`, pasaban.
 
 ## Auditoría externa Claude — 2026-12-12 (rama `claude/auditoria-externa-cl01`)
 
