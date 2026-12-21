@@ -8,7 +8,7 @@ incertidumbre se muestrea como en el diseño base. Cada producto corre en su pro
 Salidas: datos/frontera_q0_duracion.csv (una fila por celda y variante), datos/frontera_resumen.csv (mejor
 variante por celda y descomposición E2R − E2 / E3 − E2R) y figuras/fig7_frontera_desvio.png.
 
-Dueño: Claude Code. Uso: .venv/Scripts/python.exe scripts/explorar_frontera.py
+Dueño: Claude Code. Uso: python scripts/explorar_frontera.py
 """
 
 from __future__ import annotations

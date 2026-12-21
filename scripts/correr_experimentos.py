@@ -14,9 +14,9 @@ Qué hace:
   6. Análisis secundario: E3 con confianza fija C en {0.5, 0.75, 0.9, 1.0}.
   7. Tablas CSV/JSON y figuras PNG en docs/04_resultados_articulo/.
 
-Uso:  .venv/Scripts/python.exe scripts/correr_experimentos.py
-      .venv/Scripts/python.exe scripts/correr_experimentos.py --q0-recien-cosechado [--rechazo contraria]
-      .venv/Scripts/python.exe scripts/correr_experimentos.py --solo-figuras [--q0-recien-cosechado ...]
+Uso:  python scripts/correr_experimentos.py
+      python scripts/correr_experimentos.py --q0-recien-cosechado [--rechazo contraria]
+      python scripts/correr_experimentos.py --solo-figuras [--q0-recien-cosechado ...]
 
 Caso principal (CLAUDE.md §5 y §6, T-46): Q0 ~ U(0,80; 0,90) y rechazo "statu_quo". Escribe datos/ y figuras/
 y exporta la web.
