@@ -594,7 +594,9 @@ async function iniciarChrome(debugPort = 9233) {
           totalMensajes: items.length,
           usuario: ult?.querySelector('.mensaje-usuario')?.textContent?.trim() || '',
           chip: ult?.querySelector('.mensaje-agente .modo-asistente')?.textContent?.trim() || null,
-          respuesta: ult?.querySelector('.mensaje-agente p')?.textContent?.trim() || '',
+          // La Sala separa la respuesta en párrafos (CL-13) y pasa las citas a «Datos citados» (CL-AUD-06)
+          respuesta: [...(ult?.querySelectorAll('.mensaje-agente p') ?? [])].map(p => p.textContent.trim()).join('\\n\\n'),
+          citas: (ult?.querySelector('.mensaje-agente details pre')?.textContent || '').split('\\n').filter(Boolean),
           error: document.querySelector('.sala-error')?.textContent?.trim() || null,
         };
       })()`);
@@ -983,7 +985,8 @@ async function main() {
           http200: rPreg.status === 200,
           cabeceraContrato: rPreg.headers['x-contract-version'] === VERSION_CONTRATO,
           fuentePlantilla: cuerpoPreg.fuente === 'plantilla' && cuerpoPreg.motivo_plantilla === 'chat_deshabilitado',
-          textoPlantillaBackend: m1.respuesta.startsWith('Modo sin IA.') && m1.respuesta.includes('[estado_actual.q]'),
+          textoPlantillaBackend: m1.respuesta.startsWith('Modo sin IA.') && cuerpoPreg.respuesta.includes('[estado_actual.q]'),
+          citasEnDesplegable: m1.citas.includes('estado_actual.q') && !m1.respuesta.includes('[estado_actual.q]'),
           chipModoSinIA: m1.chip === 'Modo sin IA: respuestas predefinidas',
           botonesDecision: (await tab.leerTarjeta()).botones.join('|') === 'Aceptar|Rechazar|Más información',
           consolaLimpia: tab.erroresRelevantes().length === 0 && tab.pageErrors.length === 0,
@@ -1687,7 +1690,7 @@ async function main() {
           primeraPreguntaLimitadaAlCiclo0: r0.ciclo === 0 && Math.abs(r0.t_h - tA0) < 1e-3 && a0.instante <= tA0 + 1e-3,
           contextoCiclo0SinFuturoNiDuracionReal: limpio(a0),
           estimacionDistintaDeLaReal: reg0.contexto.reporte_via.cierre_reportado === true && Math.abs(reg0.contexto.reporte_via.duracion_estimada_h - duracionReal) > 5e-3,
-          respuestaCitaEstimacion: mC0.respuesta.includes('[reporte_via.duracion_estimada_h]'),
+          respuestaCitaEstimacion: mC0.citas.includes('reporte_via.duracion_estimada_h'),
           servidorLimitaPedidoFuturo: futuro.status === 200 && Math.abs(futuro.json.t_h - tA0) < 1e-3 && futuro.json.ciclo === 0 && limpio(aF) && aF.instante <= tA0 + 0.001,
           loteIdentificadoOpaco: !!reg0.contexto.lote && !mock.registros.some((r) => r.userMsg.includes(ID_REF)),
           ciclo1Avanza: Math.abs(env1.t_h - tA1) < 1e-9 && r1.ciclo === 1 && Math.abs(r1.t_h - tA1) < 1e-3 && limpio(a1) && reg1.contexto.decisiones.length === 1,
