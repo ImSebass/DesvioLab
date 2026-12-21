@@ -58,20 +58,20 @@ flowchart LR
 | `tests/` | pytest verification and validation suite (mass balance, convergence, extremes, API, contracts) |
 | `scripts/` | Experiment runner, decision-frontier explorer, `simulink/` block-diagram script (MATLAB, not yet run) |
 | `web/frontend/` | Vite + React + TypeScript site, Vitest unit tests, E2E scripts in `e2e/` |
-| `docs/` | PRISMA review, mathematical model, HITL architecture, results and paper draft |
+| `docs/` | PRISMA review, mathematical model, HITL architecture, results and paper draft; Linux setup guide in `GUIA_LINUX.md` |
+| `auditoria/` | Audits, backlog, QA plan and conventions |
 
 ## Run it locally
 
 Requires Python 3.11+ and Node.js 22.12+.
 
 ```bash
-python3.11 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.lock        # or: pip install -e ".[api,dev]"
+./scripts/preparar_linux.sh              # Linux, macOS, WSL: .venv, Python and web dependencies, .env
+source .venv/bin/activate
 python -m pytest -q
 
-uvicorn sim_core.api:app --reload --port 8000
-npm --prefix web/frontend install
-cd web && npm run dev                    # http://127.0.0.1:5173, proxies /api to :8000
+uvicorn sim_core.api:app --reload --port 8000   # terminal 1
+npm --prefix web run dev                        # terminal 2: http://127.0.0.1:5173, proxies /api to :8000
 ```
 
 One run from Python:
@@ -89,7 +89,7 @@ Reproduce the report: `python scripts/correr_experimentos.py` (factorial 4 strat
 ## Quality
 
 - CI on every push and pull request: Python (ruff, ruff format, pytest without slow tests, result comparison) and web (typecheck, lint, Vitest, build). A manual “scientific validation” workflow runs the full convergence grid.
-- External audit merged on 2026-12-12 (PR #1): 770 pytest cases passing, 9 skipped; 86/86 Vitest; regression fingerprints unchanged. Details in `DUET_AUDITORIA_INTEGRAL/`.
+- External audit merged on 2026-12-12 (PR #1): 770 pytest cases passing, 9 skipped; 86/86 Vitest; regression fingerprints unchanged. Details in `auditoria/integral_duet/`.
 
 ## Results
 

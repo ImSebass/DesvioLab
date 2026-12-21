@@ -39,5 +39,5 @@ Antigravity (`ADR-08`), sin simular delegaciones inexistentes:
 |---|---|---|
 | **Orquestador / Planificador y Desarrollador Principal** | Sesión principal Antigravity (modos Planificación y Ejecución en etapas alternadas) | Dirección técnica, arquitectura, correcciones de código en `sim_core/` y `web/frontend/`, pruebas matemáticas, E2E y documentación de cierre |
 | **Revisores internos en contexto limpio** | Subagentes `research` dedicados (contexto aislado, solo lectura) en Paso 5 | Inspección independiente del `git diff da06e4a..HEAD`, evidencias crudas, regresión visual DL-16R y coherencia documental antes de la entrega a Claude Code |
-| **Auditor técnico externo (posterior)** | Claude Code (fuera de esta sesión) | Auditoría técnica externa independiente a partir de `AUDITORIA_EXTERNA_CLAUDE.md` |
+| **Auditor técnico externo (posterior)** | Claude Code (fuera de esta sesión) | Auditoría técnica externa independiente a partir de `auditoria/AUDITORIA_EXTERNA_CLAUDE.md` |
 | **Auditor científico complementario (posterior)** | Gemini (fuera de esta sesión) | Auditoría científica y metodológica complementaria |

@@ -63,9 +63,9 @@ Reglas detectadas:
 
 ## 4. Comandos
 
-| Tarea | Comando (Windows, entorno de referencia) | Notas |
+| Tarea | Comando | Notas |
 |---|---|---|
-| Crear el entorno | `python -m venv .venv` · `.venv\Scripts\activate` · `pip install -e ".[api,dev]"` | En WSL usar `./.venv/Scripts/python.exe` o crear un venv de Linux con Python 3.11 |
+| Crear el entorno | Linux, macOS o WSL: `./scripts/preparar_linux.sh` · Windows: `python -m venv .venv`, `.venv\Scripts\activate`, `pip install -r requirements.lock` | Guía: `docs/GUIA_LINUX.md`. Un `.venv` de Windows no sirve en Linux |
 | Pruebas | `python -m pytest -q` | Estado actual: 112 aprobadas y 1 omitida (~12 s; con cobertura ~1 min) |
 | Cobertura | `python -m pytest --cov=sim_core --cov-report=term-missing` | Actual: 87 % |
 | Lint Python | `ruff check .` · `ruff format --check .` | Actual (T-14): 0 hallazgos; reglas fijadas en `[tool.ruff.lint]` |
@@ -76,7 +76,7 @@ Reglas detectadas:
 | Typecheck web | `cd web/frontend && npx tsc --noEmit` | Actual: OK |
 | Build web | `cd web/frontend && npm run build` (= `tsc --noEmit && vite build`) | Salida en `web/frontend/dist/` (ignorada por git); Node ≥ 22.12 |
 | Preview | `npm run preview` | `:4173`, con proxy |
-| Experimentos completos | `$env:PYTHONIOENCODING="utf-8"; python scripts/correr_experimentos.py` | ~15–25 min; escribe `web/public/data/` y `docs/04_resultados_articulo/` |
+| Experimentos completos | `python scripts/correr_experimentos.py` | En Windows, antes `$env:PYTHONIOENCODING="utf-8"`. ~15–25 min; escribe `web/public/data/` y `docs/04_resultados_articulo/` |
 | Frontera D3 | `python scripts/explorar_frontera.py` | ~20 min |
 | Fixtures históricos | `python -B -m web.backend.generar_fixtures` | Escribe `web/public/data/mock/` |
 | Auditoría npm | `cd web/frontend && npm audit` | Actual: 0 vulnerabilidades |
@@ -103,13 +103,13 @@ Reglas detectadas:
 **Vigente (T-37, `CLAUDE.md` §9.2 regla 10):**
 - Una rama por tarea del backlog con el formato `tNN-descripcion` (número de tarea con dos dígitos y descripción corta en minúsculas, sin tildes y separada por guiones), p. ej. `t02a-run-id-spec`, `t07-endurecer-api`. Si la tarea separa spec y código: `tNNa-…` y `tNNb-…`. El nombre de cada rama figura en `auditoria/BACKLOG_MEJORAS.md`.
 - Mensajes en español, en imperativo y empezando por el ID: `T-02: incluir la semilla en run_id de corridas no canónicas`. El cuerpo explica el porqué y cita los hallazgos (FUN-01).
-- Claude Code crea la rama desde `main`, la integra con `merge --no-ff` cuando la definición de terminado está en verde y borra la rama. Desde T-60 (2026-12-04) el remoto es un repositorio **privado** en GitHub y se hace `push` de `main` tras integrar (`CLAUDE.md` §9.2 regla 10). La web publicada en GitHub Pages es pública aunque el código sea privado (Pages desde un repositorio privado con GitHub Pro).
+- Claude Code crea la rama desde `main`, la integra con `merge --no-ff` cuando la definición de terminado está en verde y borra la rama. Desde T-60 (2026-12-04) el remoto está en GitHub; el repositorio es **público** desde DL-19 y se hace `push` de `main` tras integrar (`CLAUDE.md` §9.2 regla 10).
 - Cambios de contrato con `CONTRACT_VERSION` actualizado en Python y TS en la misma tarea y una nota en `TABLERO.md`.
 - Commits aislados para el formateo masivo (`ruff format`) y para los cambios de finales de línea, separados de los cambios de lógica.
 
 ## 7. Coordinación multiagente
 
-**Vigente en `CLAUDE.md` §9.1 (reparto de T-37, 2026-11-24):**
+> **Histórico (T-37, 2026-11-24).** Los roles vigentes son los de `CLAUDE.md` §9.1 (`ADR-08`, 2026-12-10). Esta sección explica cómo se produjeron los reportes de esa etapa.
 
 | Agente | Rol | Escribe en |
 |---|---|---|
