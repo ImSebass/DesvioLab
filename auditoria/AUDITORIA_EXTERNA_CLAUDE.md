@@ -34,7 +34,7 @@ Son **56 archivos** modificados (`+1,749 / -897` líneas).
 
 ## 2. Resumen de Correcciones frente a Hallazgos Originales (`AG-H001..AG-H024`)
 
-La matriz completa con archivos, commits, pruebas y riesgos residuales reside en [`AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv`](AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv). Puntos clave para cuestionamiento independiente:
+La matriz completa con archivos, commits, pruebas y riesgos residuales reside en [`AUDITORIA_CIERRE_ANTIGRAVITY/MATRIZ_CIERRE_HALLAZGOS.csv`](cierre_antigravity/MATRIZ_CIERRE_HALLAZGOS.csv). Puntos clave para cuestionamiento independiente:
 
 - **Hallazgos `HIGH` (`AG-H001..AG-H006`):**
   1. `AG-H001`: `sim_core/agent_llm.py` ya no llama `cargar_env()` al importarse y exige `exigir_salida_permitida` + `llm_permitido()`. *Punto a verificar:* `sim_core/asistente.py:llamar_chat_openai_compatible` valida `exigir_salida_permitida` pero delega `chat_permitido()` a `AsistenteSala.responder()`.
@@ -97,5 +97,5 @@ Claude Code debe auditar críticamente estos puntos abiertos:
   - Cero regresiones respecto a `da06e4a` en caso base (`huella --ampliada == 366bfa29...`) y en diseño visual congelado `DL-16R`.
   - Confirmación independiente de cierre para `AG-H001..AG-H006` y coherencia de `AG-H007..AG-H022`.
   - Suites Python (`pytest`), convergencia (`51/51`), frontend (`typecheck`, `lint`, `Vitest 71/71`, builds), `npm audit` (`0`) y E2E (`25/25`) reproducibles en verde sin red externa.
-- **Dependencias externas excluidas (ver [`AUDITORIA_CIERRE_ANTIGRAVITY/DEPENDENCIAS_EXTERNAS.md`](AUDITORIA_CIERRE_ANTIGRAVITY/DEPENDENCIAS_EXTERNAS.md)):**
+- **Dependencias externas excluidas (ver [`AUDITORIA_CIERRE_ANTIGRAVITY/DEPENDENCIAS_EXTERNAS.md`](cierre_antigravity/DEPENDENCIAS_EXTERNAS.md)):**
   - `B-01` Vensim PLE y MATLAB/Simulink; `B-02` PRISMA en Scopus/WoS con doble revisor humano; `B-03` calibración LLM pagada `T-52`; `B-04` estudios piloto con aval ético; `B-05` licencia del proyecto; `B-06`/`B-08` autorización de `push`, GitHub Actions y verificación en vivo de Render + Cloudflare; `B-07` auditorías externas (**Claude Code** técnica y **Gemini** científica).
