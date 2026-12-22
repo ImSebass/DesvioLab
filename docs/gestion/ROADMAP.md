@@ -12,7 +12,7 @@
 **Después del cierre:**
 
 1. Auditoría técnica externa e integración en `main` (PR 1, 2026-12-12): `auditoria/claude/` y `auditoria/integral_duet/`.
-2. Organización del repositorio y soporte para Linux (`ORG-01` a `ORG-04`, 2026-12-21).
+2. Organización del repositorio y soporte para Linux (`ORG-01` a `ORG-05`, 2026-12-21).
 
 ## Siguiente (decisiones del propietario)
 

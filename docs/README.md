@@ -10,7 +10,7 @@
 | [`02_modelo_matematico/`](02_modelo_matematico/) | Modelo matemático (`modelo_matematico.md`), registro de parámetros, verificación numérica y guía de contraste con Vensim (`guia_vensim.md`) |
 | [`03_arquitectura_hitl/`](03_arquitectura_hitl/) | Arquitectura tecnológica, protocolo de interacción humano–IA, procedimiento para las sesiones con participantes, y calibración y evaluación del agente |
 | [`04_resultados_articulo/`](04_resultados_articulo/) | Informe final, borrador del artículo, `datos/` (CSV y JSON del factorial), `figuras/`, `sensibilidad/` y `evidencia/` (resultados anteriores conservados) |
-| [`05_entregables/`](05_entregables/) | Documentos en Word y PDF (APA 7) que genera `scripts/generar_documentos.py`: `fuentes/` y `plantilla/` se versionan; los `.docx`/`.pdf` no |
+| [`05_entregables/`](05_entregables/) | Documentos en Word y PDF (APA 7) que genera `scripts/generar_documentos.py`: se versionan desde `ORG-05`. Tras cambiar una fuente hay que regenerarlos. «Formulas y diagramas DesvioLab» es del 27-nov-2026 y no lo genera el script; su texto vigente es `fuentes/formulas_y_diagramas.md` |
 
 ## Gestión del proyecto
 
@@ -35,4 +35,4 @@
 - [`auditoria/`](../auditoria/README.md): todas las auditorías, backlog, plan de QA, convenciones y documento para el docente.
 - [`scripts/README.md`](../scripts/README.md): qué hace cada script.
 - [`web/README.md`](../web/README.md): desarrollo local del sitio.
-- `material/`: material local no versionado (propuesta, guías de estudio, póster).
+- `material/`: guías de estudio y póster; la propuesta queda solo en local por los datos personales (`material/README.md`).

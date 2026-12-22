@@ -5,7 +5,7 @@ Punto de partida para continuar el proyecto en cualquier equipo. Para preparar u
 ## Dónde está el proyecto
 
 - **Rama principal:** `main`. Incluye el cierre `v1.0.0-ag1` (2026-12-10), la auditoría externa `CL-AUD-01` a `CL-AUD-10` (PR 1, 2026-12-12) y el resumen en inglés (PR 2, 2026-12-12).
-- **Organización `ORG-01` a `ORG-04` (2026-12-21):** todas las auditorías en `auditoria/`, scripts compatibles con Linux y documentación al día. No cambia el simulador, el contrato (1.8.0), los resultados ni la web.
+- **Organización `ORG-01` a `ORG-05` (2026-12-21):** todas las auditorías en `auditoria/`, scripts compatibles con Linux y documentación al día. No cambia el simulador, el contrato (1.8.0), los resultados ni la web.
 - **Publicación:** cada cambio en `main` que pasa la CI publica el sitio en GitHub Pages; Render despliega la API desde `main` (`render.yaml`, `autoDeploy`).
 - **Diseño visual:** `DL-16R`, congelado (`ADR-07`, línea base: commit `da06e4a`; la etiqueta `baseline/visual-dl16r-da06e4a` que lo señala solo existe en el PC con Windows).
 - **Roles:** `CLAUDE.md` §9.1 (`ADR-08`).

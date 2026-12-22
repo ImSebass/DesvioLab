@@ -39,9 +39,13 @@ npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# --- Material local no versionado (propuesta, guías, póster; T-54) ---
+# --- Material de consulta: solo se versionan las guías y el póster (T-54, ORG-05) ---
+# La propuesta tiene datos personales y Plantills.pdf es de otra persona: nunca se publican
 material/*
 !material/README.md
+!material/guias/
+!material/poster/
+material/poster/Plantills.pdf
 Propuesta Final.docx
 
 # --- Office / SO ---
@@ -57,9 +61,7 @@ desktop.ini
 .idea/
 *.swp
 
-# --- Entregables Word/PDF: se regeneran con scripts/generar_documentos.py (T-53) ---
-docs/05_entregables/*.docx
-docs/05_entregables/*.pdf
+# --- Temporales de Word (los entregables .docx/.pdf sí se versionan desde ORG-05) ---
 ~$*.docx
 
 # --- Configuración local de agentes ---

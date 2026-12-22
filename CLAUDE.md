@@ -31,7 +31,7 @@ Fuente: `Propuesta Final.docx`, **externa al repositorio** (contiene datos perso
 4. **`scripts/`** — Experimentos completos (`correr_experimentos.py`) y exploración de la frontera de desvío en D3 (`explorar_frontera.py`).
 5. **`docs/`** — Documentación del proyecto por fases (`01_…04_`), entregables en Word/PDF (`05_entregables/`) y gestión (`gestion/`: tablero de tareas y contratos, diseño UI y sus referencias visuales). Índice en `docs/README.md`.
 6. **`auditoria/`** — Todas las auditorías (inicial, consolidación, cierre y externas), backlog de mejoras, plan de QA/E2E, convenciones, documento para el docente y revisiones de tareas. Los paquetes de auditoría nuevos van aquí, nunca en la raíz. Índice en `auditoria/README.md`.
-7. **`material/`** — Material local **no versionado** (propuesta, guías de estudio, póster); solo se versiona su `README.md`.
+7. **`material/`** — Material de consulta: se versionan `guias/` y `poster/` (`ORG-05`); la propuesta y la plantilla ajena del póster **no** (`material/README.md`).
 
 Árbol del repositorio (archivos versionados; actualizado el 2026-12-21, `ORG-03`):
 
@@ -60,9 +60,9 @@ DesvioLab/
 │   ├── 02_modelo_matematico/ # modelo matemático y guía de contraste con Vensim
 │   ├── 03_arquitectura_hitl/ # arquitectura tecnológica, protocolo humano–IA y calibración del agente
 │   ├── 04_resultados_articulo/  # informe final, artículo, datos/, figuras/, sensibilidad/ y evidencia/
-│   ├── 05_entregables/       # fuentes APA 7 y plantilla; los .docx/.pdf no se versionan
+│   ├── 05_entregables/       # entregables .docx/.pdf, fuentes APA 7 y plantilla
 │   └── gestion/              # TABLERO, DISENO_UI (congelado DL-16R), DECISIONS, MODEL_MATRIX, VALIDATION_MATRIX, BLOCKERS, HANDOFF, CHANGELOG, PROJECT_STATE, TASK_QUEUE, ROADMAP, REGISTRO_CAMBIOS_ESPEC
-├── material/                 # NO versionado salvo README.md: propuesta/, guias/, poster/
+├── material/                 # guias/ y poster/; propuesta/ NO se versiona
 ├── sim_core/
 │   ├── __init__.py
 │   ├── contracts.py          # contratos JSON compartidos (1.8.0)
@@ -100,7 +100,7 @@ DesvioLab/
     ├── backend/              # main.py, generar_fixtures.py, generar_catalogo.py, mock.py, geografia.py
     └── public/               # publicDir de Vite: data/ (JSON de export.py; data/mock/ = fixtures) e img/
 ```
-No versionados (ver `.gitignore`): `.env`, `.venv/`, `logs/` (registro JSONL del agente), `material/` (salvo su README), `node_modules/`, `web/frontend/dist/`, los .docx/.pdf de `docs/05_entregables/` y cachés.
+No versionados (ver `.gitignore`): `.env`, `.venv/`, `logs/` (registro JSONL del agente), `material/` (salvo su README, `guias/` y `poster/` sin `Plantills.pdf`), `node_modules/`, `web/frontend/dist/` y cachés.
 
 ---
 
@@ -524,7 +524,7 @@ Los estados anteriores de las pruebas (2026-12-03 y programa de consolidación v
 7. **Reproducibilidad:** datos en UTF-8 con LF, idénticos byte a byte en Windows y Linux; sin aleatoriedad sin semilla; `usar_llm=false` en automatización y pruebas (`tests/conftest.py` aísla `.env` y bloquea `urlopen`, y `agent_llm.py` bloquea red sin `DESVIOLAB_PERMITIR_LLM=1`).
 8. **Secretos:** claves solo en `.env` (ignorado por git) o entorno de despliegue; nunca en código, logs (redactados por `sim_core/privacidad.py`) ni JSON exportado.
 9. **Definición de terminado:** `python -m pytest -q`, `ruff check .`, `ruff format --check .`, `npm --prefix web run typecheck`, `npm --prefix web run lint`, `npm --prefix web test`, `npm --prefix web run build` y build Pages en verde; cero `NaN`/`inf` (`scripts/comparar_resultados.py`); contratos validados; consistencia visual DL-16R verificada; gobernanza y registro actualizados.
-10. **Commits y publicación:** trabajar localmente en la rama asignada; **no hacer `push`, despliegues ni `merge` en `main`** salvo autorización expresa del propietario. Nunca subir `.env` ni `material/`.
+10. **Commits y publicación:** trabajar localmente en la rama asignada; **no hacer `push`, despliegues ni `merge` en `main`** salvo autorización expresa del propietario. Nunca subir `.env`, `material/propuesta/` ni documentos con datos personales.
 
 ### 9.3 Stack
 

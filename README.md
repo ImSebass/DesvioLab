@@ -27,7 +27,7 @@ DesvioLab/
 ├── scripts/      experimentos, comprobaciones, documentos y preparación del entorno
 ├── docs/         documentación por fases, resultados, entregables y gestión
 ├── auditoria/    auditorías, backlog, plan de QA y convenciones
-├── material/     material local, no versionado
+├── material/     guías de estudio y póster (la propuesta no se versiona)
 ├── CLAUDE.md     especificación: ecuaciones, parámetros, supuestos y reglas (fuente única de verdad)
 └── AGENTS.md     instrucciones para agentes de IA
 ```

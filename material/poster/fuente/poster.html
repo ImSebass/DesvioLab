@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>DesvíoLab · Póster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Póster A2 vertical (1190,25 × 1683,75 pt, como la plantilla) con el formato de la plantilla de la Universidad de Pamplona:
+   banda azul marino, tarjetas numeradas con cabecera de color, fila de indicadores y pie azul. */
+@page { size: 1190.25pt 1683.75pt; margin: 0; }  /* mismo MediaBox que Plantills.pdf */
+:root {
+  --navy: #0d2152; --navy-2: #13306e; --yellow: #f5c518;
+  --ink: #1b2433; --muted: #4f5b6d; --line: #dfe4ec; --page: #f4f6fa; --card: #ffffff;
+  --c1: #d63c6b; --c1-bg: #fde9ef;
+  --c2: #2e8b57; --c2-bg: #e6f4ec;
+  --c3: #2f6ad0; --c3-bg: #e7effc;
+  --c4: #6a4fd0; --c4-bg: #efeafd;
+  --c5: #3a5a8c; --c5-bg: #e8eef7;
+  --c6: #c98500; --c6-bg: #fdf2d8;
+  --c7: #7b4fd0; --c7-bg: #f0eafd;
+  --c8: #2e8b57; --c8-bg: #e6f4ec;
+  --c9: #d4652a; --c9-bg: #fdeadf;
+  --e1: #c0793a; --e2: #7b6cf0; --e3: #1f95a8;
+  --display: "Poppins", "Segoe UI", Arial, sans-serif;
+  --body: "Inter", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1587px; height: 2245px; }
+body { background: var(--page); color: var(--ink); font-family: var(--body); font-size: 15.5px; line-height: 1.33;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; overflow: hidden; }
+.pagina { width: 1587px; height: 2245px; display: flex; flex-direction: column; }
+b, strong { font-weight: 700; }
+
+/* ---------- Cabecera ---------- */
+header { background: var(--navy); color: #fff; padding: 20px 40px 22px; position: relative; display: grid;
+  grid-template-columns: 190px 1fr 420px; align-items: center; }
+.uni { grid-column: 1 / -1; text-align: center; font-family: var(--display); font-weight: 800; letter-spacing: .14em; font-size: 20px; margin-bottom: 2px; }
+.logo { width: 140px; height: 140px; border-radius: 30px; background: #fff; display: grid; place-items: center; justify-self: center; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.centro { text-align: center; display: flex; flex-direction: column; gap: 2px; align-items: center; min-width: 0; }
+h1 { font-family: var(--display); font-weight: 900; font-size: 76px; line-height: 1; letter-spacing: -.01em; }
+.sub { font-family: var(--display); font-weight: 700; font-size: 20px; margin-top: 2px; }
+.amarillo { font-family: var(--display); font-weight: 800; font-size: 18.5px; color: var(--yellow); text-transform: uppercase; letter-spacing: .02em; }
+.autores { font-family: var(--display); font-weight: 700; font-size: 16.5px; margin-top: 2px; white-space: nowrap; }
+.tutora { font-family: var(--display); font-weight: 700; font-size: 16.5px; }
+.sellos { display: flex; gap: 14px; align-items: center; justify-content: center; }
+.sellos .disco { width: 92px; height: 92px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.sellos img { width: 86%; height: 86%; object-fit: contain; }
+.sellos .disco.escudo img { width: 74%; height: 92%; }
+.lema { text-align: right; padding: 6px 44px 0; font-size: 13px; color: var(--muted); }
+.lema b { color: var(--navy-2); }
+.lema .q { color: var(--c9); font-weight: 800; font-size: 18px; }
+
+/* ---------- Rejilla ---------- */
+main { flex: 1; padding: 8px 36px 16px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.fila { display: grid; gap: 14px; }
+.fila-a { grid-template-columns: 1fr 1fr 1.18fr; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tarjeta { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.cab { display: flex; align-items: center; gap: 10px; padding: 8px 16px; }
+.cab .n { width: 30px; height: 30px; border-radius: 50%; color: #fff; font-family: var(--display); font-weight: 800; font-size: 18px; display: grid; place-items: center; flex: none; }
+.cab h2 { font-family: var(--display); font-weight: 700; font-size: 21px; flex: 1; color: var(--ink); }
+.cab svg { width: 26px; height: 26px; flex: none; }
+.cuerpo { padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.t1 .cab { background: var(--c1-bg); } .t1 .n { background: var(--c1); } .t1 .cab svg { stroke: var(--c1); }
+.t2 .cab { background: var(--c2-bg); } .t2 .n { background: var(--c2); } .t2 .cab svg { stroke: var(--c2); }
+.t3 .cab { background: var(--c3-bg); } .t3 .n { background: var(--c3); } .t3 .cab svg { stroke: var(--c3); }
+.t4 .cab { background: var(--c4-bg); } .t4 .n { background: var(--c4); } .t4 .cab svg { stroke: var(--c4); }
+.t5 .cab { background: var(--c5-bg); } .t5 .n { background: var(--c5); } .t5 .cab svg { stroke: var(--c5); }
+.t6 .cab { background: var(--c6-bg); } .t6 .n { background: var(--c6); } .t6 .cab svg { stroke: var(--c6); }
+.t7 .cab { background: var(--c7-bg); } .t7 .n { background: var(--c7); } .t7 .cab svg { stroke: var(--c7); }
+.t8 .cab { background: var(--c8-bg); } .t8 .n { background: var(--c8); } .t8 .cab svg { stroke: var(--c8); }
+.t9 .cab { background: var(--c9-bg); } .t9 .n { background: var(--c9); } .t9 .cab svg { stroke: var(--c9); }
+svg.ic { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Ítems con icono (secciones 1, 2 y 8) */
+.items { display: flex; flex-direction: column; gap: 7px; }
+.item { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; }
+.item .ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+.item .ico svg { width: 18px; height: 18px; }
+.t1 .item .ico { background: var(--c1-bg); } .t1 .item .ico svg { stroke: var(--c1); }
+.t2 .item .ico { background: var(--c2-bg); } .t2 .item .ico svg { stroke: var(--c2); }
+.t8 .item .ico { background: var(--c8-bg); } .t8 .item .ico svg { stroke: var(--c8); }
+.general { font-size: 15.5px; }
+
+/* Metodología */
+.fases { display: grid; grid-template-columns: repeat(4, 1fr); align-items: start; text-align: center; gap: 4px; }
+.fase { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+.fase .circ { width: 52px; height: 52px; border-radius: 50%; border: 2.5px solid var(--c3); display: grid; place-items: center; background: #fff; }
+.fase .circ svg { width: 28px; height: 28px; stroke: var(--c3); }
+.fase span { font-family: var(--display); font-weight: 700; color: var(--c3); font-size: 15.5px; }
+.fase:not(:last-child)::after { content: "→"; position: absolute; right: -14px; top: 18px; color: var(--muted); font-size: 20px; }
+.cajitas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cajita { background: var(--c3-bg); border-radius: 10px; padding: 7px 10px; font-size: 14px; }
+.cajita b { color: var(--c3); }
+
+/* Escenarios */
+.filas { display: flex; flex-direction: column; gap: 5px; }
+.filae { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-size: 14.5px; }
+.chip { font-family: var(--mono); font-weight: 500; font-size: 14px; border-radius: 7px; padding: 2px 8px; text-align: center; color: #fff; }
+.d0 { background: #5b8f3a; } .d1 { background: #d79a14; } .d2 { background: #d4652a; } .d3 { background: #c5283d; } .d4 { background: #2f6ad0; }
+.filae .val { font-family: var(--mono); font-size: 14px; color: var(--muted); }
+.estr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.estr div { border-radius: 10px; padding: 6px 9px; color: #fff; font-size: 13.5px; line-height: 1.22; }
+.estr b { display: block; font-family: var(--display); font-size: 14.5px; }
+.pildora { align-self: center; background: var(--c4-bg); color: var(--c4); font-weight: 700; font-size: 14px; border-radius: 999px; padding: 4px 14px; }
+
+/* Solución: dispositivos */
+.dispositivos { position: relative; height: 590px; }
+.monitor { position: absolute; left: 4px; top: 6px; width: 470px; }
+.monitor .pantalla { background: #111; border-radius: 14px; padding: 12px; box-shadow: 0 10px 24px rgba(13,33,82,.25); }
+.monitor img, .portatil img { width: 100%; display: block; border-radius: 4px; }
+.monitor .pie { width: 120px; height: 46px; margin: 0 auto; background: linear-gradient(#c9ced8, #aab1be); clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+.monitor .base { width: 220px; height: 10px; margin: 0 auto; background: #9aa2b1; border-radius: 6px; }
+.portatil { position: absolute; right: 0; top: 300px; width: 300px; }
+.portatil .pantalla { background: #111; border-radius: 10px 10px 0 0; padding: 8px; box-shadow: 0 10px 24px rgba(13,33,82,.3); }
+.portatil .teclado { height: 14px; background: linear-gradient(#cfd4dd, #a9b0bd); border-radius: 0 0 14px 14px; margin: 0 -18px; }
+.tablet { position: absolute; left: 24px; top: 370px; width: 250px; background: #111; border-radius: 16px; padding: 9px; box-shadow: 0 10px 24px rgba(13,33,82,.3); }
+.tablet img { width: 100%; display: block; border-radius: 6px; }
+.leyenda { font-size: 14px; text-align: center; }
+.leyenda b { color: var(--c5); }
+
+/* Arquitectura */
+.arq { display: grid; grid-template-columns: 1.7fr 0.85fr 0.95fr; gap: 16px; padding: 10px 16px 14px; }
+.capas { display: flex; flex-direction: column; gap: 3px; }
+.capa { border: 2px solid; border-radius: 10px; overflow: hidden; background: #fff; }
+.capa h3 { color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; padding: 3px 10px; letter-spacing: .02em; }
+.capa p { padding: 4px 10px 6px; font-size: 13.5px; line-height: 1.3; }
+.flecha { text-align: center; font-size: 12px; color: var(--muted); line-height: 1; font-family: var(--mono); }
+.k1 { border-color: #1f6f5a; } .k1 h3 { background: #1f6f5a; }
+.k2 { border-color: #1d4f91; } .k2 h3 { background: #1d4f91; }
+.k3 { border-color: #8a4b12; } .k3 h3 { background: #8a4b12; }
+.k4 { border-color: #b0303f; } .k4 h3 { background: #b0303f; }
+.k5 { border-color: #18505f; } .k5 h3 { background: #18505f; }
+.lado { display: flex; flex-direction: column; gap: 10px; }
+.lado .capa h3 { background: #6b5b1a; } .lado .capa { border-color: #6b5b1a; }
+.lado .capa.q h3 { background: #1d2b4f; } .lado .capa.q { border-color: #1d2b4f; }
+.notas { display: flex; flex-direction: column; gap: 9px; }
+.nota { display: grid; grid-template-columns: 34px 1fr; gap: 10px; }
+.nota .ico { width: 34px; height: 34px; border-radius: 10px; background: var(--c6-bg); display: grid; place-items: center; }
+.nota .ico svg { width: 21px; height: 21px; stroke: var(--c6); }
+.nota h4 { font-family: var(--display); font-weight: 700; color: var(--c6); font-size: 15px; }
+.nota p { font-size: 13.5px; }
+
+/* Resultados */
+.fila-c { grid-template-columns: 1fr 0.5fr; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.kpi { background: var(--c7-bg); border-radius: 12px; padding: 7px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.kpi .v { font-family: var(--display); font-weight: 800; font-size: 26px; color: #3a2a7a; line-height: 1.1; }
+.kpi .l { font-size: 12.5px; color: var(--muted); line-height: 1.2; }
+.res { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+.grafica { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.grafica h3, .hip h3 { font-family: var(--display); font-weight: 700; font-size: 14.5px; }
+.grafica svg text { font-family: var(--body); }
+.hips { display: flex; flex-direction: column; gap: 6px; }
+.hip { border: 1px solid var(--line); border-radius: 12px; padding: 6px 11px; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+.hip h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ver { font-family: var(--mono); font-size: 12.5px; font-weight: 500; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.ver.r { background: #fbe3e1; color: #a72d22; } .ver.p { background: #fbf0d4; color: #8a6100; } .ver.n { background: #e6ebf1; color: #46546a; }
+.vv { font-size: 13px; border-top: 1px dashed var(--line); padding-top: 8px; color: var(--muted); }
+
+/* Referencias */
+.refs { font-size: 13.5px; line-height: 1.4; }
+.repo { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; background: var(--c9-bg); border-radius: 12px; padding: 8px 10px; font-size: 13.5px; }
+.repo .cubo { width: 56px; height: 56px; border-radius: 14px; background: var(--navy); display: grid; place-items: center; }
+
+footer { background: var(--navy); color: #fff; text-align: center; font-family: var(--display); font-weight: 700; font-size: 18px; padding: 18px 0; }
+footer span { color: var(--yellow); }
+</style>
+</head>
+<body>
+<div class="pagina">
+
+<header>
+  <div class="uni">----- UNIVERSIDAD DE PAMPLONA -----</div>
+  <div class="logo" aria-label="Logo de DesvíoLab">
+    <svg viewBox="0 0 120 120" width="118" height="118">
+      <rect x="4" y="4" width="112" height="112" rx="24" fill="#0f6b6f"/>
+      <path d="M26 92 C 26 70, 46 66, 58 66 L 76 66 C 88 66, 94 58, 94 46" fill="none" stroke="#f5c518" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 0"/>
+      <path d="M58 66 L 58 40" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 7"/>
+      <circle cx="26" cy="92" r="8" fill="#ffffff"/>
+      <circle cx="94" cy="40" r="9" fill="#ffffff"/>
+      <circle cx="58" cy="34" r="9" fill="#f08a4b"/>
+      <rect x="40" y="76" width="26" height="15" rx="3" fill="#ffffff"/>
+      <rect x="66" y="80" width="12" height="11" rx="2" fill="#ffffff"/>
+      <circle cx="47" cy="94" r="4" fill="#0f6b6f" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="71" cy="94" r="4" fill="#0f6b6f" stroke="#ffffff" stroke-width="2"/>
+    </svg>
+  </div>
+  <div class="centro">
+    <h1>DesvíoLab</h1>
+    <div class="sub">Simulación para la resiliencia operativa: desvío inteligente de perecederos con colaboración humano–IA</div>
+    <div class="amarillo">Semillero de investigación GIDAC - Grupo de investigación A&amp;C</div>
+    <div class="amarillo">Ingeniería de Sistemas - Sede Villa del Rosario</div>
+    <div class="autores">Jorge Amilkar Bolivar Mora · Julio Sebastian Carrillo Reyes · Yarly Melitza Guerrero Berbesi</div>
+    <div class="tutora">Docente: Jesus Enrique Duran</div>
+  </div>
+  <div class="sellos">
+    <div class="disco escudo"><img src="img/escudo_unipamplona.png" alt="Escudo de la Universidad de Pamplona"></div>
+    <div class="disco"><img src="img/sello_alta_calidad.png" alt="Acreditación institucional en alta calidad"></div>
+    <div class="disco"><img src="img/sello_internacional.png" alt="Acreditación internacional"></div>
+    <div class="disco"><img src="img/sello_no_discriminacion.png" alt="Sello de no discriminación"></div>
+  </div>
+</header>
+<div class="lema"><span class="q">“</span> Formando <b>nuevas generaciones</b> con <b>sello de excelencia</b> comprometidos<br>con la <b>transformación social</b> de las regiones y un país en paz <span class="q">”</span></div>
+
+<main>
+  <!-- ================= FILA A ================= -->
+  <div class="fila fila-a">
+    <div class="col">
+      <section class="tarjeta t1">
+        <div class="cab"><span class="n">1</span><h2>Planteamiento del problema</h2>
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5M12 18h.01"/></svg></div>
+        <div class="cuerpo items">
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18l-2 13H5L3 6z"/><path d="M8 6a4 4 0 0 1 8 0"/></svg></span>
+            <p>Colombia pierde o desperdicia <b>9,76 millones de toneladas</b> de alimentos al año, el <b>34 %</b> de la oferta (DNP).</p></div>
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z"/></svg></span>
+            <p>La <b>fresa</b> dura 9 días a 0 °C y solo 3 a 20 °C; el <b>pollo</b>, 1,5 días a 15 °C.</p></div>
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20 10 4l4 8 2-3 4 11z"/></svg></span>
+            <p>El corredor <b>Cúcuta–Pamplona–Bucaramanga</b> sufre cierres por derrumbes de <b>más de 30 h</b>.</p></div>
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <p>Una <b>regla automática</b> desvía rápido pero sin contexto; un <b>operador sin apoyo</b> reacciona tarde.</p></div>
+        </div>
+      </section>
+      <section class="tarjeta t2">
+        <div class="cab"><span class="n">2</span><h2>Objetivos</h2>
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></div>
+        <div class="cuerpo">
+          <p class="general"><b>General:</b> desarrollar un modelo de dinámica de sistemas que evalúe cuánto mejora la resiliencia y cuánto reduce el desperdicio el desvío guiado por la colaboración humano–IA (Industria 5.0).</p>
+          <div class="items">
+            <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6"/></svg></span><p>Fundamentar con una <b>revisión sistemática PRISMA</b>.</p></div>
+            <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 11l6-4M9 13l6 4"/></svg></span><p>Modelar con <b>bucles causales</b> y <b>Forrester</b>: ecuaciones (1)–(12).</p></div>
+            <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><p>Proponer la <b>arquitectura tecnológica</b> y el <b>protocolo humano–IA</b>.</p></div>
+            <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></span><p>Implementar una <b>simulación híbrida</b> con agentes de IA.</p></div>
+            <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><p>Evaluar <b>valor recuperado</b>, <b>desperdicio</b> e <b>índice de resiliencia</b>.</p></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="tarjeta t3">
+        <div class="cab"><span class="n">3</span><h2>Metodología</h2>
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></div>
+        <div class="cuerpo">
+          <div class="fases">
+            <div class="fase"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg></div><span>Revisión</span></div>
+            <div class="fase"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18c4-10 12-10 16 0"/><path d="M4 18h16"/></svg></div><span>Modelado</span></div>
+            <div class="fase"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3"/></svg></div><span>Simulación</span></div>
+            <div class="fase"><div class="circ"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div><span>Evaluación</span></div>
+          </div>
+          <div class="cajitas">
+            <div class="cajita"><b>Revisión:</b> protocolo PRISMA, matriz de extracción y matriz de vacíos.</div>
+            <div class="cajita"><b>Modelado:</b> bucles causales, Forrester, ecuaciones de calidad, inventario y movimiento.</div>
+            <div class="cajita"><b>Simulación:</b> Python con RK4 y eventos, agentes de decisión, una rama y sus pruebas por tarea.</div>
+            <div class="cajita"><b>Evaluación:</b> factorial 3 × 5 × 30 por producto, Friedman, Wilcoxon-Holm y modelo mixto.</div>
+          </div>
+        </div>
+      </section>
+      <section class="tarjeta t4">
+        <div class="cab"><span class="n">4</span><h2>Escenarios y estrategias</h2>
+          <svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+        <div class="cuerpo">
+          <div class="filas">
+            <div class="filae"><span class="chip d0">D0</span><span><b>Operación normal</b></span><span class="val">c = 1</span></div>
+            <div class="filae"><span class="chip d1">D1</span><span><b>Retraso moderado</b> · 12 h</span><span class="val">c = 0,6</span></div>
+            <div class="filae"><span class="chip d2">D2</span><span><b>Retraso severo</b> · 24 h</span><span class="val">c = 0,3</span></div>
+            <div class="filae"><span class="chip d3">D3</span><span><b>Bloqueo total</b> (derrumbe) · 36 h</span><span class="val">c = 0</span></div>
+            <div class="filae"><span class="chip d4">D4</span><span><b>Falla de frío</b> · 8 h</span><span class="val">4 → 15 °C</span></div>
+          </div>
+          <div class="estr">
+            <div style="background: var(--e1)"><b>E1 · Rígida</b>Nunca se desvía.</div>
+            <div style="background: var(--e2)"><b>E2 · Reglas (I4.0)</b>Desvía si Q estimada &lt; 75 %.</div>
+            <div style="background: var(--e3)"><b>E3 · Humano–IA (I5.0)</b>La IA recomienda; decide el operador.</div>
+          </div>
+          <span class="pildora">4 productos: fresa, lechuga, carne de res y pollo</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="tarjeta t5">
+      <div class="cab"><span class="n">5</span><h2>Solución desarrollada</h2>
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+      <div class="cuerpo">
+        <div class="dispositivos">
+          <div class="monitor"><div class="pantalla"><img src="img/web_panel.png" alt="Vista Panel de DesvíoLab"></div><div class="pie"></div><div class="base"></div></div>
+          <div class="portatil"><div class="pantalla"><img src="img/web_experimentos.png" alt="Vista Experimentos"></div><div class="teclado"></div></div>
+          <div class="tablet"><img src="img/web_sala.png" alt="Vista Sala IA"></div>
+        </div>
+        <p class="leyenda"><b>Panel:</b> corrida con mapa del corredor · <b>Experimentos:</b> factorial y estadística<br><b>Sala IA:</b> una persona hace de operador · funciona con la API o sin servidor</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= ARQUITECTURA ================= -->
+  <section class="tarjeta t6">
+    <div class="cab"><span class="n">6</span><h2>Arquitectura del software</h2>
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="M2 13l10 5 10-5M2 18l10 5 10-5"/></svg></div>
+    <div class="arq">
+      <div class="capas">
+        <div class="capa k1"><h3>① CAPA 1 · PRESENTACIÓN (web)</h3><p><b>React 19 + TypeScript + Vite 7</b> · 5 vistas: Panel, Seguimiento, Experimentos, Sala IA y Modelo. Ecuaciones con KaTeX, gráficas y mapa en SVG propio. Sin servidor lee los JSON exportados.</p></div>
+        <div class="flecha">↕ HTTP · JSON · cabecera X-Contract-Version 1.4.0</div>
+        <div class="capa k2"><h3>② CAPA 2 · API REST</h3><p><b>FastAPI + Uvicorn (Python)</b> · 10 rutas: simular, corridas, experimentos, confianza, agente, decisión y telemetría. Valida cada entrada (404, 409, 422).</p></div>
+        <div class="flecha">↕ contratos JSON (dataclasses ↔ TypeScript)</div>
+        <div class="capa k3"><h3>③ CAPA 3 · NÚCLEO DE SIMULACIÓN (sim_core)</h3><p><b>Dinámica de sistemas:</b> calidad con Arrhenius, inventario, flujos y movimiento, ecuaciones (1)–(12). <b>RK4</b> con paso de 0,25 h y eventos por bisección (1e-6 h). Disrupciones c(t) y T(t) con incertidumbre Monte Carlo.</p></div>
+        <div class="capa k4"><h3>④ CAPA 4 · AGENTES DE DECISIÓN</h3><p>E1, E2 y E3. <b>Agente sustituto</b> por valor esperado (continuar vs. desviar) y <b>agente LLM</b> opcional con el mismo contrato. Operador con confianza, ecuación (12); supervisor al escalar.</p></div>
+        <div class="capa k5"><h3>⑤ CAPA 5 · EXPERIMENTOS Y DATOS</h3><p>Factorial y sensibilidad (pandas), estadística (<b>SciPy, statsmodels</b>), figuras (<b>Matplotlib</b>), exportación a JSON y CSV en UTF-8.</p></div>
+      </div>
+      <div class="lado">
+        <div class="capa q"><h3>CALIDAD Y REPRODUCIBILIDAD</h3><p><b>pytest:</b> 303 pruebas (balance de masa, condiciones extremas, convergencia, contratos, API).<br><b>ruff, ESLint, Vitest</b> y GitHub Actions.<br><b>requirements.lock</b> y semilla 42 + r: mismos bytes en Windows y Linux.</p></div>
+        <div class="capa"><h3>DESARROLLO CON AGENTES IA</h3><p><b>Claude Code</b> especifica e implementa.<br><b>Codex CLI</b> revisa y prueba.<br><b>Antigravity CLI</b> hace las pruebas E2E en el navegador.<br>Revisiones por lotes: 17 correcciones auditadas.</p></div>
+      </div>
+      <div class="notas">
+        <div class="nota"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/><circle cx="12" cy="12" r="9"/></svg></span><div><h4>Ecuación (7) corregida</h4><p>Con la vía cerrada (c = 0) la fórmula original dividía por cero; la nueva da Q_est = 0 sin fallar.</p></div></div>
+        <div class="nota"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></svg></span><div><h4>Comparación justa</h4><p>E1, E2 y E3 usan los mismos números aleatorios en cada réplica.</p></div></div>
+        <div class="nota"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1M19 8v6M16 11h6"/></svg></span><div><h4>La IA sugiere, la persona decide</h4><p>Si el operador no responde en 2 h o rechaza dos veces, decide el supervisor.</p></div></div>
+        <div class="nota"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4z"/><path d="M8 7h.01M8 17h.01"/></svg></span><div><h4>Contratos como frontera</h4><p>Python y TypeScript comparten los mismos tipos; una prueba falla si dejan de coincidir.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FILA C ================= -->
+  <div class="fila fila-c">
+    <section class="tarjeta t7">
+      <div class="cab"><span class="n">7</span><h2>Resultados y validación</h2>
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div>
+      <div class="cuerpo">
+        <div class="kpis">
+          <div class="kpi"><span class="v">1 800</span><span class="l">corridas simuladas</span></div>
+          <div class="kpi"><span class="v">302/303</span><span class="l">pruebas aprobadas</span></div>
+          <div class="kpi"><span class="v">0,0 %</span><span class="l">desperdicio en el diseño</span></div>
+          <div class="kpi"><span class="v">12–25 pp</span><span class="l">pierde E2 en el bloqueo total</span></div>
+          <div class="kpi"><span class="v">80–83 %</span><span class="l">réplicas en que E3 supera a E2</span></div>
+          <div class="kpi"><span class="v">14/14</span><span class="l">flujos E2E en el navegador</span></div>
+        </div>
+        <div class="res">
+          <div class="grafica">
+            <h3>Valor recuperado en el bloqueo total (D3), media de 30 réplicas</h3>
+            <svg viewBox="0 0 520 300" width="100%" role="img" aria-label="Valor recuperado en D3 por producto y estrategia">
+              <!-- escala: 0 % en y=250, 100 % en y=30 → 2,2 px por punto -->
+              <g stroke="#e3e7ee" stroke-width="1">
+                <line x1="44" x2="512" y1="250" y2="250"/><line x1="44" x2="512" y1="206" y2="206"/><line x1="44" x2="512" y1="162" y2="162"/><line x1="44" x2="512" y1="118" y2="118"/><line x1="44" x2="512" y1="74" y2="74"/><line x1="44" x2="512" y1="30" y2="30"/>
+              </g>
+              <g font-size="12" fill="#4f5b6d" text-anchor="end">
+                <text x="38" y="254">0</text><text x="38" y="210">20</text><text x="38" y="166">40</text><text x="38" y="122">60</text><text x="38" y="78">80</text><text x="38" y="34">100 %</text>
+              </g>
+              <!-- fresa 84,3 / 68,9 / 81,9 -->
+              <rect x="66" y="64.5" width="30" height="185.5" fill="#c0793a"/><rect x="98" y="98.4" width="30" height="151.6" fill="#7b6cf0"/><rect x="130" y="69.8" width="30" height="180.2" fill="#1f95a8"/>
+              <!-- lechuga 94,2 / 69,6 / 90,2 -->
+              <rect x="182" y="42.8" width="30" height="207.2" fill="#c0793a"/><rect x="214" y="96.9" width="30" height="153.1" fill="#7b6cf0"/><rect x="246" y="51.6" width="30" height="198.4" fill="#1f95a8"/>
+              <!-- res 87,1 / 69,1 / 84,2 -->
+              <rect x="298" y="58.4" width="30" height="191.6" fill="#c0793a"/><rect x="330" y="98" width="30" height="152" fill="#7b6cf0"/><rect x="362" y="64.8" width="30" height="185.2" fill="#1f95a8"/>
+              <!-- pollo 80,9 / 68,6 / 78,7 -->
+              <rect x="414" y="72" width="30" height="178" fill="#c0793a"/><rect x="446" y="99.1" width="30" height="150.9" fill="#7b6cf0"/><rect x="478" y="76.9" width="30" height="173.1" fill="#1f95a8"/>
+              <g font-size="11.5" fill="#1b2433" text-anchor="middle" font-weight="600">
+                <text x="81" y="59">84</text><text x="113" y="93">69</text><text x="145" y="64">82</text>
+                <text x="197" y="37">94</text><text x="229" y="91">70</text><text x="261" y="46">90</text>
+                <text x="313" y="53">87</text><text x="345" y="93">69</text><text x="377" y="59">84</text>
+                <text x="429" y="67">81</text><text x="461" y="94">69</text><text x="493" y="71">79</text>
+              </g>
+              <g font-size="13.5" fill="#1b2433" text-anchor="middle" font-weight="600">
+                <text x="113" y="270">Fresa</text><text x="229" y="270">Lechuga</text><text x="345" y="270">Carne de res</text><text x="461" y="270">Pollo</text>
+              </g>
+              <g font-size="12.5" fill="#1b2433">
+                <rect x="96" y="284" width="12" height="12" fill="#c0793a"/><text x="113" y="294">E1 Rígida</text>
+                <rect x="206" y="284" width="12" height="12" fill="#7b6cf0"/><text x="223" y="294">E2 Reglas</text>
+                <rect x="320" y="284" width="12" height="12" fill="#1f95a8"/><text x="337" y="294">E3 Humano–IA</text>
+              </g>
+            </svg>
+          </div>
+          <div class="hips">
+            <div class="hip"><h3>H1 · Adaptativas vs. rígida <span class="ver r">rechazada</span></h3>
+              <p>A 4 °C ninguna corrida desperdicia y en D3 gana la rígida. Fuera del diseño, E2 y E3 superan a E1 en <b>31 de 48</b> combinaciones de calidad inicial baja o bloqueos largos.</p></div>
+            <div class="hip"><h3>H2 · Humano–IA vs. reglas <span class="ver p">parcial</span></h3>
+              <p>E3 evita los desvíos innecesarios de E2 (gana en el 80–83 % de las réplicas). Donde desviar es necesario queda a 0,4–0,7 pp; el retardo humano no cierra la ventana.</p></div>
+            <div class="hip"><h3>H3 · Confianza del operador <span class="ver n">no contrastada</span></h3>
+              <p>La confianza sube de 0,50 a 0,90, pero el agente acierta en <b>119 de 120</b> casos: su acierto casi no varía.</p></div>
+            <p class="vv"><b>Verificación:</b> balance de masa con error &lt; 1e-9 · dt vs. dt/2 &lt; 1 % · Arrhenius contra la literatura (tol. 1e-3) · misma semilla, mismos bytes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="col">
+      <section class="tarjeta t8">
+        <div class="cab"><span class="n">8</span><h2>Conclusiones</h2>
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></div>
+        <div class="cuerpo items">
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5 5 19"/></svg></span><p>A 4 °C la cadena de frío absorbe disrupciones de hasta 45 h: <b>esperar suele ser mejor que desviar</b>.</p></div>
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5"/></svg></span><p>La regla automática confunde <b>«vía cerrada» con «lote perdido»</b> y destruye 12–25 puntos de valor.</p></div>
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-1a7 7 0 0 1 14 0v1"/><path d="M17 11l2 2 4-4"/></svg></span><p>Con la duración reportada del cierre, la <b>IA evita esos desvíos</b>; su valor depende de la confianza del operador.</p></div>
+          <div class="item"><span class="ico"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><p><b>Pendiente:</b> calibrar con un LLM real, contrastar con Vensim y sesiones con operadores.</p></div>
+        </div>
+      </section>
+      <section class="tarjeta t9">
+        <div class="cab"><span class="n">9</span><h2>Referencias</h2>
+          <svg class="ic" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg></div>
+        <div class="cuerpo">
+          <p class="refs">Forrester (1961) · Sterman (2000) · Barlas (1996) <i>Syst. Dyn. Rev.</i> · Breque et al. (2021) Industria 5.0, Comisión Europea · Lee y See (2004) · Parasuraman y Riley (1997) · Yan et al. (2015) · Torres-Sánchez et al. (2020) · Limbo et al. (2010) · Yimenu et al. (2019) · DNP (2016) · Ley 1990 de 2019.</p>
+          <div class="repo"><div class="cubo"><svg viewBox="0 0 24 24" width="40" height="40" class="ic" style="stroke:#f5c518"><path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></svg></div>
+            <p><b>Código y datos:</b> repositorio DesvíoLab v1.0, Python ≥ 3.11 y Node 22. Simulación reproducible con <span style="font-family:var(--mono)">semilla 42 + r</span>.</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>Semillero GIDAC · Grupo A&amp;C · Facultad de Ingenierías y Arquitecturas · <span>Universidad de Pamplona</span> · 2026</footer>
+</div>
+</body>
+</html>
